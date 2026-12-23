@@ -1,0 +1,736 @@
+[
+ {
+  "id": "primer_latido",
+  "name": "Primer latido",
+  "main": true,
+  "desc": "Tu primer karakuri acaba de despertar en el taller.",
+  "steps": [
+   {
+    "kind": "battle",
+    "point": "taller",
+    "objective": "Hablá con la abuela Hisa en Tres Campanadas",
+    "rival": "tutorial",
+    "lines": [
+     [
+      "Abuela Hisa",
+      "Diez años guardé ese corazón de vidrio. Esperaba a que alguien le diera cuerda sin apuro."
+     ],
+     [
+      "{nombre}",
+      "Está tibio. ¿Siempre estuvo tibio?"
+     ],
+     [
+      "Abuela Hisa",
+      "Desde que se paró el Gran Reloj. Vení, probemos cómo pelea antes de que se ponga nervioso."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "taller",
+    "objective": "Volvé a hablar con la abuela",
+    "lines": [
+     [
+      "Abuela Hisa",
+      "Los golpes que recibe quedan en la pieza. Yo te remiendo hasta la mitad, gratis. El resto lo hace la doctora Mori en la Clínica de Cuerda."
+     ],
+     [
+      "Abuela Hisa",
+      "Y llevate esto. Tu madre lo usaba para anotar ideas y manchas de té."
+     ],
+     [
+      "{nombre}",
+      "La libreta de mamá... La última página dice «11:11, no es una avería»."
+     ],
+     [
+      "Abuela Hisa",
+      "Esa página yo no la había visto nunca."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 200,
+   "xp": 40
+  },
+  "requires": []
+ },
+ {
+  "id": "marea_alta",
+  "name": "La Copa Marea Alta",
+  "main": true,
+  "desc": "Quien gane la copa le dará cuerda al Gran Reloj.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "plaza",
+    "objective": "Encontrate con Rin y Tobi en la plaza",
+    "lines": [
+     [
+      "Rin",
+      "¡Llegaste! Corrí siete cuadras para contarte algo y ahora no me sale el aire."
+     ],
+     [
+      "Tobi",
+      "Abrió la inscripción de la Copa. Yo traje bollos, por si había fila."
+     ],
+     [
+      "Rin",
+      "El que gana sube al faro. ¡Al faro! Donde trabajaba tu mamá."
+     ],
+     [
+      "{nombre}",
+      "Entonces no hay mucho que pensar."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "estadio",
+    "objective": "Jugá la ronda 1 en el Estadio Abanico",
+    "rival": "copa_1",
+    "lines": [
+     [
+      "Presentador",
+      "¡Primera ronda! De un lado, dinamita con patas. Del otro, alguien que claramente durmió poco."
+     ]
+    ],
+    "min_level": 2
+   }
+  ],
+  "reward": {
+   "ryo": 250,
+   "xp": 60
+  },
+  "requires": [
+   "primer_latido"
+  ]
+ },
+ {
+  "id": "muelle_siete",
+  "name": "Lo que late en el Muelle 7",
+  "main": true,
+  "desc": "Hay karakuri que vuelven del puerto sin voz.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "ramen",
+    "objective": "Tobi te espera en Ramen Hamada",
+    "lines": [
+     [
+      "Tobi",
+      "El karakuri de mi vieja cantaba mientras cortaba cebolla. Ayer volvió del puerto y no canta más."
+     ],
+     [
+      "Rin",
+      "Seguí el camión que lo trajo. Muelle 7. Tiene un cartel que dice «Perpetua: olvidate de la cuerda»."
+     ],
+     [
+      "Tobi",
+      "Yo no me quiero olvidar de la cuerda. Me gusta la cuerda."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "muelle",
+    "objective": "Investigá el Muelle 7 con Rin y Tobi",
+    "rival": "silentes_muelle",
+    "lines": [
+     [
+      "Rin",
+      "Miren esas cajas. Están llenas de kokoros. Todos apagados."
+     ],
+     [
+      "Capataz",
+      "¡Eh! ¡Zona privada!"
+     ],
+     [
+      "Tobi",
+      "Ay. Bueno. Tres contra tres, por lo menos."
+     ]
+    ],
+    "min_level": 3
+   },
+   {
+    "kind": "talk",
+    "point": "ramen",
+    "objective": "Volvé al puesto de ramen",
+    "lines": [
+     [
+      "Tobi",
+      "¡Está cantando otra vez! Desafina igual que siempre. Nunca estuve tan contento."
+     ],
+     [
+      "Rin",
+      "Los corazones de Perpetua no necesitan cuerda porque se la sacan a los demás. Por eso los llaman Silentes."
+     ],
+     [
+      "{nombre}",
+      "Mamá escribió algo así. «Si todos laten para uno, nadie late»."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 400,
+   "xp": 120
+  },
+  "requires": [
+   "marea_alta"
+  ]
+ },
+ {
+  "id": "ronda_dos",
+  "name": "Respeto de piedra",
+  "main": true,
+  "desc": "La segunda ronda te enfrenta a la guardiana del santuario.",
+  "steps": [
+   {
+    "kind": "battle",
+    "point": "estadio",
+    "objective": "Jugá la ronda 2 en el Estadio Abanico",
+    "rival": "copa_2",
+    "lines": [
+     [
+      "Presentador",
+      "La Hermana Seiran barrió las hojas del santuario esta mañana. ¿Barrerá también esta arena?"
+     ]
+    ],
+    "min_level": 5
+   },
+   {
+    "kind": "talk",
+    "point": "santuario",
+    "objective": "Seiran quiere verte en el santuario",
+    "lines": [
+     [
+      "Hermana Seiran",
+      "Peleás como tu madre. Dejás respirar al otro."
+     ],
+     [
+      "{nombre}",
+      "¿La conoció?"
+     ],
+     [
+      "Hermana Seiran",
+      "Subía acá a escuchar la montaña. Decía que el reloj no marcaba la hora: la cantaba."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 350,
+   "xp": 120
+  },
+  "requires": [
+   "muelle_siete"
+  ]
+ },
+ {
+  "id": "cuartos",
+  "name": "El cuaderno de Sora",
+  "main": true,
+  "desc": "Sora Ibuki nunca perdió un duelo. Lo tiene todo anotado.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "clinica",
+    "objective": "Pasá por la Clínica de Cuerda",
+    "lines": [
+     [
+      "Doctora Mori",
+      "Tu rival estuvo acá toda la noche. No por su karakuri. Por el tuyo: quería asegurarse de que llegaras entero."
+     ],
+     [
+      "Sora",
+      "Un rival dañado arruina los datos. No le busques otra explicación."
+     ],
+     [
+      "{nombre}",
+      "Gracias igual."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "estadio",
+    "objective": "Enfrentá a Sora en cuartos de final",
+    "rival": "copa_3",
+    "lines": [
+     [
+      "Sora",
+      "Mi padre trabaja en Perpetua. Dice que dar cuerda es perder el tiempo. Hoy voy a medir cuánto."
+     ]
+    ],
+    "min_level": 8
+   },
+   {
+    "kind": "talk",
+    "point": "plaza",
+    "objective": "Sora quiere hablar en la plaza",
+    "lines": [
+     [
+      "Sora",
+      "Le di cuerda a Shirasagi anoche. Cuarenta vueltas. En la treinta y dos se rió."
+     ],
+     [
+      "Sora",
+      "Eso tampoco estaba en mis notas. Si Perpetua hace lo que dicen, contá conmigo."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 500,
+   "xp": 180
+  },
+  "requires": [
+   "ronda_dos"
+  ]
+ },
+ {
+  "id": "semifinal",
+  "name": "Ladrón de minutos",
+  "main": true,
+  "desc": "El Maestro Dorobo pelea como un truco de cartas.",
+  "steps": [
+   {
+    "kind": "battle",
+    "point": "estadio",
+    "objective": "Jugá la semifinal",
+    "rival": "copa_4",
+    "lines": [
+     [
+      "Presentador",
+      "¡Semifinal! Revisen sus bolsillos: entra el Maestro Dorobo."
+     ]
+    ],
+    "min_level": 11
+   },
+   {
+    "kind": "talk",
+    "point": "teleferico",
+    "objective": "Dorobo te cita en el teleférico",
+    "lines": [
+     [
+      "Maestro Dorobo",
+      "Trabajé para Kagami. Robé los planos del faro. Fue lo peor que hice, y una vez robé un pastel de cumpleaños."
+     ],
+     [
+      "Maestro Dorobo",
+      "El Gran Reloj no es una máquina. Es un karakuri. El más grande que existió. Y alguien lo cerró desde adentro."
+     ],
+     [
+      "{nombre}",
+      "Mamá."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 700,
+   "xp": 240
+  },
+  "requires": [
+   "cuartos"
+  ]
+ },
+ {
+  "id": "once_once",
+  "name": "Las once y once",
+  "main": true,
+  "desc": "El faro guarda la verdad sobre la noche en que se detuvo el tiempo.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "taller",
+    "objective": "Contale la verdad a la abuela",
+    "lines": [
+     [
+      "Abuela Hisa",
+      "Yo sabía que no se había ido. Una madre reconoce el modo en que su hija cierra una puerta."
+     ],
+     [
+      "Abuela Hisa",
+      "Tomá su llave. Pesa poco porque está casi toda gastada de tanto usarla."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "faro",
+    "objective": "Entrá al faro con Rin y Tobi",
+    "rival": "faro",
+    "lines": [
+     [
+      "Tobi",
+      "No tienen voz. Me dan más pena que miedo."
+     ],
+     [
+      "Rin",
+      "A mí me dan miedo. Pero pena también."
+     ]
+    ],
+    "min_level": 14
+   },
+   {
+    "kind": "talk",
+    "point": "faro",
+    "objective": "Escuchá al Gran Reloj",
+    "lines": [
+     [
+      "Aya",
+      "Tic. ¿Hisa? No. Más joven. Conozco esa manera de respirar."
+     ],
+     [
+      "{nombre}",
+      "Mamá. Tardé un poco."
+     ],
+     [
+      "Aya",
+      "Paré el reloj para que Perpetua no pudiera beber de él. Si vuelve a andar con las manos de Kagami, drenará toda la ciudad."
+     ],
+     [
+      "Aya",
+      "Ganá la copa. Y no le des cuerda en soledad."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 900,
+   "xp": 300
+  },
+  "requires": [
+   "semifinal"
+  ]
+ },
+ {
+  "id": "final",
+  "name": "Corazón de cuerda",
+  "main": true,
+  "desc": "La final de la Copa Marea Alta. Toda Shiokaze mira.",
+  "steps": [
+   {
+    "kind": "battle",
+    "point": "estadio",
+    "objective": "Enfrentá a Kagami Enjo en la final",
+    "rival": "copa_5",
+    "lines": [
+     [
+      "Kagami Enjo",
+      "Mi hermano murió de cansancio, dándole cuerda a una fábrica ajena. Yo construí un mundo donde nadie tiene que hacerlo."
+     ],
+     [
+      "{nombre}",
+      "Lo construyó sacándosela a los demás."
+     ],
+     [
+      "Kagami Enjo",
+      "Alguien siempre paga. Prefiero que sean relojes."
+     ]
+    ],
+    "min_level": 16
+   },
+   {
+    "kind": "talk",
+    "point": "faro",
+    "objective": "Subí al faro con todos",
+    "lines": [
+     [
+      "Kagami Enjo",
+      "El mío late. Le di cuerda yo, en el vestuario. Me temblaban las manos."
+     ],
+     [
+      "Sora",
+      "Diez mil vueltas. Hice la cuenta. Una persona tardaría una semana."
+     ],
+     [
+      "Tobi",
+      "Por eso trajimos a todo el barrio."
+     ],
+     [
+      "Rin",
+      "¡La fila llega hasta el puerto!"
+     ],
+     [
+      "Abuela Hisa",
+      "Primero vos, corazón."
+     ],
+     [
+      "",
+      "La llave gira. Una vuelta por cada mano de Shiokaze. A las once y doce, el Gran Reloj canta."
+     ],
+     [
+      "Aya",
+      "Hola, mamá. Hola, {nombre}. ¿Quedó té?"
+     ],
+     [
+      "",
+      "Gracias por jugar. La ciudad sigue abierta: hay duelos, encargos y piezas por descubrir."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 3000,
+   "xp": 600,
+   "clothes": [
+    "accessory_anteojos"
+   ]
+  },
+  "requires": [
+   "once_once"
+  ]
+ },
+ {
+  "id": "gato_mensajero",
+  "name": "El gato mensajero",
+  "main": false,
+  "desc": "A Rin le falta un paquete. Y un gato.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "boutique",
+    "objective": "Rin te espera frente a Hilo & Vapor",
+    "lines": [
+     [
+      "Rin",
+      "Perdí un paquete. Bueno, me lo robaron. Bueno, me lo robó un gato, y al gato me lo robó una banda."
+     ],
+     [
+      "{nombre}",
+      "¿Cuál es la parte urgente?"
+     ],
+     [
+      "Rin",
+      "El gato."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "bazar",
+    "objective": "Encará a la Banda del Callejón cerca del bazar",
+    "rival": "gatos",
+    "lines": [
+     [
+      "Tobi",
+      "¿Son tres? Nosotros somos tres. Qué prolijo."
+     ]
+    ],
+    "min_level": 5
+   },
+   {
+    "kind": "talk",
+    "point": "boutique",
+    "objective": "Devolvé el paquete en la boutique",
+    "lines": [
+     [
+      "Modista Orie",
+      "¡Mis botones! ¿Y este gato?"
+     ],
+     [
+      "Rin",
+      "Viene con el paquete. No acepta devoluciones."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 450,
+   "xp": 120,
+   "clothes": [
+    "accessory_bufanda"
+   ]
+  },
+  "requires": [
+   "muelle_siete"
+  ]
+ },
+ {
+  "id": "caldo_perfecto",
+  "name": "El caldo perfecto",
+  "main": false,
+  "desc": "La mamá de Tobi quiere recuperar una receta.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "ramen",
+    "objective": "Preguntá por la receta en Ramen Hamada",
+    "lines": [
+     [
+      "Señora Hamada",
+      "A mi caldo le falta algo. Mi abuela decía: «agua que haya escuchado campanas»."
+     ],
+     [
+      "Tobi",
+      "En el santuario hay una fuente. Y campanas. Muchas."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "santuario",
+    "objective": "Buscá agua en la fuente del santuario",
+    "lines": [
+     [
+      "",
+      "El agua vibra apenas, como si tarareara. Llenás la botella."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "ramen",
+    "objective": "Llevá el agua a la señora Hamada",
+    "lines": [
+     [
+      "Señora Hamada",
+      "Mmm. Sí. Es este. Sabe a que alguien te espera en casa."
+     ],
+     [
+      "Tobi",
+      "Mamá, estás llorando en la olla."
+     ],
+     [
+      "Señora Hamada",
+      "Es sal. Va bien."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 350,
+   "xp": 110,
+   "clothes": [
+    "top_delantal"
+   ]
+  },
+  "requires": [
+   "marea_alta"
+  ]
+ },
+ {
+  "id": "veta_dormida",
+  "name": "La veta dormida",
+  "main": false,
+  "desc": "Perpetua excava bajo el santuario.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "santuario",
+    "objective": "Hablá con la Hermana Seiran",
+    "lines": [
+     [
+      "Hermana Seiran",
+      "Anoche la montaña dejó de roncar. Hay máquinas abajo."
+     ],
+     [
+      "Rin",
+      "¿La montaña ronca?"
+     ],
+     [
+      "Hermana Seiran",
+      "Todas roncan. Hay que quedarse callado."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "santuario",
+    "objective": "Detené la excavación con tus amigos",
+    "rival": "silentes_santuario",
+    "lines": [
+     [
+      "Tobi",
+      "Permiso, señor. Está tapando el jardín."
+     ]
+    ],
+    "min_level": 9
+   },
+   {
+    "kind": "talk",
+    "point": "santuario",
+    "objective": "Escuchá la montaña",
+    "lines": [
+     [
+      "",
+      "Un ronquido largo y grave hace temblar las hojas. Tobi se tienta de risa."
+     ],
+     [
+      "Hermana Seiran",
+      "Ahí está. Tu kokoro también lo escuchó."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 800,
+   "xp": 260
+  },
+  "requires": [
+   "ronda_dos"
+  ]
+ },
+ {
+  "id": "foto_del_dia",
+  "name": "La foto que falta",
+  "main": false,
+  "desc": "La doctora Mori guarda una foto cortada al medio.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "clinica",
+    "objective": "Hablá con la doctora Mori",
+    "lines": [
+     [
+      "Doctora Mori",
+      "Tengo media foto. En la otra mitad está tu madre, y nuestra promesa de abrir la clínica juntas."
+     ],
+     [
+      "Doctora Mori",
+      "Creo que la guardó en el teleférico. Ahí almorzábamos."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "teleferico",
+    "objective": "Buscá la otra mitad en el teleférico",
+    "lines": [
+     [
+      "",
+      "Detrás de un panel hay una lata. Dentro, media foto y un boleto que nunca se usó."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "clinica",
+    "objective": "Volvé con la doctora Mori",
+    "lines": [
+     [
+      "Doctora Mori",
+      "Mirá esas caras. No sabíamos nada de nada."
+     ],
+     [
+      "Doctora Mori",
+      "Las próximas reparaciones te las hago igual de caras. Pero con más cariño."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 500,
+   "xp": 150,
+   "kokoros": [
+    "eco"
+   ]
+  },
+  "requires": [
+   "ronda_dos"
+  ]
+ }
+]

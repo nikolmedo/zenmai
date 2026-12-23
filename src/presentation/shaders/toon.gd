@@ -1,0 +1,62 @@
+class_name Toon
+extends RefCounted
+## Shared cel-shaded materials. Cached so equal requests reuse one material.
+
+const INK := Color("1f2440")
+const INDIGO := Color("34508c")
+const SEA := Color("2f9fa8")
+const CREAM := Color("f6ead2")
+const VERMILION := Color("e2543b")
+const CORAL := Color("f58f6c")
+const LEAF := Color("6fae58")
+const BRASS := Color("c9984a")
+const WOOD := Color("8a5a3c")
+
+const _TOON := preload("res://src/presentation/shaders/toon.gdshader")
+const _OUTLINE := preload("res://src/presentation/shaders/outline.gdshader")
+static var _cache := {}
+
+
+## Options: gloss (0-1), glow (energy), outline (pixels, 0 disables), rim (0-1).
+static func material(color: Color, options := {}) -> ShaderMaterial:
+	var key := "%s|%s" % [color.to_html(), options]
+	if _cache.has(key):
+		return _cache[key]
+	var mat := ShaderMaterial.new()
+	mat.shader = _TOON
+	mat.set_shader_parameter("tint", color)
+	mat.set_shader_parameter("gloss", options.get("gloss", 0.0))
+	mat.set_shader_parameter("rim", options.get("rim", 0.15))
+	if options.get("glow", 0.0) > 0.0:
+		mat.set_shader_parameter("emission_color", color)
+		mat.set_shader_parameter("emission_energy", options.glow)
+	var width: float = options.get("outline", 0.0)
+	if width > 0.0:
+		var hull := ShaderMaterial.new()
+		hull.shader = _OUTLINE
+		hull.set_shader_parameter("width", width)
+		mat.next_pass = hull
+	_cache[key] = mat
+	return mat
+
+
+## Bright summer noon used by every 3D scene.
+static func add_daylight(parent: Node3D) -> DirectionalLight3D:
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -38, 0)
+	sun.light_color = Color("fff1d6")
+	sun.light_energy = 1.0
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 90.0
+	parent.add_child(sun)
+	var holder := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("7cc8ea")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("b4b8ea")
+	env.ambient_light_energy = 0.75
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	holder.environment = env
+	parent.add_child(holder)
+	return sun

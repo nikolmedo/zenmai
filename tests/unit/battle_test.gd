@@ -1,0 +1,88 @@
+extends TestCase
+
+
+func _duel(seed_value := 7) -> Battle:
+	return session().create_battle("calle_01", seed_value)
+
+
+func test_faster_fighter_goes_first() -> void:
+	var battle := Battle.new(catalog, [session("kamado", "rocio").loadout()], [session("tsubame", "vendaval").loadout()], 1)
+	equal(battle.next_actor().team, 1)
+
+
+func test_actions_cost_cuerda_and_wind_restores() -> void:
+	var battle := _duel()
+	var actor := battle.next_actor()
+	var foe := battle.living(1 - actor.team)[0]
+	actor.cuerda = 3
+	battle.perform(actor, "arm_l", foe)
+	equal(actor.cuerda, 0)
+	equal(battle.perform(actor, "arm_l", foe).size(), 0, "sin cuerda no actúa")
+	battle.perform(actor, "wind")
+	equal(actor.cuerda, 3)
+
+
+func test_broken_part_cannot_act_and_torso_ends_duel() -> void:
+	var battle := _duel()
+	var me := battle.fighters[0]
+	me.parts.arm_r.hp = 0
+	check(not battle.actions(me)[0].usable, "brazo roto usable")
+	battle.fighters[1].parts.torso.hp = 1
+	me.cuerda = 6
+	for i in 30:
+		if battle.is_over():
+			break
+		me.cuerda = 6
+		battle.perform(me, "arm_l", battle.fighters[1], "torso")
+	equal(battle.winner(), 0)
+
+
+func test_element_wheel() -> void:
+	equal(Battle.element_factor("golpe", "disparo"), 1.35)
+	equal(Battle.element_factor("disparo", "golpe"), 0.75)
+	equal(Battle.element_factor("chispa", "golpe"), 1.0)
+
+
+func test_guard_reduces_damage_until_next_turn() -> void:
+	var battle := _duel()
+	var me := battle.fighters[0]
+	var foe := battle.fighters[1]
+	var action := battle.actions(foe)[0]
+	var open := battle.expected_hit(foe, me, action)
+	me.guard = 0.5
+	check(is_equal_approx(battle.expected_hit(foe, me, action), open * 0.5), "guardia")
+
+
+func test_rejects_illegal_targets() -> void:
+	var battle := _duel()
+	equal(battle.perform(battle.fighters[0], "arm_l", battle.fighters[0]).size(), 0)
+	equal(battle.perform(battle.fighters[0], "arm_l", null).size(), 0)
+	equal(battle.perform(battle.fighters[0], "inventada", battle.fighters[1]).size(), 0)
+
+
+func test_every_skill_resolves() -> void:
+	for id in catalog.kokoros:
+		var loadout := session().loadout().duplicate(true)
+		loadout.kokoro = {"id": id, "level": 15}
+		for i in 3:
+			var battle := Battle.new(catalog, [loadout], [session("kamado", "rocio").loadout()], 3)
+			battle.fighters[0].cuerda = 6
+			var events := battle.perform(battle.fighters[0], "skill_%d" % i, battle.fighters[1])
+			check(events.size() > 0, "%s habilidad %d" % [id, i])
+
+
+func test_same_seed_same_battle() -> void:
+	var logs := []
+	for i in 2:
+		var battle := _duel(99)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		var log := ""
+		for turn in 20:
+			if battle.is_over():
+				break
+			var actor := battle.next_actor()
+			var pick := BattleAI.choose(battle, actor, rng)
+			log += str(battle.perform(actor, pick.action, pick.target, pick.slot).size())
+		logs.append(log)
+	equal(logs[0], logs[1])

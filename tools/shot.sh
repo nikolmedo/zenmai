@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Usage: tools/shot.sh res://tools/some_scene_script.gd  (script saves its own PNG in artifacts/)
+here="$(cd "$(dirname "$0")" && pwd)"
+timeout 60 "$here/godot.sh" --path "$here/.." --script "$1" "${@:2}" 2>&1 | grep -avE "Global Value|fullLiteral|constant|^\s*$|align" | tail -40

@@ -1,0 +1,146 @@
+[
+ {
+  "id": "top_campera",
+  "slot": "top",
+  "value": "campera",
+  "name": "Campera de barrio",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "top_haori",
+  "slot": "top",
+  "value": "haori",
+  "name": "Haori de feria",
+  "price": 280,
+  "level": 1
+ },
+ {
+  "id": "top_delantal",
+  "slot": "top",
+  "value": "delantal",
+  "name": "Delantal de taller",
+  "price": 180,
+  "level": 1
+ },
+ {
+  "id": "top_uniforme",
+  "slot": "top",
+  "value": "uniforme",
+  "name": "Uniforme del Liceo",
+  "price": 240,
+  "level": 1
+ },
+ {
+  "id": "hat_ninguno",
+  "slot": "hat",
+  "value": "ninguno",
+  "name": "Sin sombrero",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "hat_gorra",
+  "slot": "hat",
+  "value": "gorra",
+  "name": "Gorra del puerto",
+  "price": 150,
+  "level": 1
+ },
+ {
+  "id": "hat_vincha",
+  "slot": "hat",
+  "value": "vincha",
+  "name": "Vincha de matsuri",
+  "price": 120,
+  "level": 1
+ },
+ {
+  "id": "hat_sombrero_paja",
+  "slot": "hat",
+  "value": "sombrero_paja",
+  "name": "Sombrero de paja",
+  "price": 260,
+  "level": 3
+ },
+ {
+  "id": "accessory_ninguno",
+  "slot": "accessory",
+  "value": "ninguno",
+  "name": "Sin accesorio",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "accessory_mochila",
+  "slot": "accessory",
+  "value": "mochila",
+  "name": "Mochila de herramientas",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "accessory_bufanda",
+  "slot": "accessory",
+  "value": "bufanda",
+  "name": "Bufanda de Rin",
+  "price": 220,
+  "level": 1
+ },
+ {
+  "id": "accessory_anteojos",
+  "slot": "accessory",
+  "value": "anteojos",
+  "name": "Anteojos de relojero",
+  "price": 340,
+  "level": 4
+ },
+ {
+  "id": "top_color_e2543b",
+  "slot": "top_color",
+  "value": "e2543b",
+  "name": "Tinte bermellón",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "top_color_2f9fa8",
+  "slot": "top_color",
+  "value": "2f9fa8",
+  "name": "Tinte mar",
+  "price": 90,
+  "level": 1
+ },
+ {
+  "id": "top_color_34508c",
+  "slot": "top_color",
+  "value": "34508c",
+  "name": "Tinte índigo",
+  "price": 90,
+  "level": 1
+ },
+ {
+  "id": "top_color_6fae58",
+  "slot": "top_color",
+  "value": "6fae58",
+  "name": "Tinte hoja",
+  "price": 90,
+  "level": 1
+ },
+ {
+  "id": "top_color_c9984a",
+  "slot": "top_color",
+  "value": "c9984a",
+  "name": "Tinte latón",
+  "price": 160,
+  "level": 5
+ },
+ {
+  "id": "top_color_f6ead2",
+  "slot": "top_color",
+  "value": "f6ead2",
+  "name": "Tinte crema",
+  "price": 160,
+  "level": 5
+ }
+]

@@ -1,0 +1,52 @@
+{
+ "rin": {
+  "name": "Rin Kurose",
+  "bot": {
+   "families": {
+    "head": "tsubame",
+    "torso": "tsubame",
+    "arm_r": "tsubame",
+    "arm_l": "tsubame",
+    "legs": "tsubame"
+   },
+   "kokoro": "vendaval",
+   "level": 1
+  },
+  "look": {
+   "skin": "f0c8a0",
+   "hair": "coleta",
+   "hair_color": "2b3a67",
+   "top_color": "2f9fa8",
+   "bottom_color": "34405c",
+   "shoes_color": "3a3a48",
+   "top": "campera",
+   "hat": "ninguno",
+   "accessory": "bufanda"
+  }
+ },
+ "tobi": {
+  "name": "Tobi Hamada",
+  "bot": {
+   "families": {
+    "head": "kamado",
+    "torso": "kamado",
+    "arm_r": "kamado",
+    "arm_l": "kamado",
+    "legs": "kamado"
+   },
+   "kokoro": "farol",
+   "level": 1
+  },
+  "look": {
+   "skin": "d9a377",
+   "hair": "corto",
+   "hair_color": "5a3424",
+   "top_color": "e2543b",
+   "bottom_color": "34405c",
+   "shoes_color": "3a3a48",
+   "top": "delantal",
+   "hat": "vincha",
+   "accessory": "ninguno"
+  }
+ }
+}

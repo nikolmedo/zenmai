@@ -1,0 +1,319 @@
+[
+ {
+  "id": "brasa",
+  "name": "Brasa",
+  "temper": "Impulsivo",
+  "color": "e2543b",
+  "mods": {
+   "power": 0.12,
+   "armor": -0.05
+  },
+  "tier": 1,
+  "price": 0,
+  "desc": "Se enciende por cualquier cosa y nunca pide permiso.",
+  "skills": [
+   {
+    "level": 1,
+    "name": "Arrebato",
+    "effect": "boost",
+    "cost": 2,
+    "value": 60,
+    "desc": "Tu próximo ataque pega 60 % más."
+   },
+   {
+    "level": 5,
+    "name": "Llamarada",
+    "effect": "strike",
+    "cost": 3,
+    "value": 46,
+    "desc": "Ataque de golpe que casi no falla.",
+    "element": "golpe"
+   },
+   {
+    "level": 10,
+    "name": "Incendio",
+    "effect": "strike_all",
+    "cost": 5,
+    "value": 38,
+    "desc": "Golpea a todos los rivales.",
+    "element": "golpe"
+   }
+  ]
+ },
+ {
+  "id": "rocio",
+  "name": "Rocío",
+  "temper": "Sereno",
+  "color": "5cc6d0",
+  "mods": {
+   "armor": 0.1
+  },
+  "tier": 1,
+  "price": 0,
+  "desc": "Habla bajito y escucha hasta a las piedras.",
+  "skills": [
+   {
+    "level": 1,
+    "name": "Gota fresca",
+    "effect": "repair_self",
+    "cost": 2,
+    "value": 35,
+    "desc": "Repara tu pieza más dañada."
+   },
+   {
+    "level": 5,
+    "name": "Calma",
+    "effect": "guard_self",
+    "cost": 1,
+    "value": 55,
+    "desc": "Reduce mucho el daño hasta tu próximo turno."
+   },
+   {
+    "level": 10,
+    "name": "Lluvia mansa",
+    "effect": "repair_team",
+    "cost": 4,
+    "value": 32,
+    "desc": "Repara una pieza de cada aliado."
+   }
+  ]
+ },
+ {
+  "id": "vendaval",
+  "name": "Vendaval",
+  "temper": "Inquieto",
+  "color": "8fd46a",
+  "mods": {
+   "speed": 0.15
+  },
+  "tier": 1,
+  "price": 0,
+  "desc": "No sabe quedarse quieto. Ni callado.",
+  "skills": [
+   {
+    "level": 1,
+    "name": "Ráfaga",
+    "effect": "haste",
+    "cost": 2,
+    "value": 60,
+    "desc": "Volvés a actuar muy pronto."
+   },
+   {
+    "level": 5,
+    "name": "Filo de aire",
+    "effect": "strike",
+    "cost": 3,
+    "value": 44,
+    "desc": "Corte veloz que casi no falla.",
+    "element": "corte"
+   },
+   {
+    "level": 10,
+    "name": "Torbellino",
+    "effect": "haste_team",
+    "cost": 4,
+    "value": 45,
+    "desc": "Todo el equipo actúa antes."
+   }
+  ]
+ },
+ {
+  "id": "roca",
+  "name": "Roca",
+  "temper": "Terco",
+  "color": "a99b86",
+  "mods": {
+   "armor": 0.2,
+   "speed": -0.06
+  },
+  "tier": 2,
+  "price": 1400,
+  "desc": "Si dice que no, es que no.",
+  "skills": [
+   {
+    "level": 1,
+    "name": "Plantarse",
+    "effect": "guard_self",
+    "cost": 1,
+    "value": 60,
+    "desc": "Reduce mucho el daño hasta tu próximo turno."
+   },
+   {
+    "level": 5,
+    "name": "Muralla",
+    "effect": "guard_team",
+    "cost": 3,
+    "value": 45,
+    "desc": "Protege a todo el equipo."
+   },
+   {
+    "level": 10,
+    "name": "Derrumbe",
+    "effect": "strike",
+    "cost": 5,
+    "value": 92,
+    "desc": "Un golpe enorme.",
+    "element": "golpe"
+   }
+  ]
+ },
+ {
+  "id": "eco",
+  "name": "Eco",
+  "temper": "Curioso",
+  "color": "b58be0",
+  "mods": {
+   "accuracy": 0.1
+  },
+  "tier": 2,
+  "price": 1400,
+  "desc": "Pregunta por qué. Después pregunta por qué de nuevo.",
+  "skills": [
+   {
+    "level": 1,
+    "name": "Punto débil",
+    "effect": "mark",
+    "cost": 2,
+    "value": 40,
+    "desc": "El blanco recibe 40 % más de daño una vez."
+   },
+   {
+    "level": 5,
+    "name": "Resonancia",
+    "effect": "strike",
+    "cost": 3,
+    "value": 48,
+    "desc": "Chispa que casi no falla.",
+    "element": "chispa"
+   },
+   {
+    "level": 10,
+    "name": "Mil preguntas",
+    "effect": "mark_all",
+    "cost": 4,
+    "value": 35,
+    "desc": "Marca a todos los rivales."
+   }
+  ]
+ },
+ {
+  "id": "farol",
+  "name": "Farol",
+  "temper": "Protector",
+  "color": "ffc65c",
+  "mods": {
+   "armor": 0.08,
+   "power": 0.05
+  },
+  "tier": 3,
+  "price": 2600,
+  "desc": "Camina siempre del lado de la calle.",
+  "skills": [
+   {
+    "level": 1,
+    "name": "Luz de casa",
+    "effect": "repair_team",
+    "cost": 3,
+    "value": 26,
+    "desc": "Repara una pieza de cada aliado."
+   },
+   {
+    "level": 5,
+    "name": "A mi espalda",
+    "effect": "guard_team",
+    "cost": 3,
+    "value": 50,
+    "desc": "Protege a todo el equipo."
+   },
+   {
+    "level": 10,
+    "name": "Faro",
+    "effect": "wind_team",
+    "cost": 3,
+    "value": 2,
+    "desc": "Da cuerda a todo el equipo."
+   }
+  ]
+ },
+ {
+  "id": "sombra",
+  "name": "Sombra",
+  "temper": "Burlón",
+  "color": "6b5a9a",
+  "mods": {
+   "speed": 0.1,
+   "power": 0.06
+  },
+  "tier": 3,
+  "price": 2600,
+  "desc": "Se ríe primero y explica después.",
+  "skills": [
+   {
+    "level": 1,
+    "name": "Mano ligera",
+    "effect": "drain",
+    "cost": 1,
+    "value": 2,
+    "desc": "Roba 2 de cuerda a un rival."
+   },
+   {
+    "level": 5,
+    "name": "Por la espalda",
+    "effect": "strike",
+    "cost": 3,
+    "value": 54,
+    "desc": "Corte traicionero que casi no falla.",
+    "element": "corte"
+   },
+   {
+    "level": 10,
+    "name": "Apagón",
+    "effect": "drain_all",
+    "cost": 3,
+    "value": 2,
+    "desc": "Roba cuerda a todos los rivales."
+   }
+  ]
+ },
+ {
+  "id": "campana",
+  "name": "Campana",
+  "temper": "Noble",
+  "color": "fff0b8",
+  "mods": {
+   "power": 0.1,
+   "armor": 0.1,
+   "speed": 0.08
+  },
+  "tier": 4,
+  "price": 0,
+  "desc": "Recuerda cada hora que la ciudad olvidó.",
+  "skills": [
+   {
+    "level": 1,
+    "name": "Primera campanada",
+    "effect": "wind_team",
+    "cost": 1,
+    "value": 2,
+    "desc": "Da cuerda a todo el equipo."
+   },
+   {
+    "level": 5,
+    "name": "Segunda campanada",
+    "effect": "repair_team",
+    "cost": 3,
+    "value": 45,
+    "desc": "Repara una pieza de cada aliado."
+   },
+   {
+    "level": 10,
+    "name": "Las once y doce",
+    "effect": "strike_all",
+    "cost": 5,
+    "value": 60,
+    "desc": "Chispa contra todos los rivales.",
+    "element": "chispa"
+   }
+  ]
+ }
+]

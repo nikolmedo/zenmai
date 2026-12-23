@@ -1,0 +1,92 @@
+class_name GameState
+extends RefCounted
+## Everything a save file holds. Plain data only.
+
+const VERSION := 1
+
+var trainer := {"name": "", "level": 1, "xp": 0}
+var look := {}
+var ryo := 300
+var parts: Array = [] ## {uid, id, level, xp, damage}
+var kokoros: Array = [] ## {uid, id, level, xp}
+var equipped := {} ## slot -> part uid
+var kokoro_uid := 0
+var next_uid := 1
+var clothes: Array = [] ## owned clothing ids
+var quests := {} ## quest id -> {step, done}
+var tracked := ""
+var wins := {} ## rival id -> times beaten
+var position := [0.0, 0.0, 0.0]
+var has_position := false
+var play_seconds := 0.0
+
+
+func add_part(id: String, level := 1) -> Dictionary:
+	var item := {"uid": next_uid, "id": id, "level": level, "xp": 0, "damage": 0}
+	next_uid += 1
+	parts.append(item)
+	return item
+
+
+func add_kokoro(id: String) -> Dictionary:
+	var item := {"uid": next_uid, "id": id, "level": 1, "xp": 0}
+	next_uid += 1
+	kokoros.append(item)
+	return item
+
+
+func part(uid: int) -> Dictionary:
+	for item in parts:
+		if item.uid == uid:
+			return item
+	return {}
+
+
+func kokoro() -> Dictionary:
+	for item in kokoros:
+		if item.uid == kokoro_uid:
+			return item
+	return {}
+
+
+func equipped_part(slot: String) -> Dictionary:
+	return part(equipped.get(slot, 0))
+
+
+func to_dict() -> Dictionary:
+	return {"version": VERSION, "trainer": trainer, "look": look, "ryo": ryo, "parts": parts, "kokoros": kokoros,
+		"equipped": equipped, "kokoro_uid": kokoro_uid, "next_uid": next_uid, "clothes": clothes, "quests": quests,
+		"tracked": tracked, "wins": wins, "position": position, "has_position": has_position,
+		"play_seconds": play_seconds}.duplicate(true)
+
+
+## Returns null when the data is not a usable save.
+static func from_dict(raw: Dictionary) -> GameState:
+	if int(raw.get("version", 0)) < 1 or int(raw.get("version", 0)) > VERSION:
+		return null
+	for key in ["trainer", "look", "parts", "kokoros", "equipped", "kokoro_uid"]:
+		if not raw.has(key):
+			return null
+	var state := GameState.new()
+	var data: Dictionary = _integers(raw.duplicate(true))
+	for key in data:
+		if key != "version" and key in state:
+			state.set(key, data[key])
+	state.position = Array(raw.get("position", [0, 0, 0])).map(func(v): return float(v))
+	for slot in Catalog.SLOTS:
+		if state.equipped_part(slot).is_empty():
+			return null
+	return null if state.kokoro().is_empty() else state
+
+
+## JSON turns every number into a float: restores whole numbers.
+static func _integers(value: Variant) -> Variant:
+	if value is Dictionary:
+		for key in value:
+			value[key] = _integers(value[key])
+	elif value is Array:
+		for i in value.size():
+			value[i] = _integers(value[i])
+	elif value is float and is_equal_approx(value, roundf(value)):
+		return int(value)
+	return value
