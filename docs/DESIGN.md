@@ -104,3 +104,20 @@ Español (origen) e inglés. El texto en español es la clave; la traducción vi
 (`{"texto en español": "English text"}`). Todo texto visible pasa por `tr("...")` o `I18n.text(...)` **antes** de
 formatear con `%`, incluidos los datos (nombres, descripciones, diálogos) y lo dibujado en `_draw`.
 Las pantallas se actualizan al cambiar el idioma. Los carteles de la ciudad son nombres propios y no cambian.
+
+## Vara de calidad visual
+Las imágenes de referencia del usuario fijan el **nivel de acabado**, nunca el contenido: robots, personajes, lugares,
+carteles e interfaz son propios. Cada ronda se puntúa de 1 a 5 a la altura de los ojos y con la cámara de juego.
+
+| Criterio | Meta | Hoy |
+| --- | --- | --- |
+| Contorno de tinta en edificios y objetos cercanos | líneas finas y parejas, también dentro de la forma | 1 |
+| Materiales | juntas, ladrillo, revoque, desgaste y manchas suaves pintadas | 2 |
+| Luz | degradés cálidos y fríos, oclusión en esquinas, reflejos en vidrio y agua | 3 |
+| Densidad urbana | cables, cañerías, carteles, plantas y equipos en cada fachada | 3 |
+| Vida en la calle | gente y robots variados a la vista desde cualquier punto | 1 |
+| Profundidad | capas: primer plano, calle, torres lejanas, montes con bruma | 3 |
+| Robots | planchas con volumen, brillo pintado, líneas de panel finas, siluetas con carácter | 4 |
+| Personas | manos, ropa con pliegues, proporciones y poses naturales | 3 |
+
+Se sigue puliendo hasta que ningún criterio baje de 4 y el juego sostenga 60 fps en la PC de desarrollo.
