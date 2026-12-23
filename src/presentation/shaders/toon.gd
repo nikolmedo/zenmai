@@ -44,7 +44,7 @@ static func material(color: Color, options := {}) -> ShaderMaterial:
 ## Bright summer noon used by every 3D scene.
 static func add_daylight(parent: Node3D) -> DirectionalLight3D:
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-44, 32, 0)
+	sun.rotation_degrees = Vector3(-55, 40, 0)
 	sun.light_color = Color("ffe6bf")
 	sun.light_energy = 1.0
 	sun.shadow_enabled = true

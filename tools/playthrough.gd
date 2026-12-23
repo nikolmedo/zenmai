@@ -259,7 +259,7 @@ func _moves(_game: Node, _main: Node, city: Node) -> void:
 	camera.fov = 34
 	city.hud.visible = false
 	for strip: Array in [["jump", [], 0.0], ["run_jump", ["move_forward", "run"], 0.7], ["land_jump", [], 0.0], ["walk", ["move_forward"], 0.7], ["run", ["move_forward", "run"], 0.7], ["stop", ["move_forward", "run"], 0.7]]:
-		city.player.place(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(54, 0.1, 52.5)))
+		city.player.place(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(20, 0.1, 5.4)))
 		city.companion.snap()
 		camera.make_current()
 		await create_timer(0.4).timeout
@@ -301,7 +301,7 @@ func _crowd(_game: Node, _main: Node, city: Node) -> void:
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.fov = 60
-	for view: Array in [["crowd_ring", Vector3(38, 5.5, 60), Vector3(38, 0.8, 43)], ["crowd_seats", Vector3(33, 2.2, 50), Vector3(29.4, 0.9, 56)], ["crowd_bench", Vector3(33, 1.8, 49), Vector3(28, 0.8, 47)], ["crowd_stadium", Vector3(97, 3.5, 5), Vector3(82, 1.5, -9)]]:
+	for view: Array in [["crowd_ring", Vector3(38, 5.5, 56), Vector3(38, 0.8, 41)], ["crowd_seats", Vector3(33, 2.2, 50), Vector3(29.4, 0.9, 56)], ["crowd_bench", Vector3(33, 1.8, 49), Vector3(28, 0.8, 47)], ["crowd_stadium", Vector3(97, 3.5, 5), Vector3(82, 1.5, -9)]]:
 		city.player.place(Transform3D(Basis.IDENTITY, view[1] * Vector3(1, 0, 1) + Vector3(0, 0.1, 0)))
 		camera.look_at_from_position(view[1], view[2])
 		camera.make_current()

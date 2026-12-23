@@ -62,7 +62,7 @@ func _meeting_spots() -> void:
 	# Fixed corners: main street, canal walks (in the furniture strip) and the forecourt.
 	for list: Array in [
 			[Vector2(-28, 5.1), Vector2(12, 5.1), Vector2(24, -5.1)],
-			[Vector2(80.4, 11), Vector2(83.6, 32.6), Vector2(103.0, 9.4)]]:
+			[Vector2(80.4, 11), Vector2(83.6, 32.6), Vector2(103.0, 9.4), Vector2(86.5, 8.6), Vector2(99.5, 9.2), Vector2(82.6, 24.6), Vector2(89.0, 33.4)]]:
 		for spot: Vector2 in list:
 			_meet_near(spot, Vector2.RIGHT)
 	for z: float in [-46.0, -12.0, 40.0]:

@@ -216,19 +216,20 @@ func _crouch(amount: float) -> void:
 func _airborne(v: float, run: float) -> void:
 	var up := maxf(v, 0.0)
 	var down := maxf(-v, 0.0)
-	var top := 1.0 - minf(absf(v), 1.0)
+	# The tuck starts well before the highest point and opens again to meet the ground.
+	var top := 1.0 - smoothstep(0.15, 1.0, absf(v))
 	var lead := "r" if sin(stride) >= 0.0 else "l"
 	var rear := "l" if lead == "r" else "r"
 	_turn("rig", lerpf(1.5, -12.0, run) + 5.0 * down)
 	_turn("chest", 4.0 * up - 9.0 * top - 5.0 * down)
 	_turn("head", 7.0 * up + 2.0 * top - 9.0 * down)
-	_turn("thigh_" + lead, lerpf(6.0, 26.0, run) * up + 58.0 * top + 27.0 * down)
-	_turn("shin_" + lead, lerpf(-10.0, -34.0, run) * up - 74.0 * top - 20.0 * down)
-	_turn("thigh_" + rear, lerpf(-6.0, -20.0, run) * up + lerpf(46.0, -20.0, run) * top + lerpf(18.0, 4.0, run) * down)
-	_turn("shin_" + rear, -14.0 * up - 62.0 * top - 24.0 * down)
+	_turn("thigh_" + lead, lerpf(6.0, 26.0, run) * up + 72.0 * top + 27.0 * down)
+	_turn("shin_" + lead, lerpf(-10.0, -34.0, run) * up - 98.0 * top - 20.0 * down)
+	_turn("thigh_" + rear, lerpf(-6.0, -20.0, run) * up + lerpf(54.0, -20.0, run) * top + lerpf(18.0, 4.0, run) * down)
+	_turn("shin_" + rear, -14.0 * up - 84.0 * top - 24.0 * down)
 	# Arms throw the body up, then open for balance.
-	_turn("arm_" + rear, lerpf(150.0, 92.0, run) * up + lerpf(70.0, 46.0, run) * top + 14.0 * down)
-	_turn("arm_" + lead, lerpf(140.0, -12.0, run) * up + lerpf(60.0, -22.0, run) * top + 4.0 * down)
+	_turn("arm_" + rear, lerpf(150.0, 92.0, run) * up + lerpf(42.0, 46.0, run) * top + 14.0 * down)
+	_turn("arm_" + lead, lerpf(140.0, -12.0, run) * up + lerpf(36.0, -22.0, run) * top + 4.0 * down)
 	_pair("arm", 0, 0, 6.0 * up + 26.0 * top + 48.0 * down)
 	_pair("fore", 18.0 * up + 30.0 * top + 12.0 * down)
 	_pair("thigh", 0, 0, 3.0)

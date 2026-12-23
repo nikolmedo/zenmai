@@ -209,9 +209,9 @@ func _bike() -> CityMesh:
 	var k := CityMesh.new()
 	var frame := Color("3f9fb0")
 	for z: float in [-0.52, 0.52]:
-		for i in 12:
-			var a := TAU * i / 12
-			var b := TAU * (i + 1) / 12
+		for i in 20:
+			var a := TAU * i / 20
+			var b := TAU * (i + 1) / 20
 			k.strut(Vector3(0, 0.34 + sin(a) * 0.32, z + cos(a) * 0.32), Vector3(0, 0.34 + sin(b) * 0.32, z + cos(b) * 0.32), 0.05, 0.05, INK, Vector3.RIGHT)
 		k.strut(Vector3(0, 0.02, z), Vector3(0, 0.66, z), 0.015, 0.015, Color("c5ced6"))
 		k.strut(Vector3(0, 0.34, z - 0.32), Vector3(0, 0.34, z + 0.32), 0.015, 0.015, Color("c5ced6"))

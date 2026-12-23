@@ -59,7 +59,7 @@ vec3 glass_colour(vec2 at, vec2 size, vec3 eye, vec3 n, float px) {
 	vec2 room = at + vec2(dot(eye.xz, vec2(-n.z, n.x)), eye.y) * 0.55;
 	float cell = hash(floor(world.xz * 0.31) + floor(world.y * 0.33));
 	vec3 inside = mix(vec3(0.035, 0.065, 0.095), vec3(0.075, 0.13, 0.17), step(size.y * 0.5, at.y));
-	inside += vec3(0.30, 0.19, 0.08) * step(length((room - size * vec2(0.5, 0.75)) * vec2(0.7, 1.6)), 0.5) * step(0.5, cell) * step(size.x, 2.5);
+	inside += vec3(0.30, 0.19, 0.08) * step(length((room - size * vec2(0.5, 0.75)) * vec2(0.7, 1.6)), 0.5) * step(0.5, cell) * step(size.x, 2.5) * step(size.y, 2.2);
 	vec3 sky = mix(vec3(0.42, 0.62, 0.72), vec3(0.12, 0.34, 0.52), step(0.35, bounce.y));
 	float cloud = texture(grain, bounce.xz / (abs(bounce.y) + 0.45) * 0.16 + at * 0.03).r;
 	sky = mix(sky, vec3(0.74, 0.84, 0.90), step(0.55, cloud) * 0.7);
@@ -67,7 +67,7 @@ vec3 glass_colour(vec2 at, vec2 size, vec3 eye, vec3 n, float px) {
 	float slope = fract((at.x + at.y * 0.55) / 2.3 + cell);
 	col += vec3(0.10, 0.15, 0.17) * (step(0.20, slope) - step(0.36, slope) + step(0.41, slope) - step(0.45, slope));
 	// Ribbon windows carry their own frames.
-	if (size.x > 3.6) {
+	if (size.x > 2.5) {
 		float n_bars = floor(size.x / 1.25);
 		float w = size.x / n_bars;
 		float bar = max(line(abs(fract(at.x / w + 0.5) - 0.5) * w, 0.09, px), line(abs(at.y - size.y * 0.7), 0.07, px));

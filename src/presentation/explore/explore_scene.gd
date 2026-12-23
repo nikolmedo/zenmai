@@ -119,7 +119,7 @@ func _fill_streets() -> void:
 		await _gather_around(ring)
 	await _start_rides()
 	for seat in city.seats:
-		if _rng.randf() < 0.55:
+		if _rng.randf() < (0.75 if seat.at.origin.x > 78.0 else 0.55):
 			await _extra(seat.at, seat.pose, false)
 	for spot in city.meetings:
 		var size := 2 + _rng.randi() % 2

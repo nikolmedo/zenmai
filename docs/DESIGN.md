@@ -133,11 +133,11 @@ carteles e interfaz son propios. Cada ronda se puntúa de 1 a 5 a la altura de l
 | Criterio | Meta | Hoy |
 | --- | --- | --- |
 | Contorno de tinta en edificios y objetos cercanos | líneas finas y parejas, también dentro de la forma | 4 |
-| Materiales | juntas, ladrillo, revoque, desgaste y manchas suaves pintadas | 4 |
+| Materiales | juntas, ladrillo, revoque, desgaste y manchas suaves pintadas | 3,5 |
 | Luz | degradés cálidos y fríos, oclusión en esquinas, reflejos en vidrio y agua | 4 |
 | Densidad urbana | cables, cañerías, carteles, plantas y equipos en cada fachada | 4 |
-| Vida en la calle | gente y robots variados a la vista desde cualquier punto | 3 |
-| Profundidad | capas: primer plano, calle, torres lejanas, montes con bruma | 4 |
+| Vida en la calle | gente y robots variados a la vista desde cualquier punto | 3,5 |
+| Profundidad | capas: primer plano, calle, torres lejanas, montes con bruma | 4,5 |
 | Robots | planchas con volumen, brillo pintado, líneas de panel finas, siluetas con carácter | 4 |
 | Personas | manos, ropa con pliegues, proporciones y poses naturales | 4 |
 
