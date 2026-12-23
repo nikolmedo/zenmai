@@ -38,10 +38,18 @@ Iniciales: Vector (ligero), Bastión (pesado), Salva (a distancia).
 Línea de tiempo por velocidad. Recurso: **cuerda** (0 a 6). Cada acción cuesta cuerda; "Dar cuerda" recupera 3.
 Elementos: `golpe` > `disparo` > `corte` > `golpe` (x1.35 / x0.75); `chispa` es neutral y quita cuerda.
 Se elige blanco y pieza. El jugador maneja su karakuri; los amigos actúan solos.
+Cada pieza tiene su precisión (`Battle.AIM`) y cada brazo sano cubre el torso (`COVER`). Romper una pieza da 2 de cuerda
+y atrasa medio turno al rival. Quien se queda sin armas todavía tiene el Topetazo, así ningún duelo se traba.
+En la calle, el ganador se queda con una pieza que rompió y no tenía.
 
 ## Progresión
 Nivel de pieza (máx. 10), de kokoro (máx. 15, desbloquea habilidad a nivel 1, 5 y 10) y de artesano (máx. 30).
 Moneda: **ryo**. Reparar cuesta según daño; la abuela Hisa repara gratis hasta el 50 %, así nunca hay bloqueo.
+
+## Exploración
+30 engranajes sueltos (`GearHunt.SPOTS`, generados por `tools/gear_spots.gd`; el orden queda en la partida guardada: no se
+cambia después de publicar). Cada diez, una pieza. El rickshaw a cuerda une las paradas ya visitadas.
+Pasos de misión: `talk`, `battle`, `find` (engranajes) y `deliver` (entrega contra reloj; si se acaba, se vuelve a buscar).
 
 ## Guardado
 Desde el menú de pausa en cualquier momento de la exploración, 3 ranuras más autoguardado tras cada combate.

@@ -13,6 +13,7 @@ a las 11:11. Armá tu karakuri, elegí el carácter de su kokoro y ganá la Copa
 | Hablar, desafiar, confirmar | E, Enter | A |
 | Volver | Esc | B |
 | Banco de trabajo / misiones | T / J | Y / Back |
+| Ficha técnica (dentro del banco) | T | Y |
 | Cambiar pestaña | Q / E | LB / RB |
 | Pausa y guardado | Esc | Start |
 
@@ -27,6 +28,7 @@ Requiere Godot 4.8 en `.tools/godot/`, o la variable `GODOT` apuntando al ejecut
 tools/godot.sh --path .            # jugar (con HIDE=1 corre en un escritorio invisible)
 tools/test.sh                      # todos los tests, en paralelo
 tools/test.sh battle session       # solo esas suites
+tools/shot.sh res://tools/playthrough.gd -- walk   # el juego se recorre solo y guarda capturas
 tools/export.sh                    # ejecutables de Windows (x64 y ARM64) en build/
 ```
 
