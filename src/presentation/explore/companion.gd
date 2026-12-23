@@ -5,6 +5,13 @@ extends Node3D
 var model: KarakuriModel
 var _target: Node3D
 var _ray := PhysicsRayQueryParameters3D.new()
+var _speed := Vector3.ZERO
+var _moving := false
+var _ground := 0.0
+var _climb := 0.0 ## vertical speed of a hop
+var _delay := -1.0 ## hops a moment after the player does
+var _hopping := false
+var _player_up := false
 
 
 func setup(target: Node3D) -> void:
@@ -26,33 +33,70 @@ func refresh() -> void:
 	for slot in Catalog.SLOTS:
 		var item := session.state.equipped_part(slot)
 		model.set_broken(slot, item.damage >= session.part_max_hp(item))
-	model.play("idle")
+	model.play("move")
 
 
 func snap() -> void:
 	global_position = _spot()
+	_ground = global_position.y
+	_find_ground(1.0)
+	global_position.y = _ground
+	_speed = Vector3.ZERO
+	_hopping = false
 
 
-func _physics_process(delta: float) -> void:
+func _process(delta: float) -> void:
 	if _target == null or model == null:
 		return
-	var goal := _spot()
-	var away := goal - global_position
+	var away := _spot() - global_position
 	away.y = 0.0
 	if away.length() > 14.0:
 		snap()
 		return
-	var moving := away.length() > 0.45
-	if moving:
-		var speed := clampf(away.length() * 2.6, 1.6, 8.0)
-		global_position += away.normalized() * minf(speed * delta, away.length())
-		rotation.y = lerp_angle(rotation.y, atan2(-away.x, -away.z), minf(1.0, delta * 9.0))
-	_ray.from = global_position + Vector3.UP * 1.6
-	_ray.to = global_position + Vector3.DOWN * 3.0
+	# Sets off a little late, slows down on arrival and stays put for small shifts.
+	_moving = away.length() > (0.25 if _moving else 0.7)
+	var goal := away.normalized() * clampf(away.length() * 3.2, 0.0, 8.5) if _moving else Vector3.ZERO
+	_speed = _speed.lerp(goal, 1.0 - exp(-delta * 7.0))
+	global_position += _speed * delta
+	var heading: float = atan2(-_speed.x, -_speed.z) if _speed.length() > 0.5 else _target.model.rotation.y
+	var from := rotation.y
+	rotation.y = lerp_angle(from, heading, 1.0 - exp(-delta * (8.0 if _speed.length() > 0.5 else 3.0)))
+	_find_ground(1.0 - exp(-delta * 14.0))
+	_hop(delta)
+	model.travel(0.0 if _hopping else delta, _speed.length(), angle_difference(from, rotation.y) / maxf(delta, 0.001))
+	model.rise = _climb
+	model.play("jump" if _hopping else "move")
+
+
+func _find_ground(weight: float) -> void:
+	_ray.from = Vector3(global_position.x, _ground + 1.6, global_position.z)
+	_ray.to = _ray.from + Vector3.DOWN * 4.6
 	var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
 	if hit:
-		global_position.y = lerpf(global_position.y, hit.position.y, minf(1.0, delta * 14.0))
-	model.play("walk" if moving else "idle")
+		_ground = lerpf(_ground, hit.position.y, weight)
+
+
+func _hop(delta: float) -> void:
+	var up: bool = _target.velocity.y > 3.0
+	if up and not _player_up and not _hopping:
+		_delay = 0.16
+	_player_up = up
+	if _delay >= 0.0:
+		_delay -= delta
+		model.brace = 0.7
+		if _delay < 0.0:
+			_climb = 5.2
+			_hopping = true
+			model.brace = 0.0
+	if not _hopping:
+		global_position.y = _ground
+		return
+	_climb -= (17.0 if _climb > 0.0 else 25.0) * delta
+	global_position.y += _climb * delta
+	if global_position.y <= _ground and _climb < 0.0:
+		global_position.y = _ground
+		_hopping = false
+		model.land(-_climb)
 
 
 func _spot() -> Vector3:

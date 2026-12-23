@@ -81,7 +81,7 @@ func build(look: Dictionary) -> void:
 
 
 func _anims() -> PackedStringArray:
-	return ["idle", "walk", "run", "talk", "wave", "cheer"]
+	return ["idle", "move", "jump", "walk", "run", "talk", "wave", "cheer", "sit", "perch"]
 
 
 func _durations() -> Dictionary:
@@ -105,6 +105,28 @@ func _pose(name_: String, t: float) -> void:
 			_breathe(life)
 			_contrapposto()
 			_turn("head", sin(life * 0.9) * 1.5, sin(life * 0.43) * 9.0, -3)
+		"move":
+			_blend = 34.0
+			var go := smoothstep(0.05, 1.5, pace)
+			var fast := smoothstep(3.3, 6.0, pace)
+			_partly(1.0 - go, func() -> void:
+				_breathe(life)
+				_contrapposto()
+				_turn("head", sin(life * 0.9) * 1.5, sin(life * 0.43) * 9.0, -3))
+			_partly(go, func() -> void:
+				var step := lerpf(lerpf(19.0, 29.0, smoothstep(0.9, 3.0, pace)), 45.0, fast)
+				_stride(stride, step, lerpf(38.0, 84.0, fast), step * 0.92, lerpf(2.5, 12.0, fast))
+				_pair("fore", lerpf(6.0, 62.0, fast))
+				_turn("head", 8.0 * fast))
+			air = absf(cos(stride)) * 0.055 * fast
+			_turn("rig", 0, 0, bank)
+			_turn("head", 0, bank * 1.2, -bank * 0.6)
+			_crouch(squash)
+		"jump":
+			_blend = 17.0
+			_airborne(clampf(rise / 6.0, -1.3, 1.0), smoothstep(1.0, 5.0, pace))
+			_turn("rig", 0, 0, bank * 0.5)
+			return
 		"walk":
 			_blend = 20.0
 			_stride(t * 8.0, 27.0, 38.0, 24.0, 3.0)
@@ -132,6 +154,16 @@ func _pose(name_: String, t: float) -> void:
 			_turn("head", 3, 0, -7)
 			_turn("arm_r", 8, 0, 122)
 			_turn("fore_r", -6, 0, 26.0 + sin(t * 13.0) * 24.0)
+		"sit", "perch":
+			# "perch" is for low steps: the knees rise above the hips.
+			var lift := 108.0 if name_ == "perch" else 88.0
+			_breathe(life)
+			_turn("chest", -6.0 + sin(life * 0.6) * 2.0)
+			_turn("head", 5.0 + sin(life * 1.1) * 3.0, sin(life * 0.37) * 22.0)
+			_pair("thigh", lift, 0, 5)
+			_pair("shin", -lift + 4.0)
+			_pair("arm", 32, 0, 6)
+			_pair("fore", 34, 0, -14)
 		"cheer":
 			_blend = 20.0
 			var hop := fmod(t, 0.8) / 0.8
@@ -146,6 +178,44 @@ func _pose(name_: String, t: float) -> void:
 			_pair("shin", -42.0 * press - 40.0 * rise)
 	_plant(HIPS_Y - 0.02, 0.36, 0.42, 0.13, 0.08, air)
 	_turn("skirt", maxf(_spin.get("thigh_r", Vector3.ZERO).x, _spin.get("thigh_l", Vector3.ZERO).x) * 180.0 / PI * (0.3 if _full_skirt else 0.9))
+
+
+## Metres covered by one full cycle, both steps: long strides when running.
+func _cycle(speed: float) -> float:
+	return remap(speed, 1.2, 3.0, 1.35, 1.95) if speed < 3.0 else minf(remap(speed, 3.0, 6.8, 1.95, 3.7), 3.9)
+
+
+## Knees and hips give, arms fall back for balance. Also the push before a jump.
+func _crouch(amount: float) -> void:
+	_pair("thigh", 46.0 * amount)
+	_pair("shin", -84.0 * amount)
+	_turn("chest", -20.0 * amount)
+	_turn("head", 13.0 * amount)
+	_pair("arm", -26.0 * amount, 0, 9.0 * amount)
+	_pair("fore", 16.0 * amount)
+
+
+## Push off, gather at the top, reach for the ground. `v` runs from 1 going up to -1 coming down;
+## with a run-up (`run`) the legs split like a hurdle, on the spot they tuck together.
+func _airborne(v: float, run: float) -> void:
+	var up := maxf(v, 0.0)
+	var down := maxf(-v, 0.0)
+	var top := 1.0 - minf(absf(v), 1.0)
+	var lead := "r" if sin(stride) >= 0.0 else "l"
+	var rear := "l" if lead == "r" else "r"
+	_turn("rig", -5.0 - 7.0 * run + 5.0 * down)
+	_turn("chest", 4.0 * up - 9.0 * top - 5.0 * down)
+	_turn("head", 7.0 * up + 2.0 * top - 9.0 * down)
+	_turn("thigh_" + lead, 26.0 * up + 58.0 * top + 27.0 * down)
+	_turn("shin_" + lead, -34.0 * up - 74.0 * top - 20.0 * down)
+	_turn("thigh_" + rear, -20.0 * up + lerpf(36.0, -20.0, run) * top + lerpf(18.0, 4.0, run) * down)
+	_turn("shin_" + rear, -14.0 * up - 62.0 * top - 24.0 * down)
+	# Arms throw the body up, then open for balance.
+	_turn("arm_" + rear, 92.0 * up + 46.0 * top + 14.0 * down)
+	_turn("arm_" + lead, lerpf(80.0, -12.0, run) * up + lerpf(34.0, -22.0, run) * top + 4.0 * down)
+	_pair("arm", 0, 0, 6.0 * up + 26.0 * top + 48.0 * down)
+	_pair("fore", 34.0 * up + 30.0 * top + 12.0 * down)
+	_pair("thigh", 0, 0, 3.0)
 
 
 ## Weight on the right leg, left knee loose; shoulders counter the hips.

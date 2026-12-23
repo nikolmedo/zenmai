@@ -7,6 +7,8 @@ const CHUNK := 40.0
 
 var water := CityMesh.new()
 var body: StaticBody3D
+var seats: Array[Dictionary] = [] ## {at: Transform3D, pose: String}
+var meetings: Array[Vector3] = [] ## open ground where a group can stand
 var _layout := CityLayout.new()
 var _chunks := {}
 var _built := false

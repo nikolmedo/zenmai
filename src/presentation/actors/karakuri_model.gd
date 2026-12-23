@@ -123,7 +123,7 @@ func _add(slot: String, parent: Node3D, mesh: Mesh) -> void:
 
 
 func _anims() -> PackedStringArray:
-	return ["idle", "walk", "melee", "ranged", "guard", "hit", "wind", "defeat", "victory"]
+	return ["idle", "move", "jump", "walk", "melee", "ranged", "guard", "hit", "wind", "defeat", "victory"]
 
 
 func _durations() -> Dictionary:
@@ -165,36 +165,40 @@ func _pose(name_: String, t: float) -> void:
 	_pair("shin", -26)
 	match name_:
 		"idle":
-			var breath := sin(life * 2.1)
-			_turn("thigh_r", 11)
-			_turn("shin_r", -4)
-			_turn("thigh_l", -10)
-			_turn("shin_l", 3)
-			_turn("hips", 0, 9)
-			_move("chest", Vector3(0, breath * 0.004, 0))
-			_turn("chest", breath * 1.4, sin(life * 0.7) * 2.5 - 4.0)
-			# Clockwork head: small steps instead of a smooth sway.
-			_turn("head", -breath * 1.6, roundf(sin(life * 0.55) * 2.0) * 7.0, sin(life * 1.05) * 2.0)
-			_pair("arm", breath * 3.0, 0, breath * 1.5)
+			_stand(life)
+		"jump":
+			_blend = 18.0
+			var v := clampf(rise / 6.0, -1.3, 1.0)
+			var up := maxf(v, 0.0)
+			var down := maxf(-v, 0.0)
+			var top := 1.0 - minf(absf(v), 1.0)
+			_turn("rig", -8.0 * up - 4.0 * top + 3.0 * down, 0, bank * 0.5)
+			_turn("head", 8.0 * up - 9.0 * down)
+			_pair("arm", -34.0 * up + 8.0 * top + 6.0 * down, 0, 8.0 * up + 22.0 * top + 44.0 * down)
+			_turn("thigh_r", -22.0 * up + 34.0 * top + 12.0 * down)
+			_turn("shin_r", 10.0 * up - 44.0 * top - 4.0 * down)
+			_turn("thigh_l", -30.0 * up + 10.0 * top + 8.0 * down)
+			_turn("shin_l", 6.0 * up - 40.0 * top - 6.0 * down)
+			_droop()
+			_flatten_feet("walk")
+			return
+		"move":
+			_blend = 32.0
+			var go := smoothstep(0.05, 1.3, pace)
+			var fast := smoothstep(3.0, 6.0, pace)
+			_partly(1.0 - go, func() -> void: _stand(life))
+			_partly(go, func() -> void: _march(stride, lerpf(27.0, 40.0, fast), lerpf(44.0, 66.0, fast), 5.0 + 9.0 * fast))
+			air = absf(cos(stride)) * 0.05 * fast
+			_turn("rig", 0, 0, bank)
+			_turn("head", 0, bank * 1.2)
+			_pair("thigh", 32.0 * squash)
+			_pair("shin", -60.0 * squash)
+			_turn("chest", -14.0 * squash)
+			_turn("head", 10.0 * squash)
+			_pair("arm", -10.0 * squash, 0, 20.0 * squash)
 		"walk":
 			_blend = 22.0
-			var w := t * 9.5
-			var s := sin(w)
-			# Heavy step: the frame sinks and the shoulders give just after each footfall.
-			var fall := cos(w * 2.0 - 0.6)
-			_turn("rig", -5, 0, s * 3.0)
-			_turn("chest", -2.6 * fall, 0, -cos(w) * 3.0)
-			_turn("head", 2.6 * fall)
-			_pair("arm", 0, 0, 2.0 - 2.5 * fall)
-			_turn("hips", 0, s * 7.0)
-			_turn("chest", 0, -s * 13.0)
-			_turn("head", 3, s * 6.0, -s * 2.5)
-			for side: String in ["r", "l"]:
-				var k := 1.0 if side == "r" else -1.0
-				_turn("thigh_" + side, s * k * 36.0 + 4.0)
-				_turn("shin_" + side, -maxf(cos(w) * k, 0.0) * 48.0 - 6.0)
-				_turn("arm_" + side, -s * k * 34.0)
-				_turn("fore_" + side, 18.0 + maxf(-s * k, 0.0) * 18.0)
+			_march(t * 9.5, 36.0, 48.0, 5.0)
 		"melee":
 			_blend = 30.0
 			var swing := _keys(t, [0.0, 0.0, 0.28, -1.0, 0.42, 1.0, 0.56, 1.0, 0.85, 0.0])
@@ -291,13 +295,51 @@ func _pose(name_: String, t: float) -> void:
 		_plant(HIPS_Y - 0.02, THIGH, KarakuriParts.ANKLE, 0.12, 0.07, air, KarakuriParts.SOLE)
 
 
+func _stand(life: float) -> void:
+	var breath := sin(life * 2.1)
+	_turn("thigh_r", 11)
+	_turn("shin_r", -4)
+	_turn("thigh_l", -10)
+	_turn("shin_l", 3)
+	_turn("hips", 0, 9)
+	_move("chest", Vector3(0, breath * 0.004, 0))
+	_turn("chest", breath * 1.4, sin(life * 0.7) * 2.5 - 4.0)
+	# Clockwork head: small steps instead of a smooth sway.
+	_turn("head", -breath * 1.6, roundf(sin(life * 0.55) * 2.0) * 7.0, sin(life * 1.05) * 2.0)
+	_pair("arm", breath * 3.0, 0, breath * 1.5)
+
+
+## Heavy walk: `w` is the phase, `leg` and `knee` the swing in degrees.
+func _march(w: float, leg: float, knee: float, lean: float) -> void:
+	var s := sin(w)
+	# Heavy step: the frame sinks and the shoulders give just after each footfall.
+	var fall := cos(w * 2.0 - 0.6)
+	_turn("rig", -lean, 0, s * 3.0)
+	_turn("chest", -2.6 * fall, 0, -cos(w) * 3.0)
+	_turn("head", 2.6 * fall)
+	_pair("arm", 0, 0, 2.0 - 2.5 * fall)
+	_turn("hips", 0, s * 7.0)
+	_turn("chest", 0, -s * 13.0)
+	_turn("head", 3, s * 6.0, -s * 2.5)
+	for side: String in ["r", "l"]:
+		var k := 1.0 if side == "r" else -1.0
+		_turn("thigh_" + side, s * k * leg + 4.0)
+		_turn("shin_" + side, -maxf(cos(w) * k, 0.0) * knee - 6.0)
+		_turn("arm_" + side, -s * k * 34.0)
+		_turn("fore_" + side, 18.0 + maxf(-s * k, 0.0) * 18.0)
+
+
+func _cycle(speed: float) -> float:
+	return clampf(remap(speed, 1.2, 6.8, 0.95, 2.5), 0.85, 2.7)
+
+
 ## Ankles cancel the leg angles so soles stay level; a lifted foot keeps part of its swing.
 func _flatten_feet(name_: String) -> void:
 	for side: String in ["r", "l"]:
 		var a: Vector3 = _spin.get("thigh_" + side, Vector3.ZERO)
 		var b: Vector3 = _spin.get("shin_" + side, Vector3.ZERO)
 		var pitch: float = a.x + b.x + _spin.get("rig", Vector3.ZERO).x
-		_spin["foot_" + side] = Vector3(-pitch * (0.72 if name_ == "walk" else 1.0), 0, -a.z)
+		_spin["foot_" + side] = Vector3(-pitch * (0.72 if name_ in ["walk", "move"] else 1.0), 0, -a.z)
 
 
 ## Broken parts barely follow the anim and hang from their joints.

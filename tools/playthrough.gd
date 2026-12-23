@@ -250,7 +250,73 @@ func _reload(game: Node, main: Node, city: Node) -> void:
 
 
 ## Frame times with vsync off. Run this part alone.
+## Film strips of the player and the robot moving, seen from the side, to judge the animation.
+func _moves(_game: Node, _main: Node, city: Node) -> void:
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.fov = 34
+	city.hud.visible = false
+	for strip: Array in [["jump", [], 0.0], ["run_jump", ["move_forward", "run"], 0.7], ["land_jump", [], 0.0], ["walk", ["move_forward"], 0.7], ["run", ["move_forward", "run"], 0.7], ["stop", ["move_forward", "run"], 0.7]]:
+		city.player.place(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(54, 0.1, 52.5)))
+		city.companion.snap()
+		camera.make_current()
+		await create_timer(0.4).timeout
+		var ground: float = city.player.global_position.y
+		for key: String in strip[1]:
+			Input.action_press(key)
+		await create_timer(maxf(strip[2], 0.05)).timeout
+		if "jump" in strip[0]:
+			Input.action_press("jump")
+		if "land" in strip[0]:
+			await create_timer(0.74).timeout
+		Engine.time_scale = 0.4
+		if strip[0] == "stop":
+			for key: String in strip[1]:
+				Input.action_release(key)
+		var sheet := Image.create(1920, 960, false, Image.FORMAT_RGBA8)
+		var peak := 0.0
+		for i in 12:
+			var at: Vector3 = city.player._shown
+			peak = maxf(peak, at.y - ground)
+			camera.look_at_from_position(Vector3(at.x - 0.6, ground + 1.3, at.z - 6.0), Vector3(at.x - 0.6, ground + 1.1, at.z))
+			await RenderingServer.frame_post_draw
+			var frame := root.get_texture().get_image()
+			frame.convert(Image.FORMAT_RGBA8)
+			frame.resize(853, 480)
+			sheet.blit_rect(frame, Rect2i(266, 0, 320, 480), Vector2i(i % 6 * 320, i / 6 * 480))
+			await create_timer(0.02).timeout
+		Engine.time_scale = 1.0
+		sheet.save_png("res://artifacts/play_moves_%s.png" % strip[0])
+		print(strip[0], " altura=%.2f" % peak)
+		for key in ["move_forward", "run", "jump"]:
+			Input.action_release(key)
+	camera.queue_free()
+
+
+## The plaza with everybody in place, from the heights of the reference pictures.
+func _crowd(_game: Node, _main: Node, city: Node) -> void:
+	await _until_full(city)
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.fov = 60
+	for view: Array in [["crowd_ring", Vector3(38, 5.5, 60), Vector3(38, 0.8, 43)], ["crowd_seats", Vector3(33, 2.2, 50), Vector3(29.4, 0.9, 56)], ["crowd_bench", Vector3(33, 1.8, 49), Vector3(28, 0.8, 47)], ["crowd_stadium", Vector3(97, 3.5, 5), Vector3(82, 1.5, -9)]]:
+		city.player.place(Transform3D(Basis.IDENTITY, view[1] * Vector3(1, 0, 1) + Vector3(0, 0.1, 0)))
+		camera.look_at_from_position(view[1], view[2])
+		camera.make_current()
+		await _shot(view[0])
+	camera.queue_free()
+
+
+func _until_full(city: Node) -> void:
+	var limit := Time.get_ticks_msec() + 20000
+	while not city.street_full and Time.get_ticks_msec() < limit:
+		await process_frame
+	_expect(city.street_full, "la calle no se terminó de llenar")
+	print("gente=", city.get_children().filter(func(n: Node) -> bool: return n.get("npc_name") != null).size())
+
+
 func _perf(_game: Node, _main: Node, city: Node) -> void:
+	await _until_full(city)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	for point in ["spawn", "plaza", "estadio", "ramen", "santuario"]:

@@ -6,7 +6,7 @@ signal battle_requested(rival_id: String, quest_id: String)
 signal title_requested
 signal reload_requested ## another save was loaded: the world must be rebuilt
 
-const WALKERS := 40
+const WALKERS := 32
 const REACH := 3.0
 
 var player := Player.new()
@@ -19,6 +19,7 @@ var _screen: Control
 var _busy := false
 var _people: Array[Npc] = []
 var _hosts := {} ## point id -> Npc
+var street_full := false ## everyone who fills the streets has arrived
 var _refresh := 0.0
 var _rng := RandomNumberGenerator.new()
 var _neighbour_looks: Array[Dictionary] = []
@@ -97,25 +98,83 @@ func _populate() -> void:
 	_fill_streets()
 
 
-## Pedestrians join while the player already walks: meshes come from a worker thread, so no frame waits.
+## The street fills up while the player already walks: groups and onlookers first, then pedestrians.
 func _fill_streets() -> void:
+	await _start_sparring()
+	for i in 16:
+		var a := TAU * (i + 0.5) / 16
+		# The north and south sides of the ring stay open for whoever duels.
+		if absf(cos(a)) < 0.4:
+			continue
+		var out := Vector3(cos(a), 0, sin(a))
+		var at := Vector3(CityLayout.RING.x, 0.05, CityLayout.RING.y) + out * _rng.randf_range(9.7, 10.4)
+		await _extra(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), at), ["idle", "cheer", "talk", "idle"][i % 4], i % 4 == 0)
+	for seat in city.seats:
+		if _rng.randf() < 0.55:
+			await _extra(seat.at, seat.pose, false)
+	for spot in city.meetings:
+		var size := 2 + _rng.randi() % 2
+		var from := _rng.randf() * TAU
+		for i in size:
+			var out := Vector3(cos(from + TAU * i / size), 0, sin(from + TAU * i / size))
+			await _extra(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), spot + out * 0.72), "talk" if i == 0 else "idle", i == 1)
 	var routes := city.routes()
-	var tints: Array = Game.catalog.kokoros.values().map(func(kokoro): return Color(kokoro.color))
 	for i in WALKERS if not routes.is_empty() else 0:
-		var look := Cast.random_look(_rng)
-		var families := Cast.random_robot(_rng, Game.catalog) if i % 2 == 0 else {}
-		var task := WorkerThreadPool.add_task(_prepare.bind([look, families]))
-		while not WorkerThreadPool.is_task_completed(task):
-			await Engine.get_main_loop().process_frame
-		WorkerThreadPool.wait_for_task_completion(task)
-		var walker := Npc.new()
-		add_child(walker)
-		walker.setup("", look)
-		var route: PackedVector3Array = routes[i % routes.size()]
-		walker.stroll(route, _rng.randi() % route.size())
-		if not families.is_empty():
-			walker.bring(families, tints[_rng.randi() % tints.size()])
+		var walker := await _newcomer(i % 2 == 0, routes[i % routes.size()])
+		if walker == null:
+			return
+	street_full = true
+
+
+func _extra(at: Transform3D, pose: String, with_robot: bool) -> void:
+	var person := await _newcomer(with_robot)
+	if person == null:
+		return
+	person.global_transform = at
+	person.model.play(pose)
+
+
+## Somebody new in the street. Meshes come from a worker thread, so no frame waits. Null once the scene is gone.
+func _newcomer(with_robot: bool, route := PackedVector3Array()) -> Npc:
+	var look := Cast.random_look(_rng)
+	var families := Cast.random_robot(_rng, Game.catalog) if with_robot else {}
+	await _prepare_aside(look, families)
+	if not is_inside_tree():
+		return null
+	var person := Npc.new()
+	add_child(person)
+	person.setup("", look)
+	person.sight = 48.0
+	if not route.is_empty():
+		person.stroll(route, _rng.randi() % route.size())
+	if with_robot:
+		person.bring(families, _any_tint())
+	await Engine.get_main_loop().process_frame
+	return person if is_inside_tree() else null
+
+
+func _start_sparring() -> void:
+	var families: Array[Dictionary] = [Cast.random_robot(_rng, Game.catalog), Cast.random_robot(_rng, Game.catalog)]
+	for one in families:
+		await _prepare_aside(HumanModel.DEFAULT_LOOK, one)
+	if not is_inside_tree():
+		return
+	var match_ := Sparring.new()
+	add_child(match_)
+	match_.position = Vector3(CityLayout.RING.x, 0.1, CityLayout.RING.y)
+	match_.setup(families, [_any_tint(), _any_tint()])
+
+
+func _any_tint() -> Color:
+	var kokoros: Array = Game.catalog.kokoros.values()
+	return Color(kokoros[_rng.randi() % kokoros.size()].color)
+
+
+func _prepare_aside(look: Dictionary, families: Dictionary) -> void:
+	var task := WorkerThreadPool.add_task(_prepare.bind([look, families]))
+	while not WorkerThreadPool.is_task_completed(task):
 		await Engine.get_main_loop().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
 
 
 static func _prepare(pair: Array) -> void:

@@ -46,9 +46,9 @@ static func _mesh() -> ArrayMesh:
 	_blob(tool, Vector3(0, 1.13, 0.015), Vector3(0.150, 0.165, 0.145), SKIN, 12, 8)
 	_blob(tool, Vector3(0, 1.165, -0.01), Vector3(0.185, 0.185, 0.18), HAIR, 14, 10)
 	for s: float in [-1.0, 1.0]:
-		_eye(tool, Vector3(s * 0.062, 1.095, 0.154), Vector2(0.034, 0.042), WHITE)
-		_eye(tool, Vector3(s * 0.057, 1.093, 0.157), Vector2(0.022, 0.037), INK)
-		_eye(tool, Vector3(s * 0.062, 1.150, 0.155), Vector2(0.036, 0.008), INK)
+		_eye(tool, Vector3(s * 0.060, 1.093, 0.155), Vector2(0.027, 0.047), INK)
+		_eye(tool, Vector3(s * 0.060 - 0.008, 1.113, 0.160), Vector2(0.009, 0.013), WHITE)
+		_eye(tool, Vector3(s * 0.062, 1.158, 0.155), Vector2(0.034, 0.007), INK)
 	_eye(tool, Vector3(0, 1.018, 0.142), Vector2(0.024, 0.009), INK)
 	# Tufts of the short styles: swept up and back from the crown.
 	for item: Array in [[0.0, 0.25, 0.20], [0.9, 0.35, 0.17], [-0.9, 0.35, 0.17], [1.9, 0.55, 0.19], [-1.9, 0.55, 0.19], [PI, 0.5, 0.22], [2.5, 0.95, 0.17], [-2.5, 0.95, 0.17]]:

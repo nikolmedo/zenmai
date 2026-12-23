@@ -2,10 +2,15 @@ class_name Player
 extends CharacterBody3D
 ## Third-person walker with an orbit camera. Keyboard + mouse or gamepad.
 
-const WALK := 3.4
+const WALK := 3.0
 const RUN := 6.8
-const GRAVITY := 18.0
-const JUMP := 6.0
+const JUMP := 6.1
+# Lighter at the top of the jump, heavier on the way down: reads as weight, not as floating.
+const GRAVITY_UP := 17.0
+const GRAVITY_TOP := 11.0
+const GRAVITY_DOWN := 25.0
+const PUSH_TIME := 0.07 ## knees bend before the feet leave the ground
+const FORGIVE := 0.12 ## a jump pressed this early, or this late after an edge, still counts
 
 var model: HumanModel
 var enabled := true
@@ -14,6 +19,13 @@ var _pitch := -0.22
 var _arm := SpringArm3D.new()
 var _camera := Camera3D.new()
 var _step := 0.0
+var _push := -1.0 ## time left of the bend before a jump; negative when there is none
+var _asked := 9.0 ## seconds since jump was pressed
+var _loose := 0.0 ## seconds since the ground was left
+var _airborne := false
+var _fall := 0.0
+var _before := Vector3.ZERO ## body position one physics tick ago, to draw between ticks
+var _shown := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -44,7 +56,7 @@ func refresh_look() -> void:
 	model = HumanModel.new()
 	add_child(model)
 	model.build(Game.session.state.look)
-	model.play("idle")
+	model.play("move")
 
 
 func place(at: Transform3D) -> void:
@@ -52,7 +64,11 @@ func place(at: Transform3D) -> void:
 	yaw = at.basis.get_euler().y
 	model.rotation.y = yaw
 	velocity = Vector3.ZERO
-	_follow(1.0)
+	_push = -1.0
+	_airborne = false
+	_before = global_position
+	_shown = global_position
+	_follow(1.0, 1.0)
 
 
 func activate_camera() -> void:
@@ -71,22 +87,73 @@ func _physics_process(delta: float) -> void:
 		stick = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var running := enabled and Input.is_action_pressed("run")
 	var goal := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, yaw) * (RUN if running else WALK)
-	velocity.x = move_toward(velocity.x, goal.x, delta * 28.0)
-	velocity.z = move_toward(velocity.z, goal.z, delta * 28.0)
-	if not is_on_floor():
-		velocity.y -= GRAVITY * delta
-	elif enabled and Input.is_action_just_pressed("jump"):
-		velocity.y = JUMP
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	# Quick to start and stop on the ground, committed in the air.
+	var grip := 3.0 if _airborne else (10.0 if goal.length() >= flat.length() else 12.0)
+	flat = flat.lerp(goal, 1.0 - exp(-delta * grip))
+	if goal == Vector3.ZERO and flat.length() < 0.08:
+		flat = Vector3.ZERO
+	velocity.x = flat.x
+	velocity.z = flat.z
+	_jump(delta)
+	_before = global_position
 	move_and_slide()
-	var flat := Vector2(velocity.x, velocity.z).length()
-	if flat > 0.3:
-		model.rotation.y = lerp_angle(model.rotation.y, atan2(-velocity.x, -velocity.z), minf(1.0, delta * 12.0))
-		_step += flat * delta
-		if _step > (2.4 if running else 1.5) and is_on_floor():
-			_step = 0.0
+	if _airborne and is_on_floor() and velocity.y <= 0.01:
+		_airborne = false
+		model.land(_fall)
+		if _fall > 3.0:
 			Audio.play("step")
-	model.play("run" if flat > 4.6 else ("walk" if flat > 0.3 else "idle"))
-	_follow(minf(1.0, delta * 14.0))
+	_step += flat.length() * delta
+	if _step > (1.85 if running else 1.0) and is_on_floor():
+		_step = 0.0
+		Audio.play("step")
+
+
+func _jump(delta: float) -> void:
+	_asked += delta
+	if enabled and Input.is_action_just_pressed("jump"):
+		_asked = 0.0
+	_loose = 0.0 if is_on_floor() else _loose + delta
+	if _asked < FORGIVE and _push < 0.0 and not _airborne and _loose < FORGIVE:
+		_push = PUSH_TIME
+		_asked = 9.0
+	if _push >= 0.0:
+		_push -= delta
+		if _push < 0.0:
+			velocity.y = JUMP
+			_airborne = true
+			return
+	if is_on_floor():
+		return
+	_airborne = _airborne or _loose > 0.15
+	# Letting go early makes a short hop.
+	if velocity.y > 2.4 and enabled and not Input.is_action_pressed("jump"):
+		velocity.y = lerpf(velocity.y, 2.4, 1.0 - exp(-delta * 16.0))
+	var pull := GRAVITY_TOP if absf(velocity.y) < 1.4 else (GRAVITY_UP if velocity.y > 0.0 else GRAVITY_DOWN)
+	velocity.y = maxf(velocity.y - pull * delta, -30.0)
+	_fall = maxf(-velocity.y, 0.0)
+
+
+## Everything visible moves at the screen's rate, between the last two physics ticks.
+func _process(delta: float) -> void:
+	var at := _before.lerp(global_position, Engine.get_physics_interpolation_fraction())
+	# Kerbs and steps are climbed smoothly; jumps keep their exact height.
+	at.y = at.y if _airborne else lerpf(_shown.y, at.y, 1.0 - exp(-delta * 20.0))
+	_shown = at
+	model.global_position = at
+	var flat := Vector2(velocity.x, velocity.z)
+	var turning := 0.0
+	if flat.length() > 0.3:
+		var from := model.rotation.y
+		model.rotation.y = lerp_angle(from, atan2(-flat.x, -flat.y), 1.0 - exp(-delta * (5.0 if _airborne else 11.0)))
+		turning = angle_difference(from, model.rotation.y) / maxf(delta, 0.001)
+	model.brace = 0.75 if _push >= 0.0 else 0.0
+	model.rise = velocity.y
+	model.travel(0.0 if _airborne else delta, flat.length(), turning)
+	model.play("jump" if _airborne else "move")
+	_camera.fov = lerpf(_camera.fov, 62.0 + 5.0 * smoothstep(WALK, RUN, flat.length()), 1.0 - exp(-delta * 4.0))
+	# The view lags a little behind a jump, so the height is felt.
+	_follow(1.0 - exp(-delta * 16.0), 1.0 - exp(-delta * (6.0 if _airborne else 11.0)))
 
 
 func _look(amount: Vector2) -> void:
@@ -97,8 +164,11 @@ func _look(amount: Vector2) -> void:
 	_pitch = clampf(_pitch - amount.y, -1.1, 0.25)
 
 
-func _follow(weight: float) -> void:
-	_arm.global_position = _arm.global_position.lerp(global_position + Vector3.UP * 1.55, weight)
+func _follow(weight: float, weight_up: float) -> void:
+	var goal := _shown + Vector3.UP * 1.55
+	var at := _arm.global_position.lerp(goal, weight)
+	at.y = lerpf(_arm.global_position.y, goal.y, weight_up)
+	_arm.global_position = at
 	_arm.rotation = Vector3(_pitch, yaw, 0)
 	# With a wall behind, the lens would end up inside the player's hair.
 	model.visible = _arm.get_hit_length() > 1.3

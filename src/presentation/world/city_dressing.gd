@@ -4,6 +4,12 @@ extends RefCounted
 
 const INK := Color("3b313d")
 
+## Places to sit on each piece of furniture: [local spot, pose].
+const SEATS := {
+	"bench": [[Vector3(-0.45, 0.05, 0.02), "sit"], [Vector3(0.42, 0.05, 0.02), "sit"]],
+	"tiers": [[Vector3(-0.95, 0.35, 0.02), "perch"], [Vector3(0.0, 0.35, 0.02), "perch"], [Vector3(0.9, 0.65, 0.57), "perch"], [Vector3(-0.35, 0.65, 0.57), "perch"]],
+}
+
 var _layout: CityLayout
 var _props: CityProps
 var _city: CityBuilder
@@ -33,6 +39,19 @@ func dress() -> void:
 	_arcades()
 	_hill()
 	_yards()
+	_meeting_spots()
+
+
+## Free ground where people can stand in groups, taken after everything else is in place.
+func _meeting_spots() -> void:
+	for area: Array in [[Rect2(17, 30, 42, 29), 7], [Rect2(66, -8, 38, 4), 4], [Rect2(-62, 80, 40, 8), 3]]:
+		var left: int = area[1]
+		for attempt in 90:
+			var box: Rect2 = area[0]
+			var p := box.position + Vector2(_rng.randf(), _rng.randf()) * box.size
+			if p.distance_to(CityLayout.RING) > 13.0 and left > 0 and _claim(p, 1.0):
+				_city.meetings.append(Vector3(p.x, 0.05, p.y))
+				left -= 1
 
 
 ## Hedges, seats and machines on both sides of the stadium doors.
@@ -61,7 +80,10 @@ func _claim(p: Vector2, r: float, walk := 0.75) -> bool:
 func _put(kind: String, p: Vector2, yaw: float, r: float, scale := 1.0, tint := Color.WHITE) -> bool:
 	if not _claim(p, r):
 		return false
-	_props.put(kind, Vector3(p.x, 0.05, p.y), yaw, scale, tint)
+	var at := Vector3(p.x, 0.05, p.y)
+	_props.put(kind, at, yaw, scale, tint)
+	for seat: Array in SEATS.get(kind, []):
+		_city.seats.append({"at": Transform3D(Basis(Vector3.UP, yaw), at).translated_local(seat[0]), "pose": seat[1]})
 	return true
 
 
@@ -124,8 +146,8 @@ func _plaza() -> void:
 	for h: Vector3 in [Vector3(18.6, 41, PI / 2), Vector3(18.6, 44, PI / 2), Vector3(24.6, 45.5, PI / 2), Vector3(24.6, 42.5, PI / 2), Vector3(51.6, 47.4, PI / 2), Vector3(51.6, 50.2, PI / 2),
 			Vector3(33.4, 59.0, 0), Vector3(36.2, 59.0, 0), Vector3(40.0, 59.0, 0), Vector3(43.0, 59.0, 0), Vector3(26.6, 58.9, 0), Vector3(52.0, 34.2, 0), Vector3(24.2, 36.6, 0)]:
 		_hedge(Vector2(h.x, h.y), h.z)
-	_put("tiers", Vector2(29.4, 55.2), PI, 1.5)
-	_put("tiers", Vector2(47.0, 54.9), PI, 1.5)
+	_put("tiers", Vector2(29.4, 55.2), 0, 1.5)
+	_put("tiers", Vector2(47.0, 54.9), 0, 1.5)
 	_put("kiosk", Vector2(50.6, 40.4), PI / 2, 1.3)
 	_put("kiosk", Vector2(18.2, 56.6), -PI / 2, 1.3)
 	for v: Vector3 in [Vector3(16.0, 49.2, -PI / 2), Vector3(16.0, 50.5, -PI / 2), Vector3(57.0, 56.4, PI / 2)]:

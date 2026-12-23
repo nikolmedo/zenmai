@@ -11,6 +11,15 @@ var clock := 0.0
 ## Multiplies playback, e.g. to match the walking speed.
 var tempo := 1.0
 
+# What the body is doing in the world, read by the "move" and "jump" poses.
+var pace := 0.0 ## metres per second, eased
+var stride := 0.0 ## phase of the step cycle, advanced by the distance covered so feet do not slide
+var bank := 0.0 ## degrees leaned into a turn
+var rise := 0.0 ## vertical speed while in the air
+var brace := 0.0 ## crouch held on purpose, 0 to 1
+var squash := 0.0 ## current crouch; a spring that follows `brace` and takes landings
+var _squash_speed := 0.0
+
 var _spin := {}
 var _shift := {}
 var _rest := {}
@@ -52,7 +61,27 @@ func play(next: String) -> void:
 		anim_finished.emit(interrupted)
 
 
+## Advances the step cycle. `turning` is the heading change in radians per second.
+func travel(delta: float, speed: float, turning := 0.0) -> void:
+	pace = lerpf(pace, speed, 1.0 - exp(-delta * 11.0))
+	stride = wrapf(stride + TAU * pace * delta / _cycle(pace), 0.0, TAU)
+	bank = lerpf(bank, clampf(turning * pace * 0.45, -11.0, 11.0), 1.0 - exp(-delta * 7.0))
+
+
+## Takes the blow of a fall at `speed` metres per second.
+func land(speed: float) -> void:
+	_squash_speed += minf(speed, 12.0) * 2.9
+
+
+## Metres covered by one full cycle, both steps.
+func _cycle(_speed: float) -> float:
+	return 1.5
+
+
 func _process(delta: float) -> void:
+	var tick := minf(delta, 0.033)
+	_squash_speed += ((brace - squash) * 210.0 - _squash_speed * 21.0) * tick
+	squash += _squash_speed * tick
 	clock += delta * tempo
 	_apply(1.0 - exp(-delta * _blend))
 	if _durations().has(anim) and not _reported and clock >= _durations()[anim]:
@@ -103,6 +132,7 @@ func _mesh(parent: Node3D, mesh: Mesh, material: Material, at := Vector3.ZERO, s
 		node.set_surface_override_material(0, material)
 	if not shadow:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.set_meta("no_shadow", true)
 	parent.add_child(node)
 	return node
 
@@ -113,6 +143,17 @@ func _clear() -> void:
 		child.queue_free()
 	joints.clear()
 	_rest.clear()
+
+
+## Adds the turns made by `part` scaled by `weight`.
+func _partly(weight: float, part: Callable) -> void:
+	var spin := _spin.duplicate()
+	var shift := _shift.duplicate()
+	part.call()
+	for id: String in _spin:
+		_spin[id] = spin.get(id, Vector3.ZERO).lerp(_spin[id], weight)
+	for id: String in _shift:
+		_shift[id] = shift.get(id, Vector3.ZERO).lerp(_shift[id], weight)
 
 
 ## Degrees, added to whatever the pose already set.
