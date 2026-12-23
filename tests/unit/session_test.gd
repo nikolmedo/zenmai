@@ -68,3 +68,15 @@ func test_quest_gates() -> void:
 	check(result.finished, "no termina")
 	equal(game.state.tracked, "marea_alta")
 	equal(game.quests.at_point("plaza"), ["marea_alta"] as Array[String])
+
+
+func test_track_only_active_quests() -> void:
+	var game := session()
+	check(not game.track_quest("final"), "sigue una misión bloqueada")
+	check(not game.track_quest("inexistente"), "sigue una misión inexistente")
+	equal(game.state.tracked, "primer_latido")
+	for id in ["primer_latido", "primer_latido", "marea_alta"]:
+		game.advance_quest(id)
+	check(game.track_quest("caldo_perfecto") or not game.quests.is_active("caldo_perfecto"), "no sigue una misión activa")
+	check(game.track_quest("marea_alta"), "no sigue la principal")
+	equal(game.state.tracked, "marea_alta")

@@ -257,3 +257,11 @@ func _grant(reward: Dictionary, report: Dictionary) -> void:
 	for id in reward.get("clothes", []):
 		if id not in state.clothes:
 			state.clothes.append(id)
+
+
+## Chooses the quest shown in the HUD. Only active quests can be followed.
+func track_quest(id: String) -> bool:
+	if not quests.is_active(id):
+		return false
+	state.tracked = id
+	return true
