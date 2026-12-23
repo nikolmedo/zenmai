@@ -17,7 +17,7 @@ func show_title() -> void:
 	title.new_game.connect(show_creation)
 	title.load_requested.connect(func(slot: String):
 		if Game.load_slot(slot):
-			enter_city())
+			await enter_city())
 	title.quit_requested.connect(func(): get_tree().quit())
 	_swap(title)
 	Audio.music("title")
@@ -28,13 +28,17 @@ func show_creation() -> void:
 	creation.connect("closed", show_title)
 	creation.finished.connect(func(player_name: String, look: Dictionary, kokoro_id: String, starter: String):
 		Game.start_new(player_name, look, kokoro_id, starter)
-		enter_city()
+		await enter_city()
 		_prologue())
 	_swap(creation)
 
 
 func enter_city() -> void:
 	_drop_city()
+	_swap(_loading_card())
+	# Two frames so the card is on screen before the city blocks the main thread.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	_explore = ExploreScene.new()
 	_explore.battle_requested.connect(start_battle)
 	_explore.title_requested.connect(show_title)
@@ -71,6 +75,21 @@ func _battle_done(report: Dictionary, rival_id: String, quest_id: String) -> voi
 		_explore.complete_step(quest_id)
 	else:
 		Game.save_slot("auto")
+
+
+func _loading_card() -> Control:
+	var card := ColorRect.new()
+	card.color = Color("f3eddc")
+	card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var label := Label.new()
+	label.text = tr("Dándole cuerda a la ciudad...")
+	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 34)
+	label.add_theme_color_override("font_color", Toon.INDIGO)
+	card.add_child(label)
+	return card
 
 
 func _prologue() -> void:
