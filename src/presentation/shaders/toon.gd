@@ -41,43 +41,43 @@ static func material(color: Color, options := {}) -> ShaderMaterial:
 	return mat
 
 
-## Bright summer noon used by every 3D scene.
+## Bright late-afternoon anime sunlight used by every 3D scene.
 static func add_daylight(parent: Node3D) -> DirectionalLight3D:
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, 40, 0)
-	sun.light_color = Color("ffe6bf")
-	sun.light_energy = 1.0
+	sun.rotation_degrees = Vector3(-42, 34, 0)
+	sun.light_color = Color("ffebcd")
+	sun.light_energy = 1.10
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 80.0
-	sun.directional_shadow_split_1 = 0.1
+	sun.directional_shadow_max_distance = 92.0
+	sun.directional_shadow_split_1 = 0.09
 	sun.directional_shadow_split_2 = 0.22
 	sun.directional_shadow_split_3 = 0.5
 	sun.directional_shadow_blend_splits = true
-	sun.shadow_blur = 0.7
-	sun.shadow_normal_bias = 2.4
+	sun.shadow_blur = 0.6
+	sun.shadow_normal_bias = 2.2
 	parent.add_child(sun)
 	var holder := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("7cc8ea")
+	env.background_color = Color("6ec2eb")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("b0bde0")
-	env.ambient_light_energy = 0.66
+	env.ambient_light_color = Color("9db4da")
+	env.ambient_light_energy = 0.64
 	grade(env)
 	holder.environment = env
 	parent.add_child(holder)
 	return sun
 
 
-## Color finish shared by every 3D scene: clear tones and a glow that only lights, screens and neon reach.
+## Color finish shared by every 3D scene: clear anime tones and soft halation on neon, glass and sky highlights.
 static func grade(env: Environment) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.04
-	env.adjustment_saturation = 1.1
+	env.adjustment_contrast = 1.07
+	env.adjustment_saturation = 1.09
 	env.glow_enabled = true
-	env.glow_hdr_threshold = 1.15
-	env.glow_intensity = 0.45
-	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.04
+	env.glow_intensity = 0.50
+	env.glow_bloom = 0.08
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE

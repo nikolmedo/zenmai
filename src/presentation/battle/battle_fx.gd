@@ -252,7 +252,7 @@ func tracers(from: Vector3, to: Vector3, life: float) -> void:
 		_run(node, flight, func(t: float) -> void:
 			if not fired[0]:
 				fired[0] = true
-				flare(from + way * 0.12, way)
+				flare(from, way)
 			node.global_transform = Transform3D(aim, from.lerp(goal, t)), i * (life - flight) / (ROUNDS - 1))
 
 

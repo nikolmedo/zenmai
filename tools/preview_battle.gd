@@ -32,6 +32,7 @@ func _run() -> void:
 	await process_frame
 	_game = root.get_node("Game")
 	TranslationServer.set_locale("en")
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	var args := OS.get_cmdline_user_args()
 	match args[0] if args.size() > 0 else "":
 		"edges":
@@ -46,6 +47,8 @@ func _run() -> void:
 			await _duel("silents_shrine", "shrine", 5, "kamado", 8.0)
 		"motion":
 			await _motion()
+		"poses":
+			await _poses()
 		_:
 			await _duel("cup_1", "cup", 7, "tsubame")
 			await _duel("silents_pier", "team", 5, "tsubame")
@@ -140,9 +143,14 @@ func _press(action: String) -> void:
 	await process_frame
 
 
+## Each still reports the cost of its own frame; draws and prims are exact, gpu time is noisy while others render.
 func _save(name: String) -> void:
+	var view := root.get_viewport_rid()
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("res://artifacts/battle_%s_%s.png" % [_tag, name])
+	print(_tag, "_", name, " draws=", root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		" prims=", root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME),
+		" gpu_ms=", snappedf(RenderingServer.viewport_get_measured_render_time_gpu(view), 0.1))
 
 
 func _await_choice(scene: Node3D) -> void:
@@ -173,6 +181,22 @@ func _spanish() -> void:
 	while not _taken.has("victory") and not _taken.has("defeat"):
 		await process_frame
 	await create_timer(0.3).timeout
+	scene.queue_free()
+	await process_frame
+	for item: Array in [["cup_1", "spanish_cup"], ["silents_pier", "spanish_team"]]:
+		_tag = item[1]
+		_shots = false
+		_new_game("tsubame")
+		var next := _make_scene(4.0)
+		next.start(item[0], 7)
+		await _await_choice(next)
+		await create_timer(0.8).timeout
+		await _save("command")
+		await _press("ui_accept")
+		await create_timer(0.6).timeout
+		await _save("choice")
+		next.queue_free()
+		await process_frame
 
 
 # --- Edge cases ---
@@ -331,6 +355,76 @@ func _back_and_fast() -> void:
 
 # --- Stills ---
 
+## One row per family: right arm, left arm and head, each caught while the action happens.
+func _poses() -> void:
+	_tag = "poses"
+	_shots = false
+	const FAMILIES: Array[String] = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent"]
+	const CELL := Vector2i(533, 300)
+	var sheet: Image
+	for row in FAMILIES.size():
+		_phase = "poses " + FAMILIES[row]
+		if row % 4 == 0:
+			sheet = Image.create(CELL.x * 3, CELL.y * 4, false, Image.FORMAT_RGBA8)
+		var column := 0
+		for id: String in ["arm_r", "arm_l", "head"]:
+			var scene := _stage("cup_1", [_bot("bell", FAMILIES[row])], [_bot("rock", "kamado")])
+			scene.pace = 1.0
+			var actor: Fighter = scene.battle.fighters[0]
+			actor.winding = 6
+			for slot in Catalog.SLOTS:
+				actor.parts[slot].hp = maxi(actor.parts[slot].max_hp / 2, 1)
+			await create_timer(0.3).timeout
+			var events: Array[Dictionary] = scene.battle.perform(actor, id, scene.battle.living(1)[0], "torso")
+			if not events.is_empty():
+				var done := [false]
+				scene.moment.connect(func(what: String) -> void:
+					if done[0] or what not in ["impact", "support", "break"]:
+						return
+					done[0] = true
+					await RenderingServer.frame_post_draw
+					var shot := root.get_texture().get_image()
+					shot.convert(Image.FORMAT_RGBA8)
+					shot.resize(CELL.x, CELL.y, Image.INTERPOLATE_LANCZOS)
+					sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, CELL), Vector2i(column * CELL.x, (row % 4) * CELL.y)))
+				await scene.play_events(events)
+			print(FAMILIES[row], " ", id, " ", events[0].action.get("element", "") if not events.is_empty() else "none")
+			scene.queue_free()
+			await process_frame
+			column += 1
+		if row % 4 == 3:
+			sheet.save_png("res://artifacts/battle_poses_%d.png" % (row / 4))
+	await _muzzles()
+
+
+## Side view of every ranged arm as it fires: the tracer has to leave the barrel.
+func _muzzles() -> void:
+	const CELL := Vector2i(533, 300)
+	var sheet := Image.create(CELL.x * 3, CELL.y * 3, false, Image.FORMAT_RGBA8)
+	var arms := [["hanabi", "arm_r"], ["hanabi", "arm_l"], ["kitsune", "arm_r"], ["kitsune", "arm_l"], ["namazu", "arm_r"], ["silent", "arm_r"], ["silent", "arm_l"]]
+	for i in arms.size():
+		var scene := _stage("cup_1", [_bot("bell", arms[i][0])], [_bot("rock", "kamado")])
+		var me: Node3D = scene.battlers[0]
+		var foe: Node3D = scene.battlers[1]
+		var way: Vector3 = (foe.home - me.home).normalized()
+		scene.pace = 1.0
+		me.set_pace(1.0, false)
+		scene.camera.frame(me.home + Vector3(2.0, 1.1, -0.5), me.home + Vector3(0, 0.6, -0.5), 40, true)
+		await create_timer(0.3).timeout
+		me.use_arm(arms[i][1])
+		me.play("ranged")
+		await create_timer(0.4).timeout
+		scene.fx.tracers(me.muzzle(arms[i][1], way), foe.spot("torso"), 0.6)
+		await create_timer(0.12).timeout
+		await RenderingServer.frame_post_draw
+		var shot := root.get_texture().get_image()
+		shot.convert(Image.FORMAT_RGBA8)
+		shot.resize(CELL.x, CELL.y, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, CELL), Vector2i((i % 3) * CELL.x, (i / 3) * CELL.y))
+		scene.queue_free()
+		await process_frame
+	sheet.save_png("res://artifacts/battle_poses_muzzle.png")
+
 func _arenas() -> void:
 	_tag = "arena"
 	_shots = false
@@ -342,7 +436,6 @@ func _arenas() -> void:
 		scene.build_stage(item[0])
 		scene.camera.frame(Vector3(4.4, 2.3, 6.4), Vector3(-0.4, 1.3, -2.0), 52, true)
 		await create_timer(0.7).timeout
-		print(item[1], " draws=", root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), " fps=", Engine.get_frames_per_second())
 		await _save(item[1])
 		scene.queue_free()
 		await process_frame
@@ -367,7 +460,7 @@ func _elements() -> void:
 		await create_timer(0.6).timeout
 	me.position = me.home
 	scene._frame_shot(me, foe)
-	scene.fx.tracers(me.spot("arm_r"), foe.spot("torso"), 0.4)
+	scene.fx.tracers(me.muzzle("arm_r", (foe.home - me.home).normalized()), foe.spot("torso"), 0.4)
 	await create_timer(0.16).timeout
 	await _save("tracers")
 	await create_timer(0.4).timeout

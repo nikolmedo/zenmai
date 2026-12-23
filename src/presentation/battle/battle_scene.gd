@@ -25,6 +25,7 @@ var autopilot := false ## fighter 0 is played by the AI as well
 var _rival_id := ""
 var _rival := {}
 var _people: Array[Node3D] = []
+var _shades := MultiMesh.new() ## contact shade under every body, fighters first
 var _rng := RandomNumberGenerator.new()
 var _clock := 0.0
 var _freeze := 0.0
@@ -83,7 +84,9 @@ func build_stage(rival_id: String) -> void:
 		for id: String in Game.catalog.allies:
 			_add_person(Game.catalog.allies[id].look, Vector3(x, 0, 4.6), Vector3.FORWARD)
 			x += 1.0
+	_make_shades()
 	ui = BattleUi.new()
+	ui.compact_ribbon = BattleArena.kind_for(rival_id) == "stadium"
 	add_child(ui)
 	ui.setup(battlers, camera)
 	ui.looked.connect(_on_looked)
@@ -116,6 +119,30 @@ func _update_score(message := "") -> void:
 	arena.set_score(names, ratios, message if message != "" else I18n.text(_rival.title))
 
 
+## The dark pool under each body's feet, which the toon shadow alone does not give.
+func _make_shades() -> void:
+	var k := CityMesh.new()
+	k.contact(Vector3.ZERO, 1.0, 0.85)
+	_shades.transform_format = MultiMesh.TRANSFORM_3D
+	_shades.mesh = k.shadow.to_mesh(CityMaterials.shade())
+	_shades.instance_count = battlers.size() + _people.size()
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = _shades
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = AABB(Vector3(-10, -1, -10), Vector3(20, 2, 20))
+	add_child(node)
+	_place_shades()
+
+
+## It follows a lunge but stays on the floor.
+func _place_shades() -> void:
+	for i in _shades.instance_count:
+		var fighter := i < battlers.size()
+		var body: Node3D = battlers[i] if fighter else _people[i - battlers.size()]
+		var at := Vector3(body.position.x, 0.012, body.position.z)
+		_shades.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (0.62 if fighter else 0.5)), at))
+
+
 # --- Time ---
 
 func _process(delta: float) -> void:
@@ -128,6 +155,7 @@ func _process(delta: float) -> void:
 		battler.set_pace(speed, frozen)
 	fx.tick(step)
 	arena.tick(step)
+	_place_shades()
 	camera.tick(delta * speed)
 	if ui:
 		ui.overlay.tick(step)
@@ -365,7 +393,7 @@ func _attack(actor: Battler, action: Dictionary, events: Array) -> void:
 			await _wait(0.4)
 			var hit: Dictionary = beats[i][0]
 			var goal := target.spot(hit.get("slot", "torso")) + (Vector3.RIGHT * 0.7 if hit.type == "miss" else Vector3.ZERO)
-			await _shoot(actor, target, actor.spot(arm) + way * 0.12, goal, element)
+			await _shoot(actor, target, actor.muzzle(arm, way), goal, element)
 		await _land(actor, target, element, beats[i], way)
 		await _wait(0.34 if i < beats.size() - 1 else 0.5)
 	if melee:

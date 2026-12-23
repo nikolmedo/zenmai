@@ -87,7 +87,7 @@ static func _salvo(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	# Ballistic computer on one side, comms disc on the other.
 	var box := k.armor(Vector3(-0.122, 0.135, 0.03), Vector3(0.05, 0.1, 0.12), c[1], {"ch": 0.012, "cap": 0.012})
 	k.vent(box.left, Vector2(0, -0.01), Vector2(0.07, 0.04), 3)
-	k.rod(Vector3(-0.128, 0.17, 0.07), Vector3(-0.134, 0.3, 0.115), 0.0045, STEEL, 6)
+	k.rod(Vector3(-0.128, 0.17, 0.05), Vector3(-0.134, 0.268, 0.074), 0.011, STEEL, 6)
 	k.disc(Vector3(0.108, 0.122, 0.02), Vector3.RIGHT, 0.044, 0.03, LIGHT, c[1], 12)
 
 
@@ -103,11 +103,11 @@ static func _lance(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	for s: float in [-1.0, 1.0]:
 		var cheek := k.armor(Vector3(s * 0.086, 0.1, -0.01), Vector3(0.022, 0.13, 0.13), c[1], {"ch": 0.006, "cap": 0.035, "base": 0.03, "deg": Vector3(0, s * -7, 0)})
 		k.bolts(cheek["right" if s > 0 else "left"], [Vector2(0, 0.0)], 0.013, STEEL)
-	# Comet plume: jointed blades streaming from the crown down the back.
-	for i in 4:
-		var link := side_xf(Vector3(0, 0.236 - i * i * 0.012, 0.075 + i * 0.062)) * Transform3D(Basis(Vector3.BACK, 0.1 + i * 0.27), Vector3.ZERO)
-		var w := 0.034 - i * 0.004
-		k.slab([Vector2(0.03, 0.0), Vector2(0.012, w), Vector2(-0.06, w * 0.8), Vector2(-0.084, 0.0), Vector2(-0.05, -w * 0.7), Vector2(0.012, -w * 0.6)], 0.036 - i * 0.006, c[1] if i % 2 == 0 else c[2], link, 0.004)
+	# Crane crest: three broad plates sweeping from the crown down the back.
+	for i in 3:
+		var link := side_xf(Vector3(0, 0.234 - i * i * 0.02, 0.066 + i * 0.066)) * Transform3D(Basis(Vector3.BACK, 0.12 + i * 0.36), Vector3.ZERO)
+		var w := 0.05 - i * 0.004
+		k.slab([Vector2(0.044, 0.0), Vector2(0.014, w * 0.8), Vector2(-0.066, w * 0.8), Vector2(-0.1, 0.0), Vector2(-0.056, -w), Vector2(0.014, -w)], 0.062 - i * 0.008, c[1] if i != 1 else c[2], link, 0.008)
 
 
 static func _colossus(k: ArmorKit, e: ArmorKit, c: Array) -> void:
@@ -130,14 +130,17 @@ static func _colossus(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 
 
 static func _specter(k: ArmorKit, e: ArmorKit, c: Array) -> void:
-	k.armor(Vector3(0, 0.12, 0.0), Vector3(0.146, 0.17, 0.17), DARK, {"ch": 0.034, "cap": 0.03})
+	k.armor(Vector3(0, 0.105, 0.0), Vector3(0.146, 0.14, 0.17), DARK, {"ch": 0.034, "cap": 0.03})
 	# Cowl of separate facets with a forward peak.
 	var hood: PackedVector2Array = [Vector2(-0.07, -0.1), Vector2(0, -0.152), Vector2(0.07, -0.1), Vector2(0.1, 0.0), Vector2(0.07, 0.11), Vector2(-0.07, 0.11), Vector2(-0.1, 0.0)]
-	k.loft(hood, [[0.15, 1.06, 1.06, 0, -0.004], [0.176, 1.0, 0.94, 0, 0.006], [0.226, 0.5, 0.66, 0, 0.05]], c[0], Transform3D.IDENTITY, 0.012)
+	k.loft(hood, [[0.15, 1.06, 1.06, 0, -0.004], [0.176, 1.0, 0.94, 0, 0.006], [0.212, 0.56, 0.66, 0, 0.04]], c[0], Transform3D.IDENTITY, 0.012)
 	for s: float in [-1.0, 1.0]:
 		var side := k.armor(Vector3(s * 0.088, 0.098, 0.024), Vector3(0.03, 0.14, 0.16), c[0], {"ch": 0.01, "base": 0.05, "top": Vector2(1.0, 1.1), "deg": Vector3(0, s * -5, s * 5)})
 		k.seam(side["right" if s > 0 else "left"], [Vector2(-0.05, 0.0), Vector2(0.0, 0.0), Vector2(0.03, 0.03)])
-		k.slab([Vector2(0.05, 0.0), Vector2(0.03, 0.016), Vector2(-0.1, 0.016), Vector2(-0.13, 0.0), Vector2(-0.1, -0.016), Vector2(0.03, -0.016)], 0.014, c[1], side_xf(Vector3(s * 0.11, 0.14, 0.01), 0))
+		# Fox ears, raked back: sound scoops with a pale lining.
+		var ear := MeshKit.at(Vector3(s * 0.066, 0.182, 0.034), Vector3(14, s * -10, s * -14))
+		k.slab([Vector2(-0.044, 0.0), Vector2(0.044, 0.0), Vector2(0.036, 0.034), Vector2(s * 0.014, 0.088), Vector2(-0.036, 0.034)], 0.05, c[0], ear, 0.008)
+		k.slab([Vector2(-0.026, 0.012), Vector2(0.026, 0.012), Vector2(s * 0.01, 0.062)], 0.06, c[1], ear, 0.004)
 	k.armor(Vector3(0, 0.1, 0.1), Vector3(0.15, 0.13, 0.03), c[0], {"ch": 0.01, "base": 0.03})
 	# Needle visor over a pointed respirator.
 	e.loft([Vector2(-0.066, 0.02), Vector2(-0.06, -0.012), Vector2(0, -0.034), Vector2(0.06, -0.012), Vector2(0.066, 0.02)], [[0.124, 1, 1, 0, 0], [0.137, 1.04, 1.04, 0, 0]], Color.WHITE, MeshKit.at(Vector3(0, 0, -0.082)), 0.002)
@@ -173,3 +176,5 @@ static func _silente(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	e.armor(Vector3(0, 0.142, -0.101), Vector3(0.136, 0.011, 0.05), Color.WHITE, {"ch": 0.03, "bevel": 0.002})
 	for s: float in [-1.0, 1.0]:
 		k.armor(Vector3(s * 0.092, 0.12, 0.02), Vector3(0.018, 0.1, 0.12), c[1], {"ch": 0.005, "cap": 0.03, "base": 0.03})
+	# The same blank plate again behind: from the back it still has no face.
+	k.armor(Vector3(0, 0.13, 0.116), Vector3(0.12, 0.13, 0.03), c[1], {"ch": 0.03, "cap": 0.03, "base": 0.03, "tier": false})

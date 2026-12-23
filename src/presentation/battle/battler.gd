@@ -82,6 +82,27 @@ func spot(slot: String) -> Vector3:
 	return global_position + Vector3.UP * 0.6
 
 
+## Where a shot leaves an arm: the far end of whatever is mounted on it, since barrels differ in length.
+func muzzle(slot: String, way: Vector3) -> Vector3:
+	var from := spot(slot)
+	var joints: Variant = model.get("joints")
+	var joint := "fore_r" if slot == "arm_r" else "fore_l"
+	var tip := from + way * 0.12
+	var reach := 0.12
+	if joints is Dictionary and joints.has(joint):
+		for node: Node in (joints[joint] as Node).find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			if not mesh.is_visible_in_tree():
+				continue
+			# Arms hang along -Y, so the far end of a mesh is the middle of its bottom face.
+			var box := mesh.get_aabb()
+			var end := mesh.global_transform * Vector3(box.get_center().x, box.position.y, box.get_center().z)
+			if (end - from).dot(way) > reach:
+				reach = (end - from).dot(way)
+				tip = end
+	return tip
+
+
 func forward() -> Vector3:
 	return -global_basis.z
 

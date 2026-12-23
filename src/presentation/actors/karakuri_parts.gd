@@ -45,16 +45,17 @@ static var _cache := {}
 static var _lock := Mutex.new() ## parts are also built ahead of time on worker threads
 
 
-static func part(family: String, slot: String) -> Dictionary:
+## `plain` gives the bare version used by display figures.
+static func part(family: String, slot: String, plain := false) -> Dictionary:
 	if family not in FAMILIES:
 		family = "tsubame"
-	var key := family + "/" + slot
+	var key := family + "/" + slot + ("/plain" if plain else "")
 	_lock.lock()
 	var known: Dictionary = _cache.get(key, {})
 	_lock.unlock()
 	if not known.is_empty():
 		return known
-	var built := _build(family, slot)
+	var built := _build(family, slot, plain)
 	_lock.lock()
 	_cache[key] = built
 	_lock.unlock()
@@ -62,7 +63,13 @@ static func part(family: String, slot: String) -> Dictionary:
 
 
 ## Hexagonal power core, unit radius, facing -Z. Facets differ in brightness like cut glass.
-static func kokoro() -> ArrayMesh:
+static func kokoro(plain := false) -> ArrayMesh:
+	if plain:
+		if not _cache.has("kokoro/plain"):
+			var gem := ArmorKit.new()
+			gem.hexagon(Vector3.ZERO, Vector3.FORWARD, 0.9, 0.5, Color(0.85, 0.85, 0.88))
+			_cache["kokoro/plain"] = gem.to_mesh(false)
+		return _cache["kokoro/plain"]
 	if not _cache.has("kokoro"):
 		var k := ArmorKit.new()
 		k.hexagon(Vector3.ZERO, Vector3.FORWARD, 1.0, 0.5, Color(0.55, 0.55, 0.62), 0.32)
@@ -79,7 +86,14 @@ static func kokoro() -> ArrayMesh:
 
 
 ## Small machined winding key; the shaft runs along +Z.
-static func key() -> ArrayMesh:
+static func key(plain := false) -> ArrayMesh:
+	if plain:
+		if not _cache.has("key/plain"):
+			var bow := _kit(true)
+			for s: float in [-1.0, 1.0]:
+				bow.armor(Vector3(s * 0.054, 0, 0.078), Vector3(0.078, 0.07, 0.02), ArmorKit.BRASS)
+			_cache["key/plain"] = bow.to_mesh(false)
+		return _cache["key/plain"]
 	if not _cache.has("key"):
 		var k := ArmorKit.new()
 		var z := Vector3(0, 0, 1)
@@ -102,27 +116,34 @@ static func _widen(kits: Array[ArmorKit], family: String, from: int) -> void:
 		kits[i].base = kits[i].base * Transform3D(Basis.from_scale(Vector3(g, 1, g)), Vector3.ZERO)
 
 
-static func _build(family: String, slot: String) -> Dictionary:
+static func _kit(plain: bool, left := false) -> ArmorKit:
+	var kit := ArmorKit.left_side() if left else ArmorKit.new()
+	kit.plain = plain
+	return kit
+
+
+static func _build(family: String, slot: String, plain := false) -> Dictionary:
 	match slot:
 		"head":
-			var k := ArmorKit.new()
-			var glow := ArmorKit.new()
+			var k := _kit(plain)
+			var glow := _kit(plain)
+			glow.least = 0.0
 			var size: float = BUILD.get(family, [1.0])[0]
 			k.base = Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3.ZERO)
 			glow.base = k.base
 			KarakuriHeads.build(family, k, glow, PAINT[family])
 			return {"head": k.to_mesh(false), "eyes": glow.to_mesh(false)}
 		"torso":
-			return KarakuriTorsos.build(family, PAINT[family])
+			return KarakuriTorsos.build(family, PAINT[family], _kit(plain))
 		"legs":
 			var out := {}
-			var pelvis := ArmorKit.new()
+			var pelvis := _kit(plain)
 			out.hip = KarakuriLegs.pelvis(family, pelvis, PAINT[family])
 			out.pelvis = pelvis.to_mesh(false)
 			for side: String in ["r", "l"]:
 				var kits: Array[ArmorKit] = []
 				for i in 3:
-					kits.append(ArmorKit.new() if side == "r" else ArmorKit.left_side())
+					kits.append(_kit(plain, side == "l"))
 				_widen(kits, family, 2)
 				KarakuriLegs.leg(family, kits[0], kits[1], kits[2], PAINT[family])
 				kits[0].swell([[0.0, 1.0, 1.0], [-0.17, 0.84, 0.88]])
@@ -131,8 +152,8 @@ static func _build(family: String, slot: String) -> Dictionary:
 					out[["thigh_", "shin_", "foot_"][i] + side] = kits[i].to_mesh(false)
 			return out
 	var left := slot == "arm_l"
-	var upper := ArmorKit.left_side() if left else ArmorKit.new()
-	var fore := ArmorKit.left_side() if left else ArmorKit.new()
+	var upper := _kit(plain, left)
+	var fore := _kit(plain, left)
 	_widen([upper, fore], family, 0)
 	fore.base = fore.base * Transform3D(Basis.from_scale(Vector3.ONE * float(BUILD.get(family, [1.0, 1.0, 1.0])[2 if left else 1])), Vector3.ZERO)
 	KarakuriArms.build(family, left, upper, fore, PAINT[family])

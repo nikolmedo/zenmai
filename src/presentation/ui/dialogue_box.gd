@@ -7,6 +7,7 @@ signal finished
 signal _answered(index: int)
 
 const SPEEDS := [32.0, 58.0, 110.0, 100000.0]
+const FACE := Vector2(148, 158)
 
 var _lines: Array = []
 var _index := 0
@@ -16,7 +17,10 @@ var _sheet: Control
 var _name_tag: PanelContainer
 var _name: Label
 var _text: Label
-var _more: UiGlyph
+var _more: HBoxContainer
+var _portrait: Panel
+var _face: UiShot
+var _face_look := {}
 var _options: VBoxContainer
 
 
@@ -42,13 +46,20 @@ func prepare() -> void:
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	panel.add_child(_text)
+	_portrait = Panel.new()
+	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait.add_theme_stylebox_override("panel", UiNotch.make({"fill": Color(UiTheme.DEEP, 0.94), "line": UiTheme.CYAN, "width": 2.0, "notch": 14.0}))
+	_sheet.add_child(_portrait)
 	# Wrapped text asks for too much height until it knows its width.
 	panel.minimum_size_changed.connect(_place, CONNECT_DEFERRED)
 	_name_tag = UiTheme.panel({"brackets": false, "notch": 8.0})
 	_sheet.add_child(_name_tag)
 	_name = UiTheme.label("", 23, UiTheme.DEEP, "heading")
 	_name_tag.add_child(_name)
-	_more = UiGlyph.make("ui_accept")
+	_more = UiTheme.box(false, 9) as HBoxContainer
+	_more.add_child(UiTheme.label("Continue", 16, UiTheme.TEXT, "bold"))
+	_more.add_child(UiGlyph.make("ui_accept"))
+	_more.add_child(UiIcon.make("right", 16, UiTheme.CYAN))
 	_sheet.add_child(_more)
 	_options = UiTheme.box(true, 12) as VBoxContainer
 	_sheet.add_child(_options)
@@ -74,13 +85,14 @@ func play(lines: Array) -> void:
 
 
 ## Shows a question and returns the chosen index. kinds marks the options that move a story on: "main", "side" or "".
-func ask(text: String, options: Array, kinds: Array = []) -> int:
+## speaker puts a name and a face on the question when somebody asks it.
+func ask(text: String, options: Array, kinds: Array = [], speaker := "") -> int:
 	prepare()
 	_clear_options()
 	_asking = true
 	show()
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_say("", text)
+	_say(speaker, text)
 	_typing = text.length()
 	_text.visible_ratio = 1.0
 	for i in options.size():
@@ -156,6 +168,8 @@ func _say(speaker: String, text: String) -> void:
 	var player: String = Game.session.state.trainer.name if Game.session else ""
 	var own := speaker == "{name}"
 	_name.text = UiTheme.t(speaker).replace("{name}", player)
+	_more.get_child(0).text = UiTheme.t("Continue")
+	_show_face(speaker)
 	_name_tag.visible = speaker != ""
 	_name_tag.add_theme_stylebox_override("panel", UiNotch.make({"fill": UiTheme.TEXT if own else UiTheme.CYAN, "line": UiTheme.TEXT, "notch": 8.0, "pad": Vector2(22, 5)}))
 	_text.text = UiTheme.t(text).replace("{name}", player)
@@ -163,6 +177,37 @@ func _say(speaker: String, text: String) -> void:
 	_text.visible_characters = 0
 	_typing = 0.0
 	_place()
+
+
+## Look of whoever is speaking, or nothing for narration and voices without a body. Short names count:
+## "Rin" is Rin Kurose, while "Mrs. Hamada" is not Tobi Hamada.
+static func look_of(speaker: String) -> Dictionary:
+	if speaker == "" or Game.session == null:
+		return {}
+	if speaker == "{name}":
+		return Game.session.state.look
+	var people: Array = Cast.HOSTS.values() + Game.catalog.allies.values() + Game.catalog.rivals.values()
+	for whole in [true, false]:
+		for person: Dictionary in people:
+			var known := String(person.get("name", ""))
+			if known == speaker if whole else known.begins_with(speaker + " "):
+				return person.look if person.has("look") else Cast.look_for(person, Game.catalog)
+	return {}
+
+
+func _show_face(speaker: String) -> void:
+	var look := look_of(speaker)
+	_portrait.visible = not look.is_empty()
+	if look.is_empty() or look == _face_look:
+		return
+	# A new picture each time: a reused one shows the last speaker while the next develops.
+	if _face:
+		_face.free()
+	_face_look = look
+	_face = UiShot.person(look)
+	_face.close = true
+	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	_portrait.add_child(_face)
 
 
 func _process(delta: float) -> void:
@@ -176,23 +221,35 @@ func _process(delta: float) -> void:
 		if int(_typing) / 5 != before / 5 and _typing < total:
 			UiFx.play("talk")
 	_more.visible = _typing >= total and not _asking
-	_more.modulate.a = 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.006)
+	_more.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006)
 
 
 func _place() -> void:
 	var panel: Control = _sheet.get_node("panel")
-	var wide := minf(size.x - 120.0, 1160.0)
-	_text.custom_minimum_size.x = wide - 88.0
-	var tall := maxf(176.0, panel.get_combined_minimum_size().y)
-	var at := Vector2((size.x - wide) * 0.5, size.y - tall - 38.0)
+	var wide := minf(size.x - 120.0, 1060.0)
+	var face := FACE.x + 16.0 if _portrait.visible else 0.0
+	_text.custom_minimum_size.x = wide - 88.0 - face
+	panel.add_theme_stylebox_override("panel", _plate(44.0 + face))
+	var tall := maxf(146.0, panel.get_combined_minimum_size().y)
+	var at := Vector2((size.x - wide) * 0.5, size.y - tall - 30.0)
 	panel.position = at
 	panel.size = Vector2(wide, tall)
+	_portrait.size = Vector2(FACE.x, maxf(FACE.y, tall + 14.0))
+	_portrait.position = at + Vector2(16, tall - 10.0 - _portrait.size.y)
 	_name_tag.reset_size()
-	_name_tag.position = at + Vector2(38, -26)
-	_more.size = _more.custom_minimum_size
-	_more.position = at + Vector2(wide - _more.size.x - 28, tall - 46)
+	_name_tag.position = at + Vector2(38.0 + face, -24)
+	_more.reset_size()
+	_more.position = at + Vector2(wide - _more.size.x - 24, tall - 40)
 	_options.reset_size()
 	_options.position = at + Vector2(wide - maxf(_options.size.x, 330.0) - 26, -_options.get_combined_minimum_size().y - 16)
+
+
+## The speech plate, with room on the left when there is a portrait.
+func _plate(left: float) -> UiNotch:
+	var plate := UiNotch.make({"notch": 18.0, "brackets": true, "pad": Vector2(44, 34), "fill": Color(UiTheme.GLASS, 0.88)})
+	plate.content_margin_left = left
+	plate.content_margin_bottom = 42 # the cue to go on sits under the last line
+	return plate
 
 
 func _next() -> void:

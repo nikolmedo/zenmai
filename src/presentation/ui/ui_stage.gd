@@ -9,7 +9,7 @@ const FOV := 26.0
 const NEAR := 0.1
 ## Place of each callout inside the stage, 0-1, and the side its line leaves from.
 const CALLOUTS := {"torso": [Vector2(0.0, 0.10), 1], "arm_r": [Vector2(0.0, 0.76), 1], "head": [Vector2(1.0, 0.03), -1],
-	"arm_l": [Vector2(1.0, 0.66), -1], "legs": [Vector2(1.0, 0.86), -1]}
+	"arm_l": [Vector2(1.0, 0.66), -1], "legs": [Vector2(1.0, 1.0), -1]}
 
 var _holder: SubViewportContainer
 var _view: SubViewport
@@ -51,21 +51,25 @@ func _init() -> void:
 	world.environment.background_mode = Environment.BG_COLOR
 	world.environment.background_color = Color(0, 0, 0, 0)
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	world.environment.ambient_light_color = Color("a9c3dc")
-	world.environment.ambient_light_energy = 0.72
+	world.environment.ambient_light_color = Color("86a6c9")
+	world.environment.ambient_light_energy = 0.58
+	Toon.grade(world.environment)
+	world.environment.glow_hdr_threshold = 1.25
+	world.environment.glow_bloom = 0.04
 	_view.add_child(world)
 	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-46, 150, 0)
-	key.light_color = Color("fff8ec")
+	key.rotation_degrees = Vector3(-42, 146, 0)
+	key.light_color = Color("fff3dc")
+	key.light_energy = 1.05
 	key.shadow_enabled = true
 	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	key.directional_shadow_max_distance = 12.0
 	_view.add_child(key)
 	# Cyan strips behind the model draw a cold edge on it.
 	var back := DirectionalLight3D.new()
-	back.rotation_degrees = Vector3(-14, -38, 0)
+	back.rotation_degrees = Vector3(-16, -36, 0)
 	back.light_color = UiTheme.CYAN
-	back.light_energy = 1.3
+	back.light_energy = 1.45
 	_view.add_child(back)
 	_camera = Camera3D.new()
 	_view.add_child(_camera)
@@ -170,7 +174,7 @@ func _frame() -> void:
 	if window.y < 2.0 or spot.size.y < 2.0 or spot == _framed:
 		return
 	_framed = spot
-	var tall := maxf(_height * 1.2, _height * 0.92 * spot.size.y / spot.size.x)
+	var tall := maxf(_height * (1.2 if _bay == null else 1.12), _height * 0.88 * spot.size.y / spot.size.x)
 	if _bay == null: # nothing behind it, so the whole platform has to fit
 		tall = maxf(tall, 2.05 * spot.size.y / spot.size.x)
 	var visible_height := tall * window.y / spot.size.y
