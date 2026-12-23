@@ -261,6 +261,7 @@ func _moves(_game: Node, _main: Node, city: Node) -> void:
 	for strip: Array in [["jump", [], 0.0], ["run_jump", ["move_forward", "run"], 0.7], ["land_jump", [], 0.0], ["walk", ["move_forward"], 0.7], ["run", ["move_forward", "run"], 0.7], ["stop", ["move_forward", "run"], 0.7]]:
 		city.player.place(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(20, 0.1, 5.4)))
 		city.companion.snap()
+		city.companion.visible = false
 		camera.make_current()
 		await create_timer(0.4).timeout
 		var ground: float = city.player.global_position.y
@@ -286,12 +287,13 @@ func _moves(_game: Node, _main: Node, city: Node) -> void:
 			frame.convert(Image.FORMAT_RGBA8)
 			frame.resize(853, 480)
 			sheet.blit_rect(frame, Rect2i(266, 0, 320, 480), Vector2i(i % 6 * 320, i / 6 * 480))
-			await create_timer(0.02).timeout
+			await create_timer(0.055 if "jump" in strip[0] else 0.02).timeout
 		Engine.time_scale = 1.0
 		sheet.save_png("res://artifacts/play_moves_%s.png" % strip[0])
 		print(strip[0], " altura=%.2f" % peak)
 		for key in ["move_forward", "run", "jump"]:
 			Input.action_release(key)
+	city.companion.visible = true
 	camera.queue_free()
 
 

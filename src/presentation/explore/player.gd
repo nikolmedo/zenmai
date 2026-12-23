@@ -18,6 +18,7 @@ var yaw := 0.0
 var _pitch := -0.16
 var _arm := SpringArm3D.new()
 var _camera := Camera3D.new()
+var _reach := 3.7 ## how far behind the lens is: shortens at once, stretches back slowly
 var _step := 0.0
 var _push := -1.0 ## time left of the bend before a jump; negative when there is none
 var _asked := 9.0 ## seconds since jump was pressed
@@ -47,7 +48,8 @@ func _ready() -> void:
 	_camera.fov = 58.0
 	_camera.h_offset = 0.38
 	_camera.far = 700.0
-	_arm.add_child(_camera)
+	_camera.top_level = true
+	add_child(_camera)
 	refresh_look()
 
 
@@ -69,6 +71,7 @@ func place(at: Transform3D) -> void:
 	_airborne = false
 	_before = global_position
 	_shown = global_position
+	_reach = _arm.spring_length
 	_follow(1.0, 1.0)
 
 
@@ -155,6 +158,7 @@ func _process(delta: float) -> void:
 	model.play("jump" if _airborne else "move")
 	_camera.fov = lerpf(_camera.fov, 58.0 + 6.0 * smoothstep(WALK, RUN, flat.length()), 1.0 - exp(-delta * 4.0))
 	# The view lags a little behind a jump, so the height is felt.
+	_retreat(delta)
 	_follow(1.0 - exp(-delta * 16.0), 1.0 - exp(-delta * (6.0 if _airborne else 11.0)))
 
 
@@ -172,5 +176,12 @@ func _follow(weight: float, weight_up: float) -> void:
 	at.y = lerpf(_arm.global_position.y, goal.y, weight_up)
 	_arm.global_position = at
 	_arm.rotation = Vector3(_pitch, yaw, 0)
+	_camera.global_transform = _arm.global_transform.translated_local(Vector3(0, 0, _reach))
 	# With a wall behind, the lens would end up inside the player's hair.
-	model.visible = _arm.get_hit_length() > 1.3
+	model.visible = _reach > 1.1
+
+
+## An awning crossed in the middle of a jump must not make the view pump in and out.
+func _retreat(delta: float) -> void:
+	var room := _arm.get_hit_length()
+	_reach = room if room < _reach else lerpf(_reach, room, 1.0 - exp(-delta * 2.5))

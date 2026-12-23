@@ -120,7 +120,9 @@ func _prof(city: CityBuilder, camera: Camera3D) -> void:
 
 
 ## Slides the camera 2 cm and counts pixels that jump: high values would crawl in motion.
+## Only flicker caused by a 2 cm camera step: time stands still, so real movement does not count.
 func _shimmer(camera: Camera3D) -> void:
+	Engine.time_scale = 0.0
 	for id: String in ["street", "canal", "arcade"]:
 		var shots: Array[Image] = []
 		for step in 2:
@@ -137,6 +139,7 @@ func _shimmer(camera: Camera3D) -> void:
 				if absf(shots[0].get_pixel(x, y).get_luminance() - shots[1].get_pixel(x, y).get_luminance()) > 0.12:
 					jumps += 1
 		print("shimmer %s %.2f%%" % [id, 100.0 * jumps / total])
+	Engine.time_scale = 1.0
 
 
 func _gpu() -> String:
