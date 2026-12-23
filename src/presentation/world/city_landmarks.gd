@@ -185,7 +185,22 @@ static func _arena_roof(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transfo
 
 static func _arena_gate(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transform3D, white: Color, steel: Color, dark: Color) -> void:
 	var gate := t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, CityLayout.STADIUM_R + 0.4))
-	k.box(gate, 0, 0, 1.6, 15.0, 7.0, 6.0, white)
+	var plaster := Color("cfc8bd")
+	k.box(gate, 0, 0, 1.6, 15.0, 7.0, 6.0, plaster)
+	k.box(gate, 0, 0, 1.5, 15.1, 0.5, 6.1, dark)
+	for x: float in [-2.2, 2.2, -6.5, 6.5]:
+		k.box(gate, x, 0.5, -1.5, 0.5, 4.5, 0.3, steel)
+		coral.box(gate, x, 2.4, -1.68, 0.16, 1.7, 0.06, Color.WHITE)
+	# Clerestory of slot windows under a deep canopy with a lit edge.
+	for n in 8:
+		var x := -5.6 + n * 1.6
+		k.box(gate, x, 5.85, -1.44, 1.3, 0.85, 0.1, dark)
+		k.glass(gate * Vector3(x + 0.55, 5.95, -1.52), gate * Vector3(x - 0.55, 5.95, -1.52), gate * Vector3(x - 0.55, 6.6, -1.52), gate * Vector3(x + 0.55, 6.6, -1.52))
+	k.box(gate, 0, 5.35, -2.9, 13.6, 0.24, 2.8, steel)
+	k.box(gate, 0, 5.25, -4.28, 13.8, 0.42, 0.16, dark)
+	teal.box(gate, 0, 5.4, -4.38, 13.4, 0.12, 0.06, Color.WHITE)
+	for x: float in [-6.2, -2.1, 2.1, 6.2]:
+		k.strut(gate * Vector3(x, 7.1, -1.5), gate * Vector3(x, 5.6, -4.1), 0.1, 0.1, dark)
 	k.box(gate, 0, 7.0, 1.4, 16.2, 0.5, 7.0, dark)
 	for x: float in [-7.4, 7.4]:
 		k.box(gate, x, 0, -1.2, 1.2, 9.4, 1.4, steel)
@@ -194,30 +209,22 @@ static func _arena_gate(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transfo
 		k.box(gate, x, 0.05, -1.45, 3.7, 4.8, 0.3, dark)
 		k.glass(gate * Vector3(x + 1.5, 0.2, -1.63), gate * Vector3(x - 1.5, 0.2, -1.63), gate * Vector3(x - 1.5, 4.5, -1.63), gate * Vector3(x + 1.5, 4.5, -1.63))
 		k.box(gate, x, 0.2, -1.7, 0.16, 4.3, 0.1, white)
-	coral.box(gate, 0, 5.1, -1.5, 13.2, 0.22, 0.2, Color.WHITE)
 	k.box(gate, 0, 7.3, -1.7, 13.4, 1.9, 0.5, INDIGO)
-	k.text(gate.translated_local(Vector3(0, 8.25, -2.0)), "COPA MAREA ALTA", 1.2, white, 12.2)
-	# Score screen: bars, nested diamonds and a tide line, all abstract.
+	k.text(gate.translated_local(Vector3(0, 8.25, -2.0)), "COPA MAREA ALTA", 1.2, white, 11.4)
+	# Duel screen: two robots face to face with their armour gauges.
 	var screen := gate * Transform3D(Basis(Vector3.RIGHT, -0.06), Vector3(0, 10.4, -0.4))
 	k.box(screen, 0, 0, 0, 18.0, 8.4, 0.9, dark)
 	k.box(screen, 0, 0.35, -0.42, 17.2, 7.7, 0.12, Color("2f2730"))
 	for x: float in [-7.0, 7.0]:
 		k.strut(screen * Vector3(x, 0.4, 0.6), gate * Vector3(x, 7.4, 3.2), 0.4, 0.4, steel)
 		k.strut(screen * Vector3(x, 7.6, 0.6), gate * Vector3(x, 10.6, 3.6), 0.3, 0.3, steel)
-	for n in 7:
-		var tall := 1.2 + absf(sin(n * 1.3 + 0.6)) * 3.6
-		(teal if n % 3 else coral).box(screen, 7.6 - n * 0.72, 1.1, -0.52, 0.5, tall, 0.08, Color.WHITE)
 	for n in 3:
 		var size := 2.7 - n * 0.9
 		var c := Vector3(0, 4.3, -0.53 - n * 0.03)
 		var ink: CityMesh = [teal, k, coral][n]
 		ink.quad(screen * (c + Vector3(0, -size, 0)), screen * (c + Vector3(-size, 0, 0)), screen * (c + Vector3(0, size, 0)), screen * (c + Vector3(size, 0, 0)), Color("2f2730") if n == 1 else Color.WHITE)
-	for row in 2:
-		var last := Vector3(-3.4, 3.2 + row * 2.4, -0.55)
-		for n in range(1, 17):
-			var p := Vector3(-3.4 - n * 0.29, 3.2 + row * 2.4 + sin(n * 0.8 + row) * 0.7, -0.55)
-			(coral if row else teal).strut(screen * last, screen * p, 0.1, 0.26, Color.WHITE, screen.basis.z)
-			last = p
+	_fighter(teal, k, screen, 5.4, 1.0)
+	_fighter(coral, k, screen, -5.4, -1.0)
 	# Service gates for robots on the two front corners.
 	for i: int in [0, 2]:
 		var f := _hex_frame(t, i, 0.5, 19.5, 0.5)
@@ -235,6 +242,21 @@ static func _arena_gate(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transfo
 		k.box(gate, x, 3.4, 0.3, 1.7, 5.8, 0.06, TEAL if x > 0 else Color("f0805f"))
 		k.box(gate, x, 4.2, 0.25, 1.7, 0.5, 0.05, white)
 		k.box(gate, x, 5.1, 0.25, 1.7, 0.2, 0.05, white)
+
+
+## Flat bust of a robot on the duel screen. `way` mirrors it so both look at the centre.
+static func _fighter(ink: CityMesh, k: CityMesh, screen: Transform3D, x: float, way: float) -> void:
+	var dark := Color("2f2730")
+	ink.box(screen, x, 1.0, -0.52, 2.3, 1.7, 0.08, Color.WHITE)
+	for side: float in [-1.0, 1.0]:
+		ink.box(screen, x + side * 1.75, 1.5, -0.52, 0.95, 1.5, 0.08, Color.WHITE)
+		ink.box(screen, x + side * 1.75, 1.0, -0.52, 0.6, 0.4, 0.08, Color.WHITE)
+	ink.box(screen, x, 3.0, -0.52, 1.7, 1.75, 0.08, Color.WHITE)
+	ink.box(screen, x - way * 0.95, 3.7, -0.52, 0.22, 1.7, 0.08, Color.WHITE)
+	k.box(screen, x - way * 0.2, 3.7, -0.58, 1.3, 0.42, 0.06, dark)
+	k.box(screen, x, 1.7, -0.58, 0.6, 0.6, 0.06, dark)
+	for n in 6:
+		ink.box(screen, x + way * (1.9 - n * 0.75), 6.5, -0.52, 0.6, 0.5, 0.08, Color.WHITE)
 
 
 ## Point on side `i` of a hexagon with flat faces north and south.

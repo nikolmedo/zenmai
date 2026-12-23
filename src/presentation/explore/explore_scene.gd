@@ -6,7 +6,7 @@ signal battle_requested(rival_id: String, quest_id: String)
 signal title_requested
 signal reload_requested ## another save was loaded: the world must be rebuilt
 
-const WALKERS := 22
+const WALKERS := 40
 const REACH := 3.0
 
 var player := Player.new()

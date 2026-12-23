@@ -23,6 +23,7 @@ func dress() -> void:
 	for keep: Vector3 in [Vector3(20, -72, 4.5), Vector3(84, -8, 6.0), Vector3(15, 30, 2.5), Vector3(-7, 30, 2.5),
 			Vector3(79, 4.6, 1.6), Vector3(82.5, 4.6, 1.6), Vector3(86, 4.6, 1.6), Vector3(89.5, 4.6, 1.6)]:
 		_taken.append(keep)
+	_stadium_front()
 	_plaza()
 	_canal_side()
 	_streets()
@@ -32,6 +33,16 @@ func dress() -> void:
 	_arcades()
 	_hill()
 	_yards()
+
+
+## Hedges, seats and machines on both sides of the stadium doors.
+func _stadium_front() -> void:
+	for side: float in [-1.0, 1.0]:
+		for n in 3:
+			_hedge(Vector2(84 + side * (8.6 + n * 2.5), -8.2), 0.0)
+		_put("bench", Vector2(84 + side * 9.9, -6.6), 0, 0.8)
+		_put("vending", Vector2(84 + side * 15.6, -8.4), 0, 0.5, 1.0, Color("e8b0a0") if side > 0 else Color.WHITE)
+		_put("bins", Vector2(84 + side * 16.9, -8.4), 0, 0.5)
 
 
 ## True and reserved when nothing important is within `r` of `p`.
