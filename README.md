@@ -24,7 +24,7 @@ después de cada duelo y de cada paso de misión. Durante un duelo no se guarda.
 Requiere Godot 4.8 en `.tools/godot/`, o la variable `GODOT` apuntando al ejecutable.
 
 ```bash
-tools/godot.sh --path .            # jugar
+SHOW=1 tools/godot.sh --path .     # jugar (sin SHOW la ventana queda fuera de pantalla)
 tools/test.sh                      # todos los tests, en paralelo
 tools/test.sh battle session       # solo esas suites
 tools/export.sh                    # ejecutables de Windows (x64 y ARM64) en build/

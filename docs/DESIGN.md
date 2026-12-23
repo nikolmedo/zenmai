@@ -15,17 +15,24 @@ porque drenan a los demás. Sus karakuri, los **Silentes**, no tienen voz.
 Giro: el Gran Reloj es un karakuri gigante y Aya lo detuvo desde adentro para que Perpetua no pudiera
 drenar a la ciudad entera. Final: la ciudad le da cuerda entre todos.
 
-Amigos: **Rin Kurose** (mensajera, inventa atajos, karakuri Tsubame) y **Tobi Hamada** (hijo de la
-cocinera de ramen, bonachón, karakuri Kamado). Rival: **Sora Ibuki** (perfeccionista, karakuri Shirasagi).
+Amigos: **Rin Kurose** (mensajera, inventa atajos, karakuri Vector) y **Tobi Hamada** (hijo de la
+cocinera de ramen, bonachón, karakuri Bastión). Rival: **Sora Ibuki** (perfeccionista, karakuri Lanza).
 
 ## Karakuri
 Cinco piezas: `head`, `torso`, `arm_r`, `arm_l`, `legs`. Pierde quien se queda sin `torso`.
 Una pieza en 0 queda rota: no puede usar su acción. El daño persiste al salir del combate.
-Lenguaje visual: juguete artesanal de laca, cerámica y latón; **llave de cuerda en la espalda**, ventanita
-circular de vidrio en el pecho con el kokoro brillando, cara de máscara lisa con ojos simples.
-Nada de cascos con cuernos, insectos ni cañones en la cabeza.
-Iniciales: **Tsubame** (golondrina, ligera, índigo y crema), **Kamado** (tetera, pesada, bermellón y
-hierro), **Hanabi** (farol de fuegos artificiales, a distancia, verde azulado y coral).
+Lenguaje visual: **robots de combate mecánicos**, compactos y heroicos, de anime de robots. Placas de blindaje facetadas con
+biseles, líneas de panel, tornillos y rejillas; marco interno gris oscuro visible en cuello, codos, cintura y rodillas;
+pistones, articulaciones de bola y manos con dedos. Casco con visor u ojos ópticos luminosos, hombreras, antebrazos-arma,
+piernas robustas con pies blindados. Dos colores fuertes por familia más metal. El kokoro brilla en un núcleo hexagonal
+del pecho y la llave de cuerda es una pieza mecánica pequeña en la mochila dorsal.
+Evitar: formas de juguete tradicional, cerámica, faroles, teteras, máscaras de teatro, cuerpos redondos o lisos.
+Todo diseño es original: sin cuernos de escarabajo o ciervo, sin cañones sobre la cabeza, sin V-fin, sin robot amarillo.
+Familias (id interno → nombre visible): `tsubame` → **Vector** (interceptor, azul cobalto y blanco), `kamado` → **Bastión**
+(blindado pesado, rojo y grafito), `hanabi` → **Salva** (artillero, verde azulado y naranja), `shirasagi` → **Lanza** (duelista,
+blanco y celeste), `komainu` → **Coloso** (demoledor, verde oliva y acero), `kitsune` → **Espectro** (sigilo, violeta y gris
+claro), `namazu` → **Dínamo** (eléctrico, petróleo y lima), `silente` → **Silente** (negro y blanco, una ranura óptica, sin llave).
+Iniciales: Vector (ligero), Bastión (pesado), Salva (a distancia).
 
 ## Combate
 Línea de tiempo por velocidad. Recurso: **cuerda** (0 a 6). Cada acción cuesta cuerda; "Dar cuerda" recupera 3.
@@ -44,15 +51,17 @@ Durante un combate no se guarda.
 Mediodía de verano, anime pintado: cielo cian con nubes grandes, sombras azul lavanda, contornos oscuros finos.
 Paleta: tinta `1f2440`, índigo `34508c`, mar `2f9fa8`, crema `f6ead2`, bermellón `e2543b`, coral `f58f6c`,
 hoja `6fae58`, latón `c9984a`, madera `8a5a3c`. Hitos: faro con el Gran Reloj, teleférico, canal, puentes, santuario.
-Interfaz: papel crema, tinta y sellos bermellón, esquinas rectas con muescas de engranaje.
+Interfaz: manual de taller de ingeniería. Papel claro con cuadrícula fina, tinta, líneas de cota, sellos bermellón y esquinas biseladas.
+La ciudad es moderna y convive con tecnología robótica; lo tradicional queda solo en la colina del santuario.
+Toda ejecución de prueba usa `tools/godot.sh` o `tools/shot.sh`, que renderizan en un escritorio invisible y sin sonido.
 
 ## Arquitectura
 `src/domain` reglas puras (RefCounted, sin nodos) · `src/application` casos de uso · `src/infrastructure`
 archivos · `src/presentation` nodos. Las dependencias apuntan solo hacia el dominio. Contenido en `data/*.json`.
 
 ## Contratos entre módulos
-Familias de piezas: `tsubame`, `kamado`, `hanabi`, `shirasagi` (garza), `komainu` (perro guardián de piedra),
-`kitsune` (máscara de zorro), `namazu` (pez gato y tambor), `silente` (porcelana lisa, sin llave).
+Familias de piezas: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
+`kitsune`, `namazu`, `silente` (aspecto de cada una en la sección Karakuri).
 
 `KarakuriModel` (Node3D, `src/presentation/actors/karakuri_model.gd`)
 - `build(families: Dictionary, kokoro_color: Color)`; clave slot, valor familia. Altura aproximada 1.1 m.
