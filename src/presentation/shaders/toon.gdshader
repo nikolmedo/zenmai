@@ -1,23 +1,37 @@
 shader_type spatial;
 render_mode cull_back;
-// Cel shading: two bands, lavender shadows, soft rim. Vertex color multiplies tint.
+// Cel shading in hard steps: base, mid shadow, core shadow, sharp rim and white specular bands.
+// Vertex color multiplies tint.
 uniform vec3 tint : source_color = vec3(1.0);
 uniform vec3 emission_color : source_color = vec3(0.0);
 uniform float emission_energy = 0.0;
 uniform float gloss : hint_range(0.0, 1.0) = 0.0;
 uniform float rim : hint_range(0.0, 1.0) = 0.15;
 
+// Step with about one pixel of smoothing, so edges stay sharp without crawling.
+float band(float edge, float value) {
+	float w = max(fwidth(value), 0.002);
+	return smoothstep(edge - w, edge + w, value);
+}
+
 void fragment() {
 	ALBEDO = tint * COLOR.rgb;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	EMISSION = emission_color * emission_energy + ALBEDO * edge * rim;
+	EMISSION = emission_color * emission_energy;
 }
 
 void light() {
-	float lit = smoothstep(0.0, 0.06, dot(NORMAL, LIGHT)) * smoothstep(0.2, 0.8, ATTENUATION);
-	DIFFUSE_LIGHT += lit * LIGHT_COLOR * 0.26;
-	float spec = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), 60.0);
-	SPECULAR_LIGHT += smoothstep(0.4, 0.5, spec) * gloss * lit * LIGHT_COLOR * 0.35;
+	float facing = dot(NORMAL, LIGHT);
+	float open = smoothstep(0.4, 0.6, ATTENUATION);
+	float lit = band(0.04, facing) * open;
+	// The core shadow only separates forms that already look away from the sun.
+	float mid = band(-0.45, facing);
+	DIFFUSE_LIGHT += (lit * 0.23 + mid * 0.03) * LIGHT_COLOR;
+	float fresnel = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float edge = band(0.74, fresnel) * band(-0.1, facing) * mix(0.35, 1.0, open);
+	DIFFUSE_LIGHT += edge * rim * LIGHT_COLOR * 0.6;
+	float spec = dot(NORMAL, normalize(LIGHT + VIEW));
+	float shine = band(0.965, spec) + band(0.90, spec) * (1.0 - band(0.93, spec)) * 0.25;
+	SPECULAR_LIGHT += shine * gloss * lit * LIGHT_COLOR * 0.22;
 }

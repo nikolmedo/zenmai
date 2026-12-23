@@ -2,7 +2,7 @@ class_name Toon
 extends RefCounted
 ## Shared cel-shaded materials. Cached so equal requests reuse one material.
 
-const INK := Color("1f2440")
+const INK := Color("2b2430")
 const INDIGO := Color("34508c")
 const SEA := Color("2f9fa8")
 const CREAM := Color("f6ead2")
@@ -44,7 +44,7 @@ static func material(color: Color, options := {}) -> ShaderMaterial:
 static func add_daylight(parent: Node3D) -> DirectionalLight3D:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -38, 0)
-	sun.light_color = Color("fff1d6")
+	sun.light_color = Color("fff4dc")
 	sun.light_energy = 1.0
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -53,7 +53,7 @@ static func add_daylight(parent: Node3D) -> DirectionalLight3D:
 	sun.directional_shadow_split_2 = 0.22
 	sun.directional_shadow_split_3 = 0.5
 	sun.directional_shadow_blend_splits = true
-	sun.shadow_blur = 1.4
+	sun.shadow_blur = 0.7
 	sun.shadow_normal_bias = 1.6
 	parent.add_child(sun)
 	var holder := WorldEnvironment.new()
@@ -61,9 +61,22 @@ static func add_daylight(parent: Node3D) -> DirectionalLight3D:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("7cc8ea")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("b4b8ea")
-	env.ambient_light_energy = 0.75
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.ambient_light_color = Color("a4b8ea")
+	env.ambient_light_energy = 0.72
+	grade(env)
 	holder.environment = env
 	parent.add_child(holder)
 	return sun
+
+
+## Color finish shared by every 3D scene: clear tones and a glow that only lights, screens and neon reach.
+static func grade(env: Environment) -> void:
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.1
+	env.glow_enabled = true
+	env.glow_hdr_threshold = 1.15
+	env.glow_intensity = 0.45
+	env.glow_bloom = 0.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE

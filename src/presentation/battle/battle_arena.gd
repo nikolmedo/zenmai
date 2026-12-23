@@ -562,6 +562,7 @@ func _lighthouse() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("8f98dc")
 	env.ambient_light_energy = 0.72
+	Toon.grade(env)
 	holder.environment = env
 	add_child(holder)
 	var kit := MeshKit.new()

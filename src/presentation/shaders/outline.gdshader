@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled;
 // Inverted hull with roughly constant screen width. Needs smooth normals.
-uniform vec3 ink : source_color = vec3(0.12, 0.14, 0.25);
+uniform vec3 ink : source_color = vec3(0.169, 0.141, 0.188);
 uniform float width = 2.0;
 
 void vertex() {
