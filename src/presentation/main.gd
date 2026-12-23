@@ -1,0 +1,94 @@
+extends Node
+## Root scene. Switches between title, creation, city and battle.
+
+var _current: Node
+var _explore: ExploreScene
+
+
+func _ready() -> void:
+	get_tree().auto_accept_quit = true
+	show_title()
+
+
+func show_title() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_drop_city()
+	var title := TitleScreen.new()
+	title.new_game.connect(show_creation)
+	title.load_requested.connect(func(slot: String):
+		if Game.load_slot(slot):
+			enter_city())
+	title.quit_requested.connect(func(): get_tree().quit())
+	_swap(title)
+	Audio.music("title")
+
+
+func show_creation() -> void:
+	var creation := CreationScreen.new()
+	creation.connect("closed", show_title)
+	creation.finished.connect(func(player_name: String, look: Dictionary, kokoro_id: String, starter: String):
+		Game.start_new(player_name, look, kokoro_id, starter)
+		enter_city()
+		_prologue())
+	_swap(creation)
+
+
+func enter_city() -> void:
+	_drop_city()
+	_explore = ExploreScene.new()
+	_explore.battle_requested.connect(start_battle)
+	_explore.title_requested.connect(show_title)
+	_swap(_explore)
+
+
+func start_battle(rival_id: String, quest_id := "") -> void:
+	_explore.remember_position()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	remove_child(_explore)
+	var battle := BattleScene.new()
+	_current = battle
+	add_child(battle)
+	battle.finished.connect(_battle_done.bind(rival_id, quest_id), CONNECT_ONE_SHOT)
+	battle.start(rival_id, randi())
+
+
+func _battle_done(report: Dictionary, rival_id: String, quest_id: String) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	var results := ResultsScreen.new()
+	layer.add_child(results)
+	results.open(report)
+	await results.closed
+	layer.queue_free()
+	_current.queue_free()
+	_current = _explore
+	add_child(_explore)
+	_explore.resume()
+	if report.won:
+		await _explore.say([[Game.catalog.rivals[rival_id].name, Game.catalog.rivals[rival_id].defeat]])
+	if report.won and quest_id != "":
+		_explore.complete_step(quest_id)
+	else:
+		Game.save_slot("auto")
+
+
+func _prologue() -> void:
+	await _explore.say([
+		["", "Shiokaze, verano. Hace diez años el Gran Reloj se detuvo a las 11:11."],
+		["", "Esa noche, Aya, la relojera del faro, no volvió a casa."],
+		["", "Desde entonces vivís con tu abuela Hisa en el taller Tres Campanadas. Hoy, por fin, te toca tu primer karakuri."],
+	])
+
+
+func _swap(next: Node) -> void:
+	if _current and is_instance_valid(_current):
+		_current.queue_free()
+	_current = next
+	add_child(next)
+
+
+func _drop_city() -> void:
+	if _explore and is_instance_valid(_explore) and _explore != _current:
+		_explore.queue_free()
+	_explore = null

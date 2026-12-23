@@ -1,0 +1,347 @@
+class_name MeshKit
+extends RefCounted
+## Accumulates smooth, vertex-coloured shapes into one surface, so a joint costs a single draw.
+## Every shape is a closed volume with smooth normals: the outline pass depends on it.
+
+## A lathed surface remembered so flat details (eyes, markings) can be projected on it.
+class Surf:
+	var ring: PackedVector2Array
+	var sx: float
+	var sz: float
+	var xf: Transform3D
+	var warp: Callable
+
+	func radius_at(y: float) -> float:
+		for i in range(1, ring.size()):
+			if y <= ring[i].y:
+				var a := ring[i - 1]
+				var b := ring[i]
+				return lerpf(a.x, b.x, clampf(inverse_lerp(a.y, b.y, y), 0.0, 1.0)) if b.y - a.y > 1e-6 else b.x
+		return ring[ring.size() - 1].x
+
+	func point(p: Vector2, side: float) -> Vector3:
+		var r := radius_at(p.y)
+		var x := p.x / sx
+		var q := Vector3(p.x, p.y, side * sz * sqrt(maxf(r * r - x * x, 1e-7)))
+		return warp.call(q) if warp.is_valid() else q
+
+
+var verts := PackedVector3Array()
+var norms := PackedVector3Array()
+var cols := PackedColorArray()
+var idx := PackedInt32Array()
+## Applied to everything added; a negative X scale mirrors a left-hand part.
+var base := Transform3D.IDENTITY
+
+
+static func mirrored() -> MeshKit:
+	var kit := MeshKit.new()
+	kit.base = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO)
+	return kit
+
+
+static func at(origin: Vector3, degrees := Vector3.ZERO, scale := Vector3.ONE) -> Transform3D:
+	var basis := Basis.from_euler(degrees * PI / 180.0)
+	return Transform3D(basis * Basis.from_scale(scale), origin)
+
+
+func to_mesh() -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	if verts.is_empty():
+		return mesh
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_INDEX] = idx
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## Profile is (radius, height) going from the bottom, outwards, to the top.
+## `bands` optionally colours each profile segment.
+func lathe(profile: PackedVector2Array, color: Color, xf := Transform3D.IDENTITY, sx := 1.0, sz := 1.0,
+		div := 3, bands: Array = [], segs := 20, warp := Callable()) -> Surf:
+	var ring := PackedVector2Array()
+	var owner := PackedInt32Array()
+	var last := profile.size() - 1
+	for i in last:
+		for s in div:
+			var p := profile[i]
+			if s > 0:
+				p = profile[i].cubic_interpolate(profile[i + 1], profile[maxi(i - 1, 0)], profile[mini(i + 2, last)], float(s) / div)
+			ring.append(Vector2(maxf(p.x, 0.0), p.y))
+			owner.append(i)
+	ring.append(profile[last])
+	var normals := PackedVector2Array()
+	for i in ring.size():
+		var t := (ring[mini(i + 1, ring.size() - 1)] - ring[maxi(i - 1, 0)]).normalized()
+		var n := Vector2(t.y, -t.x)
+		if ring[i].x < 1e-5:
+			n = Vector2(0, -1 if i == 0 else 1)
+		normals.append(n)
+	var start := 0
+	while start < ring.size() - 1:
+		var tone := _tone(bands, owner[start], color)
+		var stop := start + 1
+		while stop < ring.size() - 1 and _tone(bands, owner[stop], color) == tone:
+			stop += 1
+		var pts := PackedVector3Array()
+		var nrm := PackedVector3Array()
+		for i in range(start, stop + 1):
+			for j in segs + 1:
+				var a := TAU * j / segs
+				var p := Vector3(sin(a) * ring[i].x * sx, ring[i].y, cos(a) * ring[i].x * sz)
+				pts.append(warp.call(p) if warp.is_valid() else p)
+				nrm.append(Vector3(sin(a) * normals[i].x / sx, normals[i].y, cos(a) * normals[i].x / sz))
+		_grid(pts, nrm, stop - start + 1, segs + 1, tone, xf)
+		start = stop
+	var surf := Surf.new()
+	surf.ring = ring
+	surf.sx = sx
+	surf.sz = sz
+	surf.xf = xf
+	surf.warp = warp
+	return surf
+
+
+func ball(center: Vector3, radii: Vector3, color: Color, degrees := Vector3.ZERO, segs := 18) -> Surf:
+	var profile := PackedVector2Array()
+	var rows := maxi(segs / 2, 5)
+	for i in rows + 1:
+		var a := PI * i / rows
+		profile.append(Vector2(sin(a), -cos(a)) * radii.y)
+	profile[0].x = 0.0
+	profile[rows].x = 0.0
+	return lathe(profile, color, at(center, degrees), radii.x / radii.y, radii.z / radii.y, 1, [], segs)
+
+
+## Rounded box; `top` scales the upper face for tapered shapes.
+func rbox(center: Vector3, size: Vector3, radius: float, color: Color, degrees := Vector3.ZERO, top := Vector2.ONE) -> void:
+	var half := size * 0.5
+	radius = minf(radius, minf(half.x, minf(half.y, half.z)))
+	var core := half - Vector3.ONE * radius
+	var steps := [-1.0, -0.4142, 0.0, 0.0, 0.4142, 1.0]
+	var xf := at(center, degrees)
+	for face in 6:
+		var axis := face / 2
+		var side := 1.0 if face % 2 == 0 else -1.0
+		var pts := PackedVector3Array()
+		var nrm := PackedVector3Array()
+		for i in 6:
+			for j in 6:
+				var d := Vector3.ZERO
+				d[axis] = side
+				d[(axis + 1) % 3] = steps[i]
+				d[(axis + 2) % 3] = steps[j]
+				var s := Vector3.ZERO
+				s[axis] = side
+				s[(axis + 1) % 3] = -1.0 if i < 3 else 1.0
+				s[(axis + 2) % 3] = -1.0 if j < 3 else 1.0
+				d = d.normalized()
+				var p := s * core + d * radius
+				var k := (p.y + half.y) / size.y
+				p.x *= lerpf(1.0, top.x, k)
+				p.z *= lerpf(1.0, top.y, k)
+				pts.append(p)
+				nrm.append(d)
+		_grid(pts, nrm, 6, 6, color, xf)
+
+
+## Tube through control points with rounded or pointed ends. `flat` squashes it along `thin`.
+func tube(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, flat := 1.0,
+		thin := Vector3.BACK, segs := 10, div := 4, xf := Transform3D.IDENTITY) -> void:
+	var c := PackedVector3Array()
+	var r := PackedFloat32Array()
+	var last := points.size() - 1
+	for i in last:
+		for s in div:
+			var t := float(s) / div
+			c.append(points[i].cubic_interpolate(points[i + 1], points[maxi(i - 1, 0)], points[mini(i + 2, last)], t))
+			r.append(maxf(cubic_interpolate(radii[i], radii[i + 1], radii[maxi(i - 1, 0)], radii[mini(i + 2, last)], t), 0.0))
+	c.append(points[last])
+	r.append(radii[last])
+	var head := (c[1] - c[0]).normalized()
+	var tail := (c[c.size() - 1] - c[c.size() - 2]).normalized()
+	if r[0] > 1e-4:
+		var c0 := c[0]
+		var r0 := r[0]
+		for a: float in [0.45, 0.85, 1.2, PI / 2]:
+			c.insert(0, c0 - head * r0 * sin(a) * flat)
+			r.insert(0, r0 * cos(a) if a < 1.5 else 0.0)
+	if r[r.size() - 1] > 1e-4:
+		var c1 := c[c.size() - 1]
+		var r1 := r[r.size() - 1]
+		for a: float in [0.45, 0.85, 1.2, PI / 2]:
+			c.append(c1 + tail * r1 * sin(a) * flat)
+			r.append(r1 * cos(a) if a < 1.5 else 0.0)
+	var pts := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var up := thin
+	var n := c.size()
+	for i in n:
+		var prev := maxi(i - 1, 0)
+		var next := mini(i + 1, n - 1)
+		var tan := (c[next] - c[prev]).normalized()
+		if absf(up.dot(tan)) > 0.98:
+			up = Vector3.RIGHT if absf(tan.x) < 0.9 else Vector3.UP
+		up = (up - tan * up.dot(tan)).normalized()
+		var side := tan.cross(up)
+		var ds := c[prev].distance_to(c[next])
+		var dr := r[next] - r[prev]
+		for j in segs + 1:
+			var a := TAU * j / segs
+			pts.append(c[i] + (side * cos(a) + up * sin(a) * flat) * r[i])
+			if r[i] < 1e-5:
+				nrm.append(-tan if i == 0 else tan)
+			else:
+				nrm.append((side * cos(a) * flat + up * sin(a)).normalized() * ds - tan * dr)
+	_grid(pts, nrm, n, segs + 1, color, xf)
+
+
+## Extruded 2D outline (XY plane) with a soft bevel; `bend` curls it towards +Z away from x = 0.
+func plate(outline: PackedVector2Array, thick: float, color: Color, xf := Transform3D.IDENTITY,
+		div := 3, bevel := 0.008, bend := 0.0) -> void:
+	var o := PackedVector2Array()
+	var count := outline.size()
+	for i in count:
+		for s in div:
+			o.append(outline[i].cubic_interpolate(outline[(i + 1) % count], outline[(i - 1 + count) % count],
+					outline[(i + 2) % count], float(s) / div))
+	if Geometry2D.is_polygon_clockwise(o):
+		o.reverse()
+	var n := o.size()
+	var out := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for i in n:
+		var t := (o[(i + 1) % n] - o[(i - 1 + n) % n]).normalized()
+		out.append(Vector2(t.y, -t.x))
+		inner.append(o[i] - out[i] * bevel)
+	var tris := Geometry2D.triangulate_polygon(inner)
+	if tris.is_empty():
+		tris = Geometry2D.triangulate_polygon(o)
+	for side: float in [1.0, -1.0]:
+		var pts := PackedVector3Array()
+		var nrm := PackedVector3Array()
+		for ring in 3:
+			for i in n + 1:
+				var k := i % n
+				var p := o[k] if ring == 0 else o[k].lerp(inner[k], 0.35 if ring == 1 else 1.0)
+				var z := side * thick * [0.0, 0.32, 0.5][ring]
+				pts.append(Vector3(p.x, p.y, z + bend * p.x * p.x))
+				nrm.append(Vector3(out[k].x, out[k].y, 0) * [1.0, 0.75, 0.25][ring] + Vector3(-2.0 * bend * p.x, 0, 1) * side * [0.0, 0.6, 1.0][ring])
+		var first := verts.size()
+		_grid(pts, nrm, 3, n + 1, color, xf)
+		var o3 := first + 2 * (n + 1)
+		for i in range(0, tris.size(), 3):
+			_tri(o3 + tris[i], o3 + tris[i + 1], o3 + tris[i + 2])
+
+
+## Ring around the local Y axis.
+func torus(xf: Transform3D, big: float, small: float, color: Color, sx := 1.0, sz := 1.0, segs := 22, ripple := 0.0, waves := 0) -> void:
+	var pts := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	for i in segs + 1:
+		var a := TAU * i / segs
+		var out := Vector3(sin(a) * sx, 0, cos(a) * sz)
+		for j in 9:
+			var b := TAU * j / 8
+			var r := small * (1.0 + ripple * sin(waves * a + b * 2.0))
+			pts.append(out * big + (out.normalized() * cos(b) + Vector3.UP * sin(b)) * r)
+			nrm.append(Vector3(sin(a) / sx, 0, cos(a) / sz).normalized() * cos(b) + Vector3.UP * sin(b))
+	_grid(pts, nrm, segs + 1, 9, color, xf)
+
+
+## Projects a star-shaped outline on the front (-Z) of a surface, `lift` above it.
+func decal(surf: Surf, outline: PackedVector2Array, color: Color, lift := 0.003, core := Color.TRANSPARENT, side := -1.0) -> void:
+	var c := Vector2.ZERO
+	for p in outline:
+		c += p
+	c /= outline.size()
+	var n := outline.size()
+	var pts := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var tones := PackedColorArray()
+	for ring in 4:
+		for i in n + 1:
+			_project(surf, c.lerp(outline[i % n], ring / 3.0), lift, side, pts, nrm)
+			tones.append(color if core.a == 0.0 else core.lerp(color, clampf((ring - 0.6) / 1.8, 0.0, 1.0)))
+	_grid(pts, nrm, 4, n + 1, color, surf.xf, tones)
+
+
+## Projects a brush stroke; width tapers to `ends` of its size at both tips.
+func stroke(surf: Surf, points: PackedVector2Array, width: float, color: Color, lift := 0.004, ends := 0.3, side := -1.0) -> void:
+	var line := PackedVector2Array()
+	var last := points.size() - 1
+	for i in last:
+		for s in 4:
+			line.append(points[i].cubic_interpolate(points[i + 1], points[maxi(i - 1, 0)], points[mini(i + 2, last)], s / 4.0))
+	line.append(points[last])
+	var pts := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	for i in line.size():
+		var t := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized()
+		var w := width * 0.5 * lerpf(ends, 1.0, sin(PI * i / (line.size() - 1)))
+		for k: float in [-1.0, 0.0, 1.0]:
+			_project(surf, line[i] + Vector2(-t.y, t.x) * w * k, lift, side, pts, nrm)
+	_grid(pts, nrm, line.size(), 3, color, surf.xf)
+
+
+static func oval(center: Vector2, rx: float, ry: float, degrees := 0.0, count := 18) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in count:
+		var a := TAU * i / count
+		out.append(center + Vector2(cos(a) * rx, sin(a) * ry).rotated(deg_to_rad(degrees)))
+	return out
+
+
+static func flip(outline: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in outline:
+		out.append(Vector2(-p.x, p.y))
+	return out
+
+
+func _project(surf: Surf, p: Vector2, lift: float, side: float, pts: PackedVector3Array, nrm: PackedVector3Array) -> void:
+	const E := 0.004
+	var q := surf.point(p, side)
+	var dx := surf.point(p + Vector2(E, 0), side) - surf.point(p - Vector2(E, 0), side)
+	var dy := surf.point(p + Vector2(0, E), side) - surf.point(p - Vector2(0, E), side)
+	var n := dx.cross(dy).normalized()
+	if n.z * side < 0.0:
+		n = -n
+	pts.append(q + n * lift)
+	nrm.append(n)
+
+
+static func _tone(bands: Array, i: int, fallback: Color) -> Color:
+	return bands[i] if i < bands.size() else fallback
+
+
+func _grid(pts: PackedVector3Array, nrm: PackedVector3Array, rows: int, columns: int, color: Color,
+		xf: Transform3D, tones := PackedColorArray()) -> void:
+	var full := base * xf
+	var normal_basis := full.basis.inverse().transposed()
+	var first := verts.size()
+	var linear := color.srgb_to_linear()
+	for i in pts.size():
+		verts.append(full * pts[i])
+		norms.append((normal_basis * nrm[i]).normalized())
+		cols.append(linear if tones.is_empty() else tones[i].srgb_to_linear())
+	for i in rows - 1:
+		for j in columns - 1:
+			var a := first + i * columns + j
+			_tri(a, a + 1, a + columns)
+			_tri(a + 1, a + columns + 1, a + columns)
+
+
+## Godot front faces are clockwise; the winding follows the vertex normals.
+func _tri(a: int, b: int, c: int) -> void:
+	var face := (verts[b] - verts[a]).cross(verts[c] - verts[a])
+	if face.length_squared() < 1e-16:
+		return
+	if face.dot(norms[a] + norms[b] + norms[c]) > 0.0:
+		idx.append_array([a, c, b])
+	else:
+		idx.append_array([a, b, c])

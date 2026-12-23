@@ -1,0 +1,302 @@
+class_name ExploreScene
+extends Node3D
+## The open city: walking, talking, shops, quests and street duels.
+
+signal battle_requested(rival_id: String, quest_id: String)
+signal title_requested
+
+const REACH := 3.0
+
+var player := Player.new()
+var companion := Companion.new()
+var city := CityBuilder.new()
+var hud := Hud.new()
+var _layer := CanvasLayer.new()
+var _dialogue := DialogueBox.new()
+var _screen: Control
+var _busy := false
+var _people: Array[Npc] = []
+var _hosts := {} ## point id -> Npc
+var _refresh := 0.0
+
+
+func _ready() -> void:
+	add_child(_layer)
+	Toon.add_daylight(self)
+	for child in get_children():
+		if child is WorldEnvironment:
+			city.apply_sky(child.environment)
+	add_child(city)
+	city.build()
+	add_child(player)
+	add_child(companion)
+	_layer.add_child(hud)
+	_layer.add_child(_dialogue)
+	hud.setup(city.map_shapes())
+	_populate()
+	var state: GameState = Game.session.state
+	player.place(city.point("spawn"))
+	if state.has_position:
+		player.place(Transform3D(Basis.IDENTITY, Vector3(state.position[0], state.position[1], state.position[2])))
+	companion.setup(player)
+	companion.snap()
+	Game.notice.connect(func(text: String): hud.toast(text))
+	resume()
+
+
+## Called when entering and when coming back from a battle.
+func resume() -> void:
+	player.activate_camera()
+	companion.refresh()
+	_set_busy(false)
+	Audio.music("city")
+	Game.changed.emit()
+
+
+func remember_position() -> void:
+	var at := player.global_position
+	Game.session.state.position = [at.x, at.y, at.z]
+	Game.session.state.has_position = true
+
+
+func say(lines: Array) -> void:
+	_set_busy(true)
+	_dialogue.play(lines)
+	await _dialogue.finished
+	_set_busy(false)
+
+
+func _populate() -> void:
+	for id in Cast.HOSTS:
+		var host: Dictionary = Cast.HOSTS[id]
+		var npc := _stand(id, host.name, Cast.look_for(host, Game.catalog))
+		npc.lines = host.get("lines", [])
+		_hosts[id] = npc
+	for i in 12:
+		var rival := "calle_%02d" % (i + 1)
+		var data: Dictionary = Game.catalog.rivals[rival]
+		_stand("npc_%02d" % (i + 1), data.name, data.look).rival_id = rival
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1111
+	for row in Cast.NEIGHBOURS:
+		var look := Cast.random_look(rng)
+		look.hair = row[2]
+		look.top_color = row[3]
+		_stand(row[0], row[1], look).lines = row[4]
+	var routes := city.routes()
+	for i in 14 if not routes.is_empty() else 0:
+		var walker := Npc.new()
+		add_child(walker)
+		walker.setup("", Cast.random_look(rng))
+		var route: PackedVector3Array = routes[i % routes.size()]
+		walker.stroll(route, rng.randi() % route.size())
+
+
+func _stand(point: String, display_name: String, look: Dictionary) -> Npc:
+	var npc := Npc.new()
+	add_child(npc)
+	npc.global_transform = city.point(point)
+	npc.setup(display_name, look)
+	_people.append(npc)
+	return npc
+
+
+func _process(delta: float) -> void:
+	if _busy:
+		return
+	Game.session.state.play_seconds += delta
+	hud.update_player(player.global_position, player.yaw)
+	_refresh -= delta
+	if _refresh <= 0.0:
+		_refresh = 0.15
+		_update_guides()
+	if Input.is_action_just_pressed("interact"):
+		_interact()
+	elif Input.is_action_just_pressed("pause"):
+		_open_pause()
+	elif Input.is_action_just_pressed("journal"):
+		_open(JournalScreen.new())
+	elif Input.is_action_just_pressed("workshop"):
+		_open(WorkshopScreen.new())
+
+
+func _update_guides() -> void:
+	var quests: QuestLog = Game.session.quests
+	var markers: Array[Dictionary] = []
+	for id in Cast.SHOPS:
+		markers.append({"position": city.point(id).origin, "kind": id})
+	for id in quests.active():
+		markers.append({"position": city.point(quests.step(id).point).origin, "kind": "main" if Game.catalog.quests[id].main else "side"})
+	hud.set_markers(markers)
+	var tracked: String = Game.session.state.tracked
+	if quests.is_active(tracked):
+		var step := quests.step(tracked)
+		var text: String = step.objective
+		if not quests.level_met(tracked):
+			text = "Llegá a nivel %d de artesano: buscá duelos en la calle" % step.min_level
+		hud.set_objective(Game.catalog.quests[tracked].name, text, player.global_position.distance_to(city.point(step.point).origin))
+	else:
+		hud.set_objective("Shiokaze", "Recorré la ciudad a tu ritmo", 0.0)
+	var target := _nearest()
+	hud.set_prompt(target.get("prompt", ""))
+
+
+## Closest thing to interact with: {point} for places and hosts, {npc} for street people.
+func _nearest() -> Dictionary:
+	var best := {}
+	var distance := REACH
+	for npc in _people:
+		var away := player.global_position.distance_to(npc.global_position)
+		if away < distance:
+			distance = away
+			var point: Variant = _hosts.find_key(npc)
+			best = {"npc": npc, "prompt": "Hablar con %s" % npc.npc_name}
+			if npc.rival_id != "":
+				best.prompt = "Desafiar a %s (nivel %d)" % [npc.npc_name, _street_level(npc.rival_id)]
+			if point != null:
+				best.point = point
+	if best.is_empty():
+		for id in Game.session.quests.active():
+			var point: String = Game.session.quests.step(id).point
+			if not _hosts.has(point) and player.global_position.distance_to(city.point(point).origin) < REACH + 1.5:
+				return {"point": point, "prompt": "Investigar"}
+	return best
+
+
+func _street_level(rival_id: String) -> int:
+	return Game.session.rival_level(rival_id, Game.catalog.rivals[rival_id].bots[0])
+
+
+func _interact() -> void:
+	var target := _nearest()
+	if target.is_empty():
+		return
+	Audio.play("accept")
+	if target.has("npc"):
+		target.npc.face(player.global_position)
+	if target.has("point"):
+		_visit(target.point, target.get("npc"))
+	elif target.npc.rival_id != "":
+		_offer_duel(target.npc)
+	else:
+		say([[target.npc.npc_name, target.npc.lines.pick_random()]])
+
+
+func _visit(point: String, npc: Npc) -> void:
+	var options: Array[String] = []
+	var actions: Array[Callable] = []
+	for id in Game.session.quests.at_point(point):
+		options.append(Game.catalog.quests[id].name)
+		actions.append(_play_quest.bind(id))
+	match point:
+		"taller":
+			options.append_array(["Pedir un remiendo", "Usar el banco de trabajo"])
+			actions.append_array([_grandma, func(): _open(WorkshopScreen.new())])
+		"bazar", "boutique":
+			options.append("Ver la mercadería")
+			actions.append(_open_shop.bind(point))
+		"clinica":
+			options.append("Reparar piezas")
+			actions.append(func(): _open(ClinicScreen.new()))
+		_:
+			if npc and not npc.lines.is_empty():
+				options.append("Charlar")
+				actions.append(func(): say([[npc.npc_name, npc.lines.pick_random()]]))
+	if actions.size() == 1:
+		actions[0].call()
+	elif actions.size() > 1:
+		options.append("Nada, gracias")
+		_set_busy(true)
+		var choice: int = await _dialogue.ask("%s te escucha." % (npc.npc_name if npc else "Shiokaze"), options)
+		_set_busy(false)
+		if choice >= 0 and choice < actions.size():
+			actions[choice].call()
+
+
+func _play_quest(id: String) -> void:
+	var session: GameSession = Game.session
+	var step := session.quests.step(id)
+	if not session.quests.level_met(id):
+		say([["", "Para seguir necesitás nivel %d de artesano. Los duelos en la calle y los encargos ayudan." % step.min_level]])
+		return
+	if step.kind == "battle":
+		if not session.can_fight():
+			say([["", "Tu karakuri tiene el torso roto. La abuela Hisa lo remienda gratis en Tres Campanadas."]])
+			return
+		await say(step.lines)
+		battle_requested.emit(step.rival, id)
+		return
+	await say(step.lines)
+	complete_step(id)
+
+
+func complete_step(id: String) -> void:
+	var quest: Dictionary = Game.catalog.quests[id]
+	var result: Dictionary = Game.session.advance_quest(id)
+	if result.finished:
+		Audio.play("level_up")
+		hud.toast("Capítulo completo: %s  +%d ryo" % [quest.name, result.reward.get("ryo", 0)])
+	remember_position()
+	Game.save_slot("auto")
+	Game.changed.emit()
+
+
+func _offer_duel(npc: Npc) -> void:
+	if not Game.session.can_fight():
+		say([[npc.npc_name, "Así como está, tu karakuri se desarma con un estornudo. Pasá por Tres Campanadas."]])
+		return
+	_set_busy(true)
+	var choice: int = await _dialogue.ask("%s: «%s»" % [npc.npc_name, Game.catalog.rivals[npc.rival_id].intro], ["¡Dale, duelo!", "Ahora no"] as Array[String])
+	_set_busy(false)
+	if choice == 0:
+		battle_requested.emit(npc.rival_id, "")
+
+
+func _grandma() -> void:
+	var helped: bool = Game.session.grandma_repair()
+	companion.refresh()
+	Game.changed.emit()
+	if helped:
+		Audio.play("repair")
+	say([["Abuela Hisa", "Listo, remendado hasta la mitad. Lo demás es cosa de la doctora Mori." if helped else "No hace falta remendar nada. Andá, que se te enfría el día."]])
+
+
+func _open_shop(kind: String) -> void:
+	var shop := ShopScreen.new()
+	_open(shop)
+	shop.open(kind)
+
+
+func _open_pause() -> void:
+	remember_position()
+	var pause := PauseScreen.new()
+	_open(pause)
+	pause.action.connect(func(id: String):
+		if id == "quit":
+			title_requested.emit())
+
+
+func _open(screen: Control) -> void:
+	_set_busy(true)
+	_screen = screen
+	_layer.add_child(screen)
+	screen.connect("closed", func():
+		screen.queue_free()
+		_screen = null
+		player.refresh_look()
+		companion.refresh()
+		Game.changed.emit()
+		_set_busy(false), CONNECT_ONE_SHOT)
+
+
+func _set_busy(value: bool) -> void:
+	_busy = value
+	player.enabled = not value
+	hud.visible = not value or _screen == null
+	if value:
+		hud.set_prompt("")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value or DisplayServer.is_touchscreen_available() else Input.MOUSE_MODE_CAPTURED
+	# The key that closed a menu must not also trigger something in the street.
+	set_process(false)
+	await get_tree().create_timer(0.12).timeout
+	set_process(true)

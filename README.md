@@ -1,0 +1,39 @@
+# Karakuri: Corazón de Cuerda
+
+Juego original de mundo abierto en 3D, con robots artesanales por piezas y duelos tácticos por turnos.
+Hecho con Godot 4.8. En **Shiokaze**, ciudad de canales junto al mar, el Gran Reloj lleva diez años detenido
+a las 11:11. Armá tu karakuri, elegí el carácter de su kokoro y ganá la Copa Marea Alta para darle cuerda.
+
+## Controles
+
+| Acción | Teclado y mouse | Joystick |
+| --- | --- | --- |
+| Moverse / cámara | WASD o flechas / mouse | Stick izquierdo / derecho |
+| Correr / saltar | Shift / Espacio | Stick izquierdo o gatillo izquierdo / X |
+| Hablar, desafiar, confirmar | E, Enter | A |
+| Volver | Esc | B |
+| Banco de trabajo / misiones | T / J | Y / Back |
+| Cambiar pestaña | Q / E | LB / RB |
+| Pausa y guardado | Esc | Start |
+
+Se puede guardar en cualquier momento de la exploración desde la pausa (3 ranuras). Además hay autoguardado
+después de cada duelo y de cada paso de misión. Durante un duelo no se guarda.
+
+## Desarrollo
+
+Requiere Godot 4.8 en `.tools/godot/`, o la variable `GODOT` apuntando al ejecutable.
+
+```bash
+tools/godot.sh --path .            # jugar
+tools/test.sh                      # todos los tests, en paralelo
+tools/test.sh battle session       # solo esas suites
+tools/export.sh                    # ejecutables de Windows (x64 y ARM64) en build/
+```
+
+Diseño, historia y arquitectura: [docs/DESIGN.md](docs/DESIGN.md).
+
+## Plataformas
+
+- **Windows** x64 y ARM64: objetivo principal.
+- **macOS**: preset incluido. Para distribuirlo hace falta firmarlo y notarizarlo desde una cuenta de Apple.
+- **Android**: el render móvil y los tamaños táctiles ya están previstos. Faltan controles táctiles y el SDK.
