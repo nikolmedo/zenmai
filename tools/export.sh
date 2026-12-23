@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Exports the Windows builds one after another: both share the .godot import cache.
+# Exports the Windows builds, or the presets given, one after another: they share the .godot import cache.
 here="$(cd "$(dirname "$0")" && pwd)"; cd "$here/.." || exit 1
-mkdir -p build/windows build/windows-arm64 artifacts; touch build/.gdignore
+mkdir -p build/windows build/windows-arm64 build/macos artifacts; touch build/.gdignore
 status=0
 [ $# -eq 0 ] && set -- "Windows x64" "Windows ARM64"
 for preset in "$@"; do

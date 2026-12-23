@@ -90,7 +90,8 @@ On a large display, if the game does not feel smooth, choose *Smoother* in Pause
 
 ## Run it
 
-Zenmai is in development and has no packaged release yet. To play it from source:
+Each version's downloads for Windows and macOS are on the [releases page](https://github.com/nikolmedo/zenmai/releases). Zenmai is in
+development, so if that page is still empty, play it from source:
 
 1. Get [Godot 4.8](https://godotengine.org/download) (the standard version, no .NET needed).
 2. Clone or download this repository.
@@ -99,7 +100,7 @@ Zenmai is in development and has no packaged release yet. To play it from source
 | Platform | Status |
 | --- | --- |
 | Windows x64 and ARM64 | Main target |
-| macOS | Export preset included; distributing it needs Apple signing and notarization |
+| macOS | Built with each release, but not notarized by Apple: macOS asks you to allow it in Privacy & Security |
 | Android | Planned; touch controls are missing |
 
 ## Development
@@ -126,3 +127,14 @@ data                parts, kokoros, rivals and quests as JSON
 
 English is the source language and the Spanish translation lives in `data/i18n/`. The story, the art direction and the contracts between
 modules are in the [design document](docs/DESIGN.md) (spoilers included).
+
+### Contributing and releasing
+
+`main` only changes through pull requests, and the test suites have to pass before merging.
+
+To release a version, [publish a GitHub release](https://github.com/nikolmedo/zenmai/releases/new) with a tag like `v0.1.0`. A workflow tests
+the game, builds it for Windows and macOS, starts each build once and attaches the downloads to the release.
+
+## License
+
+[MIT](LICENSE)
