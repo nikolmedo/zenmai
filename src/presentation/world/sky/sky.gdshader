@@ -1,8 +1,8 @@
 shader_type sky;
 // Summer noon gradient plus a baked cloud panorama (r: light, g: coverage).
 uniform sampler2D clouds : repeat_enable, filter_linear;
-uniform vec3 zenith : source_color = vec3(0.04, 0.50, 0.84);
-uniform vec3 middle : source_color = vec3(0.17, 0.69, 0.93);
+uniform vec3 zenith : source_color = vec3(0.184, 0.498, 0.816);
+uniform vec3 middle : source_color = vec3(0.435, 0.706, 0.918);
 uniform vec3 horizon : source_color = vec3(0.706, 0.878, 0.949);
 uniform vec3 cloud_light : source_color = vec3(1.0, 0.995, 0.97);
 uniform vec3 cloud_mid : source_color = vec3(0.83, 0.91, 0.97);

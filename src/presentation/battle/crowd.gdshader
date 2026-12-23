@@ -44,7 +44,7 @@ void vertex() {
 }
 
 void fragment() {
-	float turn = dot(normalize(world_normal), normalize(vec3(0.41, 0.74, 0.53)));
+	float turn = dot(normalize(world_normal), normalize(vec3(0.38, 0.70, 0.61)));
 	vec3 col = paint * mix(vec3(0.42, 0.44, 0.62), vec3(1.0), smoothstep(0.22, 0.27, turn));
 	float edge = dot(NORMAL, VIEW);
 	col = mix(mix(col * 0.3, ink, 0.5), col, smoothstep(0.16, 0.30, edge));

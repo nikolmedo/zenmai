@@ -27,7 +27,7 @@ void light() {
 	float lit = band(0.04, facing) * open;
 	// The core shadow only separates forms that already look away from the sun.
 	float mid = band(-0.45, facing);
-	DIFFUSE_LIGHT += (lit * 0.23 + mid * 0.03) * LIGHT_COLOR;
+	DIFFUSE_LIGHT += (lit * 0.30 + mid * 0.03) * LIGHT_COLOR;
 	float fresnel = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float edge = band(0.74, fresnel) * band(-0.1, facing) * mix(0.35, 1.0, open);
 	DIFFUSE_LIGHT += edge * rim * LIGHT_COLOR * 0.6;

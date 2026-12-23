@@ -1,5 +1,5 @@
 class_name Companion
-extends Node3D
+extends CharacterBody3D
 ## The player's karakuri: walks beside them and mirrors the equipped parts.
 
 var model: KarakuriModel
@@ -17,6 +17,16 @@ var _player_up := false
 func setup(target: Node3D) -> void:
 	_target = target
 	_ray.collision_mask = 1
+	# Bumps into walls and props but never into the player.
+	collision_layer = 0
+	collision_mask = 1
+	motion_mode = MOTION_MODE_FLOATING
+	var shape := CollisionShape3D.new()
+	shape.shape = CapsuleShape3D.new()
+	shape.shape.radius = 0.28
+	shape.shape.height = 0.7
+	shape.position.y = 0.75
+	add_child(shape)
 	refresh()
 
 
@@ -50,14 +60,14 @@ func _process(delta: float) -> void:
 		return
 	var away := _spot() - global_position
 	away.y = 0.0
-	if away.length() > 14.0:
+	if away.length() > 9.0:
 		snap()
 		return
 	# Sets off a little late, slows down on arrival and stays put for small shifts.
 	_moving = away.length() > (0.25 if _moving else 0.7)
 	var goal := away.normalized() * clampf(away.length() * 3.2, 0.0, 8.5) if _moving else Vector3.ZERO
 	_speed = _speed.lerp(goal, 1.0 - exp(-delta * 7.0))
-	global_position += _speed * delta
+	_slide_by(_speed * delta)
 	var heading: float = atan2(-_speed.x, -_speed.z) if _speed.length() > 0.5 else _target.model.rotation.y
 	var from := rotation.y
 	rotation.y = lerp_angle(from, heading, 1.0 - exp(-delta * (8.0 if _speed.length() > 0.5 else 3.0)))
@@ -66,6 +76,16 @@ func _process(delta: float) -> void:
 	model.travel(0.0 if _hopping else delta, _speed.length(), angle_difference(from, rotation.y) / maxf(delta, 0.001))
 	model.rise = _climb
 	model.play("jump" if _hopping else "move")
+
+
+## Slides along whatever is in the way.
+func _slide_by(step: Vector3) -> void:
+	for attempt in 3:
+		var hit := move_and_collide(step)
+		if hit == null:
+			return
+		step = hit.get_remainder().slide(hit.get_normal())
+		step.y = 0.0
 
 
 func _find_ground(weight: float) -> void:

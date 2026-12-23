@@ -9,13 +9,13 @@ const JUMP := 6.1
 const GRAVITY_UP := 17.0
 const GRAVITY_TOP := 11.0
 const GRAVITY_DOWN := 25.0
-const PUSH_TIME := 0.07 ## knees bend before the feet leave the ground
+const PUSH_TIME := 0.09 ## knees bend before the feet leave the ground
 const FORGIVE := 0.12 ## a jump pressed this early, or this late after an edge, still counts
 
 var model: HumanModel
 var enabled := true
 var yaw := 0.0
-var _pitch := -0.22
+var _pitch := -0.16
 var _arm := SpringArm3D.new()
 var _camera := Camera3D.new()
 var _step := 0.0
@@ -38,13 +38,14 @@ func _ready() -> void:
 	shape.position.y = 0.8
 	add_child(shape)
 	_arm.top_level = true
-	_arm.spring_length = 4.6
+	_arm.spring_length = 3.7
 	_arm.margin = 0.25
 	_arm.shape = SphereShape3D.new()
 	_arm.shape.radius = 0.2
 	_arm.add_excluded_object(get_rid())
 	add_child(_arm)
-	_camera.fov = 62.0
+	_camera.fov = 58.0
+	_camera.h_offset = 0.38
 	_camera.far = 700.0
 	_arm.add_child(_camera)
 	refresh_look()
@@ -147,11 +148,11 @@ func _process(delta: float) -> void:
 		var from := model.rotation.y
 		model.rotation.y = lerp_angle(from, atan2(-flat.x, -flat.y), 1.0 - exp(-delta * (5.0 if _airborne else 11.0)))
 		turning = angle_difference(from, model.rotation.y) / maxf(delta, 0.001)
-	model.brace = 0.75 if _push >= 0.0 else 0.0
+	model.brace = 1.3 if _push >= 0.0 else 0.0
 	model.rise = velocity.y
 	model.travel(0.0 if _airborne else delta, flat.length(), turning)
 	model.play("jump" if _airborne else "move")
-	_camera.fov = lerpf(_camera.fov, 62.0 + 5.0 * smoothstep(WALK, RUN, flat.length()), 1.0 - exp(-delta * 4.0))
+	_camera.fov = lerpf(_camera.fov, 58.0 + 6.0 * smoothstep(WALK, RUN, flat.length()), 1.0 - exp(-delta * 4.0))
 	# The view lags a little behind a jump, so the height is felt.
 	_follow(1.0 - exp(-delta * 16.0), 1.0 - exp(-delta * (6.0 if _airborne else 11.0)))
 
@@ -165,7 +166,7 @@ func _look(amount: Vector2) -> void:
 
 
 func _follow(weight: float, weight_up: float) -> void:
-	var goal := _shown + Vector3.UP * 1.55
+	var goal := _shown + Vector3.UP * 1.45
 	var at := _arm.global_position.lerp(goal, weight)
 	at.y = lerpf(_arm.global_position.y, goal.y, weight_up)
 	_arm.global_position = at

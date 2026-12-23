@@ -186,5 +186,5 @@ void light() {
 	float w = max(fwidth(turn), 0.002);
 	float lit = smoothstep(0.04 - w, 0.04 + w, turn) * open;
 	float mid = smoothstep(-0.45 - w, -0.45 + w, turn);
-	DIFFUSE_LIGHT += (lit * 0.23 + mid * 0.03) * LIGHT_COLOR;
+	DIFFUSE_LIGHT += (lit * 0.30 + mid * 0.03) * LIGHT_COLOR;
 }

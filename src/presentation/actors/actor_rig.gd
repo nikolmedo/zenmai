@@ -65,6 +65,9 @@ func play(next: String) -> void:
 func travel(delta: float, speed: float, turning := 0.0) -> void:
 	pace = lerpf(pace, speed, 1.0 - exp(-delta * 11.0))
 	stride = wrapf(stride + TAU * pace * delta / _cycle(pace), 0.0, TAU)
+	# Coming to a halt, the last step closes instead of freezing half way.
+	if speed < 1.0 and pace < 3.0:
+		stride = move_toward(stride, roundf(stride / PI) * PI, delta * 11.0)
 	bank = lerpf(bank, clampf(turning * pace * 0.45, -11.0, 11.0), 1.0 - exp(-delta * 7.0))
 
 
@@ -82,6 +85,8 @@ func _process(delta: float) -> void:
 	var tick := minf(delta, 0.033)
 	_squash_speed += ((brace - squash) * 210.0 - _squash_speed * 21.0) * tick
 	squash += _squash_speed * tick
+	var stretch := (0.055 * clampf(rise / 6.0, 0.0, 1.0) if anim == "jump" else 0.0) - 0.05 * clampf(squash, 0.0, 1.0)
+	scale = Vector3(1.0 - stretch * 0.5, 1.0 + stretch, 1.0 - stretch * 0.5)
 	clock += delta * tempo
 	_apply(1.0 - exp(-delta * _blend))
 	if _durations().has(anim) and not _reported and clock >= _durations()[anim]:

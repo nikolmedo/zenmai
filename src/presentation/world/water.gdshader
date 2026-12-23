@@ -45,7 +45,7 @@ void fragment() {
 	if (dist < 60.0) {
 		float g1 = texture(grain, world.xz * vec2(0.10, 0.27) + vec2(t * 0.035, 0.0)).r;
 		float g2 = texture(grain, world.xz * vec2(0.13, 0.33) - vec2(0.0, t * 0.03)).r;
-		col = mix(col, vec3(0.95, 1.0, 0.98), smoothstep(1.335, 1.35, g1 + g2) * step(0.0, m) * (1.0 - smoothstep(15.0, 60.0, dist)));
+		col = mix(col, vec3(0.95, 1.0, 0.98), smoothstep(1.335, 1.35, g1 + g2) * step(0.0, m) * (1.0 - smoothstep(10.0, 30.0, dist)));
 	}
 	float bank = COLOR.r + 0.09 * sin(world.x * 1.7 + world.z * 1.3 + TIME * 1.4) * COLOR.r;
 	float edge = smoothstep(0.86, 0.89, bank) + smoothstep(0.62, 0.64, bank) * (1.0 - smoothstep(0.67, 0.69, bank)) * 0.5;
