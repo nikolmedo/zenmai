@@ -60,5 +60,12 @@
 	"¡Cabeza rota!": "Head broken!",
 	"¡Brazo roto!": "Arm broken!",
 	"¡Piernas rotas!": "Legs broken!",
-	"¡Pecho roto!": "Torso broken!"
+	"¡Pecho roto!": "Torso broken!",
+	"Ya está rota": "Already broken",
+	"Gana el duelo": "Wins the duel",
+	"Pierde su técnica y puntería": "Loses its technique and aim",
+	"Mitad de velocidad y no esquiva": "Half speed and no dodging",
+	"Pierde este ataque y descubre el torso": "Loses this attack and exposes the torso",
+	"Embestida": "Ram",
+	"Choca con todo el cuerpo cuando ya no queda otra arma.": "Slams with its whole body when no other weapon is left."
 }

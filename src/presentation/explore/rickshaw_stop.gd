@@ -1,0 +1,45 @@
+class_name RickshawStop
+extends Node3D
+## Sign of the wind-up rickshaw: rides to any stop already visited.
+
+const STOPS := {"plaza": "La plaza", "teleferico": "El teleférico", "estadio": "Estadio Marea",
+	"santuario": "El santuario", "faro": "El faro", "muelle": "Muelle 7"}
+
+
+func _ready() -> void:
+	var dark := Toon.material(Color("33405a"))
+	var teal := Toon.material(Color("1fb6c4"))
+	_part(_box(Vector3(0.5, 0.1, 0.5)), dark, Vector3(0, 0.05, 0))
+	_part(_box(Vector3(0.1, 1.85, 0.1)), dark, Vector3(0, 0.95, 0))
+	_part(_box(Vector3(0.78, 0.6, 0.08)), teal, Vector3(0, 2.4, 0))
+	_part(_box(Vector3(0.86, 0.07, 0.12)), Toon.material(Color("ffc23c")), Vector3(0, 2.73, 0))
+	# A gear on both faces and the name on a small plate below.
+	var white := Toon.material(Color("fff8e8"))
+	_part(GearHunt.mesh(), white, Vector3(0, 2.4, 0)).scale = Vector3(0.75, 0.75, 1.1)
+	_part(_box(Vector3(0.9, 0.2, 0.09)), white, Vector3(0, 1.98, 0))
+	for side: float in [1.0, -1.0]:
+		var name_plate := Label3D.new()
+		name_plate.text = "RICKSHAW"
+		name_plate.font = UiTheme.bold_font()
+		name_plate.font_size = 64
+		name_plate.pixel_size = 0.0024
+		name_plate.modulate = Color("22304a")
+		name_plate.outline_size = 0
+		name_plate.position = Vector3(0, 1.98, 0.05 * side)
+		name_plate.rotation.y = 0.0 if side > 0.0 else PI
+		add_child(name_plate)
+
+
+func _box(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh
+
+
+func _part(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = material
+	node.position = at
+	add_child(node)
+	return node

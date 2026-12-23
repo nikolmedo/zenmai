@@ -13,6 +13,9 @@ var player := Player.new()
 var companion := Companion.new()
 var city := CityBuilder.new()
 var hud := Hud.new()
+var gears := GearHunt.new()
+var _stops := {} ## point id -> RickshawStop
+var _veil := ColorRect.new()
 var _layer := CanvasLayer.new()
 var _dialogue := DialogueBox.new()
 var _screen: Control
@@ -49,6 +52,15 @@ func _ready() -> void:
 	hud.setup(city.map_shapes())
 	_populate()
 	var state: GameState = Game.session.state
+	add_child(gears)
+	gears.setup(state.gears)
+	gears.picked.connect(_on_gear)
+	_place_stops()
+	_veil.color = Color("16202e")
+	_veil.modulate.a = 0.0
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_layer.add_child(_veil)
 	player.place(city.point("spawn"))
 	if state.has_position:
 		player.place(Transform3D(Basis.IDENTITY, Vector3(state.position[0], state.position[1], state.position[2])))
@@ -210,6 +222,10 @@ func _process(delta: float) -> void:
 		return
 	Game.session.state.play_seconds += delta
 	hud.update_player(player.global_position, player.yaw)
+	gears.update(delta, player.global_position + Vector3.UP * 0.9)
+	if Game.session.quests.tick(delta):
+		Audio.play("miss")
+		hud.toast(tr("Se te acabó el tiempo. Volvé a buscar el encargo."))
 	_refresh -= delta
 	if _refresh <= 0.0:
 		_refresh = 0.15
@@ -230,7 +246,7 @@ func _update_guides() -> void:
 	for id in Cast.SHOPS:
 		markers.append({"position": city.point(id).origin, "kind": id})
 	for id in quests.active():
-		markers.append({"position": city.point(quests.step(id).point).origin, "kind": "main" if Game.catalog.quests[id].main else "side"})
+		markers.append({"position": city.point(quests.place(id)).origin, "kind": "main" if Game.catalog.quests[id].main else "side"})
 	hud.set_markers(markers)
 	var tracked: String = Game.session.state.tracked
 	if quests.is_active(tracked):
@@ -238,7 +254,13 @@ func _update_guides() -> void:
 		var text := tr(step.objective)
 		if not quests.level_met(tracked):
 			text = tr("Llegá a nivel %d de artesano: buscá duelos en la calle") % step.min_level
-		hud.set_objective(tr(Game.catalog.quests[tracked].name), text, player.global_position.distance_to(city.point(step.point).origin))
+		elif quests.delivery.get("id", "") == tracked:
+			text = "%s: %d s" % [text, ceili(quests.delivery.left)]
+		elif step.kind == "deliver":
+			text = tr(step.pickup)
+		elif step.kind == "find" and not quests.found_enough(tracked):
+			text = "%s (%d/%d)" % [text, Game.session.state.gears.size(), step.gears]
+		hud.set_objective(tr(Game.catalog.quests[tracked].name), text, player.global_position.distance_to(city.point(quests.place(tracked)).origin))
 	else:
 		hud.set_objective("Shiokaze", tr("Recorré la ciudad a tu ritmo"), 0.0)
 	var target := _nearest()
@@ -261,9 +283,13 @@ func _nearest() -> Dictionary:
 				best.point = point
 	if best.is_empty():
 		for id in Game.session.quests.active():
-			var point: String = Game.session.quests.step(id).point
+			var point: String = Game.session.quests.place(id)
 			if not _hosts.has(point) and player.global_position.distance_to(city.point(point).origin) < REACH + 1.5:
 				return {"point": point, "prompt": tr("Investigar")}
+		for id: String in _stops:
+			if player.global_position.distance_to(_stops[id].global_position) < REACH:
+				_remember_stop(id)
+				return {"stop": id, "prompt": tr("Tomar el rickshaw a cuerda")}
 	return best
 
 
@@ -278,7 +304,9 @@ func _interact() -> void:
 	Audio.play("accept")
 	if target.has("npc"):
 		target.npc.face(player.global_position)
-	if target.has("point"):
+	if target.has("stop"):
+		_ride(target.stop)
+	elif target.has("point"):
 		_visit(target.point, target.get("npc"))
 	elif target.npc.rival_id != "":
 		_offer_duel(target.npc)
@@ -330,8 +358,81 @@ func _play_quest(id: String) -> void:
 		await say(step.lines)
 		battle_requested.emit(step.rival, id)
 		return
+	if step.kind == "find" and not session.quests.found_enough(id):
+		say(step.waiting)
+		return
+	if step.kind == "deliver" and session.quests.delivery.get("id", "") != id:
+		await say(step.hurry)
+		session.quests.start_delivery(id)
+		session.track_quest(id)
+		Game.changed.emit()
+		return
 	await say(step.lines)
 	complete_step(id)
+
+
+func _on_gear(number: int) -> void:
+	var prize: Dictionary = Game.session.collect_gear(number)
+	Audio.play("level_up" if prize.part != "" else "accept")
+	hud.toast(tr("Engranaje suelto %d de %d  +%d ryo") % [Game.session.state.gears.size(), GearHunt.SPOTS.size(), prize.ryo])
+	if prize.part != "":
+		hud.toast(tr("Premio por juntarlos: %s") % tr(Game.catalog.parts[prize.part].name))
+	remember_position()
+	Game.save_slot("auto")
+	Game.changed.emit()
+
+
+## A sign beside each landmark, on the first side with room for it.
+func _place_stops() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := get_world_3d().direct_space_state
+	var room := PhysicsShapeQueryParameters3D.new()
+	room.shape = SphereShape3D.new()
+	room.shape.radius = 0.6
+	room.collision_mask = 1
+	for id: String in RickshawStop.STOPS:
+		var spot := city.point(id)
+		for side: Vector3 in [Vector3(4.2, 0, 0.5), Vector3(-4.2, 0, 0.5), Vector3(3.4, 0, -3), Vector3(-3.4, 0, -3), Vector3(5.5, 0, 2)]:
+			var at := spot * side
+			room.transform.origin = at + Vector3.UP * 1.0
+			var ground := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.5, at + Vector3.DOWN * 0.6, 1))
+			if ground and absf(ground.position.y - spot.origin.y) < 0.25 and space.intersect_shape(room, 1).is_empty():
+				var stop := RickshawStop.new()
+				add_child(stop)
+				stop.global_transform = Transform3D(spot.basis, ground.position)
+				_stops[id] = stop
+				break
+
+
+func _remember_stop(id: String) -> void:
+	if id not in Game.session.state.stops:
+		Game.session.state.stops.append(id)
+		hud.toast(tr("Parada nueva: %s") % tr(RickshawStop.STOPS[id]))
+
+
+func _ride(from: String) -> void:
+	var known: Array = RickshawStop.STOPS.keys().filter(func(id): return id != from and id in Game.session.state.stops and _stops.has(id))
+	if known.is_empty():
+		say([["", "El rickshaw solo va a paradas que ya conocés. Buscá otra en la ciudad."]])
+		return
+	if not Game.session.quests.delivery.is_empty():
+		say([["", "Con un encargo encima, el rickshaw no te lleva: se enfría en el camino."]])
+		return
+	var options: Array[String] = []
+	for id: String in known:
+		options.append(tr(RickshawStop.STOPS[id]))
+	options.append(tr("Nada, gracias"))
+	_set_busy(true)
+	var choice: int = await _dialogue.ask(tr("¿A dónde te llevo?"), options)
+	if choice >= 0 and choice < known.size():
+		await create_tween().tween_property(_veil, "modulate:a", 1.0, 0.25).finished
+		var goal: Node3D = _stops[known[choice]]
+		player.place(goal.global_transform.translated_local(Vector3(1.5, 0.05, -1.2)))
+		companion.snap()
+		await get_tree().create_timer(0.25).timeout
+		create_tween().tween_property(_veil, "modulate:a", 0.0, 0.35)
+	_set_busy(false)
 
 
 func complete_step(id: String) -> void:

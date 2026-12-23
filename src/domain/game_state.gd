@@ -16,6 +16,8 @@ var clothes: Array = [] ## owned clothing ids
 var quests := {} ## quest id -> {step, done}
 var tracked := ""
 var wins := {} ## rival id -> times beaten
+var gears: Array = [] ## numbers of the loose gears already found
+var stops: Array = [] ## rickshaw stops already visited
 var position := [0.0, 0.0, 0.0]
 var has_position := false
 var play_seconds := 0.0
@@ -56,7 +58,7 @@ func equipped_part(slot: String) -> Dictionary:
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "trainer": trainer, "look": look, "ryo": ryo, "parts": parts, "kokoros": kokoros,
 		"equipped": equipped, "kokoro_uid": kokoro_uid, "next_uid": next_uid, "clothes": clothes, "quests": quests,
-		"tracked": tracked, "wins": wins, "position": position, "has_position": has_position,
+		"tracked": tracked, "wins": wins, "gears": gears, "stops": stops, "position": position, "has_position": has_position,
 		"play_seconds": play_seconds}.duplicate(true)
 
 

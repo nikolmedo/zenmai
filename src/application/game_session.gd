@@ -2,6 +2,9 @@ class_name GameSession
 extends RefCounted
 ## Use cases of the game. The presentation talks to this class and never edits GameState directly.
 
+const GEAR_RYO := 30
+const GEAR_PRIZES := {10: "shirasagi_head", 20: "kitsune_arm_r", 30: "namazu_torso"}
+
 var catalog: Catalog
 var state: GameState
 var quests: QuestLog
@@ -232,8 +235,35 @@ func finish_battle(rival_id: String, battle: Battle) -> Dictionary:
 	if won:
 		state.wins[rival_id] = state.wins.get(rival_id, 0) + 1
 		report.ryo = roundi(reward.ryo * share)
-		_grant({"ryo": report.ryo, "parts": reward.get("parts", []), "kokoros": reward.get("kokoros", [])}, report)
+		var spoil := _spoil(rival_id, battle)
+		if spoil != "":
+			report.spoil = spoil
+		_grant({"ryo": report.ryo, "parts": reward.get("parts", []) + ([spoil] if spoil != "" else []), "kokoros": reward.get("kokoros", [])}, report)
 	return report
+
+
+## Street custom: the winner keeps one part they broke, if it is new for them. The torso is never taken.
+func _spoil(rival_id: String, battle: Battle) -> String:
+	if not catalog.rivals[rival_id].street:
+		return ""
+	var foe: Fighter = battle.fighters.filter(func(f): return f.team == 1)[0]
+	for slot in ["arm_r", "arm_l", "head", "legs"]:
+		var id: String = "%s_%s" % [foe.families[slot], slot]
+		if not foe.works(slot) and not state.parts.any(func(p): return p.id == id):
+			return id
+	return ""
+
+
+## Picks up a loose gear. Every tenth one also pays with a part. Returns {ryo, part}.
+func collect_gear(number: int) -> Dictionary:
+	if number in state.gears:
+		return {}
+	state.gears.append(number)
+	var part: String = GEAR_PRIZES.get(state.gears.size(), "")
+	state.ryo += GEAR_RYO
+	if part != "":
+		state.add_part(part)
+	return {"ryo": GEAR_RYO, "part": part}
 
 
 ## Completes a quest step and pays its reward. Returns {finished, reward}.

@@ -32,12 +32,13 @@ static func _offence(battle: Battle, actor: Fighter, foe: Fighter, slot: String,
 		return 14.0 if foe.mark == 0.0 else 0.0
 	if action.kind == "drain" and not action.has("slot"):
 		return 4.0 + mini(foe.cuerda, int(action.value)) * 4.0
-	var damage: float = battle.expected_hit(actor, foe, action) * action.get("hits", 1) * battle.hit_chance(actor, foe, action)
+	var damage: float = battle.expected_hit(actor, foe, action) * action.get("hits", 1) * battle.hit_chance(actor, foe, action, slot)
 	var hp: float = foe.parts[slot].hp
 	var score := minf(damage, hp) * (1.15 if slot == "torso" else 0.8)
 	if damage >= hp:
 		score += 60.0 if slot == "torso" else 14.0
-	return score - action.cost * 3.0
+	# With the spring fully wound, waiting behind a guard any longer gains nothing.
+	return score - action.cost * 3.0 + (12.0 if actor.cuerda >= 6 else 0.0)
 
 
 static func _support(battle: Battle, actor: Fighter, action: Dictionary) -> float:

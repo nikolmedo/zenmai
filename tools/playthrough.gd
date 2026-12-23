@@ -167,7 +167,9 @@ func _quest(game: Node, main: Node, id: String) -> void:
 			if step.is_empty():
 				break
 			_gear_up(game, step)
-			city.player.place(city.city.point(step.point))
+			for i in int(step.get("gears", 0)):
+				game.session.collect_gear(i)
+			city.player.place(city.city.point(game.session.quests.place(id)))
 			await create_timer(0.6).timeout
 			await _press("interact")
 	_expect(game.session.quests.is_done(id), "%s no se completa" % id)

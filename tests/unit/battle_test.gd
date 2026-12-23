@@ -86,3 +86,33 @@ func test_same_seed_same_battle() -> void:
 			log += str(battle.perform(actor, pick.action, pick.target, pick.slot).size())
 		logs.append(log)
 	equal(logs[0], logs[1])
+
+
+func test_arms_cover_the_torso_and_breaking_pays() -> void:
+	var battle := _duel()
+	var me := battle.fighters[0]
+	var foe := battle.fighters[1]
+	var action := battle.actions(me)[0]
+	action.accuracy = 70.0
+	var covered := battle.hit_chance(me, foe, action, "torso")
+	check(battle.hit_chance(me, foe, action, "arm_r") > covered, "el brazo es más fácil que un torso cubierto")
+	foe.parts.arm_r.hp = 0
+	check(battle.hit_chance(me, foe, action, "torso") > covered, "sin brazo el torso queda expuesto")
+	foe.parts.legs.hp = 1
+	var before := foe.next_time
+	for i in 20:
+		if not foe.works("legs"):
+			break
+		me.cuerda = 5
+		battle.perform(me, "arm_l", foe, "legs")
+	check(foe.next_time > before, "romper una pieza retrasa al rival")
+	check(battle.break_effect(foe, "legs") == "Ya está rota", "pieza ya rota")
+
+
+func test_disarmed_robot_can_still_ram() -> void:
+	var battle := _duel()
+	var me := battle.fighters[0]
+	for slot in ["arm_r", "arm_l", "head"]:
+		me.parts[slot].hp = 0
+	me.cuerda = 0
+	check(not battle.perform(me, "ram", battle.fighters[1]).is_empty(), "sin armas embiste")

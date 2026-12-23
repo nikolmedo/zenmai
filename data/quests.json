@@ -732,5 +732,123 @@
   "requires": [
    "ronda_dos"
   ]
+ },
+ {
+  "id": "engranajes_sueltos",
+  "name": "Engranajes sueltos",
+  "main": false,
+  "desc": "Don Baltasar perdió una caja de engranajes por toda la ciudad.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "bazar",
+    "objective": "Hablá con Don Baltasar",
+    "lines": [
+     [
+      "Don Baltasar",
+      "Se me abrió la caja en la bici. Engranajes por toda la ciudad, y yo pedaleando feliz."
+     ],
+     [
+      "Don Baltasar",
+      "Traeme diez. Los que brillan alto, saltando se alcanzan."
+     ]
+    ]
+   },
+   {
+    "kind": "find",
+    "point": "bazar",
+    "gears": 10,
+    "objective": "Juntá engranajes sueltos y volvé al bazar",
+    "waiting": [
+     [
+      "Don Baltasar",
+      "Todavía faltan. Mirá arriba de los bancos y en los rincones."
+     ]
+    ],
+    "lines": [
+     [
+      "Don Baltasar",
+      "¡Diez! Yo había perdido ocho. No preguntemos."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 400,
+   "xp": 90
+  },
+  "requires": [
+   "marea_alta"
+  ]
+ },
+ {
+  "id": "ramen_volador",
+  "name": "Ramen volador",
+  "main": false,
+  "desc": "Tobi tiene un pedido lejos y el caldo no espera.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "ramen",
+    "objective": "Hablá con Tobi en el ramen",
+    "lines": [
+     [
+      "Tobi Hamada",
+      "Pedido para el estadio. Banzo no presenta con la panza vacía."
+     ],
+     [
+      "Tobi Hamada",
+      "Si llega frío, mi vieja me hace lavar ollas hasta el verano."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "ramen",
+    "point": "estadio",
+    "seconds": 26,
+    "pickup": "Buscá el ramen en lo de Tobi",
+    "objective": "Llevá el ramen al estadio",
+    "hurry": [
+     [
+      "Tobi Hamada",
+      "¡Está humeando! Corré, y no saltes con la sopa. Bueno, saltá poco."
+     ]
+    ],
+    "lines": [
+     [
+      "Presentador Banzo",
+      "¡Damas y caballeros, el ramen! Todavía quema. Me emocioné."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "ramen",
+    "point": "faro",
+    "seconds": 26,
+    "pickup": "Buscá el segundo pedido en lo de Tobi",
+    "objective": "Llevá el ramen al faro",
+    "hurry": [
+     [
+      "Tobi Hamada",
+      "Otro más. En el faro pagan doble porque nadie quiere ir."
+     ]
+    ],
+    "lines": [
+     [
+      "",
+      "Una canasta baja con una soga. Adentro hay monedas y una nota: «Llegó caliente. Primera vez en nueve años.»"
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 450,
+   "xp": 120
+  },
+  "requires": [
+   "muelle_siete"
+  ]
  }
 ]

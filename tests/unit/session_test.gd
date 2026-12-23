@@ -80,3 +80,34 @@ func test_track_only_active_quests() -> void:
 	check(game.track_quest("caldo_perfecto") or not game.quests.is_active("caldo_perfecto"), "no sigue una misión activa")
 	check(game.track_quest("marea_alta"), "no sigue la principal")
 	equal(game.state.tracked, "marea_alta")
+
+
+func test_street_winner_keeps_a_broken_part_once() -> void:
+	var game := session("tsubame")
+	var battle := game.create_battle("calle_03", 1)
+	var foe := battle.fighters[1]
+	foe.parts.arm_r.hp = 0
+	foe.parts.torso.hp = 0
+	equal(game.finish_battle("calle_03", battle).get("spoil", ""), "hanabi_arm_r")
+	equal(game.finish_battle("calle_03", battle).get("spoil", ""), "", "no se repite")
+
+
+func test_loose_gears_pay_once_and_every_tenth_gives_a_part() -> void:
+	var game := session()
+	var ryo: int = game.state.ryo
+	for i in 10:
+		var prize := game.collect_gear(i)
+		equal(prize.part != "", i == 9)
+	equal(game.state.ryo, ryo + 10 * GameSession.GEAR_RYO)
+	equal(game.collect_gear(3).size(), 0, "ya juntado")
+
+
+func test_late_delivery_goes_back_to_the_pickup() -> void:
+	var game := session()
+	game.state.quests.ramen_volador = {"step": 1, "done": false}
+	equal(game.quests.place("ramen_volador"), "ramen")
+	game.quests.start_delivery("ramen_volador")
+	equal(game.quests.place("ramen_volador"), "estadio")
+	check(not game.quests.tick(25.0), "todavía a tiempo")
+	check(game.quests.tick(2.0), "se acabó el tiempo")
+	equal(game.quests.place("ramen_volador"), "ramen")

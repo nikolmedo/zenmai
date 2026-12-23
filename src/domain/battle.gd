@@ -4,6 +4,13 @@ extends RefCounted
 
 const BEATS := {"golpe": "disparo", "disparo": "corte", "corte": "golpe"}
 const WIND := {"id": "wind", "name": "Dar cuerda", "kind": "wind", "cost": 0, "desc": "Recupera 3 de cuerda."}
+## Last resort of a robot without a working weapon, so no duel can get stuck.
+const RAM := {"id": "ram", "name": "Embestida", "kind": "strike", "cost": 0, "value": 11, "desc": "Choca con todo el cuerpo cuando ya no queda otra arma."}
+## Points of accuracy each target slot adds or takes. The torso also hides behind every arm that still works.
+const AIM := {"head": -6.0, "torso": 0.0, "arm_r": 5.0, "arm_l": 5.0, "legs": -4.0}
+const COVER := 12.0
+## Share of a turn a fighter loses when one of its parts breaks.
+const STAGGER := 0.5
 const NEEDS_TARGET := ["attack", "drain", "strike", "mark"]
 
 var fighters: Array[Fighter] = []
@@ -79,19 +86,35 @@ func actions(actor: Fighter) -> Array[Dictionary]:
 		skill.kind = skill.effect
 		skill.usable = actor.cuerda >= skill.cost
 		list.append(skill)
+	if not list.any(func(a): return a.has("slot") and a.kind in ["attack", "drain", "strike_all"] and actor.works(a.slot)):
+		var ram := RAM.duplicate()
+		ram.usable = true
+		list.append(ram)
 	var wind := WIND.duplicate()
 	wind.usable = true
 	list.append(wind)
 	return list
 
 
-func hit_chance(actor: Fighter, target: Fighter, action: Dictionary) -> float:
+func hit_chance(actor: Fighter, target: Fighter, action: Dictionary, slot := "torso") -> float:
 	if action.kind == "strike":
 		return 0.98
 	var accuracy: float = action.accuracy + actor.focus - target.evasion() * 1.4
+	accuracy += AIM[slot]
+	if slot == "torso":
+		for arm in ["arm_r", "arm_l"]:
+			accuracy -= COVER if target.works(arm) else 0.0
 	if not actor.works("head"):
 		accuracy -= 15.0
 	return clampf(accuracy / 100.0 + actor.modifier("accuracy"), 0.3, 0.98)
+
+
+## What the target loses when that part breaks, in words for the player.
+func break_effect(target: Fighter, slot: String) -> String:
+	if not target.works(slot):
+		return "Ya está rota"
+	return {"torso": "Gana el duelo", "head": "Pierde su técnica y puntería",
+		"legs": "Mitad de velocidad y no esquiva"}.get(slot, "Pierde este ataque y descubre el torso")
 
 
 static func element_factor(attack: String, defence: String) -> float:
@@ -184,12 +207,16 @@ func _attack(actor: Fighter, target: Fighter, slot: String, action: Dictionary, 
 	for i in int(action.get("hits", 1)):
 		if not target.alive():
 			return
-		if _rng.randf() > (0.9 if action.kind == "strike_all" else hit_chance(actor, target, action)):
+		if _rng.randf() > (0.9 if action.kind == "strike_all" else hit_chance(actor, target, action, slot)):
 			events.append({"type": "miss", "target": target.id})
 			continue
 		var amount := maxi(1, roundi(expected_hit(actor, target, action) * _rng.randf_range(0.9, 1.1)))
 		var aimed := slot if target.works(slot) else "torso"
+		var before := events.size()
 		_damage(target, aimed, amount, element_factor(action.get("element", ""), target.element()), events)
+		if target.alive() and events.slice(before).any(func(e): return e.type == "break"):
+			_wind(actor, 2, events)
+			target.next_time += 100.0 / target.speed() * STAGGER
 	target.mark = 0.0
 
 

@@ -1,9 +1,10 @@
 class_name QuestLog
 extends RefCounted
-## Moves quests forward. Steps are {kind: talk|battle|level|go, ...} from data/quests.json.
+## Moves quests forward. Steps are {kind: talk|battle|find|deliver, ...} from data/quests.json.
 
 var _catalog: Catalog
 var _state: GameState
+var delivery := {} ## parcel on its way: {id, left} with the seconds that remain
 
 
 func _init(catalog: Catalog, state: GameState) -> void:
@@ -51,9 +52,37 @@ func active() -> Array[String]:
 
 ## Active quests waiting at a world point, main story first.
 func at_point(point: String) -> Array[String]:
-	var list := active().filter(func(id): return step(id).get("point", "") == point)
+	var list := active().filter(func(id): return place(id) == point)
 	list.sort_custom(func(a, b): return _catalog.quests[a].main and not _catalog.quests[b].main)
 	return list
+
+
+## Where the quest waits now. A parcel that is not on its way has to be picked up again.
+func place(id: String) -> String:
+	var now := step(id)
+	if now.get("kind", "") == "deliver" and delivery.get("id", "") != id:
+		return now.from
+	return now.get("point", "")
+
+
+func start_delivery(id: String) -> void:
+	delivery = {"id": id, "left": float(step(id).seconds)}
+
+
+## Runs the clock. Returns true the moment the parcel arrives too late.
+func tick(delta: float) -> bool:
+	if delivery.is_empty():
+		return false
+	delivery.left -= delta
+	if delivery.left > 0.0:
+		return false
+	delivery = {}
+	return true
+
+
+## A "find" step asks for loose gears.
+func found_enough(id: String) -> bool:
+	return _state.gears.size() >= int(step(id).get("gears", 0))
 
 
 func level_met(id: String) -> bool:
@@ -65,6 +94,8 @@ func advance(id: String) -> Dictionary:
 	if not is_active(id):
 		return {"finished": false, "reward": {}}
 	var quest: Dictionary = _catalog.quests[id]
+	if delivery.get("id", "") == id:
+		delivery = {}
 	_state.quests[id].step += 1
 	if _state.quests[id].step < quest.steps.size():
 		return {"finished": false, "reward": {}}
