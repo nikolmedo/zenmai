@@ -2,12 +2,12 @@ extends TestCase
 
 
 func test_every_family_has_every_slot() -> void:
-	for family in ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silente"]:
+	for family in ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent"]:
 		for slot in Catalog.SLOTS:
 			var part: Dictionary = catalog.parts.get("%s_%s" % [family, slot], {})
 			check(not part.is_empty(), "%s_%s" % [family, slot])
 			if slot in ["head", "arm_r", "arm_l"]:
-				check(part.has("action"), "%s sin acción" % part.id)
+				check(part.has("action"), "%s has no action" % part.id)
 
 
 func test_references_exist() -> void:
@@ -29,13 +29,13 @@ func test_references_exist() -> void:
 
 func test_cup_rounds_are_one_on_one() -> void:
 	for id in catalog.rivals:
-		check(not id.begins_with("copa_") or not catalog.rivals[id].team, id)
+		check(not id.begins_with("cup_") or not catalog.rivals[id].team, id)
 
 
 func _check_reward(reward: Dictionary, owner: String) -> void:
 	for id in reward.get("parts", []):
-		check(catalog.parts.has(id), "%s pieza %s" % [owner, id])
+		check(catalog.parts.has(id), "%s part %s" % [owner, id])
 	for id in reward.get("kokoros", []):
 		check(catalog.kokoros.has(id), "%s kokoro %s" % [owner, id])
 	for id in reward.get("clothes", []):
-		check(catalog.clothes.has(id), "%s ropa %s" % [owner, id])
+		check(catalog.clothes.has(id), "%s clothes %s" % [owner, id])

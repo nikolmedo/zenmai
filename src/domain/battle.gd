@@ -2,10 +2,10 @@ class_name Battle
 extends RefCounted
 ## Turn order, action resolution and victory. Deterministic for a given seed.
 
-const BEATS := {"golpe": "disparo", "disparo": "corte", "corte": "golpe"}
-const WIND := {"id": "wind", "name": "Dar cuerda", "kind": "wind", "cost": 0, "desc": "Recupera 3 de cuerda."}
+const BEATS := {"strike": "shot", "shot": "slash", "slash": "strike"}
+const WIND := {"id": "wind", "name": "Wind Up", "kind": "wind", "cost": 0, "desc": "Restores 3 winding."}
 ## Last resort of a robot without a working weapon, so no duel can get stuck.
-const RAM := {"id": "ram", "name": "Topetazo", "kind": "strike", "cost": 0, "value": 11, "desc": "Choca con todo el cuerpo cuando ya no queda otra arma."}
+const RAM := {"id": "ram", "name": "Headbutt", "kind": "strike", "cost": 0, "value": 11, "desc": "Slams with its whole body when no other weapon is left."}
 ## Points of accuracy each target slot adds or takes. The torso also hides behind every arm that still works.
 const AIM := {"head": -6.0, "torso": 0.0, "arm_r": 5.0, "arm_l": 5.0, "legs": -4.0}
 const COVER := 12.0
@@ -65,7 +65,7 @@ func next_actor() -> Fighter:
 	var actor: Fighter = forecast(1)[0]
 	time = actor.next_time
 	actor.guard = 0.0
-	actor.cuerda = mini(actor.cuerda + 1, Fighter.MAX_CUERDA)
+	actor.winding = mini(actor.winding + 1, Fighter.MAX_WINDING)
 	return actor
 
 
@@ -76,7 +76,7 @@ func actions(actor: Fighter) -> Array[Dictionary]:
 		var action: Dictionary = actor.parts[slot].data.action.duplicate()
 		action.id = slot
 		action.slot = slot
-		action.usable = actor.works(slot) and actor.cuerda >= action.cost
+		action.usable = actor.works(slot) and actor.winding >= action.cost
 		list.append(action)
 	for i in actor.kokoro.skills.size():
 		var skill: Dictionary = actor.kokoro.skills[i].duplicate()
@@ -84,7 +84,7 @@ func actions(actor: Fighter) -> Array[Dictionary]:
 			continue
 		skill.id = "skill_%d" % i
 		skill.kind = skill.effect
-		skill.usable = actor.cuerda >= skill.cost
+		skill.usable = actor.winding >= skill.cost
 		list.append(skill)
 	if not list.any(func(a): return a.has("slot") and a.kind in ["attack", "drain", "strike_all"] and actor.works(a.slot)):
 		var ram := RAM.duplicate()
@@ -112,9 +112,9 @@ func hit_chance(actor: Fighter, target: Fighter, action: Dictionary, slot := "to
 ## What the target loses when that part breaks, in words for the player.
 func break_effect(target: Fighter, slot: String) -> String:
 	if not target.works(slot):
-		return "Ya está rota"
-	return {"torso": "Gana el duelo", "head": "Pierde su técnica y puntería",
-		"legs": "Mitad de velocidad y no esquiva"}.get(slot, "Pierde este ataque y descubre el torso")
+		return "Already broken"
+	return {"torso": "Wins the duel", "head": "Loses its technique and aim",
+		"legs": "Half speed and no dodging"}.get(slot, "Loses this attack and exposes the torso")
 
 
 static func element_factor(attack: String, defence: String) -> float:
@@ -143,7 +143,7 @@ func perform(actor: Fighter, action_id: String, target: Fighter = null, slot := 
 		return events
 	if action.kind in NEEDS_TARGET and (target == null or not target.alive() or target.team == actor.team):
 		return events
-	actor.cuerda -= action.cost
+	actor.winding -= action.cost
 	events.append({"type": "action", "actor": actor.id, "action": action, "target": target.id if target else actor.id})
 	var value: float = action.get("value", action.get("power", 0))
 	var team := living(actor.team)
@@ -235,17 +235,17 @@ func _damage(target: Fighter, slot: String, amount: int, factor: float, events: 
 
 
 func _drain(actor: Fighter, target: Fighter, amount: int, events: Array[Dictionary]) -> void:
-	var taken := mini(amount, target.cuerda)
-	target.cuerda -= taken
-	actor.cuerda = mini(actor.cuerda + taken, Fighter.MAX_CUERDA)
-	events.append({"type": "cuerda", "target": target.id, "amount": -taken})
-	events.append({"type": "cuerda", "target": actor.id, "amount": taken})
+	var taken := mini(amount, target.winding)
+	target.winding -= taken
+	actor.winding = mini(actor.winding + taken, Fighter.MAX_WINDING)
+	events.append({"type": "winding", "target": target.id, "amount": -taken})
+	events.append({"type": "winding", "target": actor.id, "amount": taken})
 
 
 func _wind(target: Fighter, amount: int, events: Array[Dictionary]) -> void:
-	var before := target.cuerda
-	target.cuerda = mini(before + amount, Fighter.MAX_CUERDA)
-	events.append({"type": "cuerda", "target": target.id, "amount": target.cuerda - before})
+	var before := target.winding
+	target.winding = mini(before + amount, Fighter.MAX_WINDING)
+	events.append({"type": "winding", "target": target.id, "amount": target.winding - before})
 
 
 func _status(target: Fighter, status: String, value: float, events: Array[Dictionary]) -> void:

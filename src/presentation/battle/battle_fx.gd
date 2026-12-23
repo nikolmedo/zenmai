@@ -205,17 +205,17 @@ func impact(element: String, at: Vector3, strong: bool, way: Vector3) -> void:
 	if strong:
 		stroke(5, at, 1.5, Color("fff6dc"), 0.22, false, randf_range(-0.5, 0.5))
 	match element:
-		"corte":
+		"slash":
 			for i in (3 if strong else 2):
 				stroke(1, at, 0.74 * big, Color("35b9d8"), 0.34, false, [-0.6, PI + 0.65, 0.1][i], i * 0.06, Color("f4ffff"))
 			sparks(at, 10, way)
-		"disparo":
+		"shot":
 			stroke(2, at, 0.42 * big, Color("ff8a3d"), 0.24, false, 0.0, 0.0, Color("fff3c9"))
 			sparks(at, 10, -way, 3.4)
 			smoke(at, 3, 0.2, 0.35, 0.5, Color("aeb4c2"), 0.08)
 			if strong:
 				stroke(0, at, 0.8, Color("ffb83d"), 0.3)
-		"chispa":
+		"spark":
 			stroke(2, at, 0.48 * big, Color("4f8dff"), 0.28, false, 0.0, 0.0, Color("f1faff"))
 			for i in 5:
 				var out := Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)).normalized() * 0.6 * big
@@ -357,7 +357,7 @@ func seal(who: Battler) -> void:
 	stroke(3, who.spot("head") + Vector3.UP * 0.02, 0.55, Toon.VERMILION, 1.1)
 
 
-## Beads of stolen cuerda travelling along a loose thread.
+## Beads of stolen winding travelling along a loose thread.
 func siphon(from: Vector3, to: Vector3, life: float) -> void:
 	const BEADS := 12
 	var multi := MultiMesh.new()

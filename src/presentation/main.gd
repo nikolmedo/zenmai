@@ -84,7 +84,7 @@ func _loading_card() -> Control:
 	card.color = Color("f3eddc")
 	card.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var label := Label.new()
-	label.text = tr("Dándole cuerda a la ciudad...")
+	label.text = tr("Winding up the city...")
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -96,9 +96,9 @@ func _loading_card() -> Control:
 
 func _prologue() -> void:
 	await _explore.say([
-		["", "Shiokaze, verano. Hace diez años el Gran Reloj se detuvo a las 11:11."],
-		["", "Esa noche, Aya, la relojera del faro, no volvió a casa."],
-		["", "Desde entonces vivís con tu abuela Hisa en el taller Tres Campanadas. Hoy, por fin, te toca tu primer karakuri."],
+		["", "Shiokaze, summer. Ten years ago, the Great Clock stopped at 11:11."],
+		["", "That night Aya, the lighthouse clockmaker, didn't come home."],
+		["", "You've lived with Grandma Hisa at the Three Chimes workshop ever since. Today, at last, you get your first karakuri."],
 	])
 
 

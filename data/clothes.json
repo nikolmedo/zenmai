@@ -1,9 +1,9 @@
 [
  {
-  "id": "top_campera",
+  "id": "top_jacket",
   "slot": "top",
-  "value": "campera",
-  "name": "Campera de barrio",
+  "value": "jacket",
+  "name": "Neighborhood Jacket",
   "price": 0,
   "level": 1
  },
@@ -11,87 +11,87 @@
   "id": "top_haori",
   "slot": "top",
   "value": "haori",
-  "name": "Haori de feria",
+  "name": "Festival Haori",
   "price": 280,
   "level": 1
  },
  {
-  "id": "top_delantal",
+  "id": "top_apron",
   "slot": "top",
-  "value": "delantal",
-  "name": "Delantal de taller",
+  "value": "apron",
+  "name": "Workshop Apron",
   "price": 180,
   "level": 1
  },
  {
-  "id": "top_uniforme",
+  "id": "top_uniform",
   "slot": "top",
-  "value": "uniforme",
-  "name": "Uniforme del Liceo",
+  "value": "uniform",
+  "name": "High School Uniform",
   "price": 240,
   "level": 1
  },
  {
-  "id": "hat_ninguno",
+  "id": "hat_none",
   "slot": "hat",
-  "value": "ninguno",
-  "name": "Sin sombrero",
+  "value": "none",
+  "name": "No hat",
   "price": 0,
   "level": 1
  },
  {
-  "id": "hat_gorra",
+  "id": "hat_cap",
   "slot": "hat",
-  "value": "gorra",
-  "name": "Gorra del puerto",
+  "value": "cap",
+  "name": "Harbor Cap",
   "price": 150,
   "level": 1
  },
  {
-  "id": "hat_vincha",
+  "id": "hat_headband",
   "slot": "hat",
-  "value": "vincha",
-  "name": "Vincha de matsuri",
+  "value": "headband",
+  "name": "Festival Headband",
   "price": 120,
   "level": 1
  },
  {
-  "id": "hat_sombrero_paja",
+  "id": "hat_straw_hat",
   "slot": "hat",
-  "value": "sombrero_paja",
-  "name": "Sombrero de paja",
+  "value": "straw_hat",
+  "name": "Straw Hat",
   "price": 260,
   "level": 3
  },
  {
-  "id": "accessory_ninguno",
+  "id": "accessory_none",
   "slot": "accessory",
-  "value": "ninguno",
-  "name": "Sin accesorio",
+  "value": "none",
+  "name": "No accessory",
   "price": 0,
   "level": 1
  },
  {
-  "id": "accessory_mochila",
+  "id": "accessory_backpack",
   "slot": "accessory",
-  "value": "mochila",
-  "name": "Mochila de herramientas",
+  "value": "backpack",
+  "name": "Tool Backpack",
   "price": 0,
   "level": 1
  },
  {
-  "id": "accessory_bufanda",
+  "id": "accessory_scarf",
   "slot": "accessory",
-  "value": "bufanda",
-  "name": "Bufanda de Rin",
+  "value": "scarf",
+  "name": "Rin's Scarf",
   "price": 220,
   "level": 1
  },
  {
-  "id": "accessory_anteojos",
+  "id": "accessory_glasses",
   "slot": "accessory",
-  "value": "anteojos",
-  "name": "Anteojos de relojero",
+  "value": "glasses",
+  "name": "Clockmaker's Glasses",
   "price": 340,
   "level": 4
  },
@@ -99,7 +99,7 @@
   "id": "top_color_e2543b",
   "slot": "top_color",
   "value": "e2543b",
-  "name": "Tinte bermellón",
+  "name": "Vermilion Dye",
   "price": 0,
   "level": 1
  },
@@ -107,7 +107,7 @@
   "id": "top_color_2f9fa8",
   "slot": "top_color",
   "value": "2f9fa8",
-  "name": "Tinte mar",
+  "name": "Sea Dye",
   "price": 90,
   "level": 1
  },
@@ -115,7 +115,7 @@
   "id": "top_color_34508c",
   "slot": "top_color",
   "value": "34508c",
-  "name": "Tinte índigo",
+  "name": "Indigo Dye",
   "price": 90,
   "level": 1
  },
@@ -123,7 +123,7 @@
   "id": "top_color_6fae58",
   "slot": "top_color",
   "value": "6fae58",
-  "name": "Tinte hoja",
+  "name": "Leaf Dye",
   "price": 90,
   "level": 1
  },
@@ -131,7 +131,7 @@
   "id": "top_color_c9984a",
   "slot": "top_color",
   "value": "c9984a",
-  "name": "Tinte latón",
+  "name": "Brass Dye",
   "price": 160,
   "level": 5
  },
@@ -139,7 +139,7 @@
   "id": "top_color_f6ead2",
   "slot": "top_color",
   "value": "f6ead2",
-  "name": "Tinte crema",
+  "name": "Cream Dye",
   "price": 160,
   "level": 5
  }

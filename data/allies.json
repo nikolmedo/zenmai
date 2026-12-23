@@ -9,19 +9,19 @@
     "arm_l": "tsubame",
     "legs": "tsubame"
    },
-   "kokoro": "vendaval",
+   "kokoro": "gale",
    "level": 1
   },
   "look": {
    "skin": "f0c8a0",
-   "hair": "coleta",
+   "hair": "ponytail",
    "hair_color": "2b3a67",
    "top_color": "2f9fa8",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "campera",
-   "hat": "ninguno",
-   "accessory": "bufanda"
+   "top": "jacket",
+   "hat": "none",
+   "accessory": "scarf"
   }
  },
  "tobi": {
@@ -34,19 +34,19 @@
     "arm_l": "kamado",
     "legs": "kamado"
    },
-   "kokoro": "farol",
+   "kokoro": "lantern",
    "level": 1
   },
   "look": {
    "skin": "d9a377",
-   "hair": "corto",
+   "hair": "short",
    "hair_color": "5a3424",
    "top_color": "e2543b",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "delantal",
-   "hat": "vincha",
-   "accessory": "ninguno"
+   "top": "apron",
+   "hat": "headband",
+   "accessory": "none"
   }
  }
 }

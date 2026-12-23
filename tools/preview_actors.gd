@@ -71,12 +71,12 @@ func _initialize() -> void:
 	await _sheet("mid_nolod", crowd.slice(0, 4) + [people_look()], 160.0)
 	root.mesh_lod_threshold = 1.0
 	var people := [
-		{"hair": "corto", "top": "campera", "hat": "ninguno", "accessory": "mochila", "hair_color": "4a3328", "top_color": "34508c", "bottom_color": "e9dcc0", "shoes_color": "e2543b"},
-		{"hair": "coleta", "top": "haori", "hat": "ninguno", "accessory": "ninguno", "hair_color": "2b2f52", "top_color": "2f9fa8", "bottom_color": "3c4466", "shoes_color": "8a5a3c", "skin": "f6d7b8"},
-		{"hair": "puntas", "top": "delantal", "hat": "vincha", "accessory": "ninguno", "hair_color": "c4622d", "top_color": "e2543b", "bottom_color": "4b5570", "shoes_color": "6fae58", "skin": "c98d62"},
-		{"hair": "melena", "top": "uniforme", "hat": "ninguno", "accessory": "anteojos", "hair_color": "e8dcc8", "top_color": "4a5fa8", "bottom_color": "2d3454", "shoes_color": "34508c"},
-		{"hair": "rodete", "top": "haori", "hat": "sombrero_paja", "accessory": "bufanda", "hair_color": "9a93a8", "top_color": "8f6bb0", "bottom_color": "5d6f5a", "shoes_color": "8a5a3c", "skin": "eec29c"},
-		{"hair": "rapado", "top": "campera", "hat": "gorra", "accessory": "ninguno", "hair_color": "2c2424", "top_color": "6fae58", "bottom_color": "4b5570", "shoes_color": "f6ead2", "skin": "8d5a3d"},
+		{"hair": "short", "top": "jacket", "hat": "none", "accessory": "backpack", "hair_color": "4a3328", "top_color": "34508c", "bottom_color": "e9dcc0", "shoes_color": "e2543b"},
+		{"hair": "ponytail", "top": "haori", "hat": "none", "accessory": "none", "hair_color": "2b2f52", "top_color": "2f9fa8", "bottom_color": "3c4466", "shoes_color": "8a5a3c", "skin": "f6d7b8"},
+		{"hair": "spiky", "top": "apron", "hat": "headband", "accessory": "none", "hair_color": "c4622d", "top_color": "e2543b", "bottom_color": "4b5570", "shoes_color": "6fae58", "skin": "c98d62"},
+		{"hair": "long", "top": "uniform", "hat": "none", "accessory": "glasses", "hair_color": "e8dcc8", "top_color": "4a5fa8", "bottom_color": "2d3454", "shoes_color": "34508c"},
+		{"hair": "bun", "top": "haori", "hat": "straw_hat", "accessory": "scarf", "hair_color": "9a93a8", "top_color": "8f6bb0", "bottom_color": "5d6f5a", "shoes_color": "8a5a3c", "skin": "eec29c"},
+		{"hair": "buzz", "top": "jacket", "hat": "cap", "accessory": "none", "hair_color": "2c2424", "top_color": "6fae58", "bottom_color": "4b5570", "shoes_color": "f6ead2", "skin": "8d5a3d"},
 	]
 	for i in 6:
 		people[i] = {"look": people[i]}
@@ -131,7 +131,7 @@ func _initialize() -> void:
 
 
 func people_look() -> Dictionary:
-	return {"look": {"hair": "puntas", "hat": "vincha", "top": "haori"}}
+	return {"look": {"hair": "spiky", "hat": "headband", "top": "haori"}}
 
 
 func _same(family: String, heart: String) -> Dictionary:

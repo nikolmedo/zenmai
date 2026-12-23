@@ -32,7 +32,7 @@ func build() -> void:
 	var shops := CityShops.new(houses)
 	for lot in _layout.lots:
 		var c := lot.center()
-		if lot.kind in ["taller", "bazar", "boutique", "clinica", "ramen"]:
+		if lot.kind in ["workshop", "bazaar", "boutique", "clinic", "ramen"]:
 			shops.build(at(c.x, c.y), lot)
 		else:
 			houses.build(at(c.x, c.y), lot)

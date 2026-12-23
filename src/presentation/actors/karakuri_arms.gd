@@ -8,7 +8,7 @@ const DARK := ArmorKit.PANEL
 const LIGHT := ArmorKit.FRAME_LIGHT
 const STEEL := ArmorKit.STEEL
 const OUT := Vector3.RIGHT
-const BULK := {"kamado": 1.25, "komainu": 1.3, "namazu": 1.1, "hanabi": 1.05, "shirasagi": 0.88, "kitsune": 0.88, "silente": 0.92}
+const BULK := {"kamado": 1.25, "komainu": 1.3, "namazu": 1.1, "hanabi": 1.05, "shirasagi": 0.88, "kitsune": 0.88, "silent": 0.92}
 
 
 static func build(family: String, left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
@@ -25,16 +25,16 @@ static func build(family: String, left: bool, u: ArmorKit, f: ArmorKit, c: Array
 		"kamado":
 			_bastion(left, u, f, c)
 		"hanabi":
-			_salva(left, u, f, c)
+			_salvo(left, u, f, c)
 		"shirasagi":
-			_lanza(left, u, f, c)
+			_lance(left, u, f, c)
 		"komainu":
-			_coloso(left, u, f, c)
+			_colossus(left, u, f, c)
 		"kitsune":
-			_espectro(left, u, f, c)
+			_specter(left, u, f, c)
 		"namazu":
-			_dinamo(left, u, f, c)
-		"silente":
+			_dynamo(left, u, f, c)
+		"silent":
 			_silente(u, f, c)
 
 
@@ -103,7 +103,7 @@ static func _bastion(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 			f.armor(Vector3(0.006, -0.29, (z - 1) * 0.048), Vector3(0.12, 0.034, 0.038), STEEL, {"ch": 0.006, "base": 0.012})
 
 
-static func _salva(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
+static func _salvo(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 	var pad := u.armor(Vector3(0.05, 0.028, 0), Vector3(0.14, 0.12, 0.17), c[1], {"ch": 0.018, "cap": 0.028, "top": Vector2(0.92, 0.9), "shift": Vector2(-0.006, 0)})
 	u.seam(pad.right, [Vector2(-0.05, 0.01), Vector2(0.05, 0.01)])
 	u.armor(Vector3(0.052, -0.044, 0), Vector3(0.126, 0.03, 0.156), c[0], {"ch": 0.02})
@@ -125,7 +125,7 @@ static func _salva(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 			f.piston(Vector3(0.004, -0.1, z), Vector3(0.004, -0.23, z), 0.014, c[2])
 
 
-static func _lanza(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
+static func _lance(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 	# Layered pauldron with a raked upper blade.
 	u.armor(Vector3(0.04, 0.02, 0), Vector3(0.1, 0.1, 0.13), c[0], {"ch": 0.026, "cap": 0.04, "top": Vector2(0.84, 0.84), "deg": Vector3(0, 0, -14)})
 	u.slab([Vector2(-0.07, 0.03), Vector2(0.07, 0.03), Vector2(0.056, -0.05), Vector2(0.0, -0.105), Vector2(-0.056, -0.05)], 0.018, c[1], Transform3D(Basis.from_euler(Vector3(0, PI / 2, 0.0)).rotated(Vector3.BACK, 0.16), Vector3(0.094, 0.01, 0)))
@@ -146,7 +146,7 @@ static func _lanza(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 		f.loft(section, [[-0.06, 1.12, 1.12, 0, 0], [0.0, 1.35, 1.35, 0, 0]], c[0], MeshKit.at(Vector3(0.002, -0.21, 0)), 0.004)
 
 
-static func _coloso(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
+static func _colossus(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 	var pad := u.armor(Vector3(0.056, 0.03, 0), Vector3(0.17, 0.14, 0.2), c[0], {"ch": 0.014, "cap": 0.03, "top": Vector2(0.94, 0.86)})
 	u.bolts(pad.right, [Vector2(-0.06, -0.03), Vector2(0.06, -0.03)], 0.012)
 	u.rect(pad.front, Vector2(-0.03, -0.034), Vector2(0.024, 0.02), c[2], 0.0015, 0.006)
@@ -177,7 +177,7 @@ static func _coloso(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 		f.slab(thumb, 0.07, c[2], KarakuriHeads.side_xf(Vector3(0.004, -0.2, 0)), 0.005)
 
 
-static func _espectro(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
+static func _specter(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 	# Shingled shoulder: three raked scales.
 	for i in 3:
 		u.armor(Vector3(0.032 + i * 0.012, 0.04 - i * 0.034, 0), Vector3(0.1 - i * 0.008, 0.034, 0.142 - i * 0.012), [c[0], c[1], c[0]][i], {"ch": 0.03, "top": Vector2(0.8, 0.84), "deg": Vector3(0, 0, -20 - i * 4)})
@@ -194,7 +194,7 @@ static func _espectro(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 			f.armor(Vector3(0.002, -0.306, z * -0.024), Vector3(0.018, 0.026, 0.016), STEEL, {"base": 0.012, "bevel": 0.003})
 
 
-static func _dinamo(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
+static func _dynamo(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 	var pad := u.armor(Vector3(0.05, 0.02, 0), Vector3(0.14, 0.12, 0.17), c[0], {"ch": 0.044, "cap": 0.036, "base": 0.016, "top": Vector2(0.9, 0.9)})
 	u.coil(Vector3(0.05, 0.076, 0), Vector3(0.056, 0.116, 0), 0.044, 3, c[2])
 	u.armor(Vector3(0.056, 0.124, 0), Vector3(0.07, 0.018, 0.08), c[1], {"ch": 0.022})

@@ -2,7 +2,7 @@ class_name Fighter
 extends RefCounted
 ## One karakuri inside a battle. Holds only battle state; persistent data lives in GameState.
 
-const MAX_CUERDA := 6
+const MAX_WINDING := 6
 
 var id := 0
 var team := 0
@@ -11,7 +11,7 @@ var families := {}
 var kokoro := {}
 var kokoro_level := 1
 var parts := {} ## slot -> {data, level, hp, max_hp}
-var cuerda := 4
+var winding := 4
 var next_time := 0.0
 var guard := 0.0
 var boost := 0.0

@@ -8,7 +8,7 @@ var fighter: Fighter
 var model: Node3D
 var home := Vector3.ZERO
 var hp := {}
-var cuerda := 0
+var winding := 0
 var marks: Array[String] = [] ## guard, boost, focus, mark
 var tint := Color.WHITE ## kokoro color
 var fallen := false
@@ -52,7 +52,7 @@ static func load_actor(path: String) -> Node3D:
 
 
 func sync() -> void:
-	cuerda = fighter.cuerda
+	winding = fighter.winding
 	for slot in Catalog.SLOTS:
 		hp[slot] = fighter.parts[slot].hp
 	marks.clear()

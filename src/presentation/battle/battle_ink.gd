@@ -14,7 +14,7 @@ static func health(ratio: float) -> Color:
 	return HURT if ratio <= 0.3 else (WORN if ratio <= 0.65 else HEALTHY)
 
 
-## One unit of cuerda seen from the side: a brass spring between two seats, or its faint outline when spent.
+## One unit of winding seen from the side: a brass spring between two seats, or its faint outline when spent.
 static func coil(on: CanvasItem, at: Vector2, tall: float, full: bool) -> void:
 	var w := tall * 0.27
 	const TURNS := 4
@@ -43,18 +43,18 @@ static func element(on: CanvasItem, at: Vector2, r: float, id: String, faded := 
 	on.draw_colored_polygon(seal, tone)
 	var pale := UiTheme.DEEP
 	match id:
-		"golpe":
+		"strike":
 			for i in 3:
 				var x := (i - 1) * r * 0.36
 				on.draw_line(at + Vector2(x, -r * (0.5 - absf(i - 1) * 0.16)), at + Vector2(x, r * (0.5 - absf(i - 1) * 0.16)), pale, r * 0.2)
-		"corte":
+		"slash":
 			on.draw_colored_polygon(PackedVector2Array([at + Vector2(-0.52, 0.5) * r, at + Vector2(0.1, -0.5) * r, at + Vector2(0.56, -0.56) * r, at + Vector2(0.42, -0.1) * r]), pale)
-		"disparo":
+		"shot":
 			on.draw_arc(at, r * 0.42, 0, TAU, 24, pale, r * 0.13, true)
 			for i in 4:
 				var way := Vector2.from_angle(TAU * i / 4.0)
 				on.draw_line(at + way * r * 0.26, at + way * r * 0.7, pale, r * 0.13)
-		"chispa":
+		"spark":
 			on.draw_colored_polygon(PackedVector2Array([at + Vector2(0.18, -0.68) * r, at + Vector2(-0.4, 0.12) * r, at + Vector2(-0.04, 0.12) * r,
 				at + Vector2(-0.18, 0.68) * r, at + Vector2(0.4, -0.14) * r, at + Vector2(0.04, -0.14) * r]), pale)
 		_:

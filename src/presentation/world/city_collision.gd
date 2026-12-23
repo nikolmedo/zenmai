@@ -23,7 +23,7 @@ func build(drawn: Array[CityMesh]) -> void:
 		var c := lot.center()
 		var h := CityBuildings.GROUND_H + (lot.floors - 1) * CityBuildings.FLOOR_H + 2.0
 		_city.solid_box(Vector3(c.x, h / 2, c.y), Vector3(lot.width, h, lot.depth), lot.transform().basis)
-		if lot.kind == "tienda":
+		if lot.kind == "store":
 			_city.solid_box(lot.transform() * Vector3(0, 2.68, -0.7), Vector3(lot.width - 0.3, 0.75, 1.4), lot.transform().basis)
 	_landmarks()
 	_bridges()

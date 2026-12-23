@@ -13,8 +13,8 @@ func _tab_list() -> Array:
 
 func _build() -> void:
 	super()
-	set_title("Mesa de trabajo", "Cada pieza cuenta. Las rotas, también.")
-	set_hints([["ui_accept", "Colocar"], ["workshop", "Ficha técnica", open_blueprint], ["ui_cancel", "Volver"]])
+	set_title("Workbench", "Every part counts. Even the broken ones.")
+	set_hints([["ui_accept", "Equip"], ["workshop", "Technical sheet", open_blueprint], ["ui_cancel", "Back"]])
 
 
 func refresh() -> void:
@@ -24,7 +24,7 @@ func refresh() -> void:
 	for slot in Catalog.SLOTS:
 		armor += game.part_max_hp(game.state.equipped_part(slot))
 	var legs: Dictionary = game.catalog.parts[game.state.equipped_part("legs").id]
-	stage_note.text = UiTheme.t("Armadura %d   ·   Velocidad %d   ·   Kokoro %s") % [armor, legs.speed, UiTheme.t(game.catalog.kokoros[game.state.kokoro().id].name)]
+	stage_note.text = UiTheme.t("Armor %d   ·   Speed %d   ·   %s kokoro") % [armor, legs.speed, UiTheme.t(game.catalog.kokoros[game.state.kokoro().id].name)]
 
 
 func _open_slot() -> String:
@@ -46,14 +46,14 @@ func _items() -> Array:
 		for item in game.state.kokoros:
 			var data: Dictionary = game.catalog.kokoros[item.id]
 			result.append({"key": item.uid, "item": item, "card": {"icon": "kokoro", "kokoro": item.id, "tile": true, "tint": Color(data.color), "title": data.name,
-				"note": data.temper, "level": item.level, "tag": "En uso" if item.uid == game.state.kokoro_uid else ""}})
+				"note": data.temper, "level": item.level, "tag": "In use" if item.uid == game.state.kokoro_uid else ""}})
 		return result
 	var slot := Catalog.SLOTS[tabs.current]
 	for item in game.state.parts:
 		if game.catalog.parts[item.id].slot == slot:
 			var card := part_card(item)
 			card.deltas = deltas_for(item)
-			card.tag = "En uso" if game.state.equipped[slot] == item.uid else ""
+			card.tag = "In use" if game.state.equipped[slot] == item.uid else ""
 			result.append({"key": item.uid, "item": item, "card": card})
 	return result
 
@@ -63,12 +63,12 @@ func _show_entry(entry: Dictionary) -> void:
 	if _on_kokoros():
 		var used: bool = entry.key == game.state.kokoro_uid
 		preview_karakuri("", entry.item.id)
-		detail.show_kokoro(game, entry.item, "" if used else "Darle este corazón", "Late en tu karakuri." if used else "")
+		detail.show_kokoro(game, entry.item, "" if used else "Give it this heart", "It beats in your karakuri." if used else "")
 		return
 	var current := game.state.equipped_part(Catalog.SLOTS[tabs.current])
 	var in_use: bool = current.uid == entry.key
 	preview_karakuri(entry.item.id if not in_use else "")
-	detail.show_part(game, entry.item, {} if in_use else current, "" if in_use else "Colocar", "Está puesta." if in_use else "")
+	detail.show_part(game, entry.item, {} if in_use else current, "" if in_use else "Equip", "Equipped." if in_use else "")
 
 
 func _activate(entry: Dictionary) -> void:
@@ -80,14 +80,14 @@ func equip(uid: int) -> bool:
 	var game := session()
 	var is_kokoro := game.state.kokoros.any(func(k: Dictionary) -> bool: return k.uid == uid)
 	if uid == game.state.kokoro_uid or uid in game.state.equipped.values():
-		say("Eso ya está puesto.", true)
+		say("That's already equipped.", true)
 		return false
 	if not (game.equip_kokoro(uid) if is_kokoro else game.equip(uid)):
 		return false
 	UiFx.play("equip")
 	changed()
-	say("Listo. Encaja perfecto.", true)
-	UiFx.stamp(stage, "En uso")
+	say("Done. A perfect fit.", true)
+	UiFx.stamp(stage, "In use")
 	stage.react("wind")
 	return true
 

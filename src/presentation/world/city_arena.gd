@@ -215,7 +215,7 @@ static func _gate(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transform3D) 
 		k.strut(g * Vector3(x, 7.2, -1.4), g * Vector3(x, 5.6, -4.1), 0.12, 0.12, DARK)
 	k.box(g, 0, 7.3, -1.7, 16.2, 2.3, 0.6, NAVY)
 	k.box(g, 0, 7.1, -1.8, 16.6, 0.2, 0.9, STEEL)
-	k.text(g.translated_local(Vector3(0, 8.42, -2.04)), "COPA MAREA ALTA", 1.5, Color.WHITE, 14.4)
+	k.text(g.translated_local(Vector3(0, 8.42, -2.04)), "HIGH TIDE CUP", 1.5, Color.WHITE, 14.4)
 	_duel(k, teal, coral, g * Transform3D(Basis(), Vector3(0, 10.0, -1.7)))
 	# Tide emblem in a cut plate over the screen.
 	for n in 2:
@@ -453,7 +453,7 @@ static func _tide_chart(k: CityMesh, s: Transform3D) -> void:
 		k.box(s, 4.0 - n * 0.67, 0.9, -0.44, 0.5, h, 0.08, Color("ffb83d") if top else Color("33b7c4"))
 		k.box(s, 4.0 - n * 0.67, 0.9 + h + 0.1, -0.44, 0.5, 0.1, 0.08, Color("d8fbff"))
 	k.box(s, 0, 3.95, -0.44, 8.8, 0.06, 0.06, Color("6fd9e4"))
-	k.text(s.translated_local(Vector3(0, 5.1, -0.46)), "MAREA ALTA 21:40", 0.95, Color.WHITE, 8.4)
+	k.text(s.translated_local(Vector3(0, 5.1, -0.46)), "HIGH TIDE 21:40", 0.95, Color.WHITE, 8.4)
 	k.kind = CityMesh.PAINT
 
 
@@ -465,8 +465,8 @@ static func _next_duel(k: CityMesh, s: Transform3D) -> void:
 	_robot_bust(k, bust, -2.4)
 	for n in 3:
 		k.box(s, 2.3, 1.2 + n * 0.62, -0.44, 3.6 - n * 0.7, 0.36, 0.08, [Color("ffb83d"), Color("ff8a5c"), Color("ffe3b8")][n])
-	k.text(s.translated_local(Vector3(2.2, 4.9, -0.46)), "PRÓXIMO", 0.8, Color.WHITE, 4.2)
-	k.text(s.translated_local(Vector3(2.2, 3.9, -0.46)), "DUELO", 0.8, Color("ffd35c"), 4.2)
+	k.text(s.translated_local(Vector3(2.2, 4.9, -0.46)), "NEXT UP", 0.8, Color.WHITE, 4.2)
+	k.text(s.translated_local(Vector3(2.2, 3.9, -0.46)), "DUEL", 0.8, Color("ffd35c"), 4.2)
 	k.kind = CityMesh.PAINT
 
 

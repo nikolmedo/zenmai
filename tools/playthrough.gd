@@ -1,6 +1,6 @@
 extends SceneTree
 ## Drives the real game scenes and saves screenshots. Parts can run in parallel:
-## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides [en]
+## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides [es]
 
 var _errors := 0
 var _tag := ""
@@ -10,11 +10,11 @@ func _initialize() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
 	var part: String = args[0] if not args.is_empty() else "walk"
-	if "en" in args:
-		TranslationServer.set_locale("en")
-		_tag = "_en"
-	else:
+	if "es" in args:
 		TranslationServer.set_locale("es")
+		_tag = "_es"
+	else:
+		TranslationServer.set_locale("en")
 	var game := root.get_node("Game")
 	game.saves = SaveRepository.new("user://test_play_%s%s" % ["_".join(args), _tag]) # never the player's own saves
 	var main: Node = load("res://scenes/main.tscn").instantiate()
@@ -25,8 +25,8 @@ func _initialize() -> void:
 		await _shot("creation")
 		_finish(part)
 		return
-	game.start_new("Noa", {"skin": "f0c8a0", "hair": "puntas", "hair_color": "3b2a24", "top_color": "2f9fa8", "bottom_color": "34405c",
-		"shoes_color": "3a3a48", "top": "campera", "hat": "ninguno", "accessory": "mochila"}, "vendaval", "tsubame")
+	game.start_new("Noa", {"skin": "f0c8a0", "hair": "spiky", "hair_color": "3b2a24", "top_color": "2f9fa8", "bottom_color": "34405c",
+		"shoes_color": "3a3a48", "top": "jacket", "hat": "none", "accessory": "backpack"}, "gale", "tsubame")
 	var started := Time.get_ticks_msec()
 	await main.enter_city()
 	print("city_ms=", Time.get_ticks_msec() - started)
@@ -41,36 +41,36 @@ func _walk(_game: Node, _main: Node, city: Node) -> void:
 	Input.action_press("move_forward")
 	await create_timer(1.0).timeout
 	Input.action_release("move_forward")
-	_expect(city.player.global_position.distance_to(from) > 1.0, "el jugador no camina")
-	for point in ["plaza", "bazar", "taller", "estadio", "faro", "santuario", "muelle"]:
+	_expect(city.player.global_position.distance_to(from) > 1.0, "the player does not walk")
+	for point in ["plaza", "bazaar", "workshop", "stadium", "lighthouse", "shrine", "pier"]:
 		var spot: Transform3D = city.city.point(point)
 		spot.origin -= spot.basis.z * 3.0 # in front of whoever stands there, looking at them
 		spot.basis = spot.basis.rotated(Vector3.UP, PI + 0.35)
 		city.player.place(spot)
 		city.companion.snap()
 		await _shot(point, 20)
-		_expect(city.player.global_position.distance_to(spot.origin) < 1.5, "el jugador no queda parado en " + point)
+		_expect(city.player.global_position.distance_to(spot.origin) < 1.5, "the player does not stand at " + point)
 
 
 func _shops(game: Node, _main: Node, city: Node) -> void:
-	for entry in [["shop", func(): city._open_shop("bazar")], ["boutique", func(): city._open_shop("boutique")],
+	for entry in [["shop", func(): city._open_shop("bazaar")], ["boutique", func(): city._open_shop("boutique")],
 			["workshop", func(): city._open(_screen("workshop"))], ["clinic", func(): city._open(_screen("clinic"))],
 			["journal", func(): city._open(_screen("journal"))], ["pause", func(): city._open_pause()]]:
 		entry[1].call()
 		await _shot(entry[0], 25)
-		_expect(root.gui_get_focus_owner() != null, "sin foco para joystick en " + entry[0])
+		_expect(root.gui_get_focus_owner() != null, "no gamepad focus in " + entry[0])
 		city._screen.emit_signal("closed")
 		await create_timer(0.25).timeout
-		_expect(city.player.enabled, "el jugador queda trabado tras " + entry[0])
+		_expect(city.player.enabled, "the player is stuck after " + entry[0])
 	var saves := SaveRepository.new("user://test_play")
-	_expect(saves.save("3", game.session.state) == OK and saves.load_state("3").trainer.name == "Noa", "no guarda y carga")
+	_expect(saves.save("3", game.session.state) == OK and saves.load_state("3").trainer.name == "Noa", "does not save and load")
 
 
 ## Signs over people, the city map, the story answer and the automatic save, each used as a player would.
 func _guides(game: Node, main: Node, city: Node) -> void:
 	await create_timer(0.4).timeout
 	await _shot("guide_start")
-	for id: String in ["taller", "bazar", "plaza", "estadio", "faro", "santuario", "muelle", "teleferico", "ramen", "clinica", "boutique"]:
+	for id: String in ["workshop", "bazaar", "plaza", "stadium", "lighthouse", "shrine", "pier", "cable_car", "ramen", "clinic", "boutique"]:
 		var from: Vector3 = city.city.point("spawn").origin
 		var to: Vector3 = city.city.point(id).origin
 		var way: PackedVector2Array = city.guide.path(Vector2(from.x, from.z), Vector2(to.x, to.z))
@@ -83,10 +83,10 @@ func _guides(game: Node, main: Node, city: Node) -> void:
 				blocked += 1
 				var owner: int = hit.collider.shape_find_owner(hit.shape)
 				var solid: Shape3D = hit.collider.shape_owner_get_shape(owner, 0)
-				print("  corte ", id, " en ", hit.position.round(), " solido=", solid.size.round() if solid is BoxShape3D else solid.radius if "radius" in solid else solid.get_class())
+				print("  cut ", id, " at ", hit.position.round(), " solid=", solid.size.round() if solid is BoxShape3D else solid.radius if "radius" in solid else solid.get_class())
 		var short: float = Vector2(to.x, to.z).distance_to(way[-2]) if way.size() > 2 else 0.0
-		print("camino ", id, " puntos=", way.size(), " cortes=", blocked, " falta=%.1f" % short)
-		_expect(way.size() > 1 and short < 6.0, "el mapa no encuentra el camino a " + id)
+		print("way ", id, " points=", way.size(), " cuts=", blocked, " short=%.1f" % short)
+		_expect(way.size() > 1 and short < 6.0, "the map finds no way to " + id)
 	var point: String = game.session.quests.place(game.session.state.tracked)
 	var spot: Transform3D = city.city.point(point)
 	spot.origin -= spot.basis.z * 2.4
@@ -97,22 +97,22 @@ func _guides(game: Node, main: Node, city: Node) -> void:
 	await _shot("guide_person")
 	city._interact()
 	await create_timer(0.5).timeout
-	_expect(city._dialogue._options.has_node("story"), "la respuesta de la historia no se destaca")
+	_expect(city._dialogue._options.has_node("story"), "the story answer does not stand out")
 	await _shot("guide_answer")
 	await _press("ui_cancel")
 	await create_timer(0.4).timeout
-	game.session.state.stops = ["plaza", "faro"]
+	game.session.state.stops = ["plaza", "lighthouse"]
 	await _press("map")
 	await create_timer(0.6).timeout
 	var map: Node = city._screen
-	_expect(map != null, "la tecla del mapa no lo abre")
+	_expect(map != null, "the map key does not open it")
 	if map == null:
 		return
 	await _shot("guide_map")
-	map._rows["place:faro"].grab_focus()
-	map.choose("place:faro")
+	map._rows["place:lighthouse"].grab_focus()
+	map.choose("place:lighthouse")
 	await create_timer(0.7).timeout
-	_expect(game.session.state.goal == "faro" and map.map.route.size() > 5, "no marca el destino")
+	_expect(game.session.state.goal == "lighthouse" and map.map.route.size() > 5, "does not set the destination")
 	await _shot("guide_map_goal")
 	map.map.toggle_zoom()
 	await _shot("guide_map_all")
@@ -121,38 +121,38 @@ func _guides(game: Node, main: Node, city: Node) -> void:
 	await _shot("guide_goal")
 	await _press("map")
 	await create_timer(0.4).timeout
-	city._screen.look_at_place("place:faro")
+	city._screen.look_at_place("place:lighthouse")
 	city._screen.ride()
 	await create_timer(1.6).timeout
-	_expect(city.player.global_position.distance_to(city.city.point("faro").origin) < 9.0, "el rickshaw del mapa no lleva")
-	city.player.place(city.city.point("faro"))
+	_expect(city.player.global_position.distance_to(city.city.point("lighthouse").origin) < 9.0, "the map rickshaw does not travel")
+	city.player.place(city.city.point("lighthouse"))
 	await create_timer(0.6).timeout
-	_expect(game.session.state.goal == "", "al llegar no se borra el destino")
+	_expect(game.session.state.goal == "", "arriving does not clear the destination")
 	game.saves = SaveRepository.new("user://test_play_guides%s_%d" % [_tag, Time.get_ticks_msec() % 100000])
 	game.autosave()
-	_expect(game.saves.summary("auto").is_empty() and city._badge.stage == "", "guarda sin permiso")
+	_expect(game.saves.summary("auto").is_empty() and city._badge.stage == "", "saves without permission")
 	city.offer_autosave()
 	await create_timer(0.4).timeout
 	await _shot("guide_ask")
 	await _press("ui_accept")
 	await create_timer(0.3).timeout
-	_expect(city._badge.stage == "saving", "no avisa que está guardando")
+	_expect(city._badge.stage == "saving", "does not say it is saving")
 	await _shot("guide_saving", 5)
 	await create_timer(1.0).timeout
-	_expect(city._badge.stage == "done", "no avisa que guardó bien")
+	_expect(city._badge.stage == "done", "does not say it saved")
 	await _shot("guide_saved", 5)
-	_expect(game.saves.summary("auto").get("name", "") == "Noa", "no hay partida automática")
+	_expect(game.saves.summary("auto").get("name", "") == "Noa", "there is no automatic save")
 
 
 func _duel(_game: Node, main: Node, _city: Node) -> void:
-	main.start_battle("tutorial", "primer_latido")
+	main.start_battle("tutorial", "first_beat")
 	await _shot("battle_intro", 90)
 	await create_timer(6.0).timeout
 	await _shot("battle", 5)
 
 
 func _finish(part: String) -> void:
-	print("PARTE ", part, _tag, " errores=", _errors)
+	print("PART ", part, _tag, " errors=", _errors)
 	quit(1 if _errors else 0)
 
 
@@ -167,7 +167,7 @@ func _shot(name: String, frames := 30) -> void:
 func _expect(ok: bool, message: String) -> void:
 	if not ok:
 		_errors += 1
-		print("FALLA ", message)
+		print("FAIL ", message)
 
 
 ## Loaded at run time: naming UI classes here would compile them before the autoloads exist.
@@ -187,13 +187,13 @@ func _fight(game: Node, main: Node, city: Node) -> void:
 	var limit := Time.get_ticks_msec() + 35000
 	while reports.is_empty() and Time.get_ticks_msec() < limit:
 		await process_frame
-	_expect(reports.size() == 1, "el duelo no termina")
+	_expect(reports.size() == 1, "the duel never ends")
 	if reports.is_empty():
 		return
-	print("duelo won=", reports[0].won)
+	print("duel won=", reports[0].won)
 	await _shot("results", 40)
 	var results: Array = main.find_children("*", "ResultsScreen", true, false)
-	_expect(results.size() == 1, "no aparecen los resultados")
+	_expect(results.size() == 1, "the results do not appear")
 	for i in 40:
 		if main._current == city:
 			break
@@ -202,8 +202,8 @@ func _fight(game: Node, main: Node, city: Node) -> void:
 		press.pressed = i % 2 == 0
 		Input.parse_input_event(press)
 		await create_timer(0.15).timeout
-	_expect(main._current == city and city.is_inside_tree(), "no vuelve a la ciudad")
-	_expect(game.session.state.to_dict() != before, "el duelo no deja rastro en la partida")
+	_expect(main._current == city and city.is_inside_tree(), "does not return to the city")
+	_expect(game.session.state.to_dict() != before, "the duel leaves no trace in the save")
 	await _shot("after_duel", 30)
 
 
@@ -221,7 +221,7 @@ func _story(game: Node, main: Node, _city: Node) -> void:
 	game.session.quests.refresh()
 	Engine.time_scale = 6.0
 	for id in ids.slice(int(args[1]), last + 1):
-		_expect(game.session.quests.is_active(id), "no se activa " + id)
+		_expect(game.session.quests.is_active(id), "does not activate " + id)
 		await _quest(game, main, id)
 	Engine.time_scale = 1.0
 	await _shot("story_%s" % args[2])
@@ -250,8 +250,8 @@ func _quest(game: Node, main: Node, id: String) -> void:
 			city.player.place(city.city.point(game.session.quests.place(id)))
 			await create_timer(0.6).timeout
 			await _press("interact")
-	_expect(game.session.quests.is_done(id), "%s no se completa" % id)
-	print("quest ", id, " duelos=", fights)
+	_expect(game.session.quests.is_done(id), "%s is never completed" % id)
+	print("quest ", id, " duels=", fights)
 
 
 ## Stands in for the street duels and shopping a player does between chapters.
@@ -307,26 +307,26 @@ func _stages(game: Node, main: Node, _city: Node) -> void:
 func _reload(game: Node, main: Node, city: Node) -> void:
 	city._open_pause()
 	await create_timer(0.3).timeout
-	game.session.state.position = [city.city.point("faro").origin.x, city.city.point("faro").origin.y, city.city.point("faro").origin.z]
+	game.session.state.position = [city.city.point("lighthouse").origin.x, city.city.point("lighthouse").origin.y, city.city.point("lighthouse").origin.z]
 	game.session.state.has_position = true
 	game.session = GameSession.new(game.catalog, GameState.from_dict(game.session.state.to_dict()))
 	city._screen.emit_signal("action", "loaded")
 	await create_timer(6.0).timeout
-	_expect(not is_instance_valid(city), "queda viva la ciudad anterior")
-	_expect(is_instance_valid(main._explore) and main._explore.is_inside_tree(), "no hay ciudad nueva")
-	_expect(main._explore.player.enabled, "el jugador queda trabado al cargar")
-	_expect(main._explore.player.global_position.distance_to(main._explore.city.point("faro").origin) < 3.0, "no respeta la posición guardada")
+	_expect(not is_instance_valid(city), "the previous city is still alive")
+	_expect(is_instance_valid(main._explore) and main._explore.is_inside_tree(), "there is no new city")
+	_expect(main._explore.player.enabled, "the player is stuck after loading")
+	_expect(main._explore.player.global_position.distance_to(main._explore.city.point("lighthouse").origin) < 3.0, "ignores the saved position")
 	var player: Node = main._explore.player
 	var settings: GDScript = load("res://src/presentation/ui/ui_settings.gd")
 	settings.value("camera_speed")
 	settings._values["camera_speed"] = 200
 	var before: float = player.yaw
 	player._look(Vector2(0.1, 0.0))
-	_expect(is_equal_approx(before - player.yaw, 0.2), "la velocidad de cámara no se aplica")
+	_expect(is_equal_approx(before - player.yaw, 0.2), "camera speed is not applied")
 	settings._values["invert_y"] = true
 	var pitch: float = player._pitch
 	player._look(Vector2(0.0, 0.05))
-	_expect(player._pitch > pitch, "no invierte el eje vertical")
+	_expect(player._pitch > pitch, "does not invert the vertical axis")
 
 
 ## Frame times with vsync off. Run this part alone.
@@ -368,7 +368,7 @@ func _moves(_game: Node, _main: Node, city: Node) -> void:
 			await create_timer(0.055 if "jump" in strip[0] else 0.02).timeout
 		Engine.time_scale = 1.0
 		sheet.save_png("res://artifacts/play_moves_%s.png" % strip[0])
-		print(strip[0], " altura=%.2f" % peak)
+		print(strip[0], " height=%.2f" % peak)
 		for key in ["move_forward", "run", "jump"]:
 			Input.action_release(key)
 	city.companion.visible = true
@@ -444,22 +444,22 @@ func _seated(_game: Node, _main: Node, city: Node) -> void:
 
 ## Benches, skirts and long coats first: they are the hard ones.
 func _seat_rank(sort: String) -> int:
-	return int(not sort.begins_with("sit")) + 2 * int(not (sort.contains("pollera") or sort.contains("haori")))
+	return int(not sort.begins_with("sit")) + 2 * int(not (sort.contains("skirt") or sort.contains("haori")))
 
 
 func _until_full(city: Node) -> void:
 	var limit := Time.get_ticks_msec() + 35000
 	while not city.street_full and Time.get_ticks_msec() < limit:
 		await process_frame
-	_expect(city.street_full, "la calle no se terminó de llenar")
-	print("gente=", city.get_children().filter(func(n: Node) -> bool: return n.get("npc_name") != null).size())
+	_expect(city.street_full, "the street never filled up")
+	print("people=", city.get_children().filter(func(n: Node) -> bool: return n.get("npc_name") != null).size())
 
 
 func _perf(_game: Node, _main: Node, city: Node) -> void:
 	await _until_full(city)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
-	for point in ["spawn", "plaza", "estadio", "ramen", "santuario"]:
+	for point in ["spawn", "plaza", "stadium", "ramen", "shrine"]:
 		city.player.place(city.city.point(point))
 		await create_timer(0.8).timeout
 		var start := Time.get_ticks_usec()

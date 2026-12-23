@@ -16,16 +16,16 @@ static func build(family: String, k: ArmorKit, e: ArmorKit, paint: Array) -> voi
 		"kamado":
 			_bastion(k, e, paint)
 		"hanabi":
-			_salva(k, e, paint)
+			_salvo(k, e, paint)
 		"shirasagi":
-			_lanza(k, e, paint)
+			_lance(k, e, paint)
 		"komainu":
-			_coloso(k, e, paint)
+			_colossus(k, e, paint)
 		"kitsune":
-			_espectro(k, e, paint)
+			_specter(k, e, paint)
 		"namazu":
-			_dinamo(k, e, paint)
-		"silente":
+			_dynamo(k, e, paint)
+		"silent":
 			_silente(k, e, paint)
 
 
@@ -71,7 +71,7 @@ static func _bastion(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	k.bolts(spine.top, [Vector2(0, 0.055), Vector2(0, 0), Vector2(0, -0.055)], 0.009)
 
 
-static func _salva(k: ArmorKit, e: ArmorKit, c: Array) -> void:
+static func _salvo(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	k.rbox(Vector3(0, 0.125, 0.01), Vector3(0.196, 0.165, 0.19), 0.036, c[0], Vector3.ZERO, Vector2(0.92, 0.92))
 	var shell := k.armor(Vector3(0, 0.12, 0.094), Vector3(0.15, 0.12, 0.03), c[0], {"ch": 0.01})
 	k.vent(shell.back, Vector2(0, 0.01), Vector2(0.08, 0.05), 3)
@@ -91,7 +91,7 @@ static func _salva(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	k.disc(Vector3(0.108, 0.122, 0.02), Vector3.RIGHT, 0.044, 0.03, LIGHT, c[1], 12)
 
 
-static func _lanza(k: ArmorKit, e: ArmorKit, c: Array) -> void:
+static func _lance(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	k.rbox(Vector3(0, 0.145, 0.022), Vector3(0.164, 0.2, 0.196), 0.06, c[0], Vector3(-4, 0, 0), Vector2(0.82, 0.86))
 	var prow: PackedVector2Array = [Vector2(-0.076, 0.03), Vector2(-0.066, -0.012), Vector2(0, -0.058), Vector2(0.066, -0.012), Vector2(0.076, 0.03)]
 	# Knightly wedge: jaw, dark sight gap, brow.
@@ -110,7 +110,7 @@ static func _lanza(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 		k.slab([Vector2(0.03, 0.0), Vector2(0.012, w), Vector2(-0.06, w * 0.8), Vector2(-0.084, 0.0), Vector2(-0.05, -w * 0.7), Vector2(0.012, -w * 0.6)], 0.036 - i * 0.006, c[1] if i % 2 == 0 else c[2], link, 0.004)
 
 
-static func _coloso(k: ArmorKit, e: ArmorKit, c: Array) -> void:
+static func _colossus(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	# Operator-cab look: broad pane behind a steel cage.
 	var cab := k.armor(Vector3(0, 0.1, 0.012), Vector3(0.232, 0.15, 0.2), c[0], {"ch": 0.03, "cap": 0.03, "top": Vector2(0.84, 0.86)})
 	k.vent(cab.back, Vector2(0, 0), Vector2(0.12, 0.06), 4)
@@ -129,7 +129,7 @@ static func _coloso(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	e.turn([Vector2(0.018, 0.0), Vector2(0.018, 0.018), Vector2(0.01, 0.026), Vector2(0, 0.026)], Color(0.9, 0.9, 0.9), MeshKit.at(Vector3(0.06, 0.186, 0.04)), 8)
 
 
-static func _espectro(k: ArmorKit, e: ArmorKit, c: Array) -> void:
+static func _specter(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	k.armor(Vector3(0, 0.12, 0.0), Vector3(0.146, 0.17, 0.17), DARK, {"ch": 0.034, "cap": 0.03})
 	# Cowl of separate facets with a forward peak.
 	var hood: PackedVector2Array = [Vector2(-0.07, -0.1), Vector2(0, -0.152), Vector2(0.07, -0.1), Vector2(0.1, 0.0), Vector2(0.07, 0.11), Vector2(-0.07, 0.11), Vector2(-0.1, 0.0)]
@@ -144,7 +144,7 @@ static func _espectro(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	k.loft([Vector2(-0.056, 0.03), Vector2(-0.05, -0.02), Vector2(0, -0.046), Vector2(0.05, -0.02), Vector2(0.056, 0.03)], [[0.022, 0.4, 0.5, 0, 0.006], [0.062, 0.9, 1.0, 0, -0.004], [0.112, 1.05, 0.9, 0, 0]], c[1], MeshKit.at(Vector3(0, 0, -0.076)))
 
 
-static func _dinamo(k: ArmorKit, e: ArmorKit, c: Array) -> void:
+static func _dynamo(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	k.rbox(Vector3(0, 0.122, 0.01), Vector3(0.204, 0.165, 0.2), 0.066, c[0], Vector3.ZERO, Vector2(0.92, 0.92))
 	var shell := k.armor(Vector3(0, 0.12, 0.1), Vector3(0.12, 0.09, 0.03), c[0], {"ch": 0.01})
 	k.vent(shell.back, Vector2(0, 0.0), Vector2(0.06, 0.05), 3)

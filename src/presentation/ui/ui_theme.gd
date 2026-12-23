@@ -13,12 +13,12 @@ const GLASS := Color(0.063, 0.11, 0.169, 0.8)
 const RAISED := Color(0.13, 0.215, 0.3, 0.86) ## controls lying on glass
 const LINE := Color(0.373, 0.878, 0.902, 0.42)
 const TRACK := Color(1, 1, 1, 0.13) ## empty stretch of a gauge
-const ELEMENTS := {"golpe": Color("ff7350"), "disparo": Color("ffd24d"), "corte": Color("58b4ff"), "chispa": Color("c08bff")}
+const ELEMENTS := {"strike": Color("ff7350"), "shot": Color("ffd24d"), "slash": Color("58b4ff"), "spark": Color("c08bff")}
 ## Main colour of each family, lifted where the paint is too dark or too pale to tell on glass.
 const FAMILIES := {"tsubame": Color("4b83ff"), "kamado": Color("f0483e"), "hanabi": Color("f79a3c"), "shirasagi": Color("8fd6ff"),
-	"komainu": Color("a9bd5c"), "kitsune": Color("a57bf5"), "namazu": Color("c3ec55"), "silente": Color("c9cede")}
-const ELEMENT_NAMES := {"golpe": "Golpe", "disparo": "Disparo", "corte": "Corte", "chispa": "Chispa", "": "Apoyo"}
-const SLOT_NAMES := {"head": "Cabeza", "torso": "Pecho", "arm_r": "Brazo der.", "arm_l": "Brazo izq.", "legs": "Piernas"}
+	"komainu": Color("a9bd5c"), "kitsune": Color("a57bf5"), "namazu": Color("c3ec55"), "silent": Color("c9cede")}
+const ELEMENT_NAMES := {"strike": "Strike", "shot": "Shot", "slash": "Slash", "spark": "Spark", "": "Support"}
+const SLOT_NAMES := {"head": "Head", "torso": "Torso", "arm_r": "Right arm", "arm_l": "Left arm", "legs": "Legs"}
 
 static var _theme: Theme
 static var _body: Font

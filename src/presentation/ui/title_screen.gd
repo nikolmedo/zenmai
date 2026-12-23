@@ -39,12 +39,12 @@ func _build() -> void:
 	left.custom_minimum_size.x = 560
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	body.add_child(left)
-	var logo := UiTheme.label("KARAKURI", 108, UiTheme.TEXT, "heading")
+	var logo := UiTheme.label("ZENMAI", 108, UiTheme.TEXT, "heading")
 	logo.add_theme_constant_override("line_spacing", 0)
 	left.add_child(logo)
 	var line := UiTheme.box(false, 14)
 	line.add_child(UiIcon.make("key", 40, UiTheme.CYAN))
-	line.add_child(UiTheme.label("Corazón de Cuerda", 34, UiTheme.CYAN, "heading"))
+	line.add_child(UiTheme.label("Wind-Up Heart", 34, UiTheme.CYAN, "heading"))
 	left.add_child(line)
 	_tagline = line
 	_gap = Control.new()
@@ -71,10 +71,10 @@ func _restore(state: Dictionary) -> void:
 
 func _fill_menu() -> void:
 	var latest := UiSections.latest_slot()
-	var rows := [["new", "Nueva partida", new_game.emit], ["options", "Opciones", _open.bind("options")], ["quit", "Salir", quit_requested.emit]]
+	var rows := [["new", "New game", new_game.emit], ["options", "Options", _open.bind("options")], ["quit", "Exit", quit_requested.emit]]
 	if latest != "":
-		rows.push_front(["load", "Cargar partida", _open.bind("load")])
-		rows.push_front(["continue", "Continuar", func() -> void: load_requested.emit(latest)])
+		rows.push_front(["load", "Load game", _open.bind("load")])
+		rows.push_front(["continue", "Continue", func() -> void: load_requested.emit(latest)])
 	for i in rows.size():
 		var button := UiButton.make(rows[i][1], rows[i][2], i == 0)
 		button.name = rows[i][0]
@@ -83,7 +83,7 @@ func _fill_menu() -> void:
 	var language := UiSections.language()
 	language.custom_minimum_size.x = 400
 	_menu.add_child(language)
-	set_hints([["ui_accept", "Elegir"]])
+	set_hints([["ui_accept", "Select"]])
 
 
 func _open(section: String) -> void:
@@ -91,13 +91,13 @@ func _open(section: String) -> void:
 	for child in _section.get_children():
 		_section.remove_child(child)
 		child.queue_free()
-	_section.add_child(UiTheme.label("Cargar partida" if section == "load" else "Opciones", 30, UiTheme.TEXT, "heading"))
+	_section.add_child(UiTheme.label("Load game" if section == "load" else "Options", 30, UiTheme.TEXT, "heading"))
 	_section.add_child(UiSections.options() if section == "options" else UiSections.slots(false, func(slot: String, _info: Dictionary) -> void: load_requested.emit(slot)))
 	_menu.hide()
 	_section.show()
 	_tagline.visible = section != "options" # eight rows need the room
 	_gap.visible = _tagline.visible
-	set_hints([["ui_accept", "Elegir"], ["ui_cancel", "Volver"]])
+	set_hints([["ui_accept", "Select"], ["ui_cancel", "Back"]])
 	focus_first()
 
 
@@ -117,7 +117,7 @@ func _cancel() -> void:
 	_tagline.show()
 	_gap.show()
 	_menu.show()
-	set_hints([["ui_accept", "Elegir"]])
+	set_hints([["ui_accept", "Select"]])
 	_menu.get_node(_return_to).grab_focus()
 
 

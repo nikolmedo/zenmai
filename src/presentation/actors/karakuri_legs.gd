@@ -7,7 +7,7 @@ const FRAME := ArmorKit.FRAME
 const DARK := ArmorKit.PANEL
 const LIGHT := ArmorKit.FRAME_LIGHT
 const STEEL := ArmorKit.STEEL
-const BULK := {"kamado": 1.28, "komainu": 1.3, "namazu": 1.12, "hanabi": 1.08, "shirasagi": 0.84, "kitsune": 0.86, "silente": 0.9}
+const BULK := {"kamado": 1.28, "komainu": 1.3, "namazu": 1.12, "hanabi": 1.08, "shirasagi": 0.84, "kitsune": 0.86, "silent": 0.9}
 
 
 ## Returns the hip offset.
@@ -22,7 +22,7 @@ static func pelvis(family: String, k: ArmorKit, c: Array) -> float:
 		var w := 0.082 * b
 		var front := k.armor(Vector3(s * (0.03 * b + w * 0.52), -0.014, -0.074), Vector3(w, 0.092, 0.024), c[0], {"ch": 0.006, "base": 0.03, "deg": Vector3(9, s * -10, s * 5)})
 		k.seam(front.front, [Vector2(-w * 0.3, 0.008), Vector2(w * 0.3, 0.008)])
-		if family not in ["shirasagi", "silente"]:
+		if family not in ["shirasagi", "silent"]:
 			var side := k.armor(Vector3(s * (hip + 0.062 * b), -0.02, 0.006), Vector3(0.024, 0.1, 0.108 * b), c[0] if family != "tsubame" else c[1], {"ch": 0.006, "base": 0.024, "cap": 0.012, "deg": Vector3(0, 0, s * 9)})
 			k.bolts(side["right" if s > 0 else "left"], [Vector2(0, 0.022)], 0.009)
 		k.armor(Vector3(s * 0.045 * b, -0.012, 0.074), Vector3(0.082 * b, 0.09, 0.024), c[0], {"ch": 0.006, "base": 0.03, "deg": Vector3(-9, 0, 0)})
@@ -47,16 +47,16 @@ static func leg(family: String, t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array)
 		"kamado":
 			_bastion(t, s, f, c)
 		"hanabi":
-			_salva(t, s, f, c)
+			_salvo(t, s, f, c)
 		"shirasagi":
-			_lanza(t, s, f, c)
+			_lance(t, s, f, c)
 		"komainu":
-			_coloso(t, s, f, c)
+			_colossus(t, s, f, c)
 		"kitsune":
-			_espectro(t, s, f, c)
+			_specter(t, s, f, c)
 		"namazu":
-			_dinamo(t, s, f, c)
-		"silente":
+			_dynamo(t, s, f, c)
+		"silent":
 			_silente(t, s, f, c)
 
 
@@ -103,7 +103,7 @@ static func _bastion(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	f.armor(Vector3(0, -0.03, -0.106), Vector3(0.13, 0.04, 0.03), c[1], {"ch": 0.008, "cap": 0.014})
 
 
-static func _salva(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
+static func _salvo(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	_thigh(t, Vector3(0.098, 0.13, 0.11), c[2])
 	var calf := s.armor(Vector3(0.002, -0.12, 0.004), Vector3(0.126, 0.17, 0.13), c[0], {"ch": 0.022, "cap": 0.028, "base": 0.02, "top": Vector2(0.88, 0.9)})
 	s.vent(calf.front, Vector2(0, -0.026), Vector2(0.05, 0.036), 3)
@@ -116,7 +116,7 @@ static func _salva(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	f.slab([Vector2(-0.06, -0.02), Vector2(-0.12, -0.05), Vector2(-0.128, -0.08), Vector2(-0.06, -0.066)], 0.07, STEEL, KarakuriHeads.side_xf(Vector3.ZERO))
 
 
-static func _lanza(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
+static func _lance(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	_thigh(t, Vector3(0.07, 0.13, 0.086), c[0])
 	s.armor(Vector3(0.0, -0.124, 0.01), Vector3(0.084, 0.17, 0.104), c[0], {"ch": 0.024, "cap": 0.05, "base": 0.03, "top": Vector2(0.86, 0.96)})
 	# Greave rising to a pointed knee.
@@ -126,7 +126,7 @@ static func _lanza(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	f.slab([Vector2(-0.03, 0.0), Vector2(-0.075, -0.012), Vector2(-0.092, -0.078), Vector2(-0.062, -0.05)], 0.022, STEEL, KarakuriHeads.side_xf(Vector3.ZERO), 0.004)
 
 
-static func _coloso(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
+static func _colossus(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	_thigh(t, Vector3(0.12, 0.12, 0.13), c[0])
 	t.piston(Vector3(0.062, -0.03, -0.02), Vector3(0.06, -0.17, -0.03), 0.016, c[1])
 	var calf := s.armor(Vector3(0.002, -0.12, 0.004), Vector3(0.15, 0.17, 0.156), c[0], {"ch": 0.018, "cap": 0.024, "top": Vector2(0.9, 0.9)})
@@ -142,7 +142,7 @@ static func _coloso(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 		f.slab([Vector2(0.07, -0.028), Vector2(0.11, -0.036), Vector2(0.15, -0.08), Vector2(0.07, -0.08)], 0.04, STEEL, Transform3D(Basis(Vector3.UP, (1 - i) * 0.24), Vector3.ZERO) * KarakuriHeads.side_xf(Vector3((i - 1) * 0.04, 0, 0)))
 
 
-static func _espectro(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
+static func _specter(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	_thigh(t, Vector3(0.07, 0.13, 0.086), c[1])
 	# Reversed-calf silhouette: narrow ankle, scales down the shin.
 	s.armor(Vector3(0.0, -0.105, 0.016), Vector3(0.084, 0.16, 0.106), c[0], {"ch": 0.026, "cap": 0.03, "base": 0.08, "top": Vector2(0.96, 1.0)})
@@ -156,7 +156,7 @@ static func _espectro(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 		f.armor(Vector3(x * 0.022, -0.056, -0.09), Vector3(0.036, 0.046, 0.1), c[1], {"ch": 0.008, "cap": 0.02, "top": Vector2(0.8, 0.6), "shift": Vector2(0, 0.02), "deg": Vector3(0, x * -7, 0)})
 
 
-static func _dinamo(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
+static func _dynamo(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	_thigh(t, Vector3(0.1, 0.13, 0.112), c[0])
 	# Armour shells above and below an exposed winding.
 	s.armor(Vector3(0, -0.052, 0.002), Vector3(0.12, 0.07, 0.126), c[0], {"ch": 0.034, "cap": 0.03})

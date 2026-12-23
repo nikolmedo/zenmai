@@ -275,7 +275,7 @@ static func arcade(k: CityMesh, area: Rect2, posts: Array[PackedFloat32Array]) -
 		var t := Transform3D(Basis(Vector3.UP, -s * PI / 2), Vector3(x, 0, mid))
 		k.box(t, 0, 5.75, 0, 6.6, 1.2, 0.24, VERMILION)
 		k.box(t, 0, 5.87, -0.1, 6.3, 0.96, 0.14, CREAM)
-		k.text(t.translated_local(Vector3(0, 6.35, -0.2)), "PASEO DE LA MAREA", 0.5, INDIGO, 5.6)
+		k.text(t.translated_local(Vector3(0, 6.35, -0.2)), "TIDE PROMENADE", 0.5, INDIGO, 5.6)
 		k.gear(t.translated_local(Vector3(0, 7.9, -0.05)), 0.95, 9, 0.2, BRASS, CREAM)
 
 
@@ -364,7 +364,7 @@ static func _station(k: CityMesh) -> void:
 	k.glass(t * Vector3(1.5, 0.2, -5.73), t * Vector3(-1.5, 0.2, -5.73), t * Vector3(-1.5, 3.4, -5.73), t * Vector3(1.5, 3.4, -5.73))
 	k.box(t, 0, 0.2, -5.78, 0.1, 3.2, 0.1, Color.WHITE)
 	k.box(t, 0, 4.15, -5.8, 11.0, 1.1, 0.3, VERMILION)
-	k.text(t.translated_local(Vector3(0, 4.7, -6.0)), "TELEFÉRICO", 0.75, CREAM, 10.0)
+	k.text(t.translated_local(Vector3(0, 4.7, -6.0)), "CABLE CAR", 0.75, CREAM, 10.0)
 	# Open boarding deck with a swooping double roof.
 	for x: float in [-7.2, 7.2]:
 		for z: float in [-5.2, 5.2]:

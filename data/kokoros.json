@@ -1,8 +1,8 @@
 [
  {
-  "id": "brasa",
-  "name": "Brasa",
-  "temper": "Impulsivo",
+  "id": "ember",
+  "name": "Ember",
+  "temper": "Impulsive",
   "color": "e2543b",
   "mods": {
    "power": 0.12,
@@ -10,117 +10,117 @@
   },
   "tier": 1,
   "price": 0,
-  "desc": "Se enciende por cualquier cosa y nunca pide permiso.",
+  "desc": "Flares up over anything and never asks permission.",
   "skills": [
    {
     "level": 1,
-    "name": "Arrebato",
+    "name": "Outburst",
     "effect": "boost",
     "cost": 2,
     "value": 60,
-    "desc": "Tu próximo ataque pega 60 % más."
+    "desc": "Your next attack hits 60% harder."
    },
    {
     "level": 5,
-    "name": "Llamarada",
+    "name": "Flare-Up",
     "effect": "strike",
     "cost": 3,
     "value": 46,
-    "desc": "Ataque de golpe que casi no falla.",
-    "element": "golpe"
+    "desc": "A strike attack that almost never misses.",
+    "element": "strike"
    },
    {
     "level": 10,
-    "name": "Incendio",
+    "name": "Wildfire",
     "effect": "strike_all",
     "cost": 5,
     "value": 38,
-    "desc": "Golpea a todos los rivales.",
-    "element": "golpe"
+    "desc": "Hits every rival.",
+    "element": "strike"
    }
   ]
  },
  {
-  "id": "rocio",
-  "name": "Rocío",
-  "temper": "Sereno",
+  "id": "dew",
+  "name": "Dew",
+  "temper": "Serene",
   "color": "5cc6d0",
   "mods": {
    "armor": 0.1
   },
   "tier": 1,
   "price": 0,
-  "desc": "Habla bajito y escucha hasta a las piedras.",
+  "desc": "Speaks softly and listens even to stones.",
   "skills": [
    {
     "level": 1,
-    "name": "Gota fresca",
+    "name": "Cool Drop",
     "effect": "repair_self",
     "cost": 2,
     "value": 35,
-    "desc": "Repara tu pieza más dañada."
+    "desc": "Repairs your most damaged part."
    },
    {
     "level": 5,
-    "name": "Calma",
+    "name": "Calm",
     "effect": "guard_self",
     "cost": 1,
     "value": 55,
-    "desc": "Reduce mucho el daño hasta tu próximo turno."
+    "desc": "Greatly reduces damage until your next turn."
    },
    {
     "level": 10,
-    "name": "Lluvia mansa",
+    "name": "Gentle Rain",
     "effect": "repair_team",
     "cost": 4,
     "value": 32,
-    "desc": "Repara una pieza de cada aliado."
+    "desc": "Repairs one part on each ally."
    }
   ]
  },
  {
-  "id": "vendaval",
-  "name": "Vendaval",
-  "temper": "Inquieto",
+  "id": "gale",
+  "name": "Gale",
+  "temper": "Restless",
   "color": "8fd46a",
   "mods": {
    "speed": 0.15
   },
   "tier": 1,
   "price": 0,
-  "desc": "No sabe quedarse quieto. Ni callado.",
+  "desc": "Can't sit still. Or stay quiet.",
   "skills": [
    {
     "level": 1,
-    "name": "Ráfaga",
+    "name": "Gust",
     "effect": "haste",
     "cost": 2,
     "value": 60,
-    "desc": "Volvés a actuar muy pronto."
+    "desc": "You act again very soon."
    },
    {
     "level": 5,
-    "name": "Filo de aire",
+    "name": "Edge of Air",
     "effect": "strike",
     "cost": 3,
     "value": 44,
-    "desc": "Corte veloz que casi no falla.",
-    "element": "corte"
+    "desc": "A swift cut that almost never misses.",
+    "element": "slash"
    },
    {
     "level": 10,
-    "name": "Torbellino",
+    "name": "Whirlwind",
     "effect": "haste_team",
     "cost": 4,
     "value": 45,
-    "desc": "Todo el equipo actúa antes."
+    "desc": "The whole team acts sooner."
    }
   ]
  },
  {
-  "id": "roca",
-  "name": "Roca",
-  "temper": "Terco",
+  "id": "rock",
+  "name": "Rock",
+  "temper": "Stubborn",
   "color": "a99b86",
   "mods": {
    "armor": 0.2,
@@ -128,78 +128,78 @@
   },
   "tier": 2,
   "price": 1400,
-  "desc": "Si dice que no, es que no.",
+  "desc": "When it says no, it means no.",
   "skills": [
    {
     "level": 1,
-    "name": "Plantarse",
+    "name": "Stand Firm",
     "effect": "guard_self",
     "cost": 1,
     "value": 60,
-    "desc": "Reduce mucho el daño hasta tu próximo turno."
+    "desc": "Greatly reduces damage until your next turn."
    },
    {
     "level": 5,
-    "name": "Muralla",
+    "name": "Rampart",
     "effect": "guard_team",
     "cost": 3,
     "value": 45,
-    "desc": "Protege a todo el equipo."
+    "desc": "Protects the whole team."
    },
    {
     "level": 10,
-    "name": "Derrumbe",
+    "name": "Rockslide",
     "effect": "strike",
     "cost": 5,
     "value": 92,
-    "desc": "Un golpe enorme.",
-    "element": "golpe"
+    "desc": "One enormous blow.",
+    "element": "strike"
    }
   ]
  },
  {
-  "id": "eco",
-  "name": "Eco",
-  "temper": "Curioso",
+  "id": "echo",
+  "name": "Echo",
+  "temper": "Curious",
   "color": "b58be0",
   "mods": {
    "accuracy": 0.1
   },
   "tier": 2,
   "price": 1400,
-  "desc": "Pregunta por qué. Después pregunta por qué de nuevo.",
+  "desc": "Asks why. Then asks why again.",
   "skills": [
    {
     "level": 1,
-    "name": "Punto débil",
+    "name": "Weak Spot",
     "effect": "mark",
     "cost": 2,
     "value": 40,
-    "desc": "El blanco recibe 40 % más de daño una vez."
+    "desc": "The target takes 40% more damage once."
    },
    {
     "level": 5,
-    "name": "Resonancia",
+    "name": "Resonance",
     "effect": "strike",
     "cost": 3,
     "value": 48,
-    "desc": "Chispa que casi no falla.",
-    "element": "chispa"
+    "desc": "A spark that almost never misses.",
+    "element": "spark"
    },
    {
     "level": 10,
-    "name": "Mil preguntas",
+    "name": "A Thousand Questions",
     "effect": "mark_all",
     "cost": 4,
     "value": 35,
-    "desc": "Marca a todos los rivales."
+    "desc": "Marks every rival."
    }
   ]
  },
  {
-  "id": "farol",
-  "name": "Farol",
-  "temper": "Protector",
+  "id": "lantern",
+  "name": "Lantern",
+  "temper": "Protective",
   "color": "ffc65c",
   "mods": {
    "armor": 0.08,
@@ -207,38 +207,38 @@
   },
   "tier": 3,
   "price": 2600,
-  "desc": "Camina siempre del lado de la calle.",
+  "desc": "Always walks on the street side.",
   "skills": [
    {
     "level": 1,
-    "name": "Luz de casa",
+    "name": "Porch Light",
     "effect": "repair_team",
     "cost": 3,
     "value": 26,
-    "desc": "Repara una pieza de cada aliado."
+    "desc": "Repairs one part on each ally."
    },
    {
     "level": 5,
-    "name": "A mi espalda",
+    "name": "Behind Me",
     "effect": "guard_team",
     "cost": 3,
     "value": 50,
-    "desc": "Protege a todo el equipo."
+    "desc": "Protects the whole team."
    },
    {
     "level": 10,
-    "name": "Faro",
+    "name": "Beacon",
     "effect": "wind_team",
     "cost": 3,
     "value": 2,
-    "desc": "Da cuerda a todo el equipo."
+    "desc": "Winds the whole team."
    }
   ]
  },
  {
-  "id": "sombra",
-  "name": "Sombra",
-  "temper": "Burlón",
+  "id": "shadow",
+  "name": "Shadow",
+  "temper": "Mischievous",
   "color": "6b5a9a",
   "mods": {
    "speed": 0.1,
@@ -246,38 +246,38 @@
   },
   "tier": 3,
   "price": 2600,
-  "desc": "Se ríe primero y explica después.",
+  "desc": "Laughs first and explains later.",
   "skills": [
    {
     "level": 1,
-    "name": "Mano ligera",
+    "name": "Light Fingers",
     "effect": "drain",
     "cost": 1,
     "value": 2,
-    "desc": "Roba 2 de cuerda a un rival."
+    "desc": "Steals 2 winding from a rival."
    },
    {
     "level": 5,
-    "name": "Por la espalda",
+    "name": "From Behind",
     "effect": "strike",
     "cost": 3,
     "value": 54,
-    "desc": "Corte traicionero que casi no falla.",
-    "element": "corte"
+    "desc": "A sneaky cut that almost never misses.",
+    "element": "slash"
    },
    {
     "level": 10,
-    "name": "Apagón",
+    "name": "Blackout",
     "effect": "drain_all",
     "cost": 3,
     "value": 2,
-    "desc": "Roba cuerda a todos los rivales."
+    "desc": "Steals winding from every rival."
    }
   ]
  },
  {
-  "id": "campana",
-  "name": "Campana",
+  "id": "bell",
+  "name": "Bell",
   "temper": "Noble",
   "color": "fff0b8",
   "mods": {
@@ -287,32 +287,32 @@
   },
   "tier": 4,
   "price": 0,
-  "desc": "Recuerda cada hora que la ciudad olvidó.",
+  "desc": "Remembers every hour the city forgot.",
   "skills": [
    {
     "level": 1,
-    "name": "Primera campanada",
+    "name": "First Chime",
     "effect": "wind_team",
     "cost": 1,
     "value": 2,
-    "desc": "Da cuerda a todo el equipo."
+    "desc": "Winds the whole team."
    },
    {
     "level": 5,
-    "name": "Segunda campanada",
+    "name": "Second Chime",
     "effect": "repair_team",
     "cost": 3,
     "value": 45,
-    "desc": "Repara una pieza de cada aliado."
+    "desc": "Repairs one part on each ally."
    },
    {
     "level": 10,
-    "name": "Las once y doce",
+    "name": "Eleven Twelve",
     "effect": "strike_all",
     "cost": 5,
     "value": 60,
-    "desc": "Chispa contra todos los rivales.",
-    "element": "chispa"
+    "desc": "A spark against every rival.",
+    "element": "spark"
    }
   ]
  }

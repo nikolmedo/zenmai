@@ -2,10 +2,10 @@ class_name UiDetail
 extends PanelContainer
 ## Right-hand panel describing the focused item, with deltas against what is in use.
 
-const KINDS := {"attack": "Daño", "guard": "Protección", "focus": "Puntería", "repair": "Reparación", "drain": "Drenaje"}
-const MODS := {"power": "Potencia", "armor": "Armadura", "speed": "Velocidad", "accuracy": "Precisión"}
+const KINDS := {"attack": "Damage", "guard": "Protection", "focus": "Aim", "repair": "Repairs", "drain": "Drained"}
+const MODS := {"power": "Power", "armor": "Armor", "speed": "Speed", "accuracy": "Accuracy"}
 
-const TOPS := {"Armadura": 200.0, "Velocidad": 20.0, "Esquive": 25.0, "Precisión": 100.0, "Cuerda": 6.0} ## full bar
+const TOPS := {"Armor": 200.0, "Speed": 20.0, "Evasion": 25.0, "Accuracy": 100.0, "Winding": 6.0} ## full bar
 
 var _column: BoxContainer
 var _footer: BoxContainer ## stays in view when the rest scrolls
@@ -50,13 +50,13 @@ func show_starter(session: GameSession, family: String, note: String) -> void:
 	clear()
 	var parts: Dictionary = session.catalog.parts
 	var torso: Dictionary = parts[family + "_torso"]
-	_heading(torso.family_name, UiTheme.t("Elemento: %s") % UiTheme.t(UiTheme.ELEMENT_NAMES[torso.element]).to_lower(), torso.element)
+	_heading(torso.family_name, UiTheme.t("Element: %s") % UiTheme.t(UiTheme.ELEMENT_NAMES[torso.element]).to_lower(), torso.element)
 	_column.add_child(UiTheme.paragraph(note, 19, UiTheme.SOFT))
 	_column.add_child(UiTheme.rule())
 	var armor := 0
 	for slot in Catalog.SLOTS:
 		armor += session.part_max_hp({"id": "%s_%s" % [family, slot], "level": 1})
-	for bar in [["Armadura", armor, 460.0], ["Velocidad", parts[family + "_legs"].speed, 18.0], ["Esquive", parts[family + "_legs"].evasion, 22.0]]:
+	for bar in [["Armor", armor, 460.0], ["Speed", parts[family + "_legs"].speed, 18.0], ["Evasion", parts[family + "_legs"].evasion, 22.0]]:
 		var row := UiTheme.box(false, 12)
 		var title := UiTheme.label(bar[0], 20)
 		title.custom_minimum_size.x = 104
@@ -96,10 +96,10 @@ func show_part(session: GameSession, item: Dictionary, reference: Dictionary, ca
 	var other: Dictionary = session.catalog.parts[reference.id] if not reference.is_empty() else {}
 	var grid := _grid()
 	var full := session.part_max_hp(item)
-	_stat(grid, "Armadura", full, session.part_max_hp(reference) if other else null)
+	_stat(grid, "Armor", full, session.part_max_hp(reference) if other else null)
 	if data.has("speed"):
-		_stat(grid, "Velocidad", data.speed, other.get("speed"))
-		_stat(grid, "Esquive", data.evasion, other.get("evasion"), " %")
+		_stat(grid, "Speed", data.speed, other.get("speed"))
+		_stat(grid, "Evasion", data.evasion, other.get("evasion"), " %")
 	if data.has("action"):
 		var action: Dictionary = data.action
 		var row := UiTheme.box(false, 10)
@@ -111,12 +111,12 @@ func show_part(session: GameSession, item: Dictionary, reference: Dictionary, ca
 		var same: bool = theirs.get("kind", "") == action.kind
 		_stat(grid, KINDS[action.kind], _power(action, item.level), _power(theirs, reference.level) if same else null)
 		if action.accuracy > 0:
-			_stat(grid, "Precisión", action.accuracy, theirs.accuracy if same else null, " %")
-		_stat(grid, "Cuerda", action.cost, theirs.get("cost"), "", true)
+			_stat(grid, "Accuracy", action.accuracy, theirs.accuracy if same else null, " %")
+		_stat(grid, "Winding", action.cost, theirs.get("cost"), "", true)
 	_level(item, "part")
 	if item.get("damage", 0) > 0:
 		var left := maxi(full - int(item.damage), 0)
-		var text := "Rota: sin reparar no puede usar su acción" if left == 0 and data.has("action") else ("Rota" if left == 0 else UiTheme.t("Le queda %d de %d") % [left, full])
+		var text := "Broken: can't use its action until repaired" if left == 0 and data.has("action") else ("Broken" if left == 0 else UiTheme.t("%d of %d left") % [left, full])
 		_column.add_child(UiTheme.label(text, 18, UiTheme.DANGER if left == 0 else UiTheme.TEXT, "bold"))
 		_column.add_child(UiStatBar.make(float(left) / full, UiStatBar.health_color(float(left) / full), 12))
 	_spacer()
@@ -128,7 +128,7 @@ func show_part(session: GameSession, item: Dictionary, reference: Dictionary, ca
 func show_kokoro(session: GameSession, item: Dictionary, call := "", footer := "", can := true) -> void:
 	clear()
 	var data: Dictionary = session.catalog.kokoros[item.id]
-	_heading(UiTheme.t("Kokoro %s") % UiTheme.t(data.name), UiTheme.t("Carácter: %s") % UiTheme.t(data.temper).to_lower(), "", Color(data.color), "kokoro", UiShot.kokoro(item.id, Color(data.color)))
+	_heading(UiTheme.t("%s kokoro") % UiTheme.t(data.name), UiTheme.t("Temper: %s") % UiTheme.t(data.temper).to_lower(), "", Color(data.color), "kokoro", UiShot.kokoro(item.id, Color(data.color)))
 	_column.add_child(UiTheme.paragraph("«%s»" % UiTheme.t(data.desc), 19, UiTheme.SOFT))
 	_column.add_child(UiTheme.rule())
 	var grid := _grid()
@@ -145,7 +145,7 @@ func show_kokoro(session: GameSession, item: Dictionary, call := "", footer := "
 		var row := UiTheme.box(false, 10)
 		row.add_child(UiIcon.make("check" if open else "lock", 20, UiTheme.GOOD if open else UiTheme.SOFT))
 		row.add_child(_wide(UiTheme.label(skill.name, 20, UiTheme.TEXT if open else UiTheme.SOFT, "bold")))
-		row.add_child(UiTheme.label(UiTheme.t("Cuerda %d") % skill.cost if open else UiTheme.t("Nivel %d") % skill.level, 18, UiTheme.SOFT))
+		row.add_child(UiTheme.label(UiTheme.t("Winding %d") % skill.cost if open else UiTheme.t("Level %d") % skill.level, 18, UiTheme.SOFT))
 		_column.add_child(row)
 		_column.add_child(UiTheme.paragraph(skill.desc, 18, UiTheme.SOFT))
 	_spacer()
@@ -154,14 +154,14 @@ func show_kokoro(session: GameSession, item: Dictionary, call := "", footer := "
 
 func show_clothes(item: Dictionary, look: Dictionary, owned: bool, call := "", footer := "", can := true) -> void:
 	clear()
-	_heading(item.name, {"top": "Prenda", "hat": "Sombrero", "accessory": "Accesorio", "top_color": "Tinte para la prenda"}[item.slot], "",
+	_heading(item.name, {"top": "Top", "hat": "Hat", "accessory": "Accessory", "top_color": "Dye for your top"}[item.slot], "",
 		Color(item.value) if item.slot == "top_color" else UiTheme.CYAN, item.slot)
-	if item.value != "ninguno":
+	if item.value != "none":
 		_column.add_child(_picture(UiShot.garment(item, look), 200))
 	_column.add_child(UiTheme.rule())
-	_column.add_child(UiTheme.paragraph("Te lo estás probando en el espejo. Ya es tuyo." if owned else "Te lo estás probando en el espejo. Todavía no es tuyo.", 20, UiTheme.SOFT))
+	_column.add_child(UiTheme.paragraph("You're trying it on in the mirror. It's already yours." if owned else "You're trying it on in the mirror. It isn't yours yet.", 20, UiTheme.SOFT))
 	if item.level > 1 and not owned:
-		_column.add_child(UiTheme.label(UiTheme.t("Desde artesano nivel %d") % item.level, 20, UiTheme.TEXT if can else UiTheme.DANGER, "bold"))
+		_column.add_child(UiTheme.label(UiTheme.t("From artisan level %d") % item.level, 20, UiTheme.TEXT if can else UiTheme.DANGER, "bold"))
 	_spacer()
 	_call(call, footer, can)
 
@@ -208,7 +208,7 @@ func _stat(grid: GridContainer, name_text: String, value: int, reference: Varian
 	grid.add_child(caption)
 	var top: float = TOPS.get(name_text, 90.0)
 	var bar := UiStatBar.make(value / top, UiTheme.CYAN, 10)
-	if name_text == "Cuerda":
+	if name_text == "Winding":
 		bar.segments = 6
 	bar.less_is_better = less_is_better
 	if reference != null:
@@ -245,8 +245,8 @@ func _level(item: Dictionary, kind: String) -> void:
 	var top: bool = item.level >= cap
 	var need := Progression.needed(kind, item.level)
 	var row := UiTheme.box(false, 10)
-	row.add_child(_wide(UiTheme.label(UiTheme.t("Nivel %d") % item.level, 20, UiTheme.CYAN, "heading")))
-	row.add_child(UiTheme.label("Nivel máximo" if top else UiTheme.t("%d / %d xp") % [item.get("xp", 0), need], 18, UiTheme.SOFT))
+	row.add_child(_wide(UiTheme.label(UiTheme.t("Level %d") % item.level, 20, UiTheme.CYAN, "heading")))
+	row.add_child(UiTheme.label("Max level" if top else UiTheme.t("%d / %d xp") % [item.get("xp", 0), need], 18, UiTheme.SOFT))
 	_column.add_child(row)
 	_column.add_child(UiStatBar.make(1.0 if top else float(item.get("xp", 0)) / need, UiTheme.CYAN, 8))
 

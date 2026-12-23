@@ -36,7 +36,7 @@ func _initialize() -> void:
 				free.transform.origin = at
 				if space.intersect_shape(free, 1).is_empty():
 					(high if jump else low).append(at)
-	print("candidatos bajos=", low.size(), " altos=", high.size())
+	print("low candidates=", low.size(), " high=", high.size())
 	var chosen: Array[Vector3] = [city.point("spawn").origin]
 	for i in COUNT:
 		var pool := high if i % 2 else low

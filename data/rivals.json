@@ -1,7 +1,7 @@
 {
- "calle_01": {
+ "street_01": {
   "name": "Nao",
-  "title": "Repartidora",
+  "title": "Courier",
   "bots": [
    {
     "families": {
@@ -11,7 +11,7 @@
      "arm_l": "tsubame",
      "legs": "tsubame"
     },
-    "kokoro": "vendaval",
+    "kokoro": "gale",
     "level": 1
    }
   ],
@@ -19,26 +19,26 @@
    "ryo": 98,
    "xp": 42
   },
-  "intro": "¿Un duelo rápido? Tengo tres minutos entre entregas.",
-  "defeat": "Uf. Este pedido va a llegar tarde.",
+  "intro": "A quick duel? I've got three minutes between deliveries.",
+  "defeat": "Oof. This order is going to be late.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "coleta",
+   "hair": "ponytail",
    "hair_color": "3b2a24",
    "top_color": "6fae58",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "campera",
-   "hat": "gorra",
-   "accessory": "ninguno"
+   "top": "jacket",
+   "hat": "cap",
+   "accessory": "none"
   },
   "street": true,
   "team": false,
   "vigor": 0.55
  },
- "calle_02": {
+ "street_02": {
   "name": "Goro",
-  "title": "Pescador",
+  "title": "Fisherman",
   "bots": [
    {
     "families": {
@@ -48,7 +48,7 @@
      "arm_l": "kamado",
      "legs": "kamado"
     },
-    "kokoro": "roca",
+    "kokoro": "rock",
     "level": 1
    }
   ],
@@ -56,26 +56,26 @@
    "ryo": 98,
    "xp": 42
   },
-  "intro": "Hoy no pican. Vamos a pelear un rato.",
-  "defeat": "Picaste vos, y yo me llevé el anzuelo.",
+  "intro": "Nothing's biting today. Let's fight a while.",
+  "defeat": "You took the bait, and I got the hook.",
   "look": {
    "skin": "c98f63",
-   "hair": "rapado",
+   "hair": "buzz",
    "hair_color": "2a2a30",
    "top_color": "2f9fa8",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "delantal",
-   "hat": "sombrero_paja",
-   "accessory": "ninguno"
+   "top": "apron",
+   "hat": "straw_hat",
+   "accessory": "none"
   },
   "street": true,
   "team": false,
   "vigor": 0.75
  },
- "calle_03": {
+ "street_03": {
   "name": "Yui",
-  "title": "Estudiante",
+  "title": "Student",
   "bots": [
    {
     "families": {
@@ -85,7 +85,7 @@
      "arm_l": "hanabi",
      "legs": "hanabi"
     },
-    "kokoro": "brasa",
+    "kokoro": "ember",
     "level": 1
    }
   ],
@@ -93,26 +93,26 @@
    "ryo": 98,
    "xp": 42
   },
-  "intro": "Practiqué todo el recreo para esto.",
-  "defeat": "Bueno, mañana hay otro recreo.",
+  "intro": "I practiced all recess for this.",
+  "defeat": "Well, there's another recess tomorrow.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "melena",
+   "hair": "long",
    "hair_color": "5a3424",
    "top_color": "34508c",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "uniforme",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "top": "uniform",
+   "hat": "none",
+   "accessory": "none"
   },
   "street": true,
   "team": false,
   "vigor": 0.65
  },
- "calle_04": {
+ "street_04": {
   "name": "Kenta",
-  "title": "Aprendiz de panadero",
+  "title": "Baker's Apprentice",
   "bots": [
    {
     "families": {
@@ -122,7 +122,7 @@
      "arm_l": "kamado",
      "legs": "kamado"
     },
-    "kokoro": "rocio",
+    "kokoro": "dew",
     "level": 2
    }
   ],
@@ -130,26 +130,26 @@
    "ryo": 126,
    "xp": 54
   },
-  "intro": "Mi masa está leudando. Me sobra una hora.",
-  "defeat": "Te amasaste mi defensa.",
+  "intro": "My dough is rising. I have an hour to spare.",
+  "defeat": "You kneaded right through my defense.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "corto",
+   "hair": "short",
    "hair_color": "8a5a3c",
    "top_color": "f6ead2",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "delantal",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "top": "apron",
+   "hat": "none",
+   "accessory": "none"
   },
   "street": true,
   "team": false,
   "vigor": 0.65
  },
- "calle_05": {
+ "street_05": {
   "name": "Mika",
-  "title": "Fotógrafa",
+  "title": "Photographer",
   "bots": [
    {
     "families": {
@@ -159,7 +159,7 @@
      "arm_l": "hanabi",
      "legs": "hanabi"
     },
-    "kokoro": "eco",
+    "kokoro": "echo",
     "level": 3
    }
   ],
@@ -167,26 +167,26 @@
    "ryo": 154,
    "xp": 66
   },
-  "intro": "Quieto ahí. Con la luz así vas a perder precioso.",
-  "defeat": "Esa derrota salió movida.",
+  "intro": "Hold still. In this light you're going to lose beautifully.",
+  "defeat": "That defeat came out blurry.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "rodete",
+   "hair": "bun",
    "hair_color": "22222c",
    "top_color": "e2543b",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "campera",
-   "hat": "ninguno",
-   "accessory": "bufanda"
+   "top": "jacket",
+   "hat": "none",
+   "accessory": "scarf"
   },
   "street": true,
   "team": false,
   "vigor": 0.65
  },
- "calle_06": {
+ "street_06": {
   "name": "Daichi",
-  "title": "Albañil",
+  "title": "Bricklayer",
   "bots": [
    {
     "families": {
@@ -196,7 +196,7 @@
      "arm_l": "komainu",
      "legs": "komainu"
     },
-    "kokoro": "roca",
+    "kokoro": "rock",
     "level": 4
    }
   ],
@@ -204,26 +204,26 @@
    "ryo": 182,
    "xp": 78
   },
-  "intro": "Levanto paredes. Hoy levanto una enfrente tuyo.",
-  "defeat": "La pared tenía una puerta, parece.",
+  "intro": "I build walls. Today I'm building one in front of you.",
+  "defeat": "Looks like the wall had a door.",
   "look": {
    "skin": "b57b50",
-   "hair": "rapado",
+   "hair": "buzz",
    "hair_color": "1f1f26",
    "top_color": "c9984a",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "campera",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "top": "jacket",
+   "hat": "none",
+   "accessory": "none"
   },
   "street": true,
   "team": false,
   "vigor": 0.6
  },
- "calle_07": {
+ "street_07": {
   "name": "Hana",
-  "title": "Florista",
+  "title": "Florist",
   "bots": [
    {
     "families": {
@@ -233,7 +233,7 @@
      "arm_l": "tsubame",
      "legs": "tsubame"
     },
-    "kokoro": "rocio",
+    "kokoro": "dew",
     "level": 5
    }
   ],
@@ -241,26 +241,26 @@
    "ryo": 210,
    "xp": 90
   },
-  "intro": "Estas flores necesitan ver algo emocionante.",
-  "defeat": "Ellas te aplauden, yo un poquito.",
+  "intro": "These flowers need to see something exciting.",
+  "defeat": "They're applauding you. I am too, a little.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "puntas",
+   "hair": "spiky",
    "hair_color": "b5533c",
    "top_color": "f58f6c",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "delantal",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "top": "apron",
+   "hat": "none",
+   "accessory": "none"
   },
   "street": true,
   "team": false,
   "vigor": 0.7
  },
- "calle_08": {
+ "street_08": {
   "name": "Ryo",
-  "title": "Guitarrista",
+  "title": "Guitarist",
   "bots": [
    {
     "families": {
@@ -270,7 +270,7 @@
      "arm_l": "shirasagi",
      "legs": "shirasagi"
     },
-    "kokoro": "vendaval",
+    "kokoro": "gale",
     "level": 6
    }
   ],
@@ -278,26 +278,26 @@
    "ryo": 238,
    "xp": 102
   },
-  "intro": "Un, dos, tres y...",
-  "defeat": "Desafiné en el estribillo.",
+  "intro": "One, two, three and...",
+  "defeat": "I went off-key in the chorus.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "puntas",
+   "hair": "spiky",
    "hair_color": "34508c",
    "top_color": "1f2440",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "campera",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "top": "jacket",
+   "hat": "none",
+   "accessory": "none"
   },
   "street": true,
   "team": false,
   "vigor": 0.55
  },
- "calle_09": {
-  "name": "Señora Ume",
-  "title": "Jubilada invicta",
+ "street_09": {
+  "name": "Mrs. Ume",
+  "title": "Undefeated Retiree",
   "bots": [
    {
     "families": {
@@ -307,7 +307,7 @@
      "arm_l": "komainu",
      "legs": "komainu"
     },
-    "kokoro": "farol",
+    "kokoro": "lantern",
     "level": 8
    }
   ],
@@ -315,26 +315,26 @@
    "ryo": 294,
    "xp": 126
   },
-  "intro": "Vení, corazón. No duele nada.",
-  "defeat": "¡Ay, qué lindo! Hacía cuarenta años que no perdía.",
+  "intro": "Come here, sweetheart. It won't hurt a bit.",
+  "defeat": "Oh, how lovely! I hadn't lost in forty years.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "rodete",
+   "hair": "bun",
    "hair_color": "d8d8e0",
    "top_color": "6b5a9a",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
    "top": "haori",
-   "hat": "ninguno",
-   "accessory": "anteojos"
+   "hat": "none",
+   "accessory": "glasses"
   },
   "street": true,
   "team": false,
   "vigor": 0.7
  },
- "calle_10": {
+ "street_10": {
   "name": "Leo",
-  "title": "Turista",
+  "title": "Tourist",
   "bots": [
    {
     "families": {
@@ -344,7 +344,7 @@
      "arm_l": "namazu",
      "legs": "namazu"
     },
-    "kokoro": "eco",
+    "kokoro": "echo",
     "level": 7
    }
   ],
@@ -352,26 +352,26 @@
    "ryo": 266,
    "xp": 114
   },
-  "intro": "Lo compré ayer. ¿Esto se agarra así?",
-  "defeat": "¡Me encantó! ¿Se puede repetir?",
+  "intro": "I bought it yesterday. Do you hold it like this?",
+  "defeat": "I loved it! Can we do it again?",
   "look": {
    "skin": "f0c8a0",
-   "hair": "corto",
+   "hair": "short",
    "hair_color": "d9a55c",
    "top_color": "6fae58",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "campera",
-   "hat": "gorra",
-   "accessory": "mochila"
+   "top": "jacket",
+   "hat": "cap",
+   "accessory": "backpack"
   },
   "street": true,
   "team": false,
   "vigor": 0.65
  },
- "calle_11": {
+ "street_11": {
   "name": "Kaede",
-  "title": "Actriz callejera",
+  "title": "Street Performer",
   "bots": [
    {
     "families": {
@@ -381,7 +381,7 @@
      "arm_l": "kitsune",
      "legs": "kitsune"
     },
-    "kokoro": "sombra",
+    "kokoro": "shadow",
     "level": 10
    }
   ],
@@ -389,26 +389,26 @@
    "ryo": 350,
    "xp": 150
   },
-  "intro": "Acto primero: tu caída.",
-  "defeat": "Acto segundo: la mía. Qué giro.",
+  "intro": "Act one: your downfall.",
+  "defeat": "Act two: mine. What a twist.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "melena",
+   "hair": "long",
    "hair_color": "7a1f2e",
    "top_color": "e2543b",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
    "top": "haori",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "hat": "none",
+   "accessory": "none"
   },
   "street": true,
   "team": false,
   "vigor": 0.5
  },
- "calle_12": {
+ "street_12": {
   "name": "Tetsu",
-  "title": "Estibador",
+  "title": "Dockworker",
   "bots": [
    {
     "families": {
@@ -418,7 +418,7 @@
      "arm_l": "namazu",
      "legs": "namazu"
     },
-    "kokoro": "roca",
+    "kokoro": "rock",
     "level": 12
    }
   ],
@@ -426,26 +426,26 @@
    "ryo": 406,
    "xp": 174
   },
-  "intro": "Cargo barcos. Vos pesás menos.",
-  "defeat": "Me descargaste entero.",
+  "intro": "I load ships. You weigh less.",
+  "defeat": "You unloaded me completely.",
   "look": {
    "skin": "a86f48",
-   "hair": "rapado",
+   "hair": "buzz",
    "hair_color": "2a2a30",
    "top_color": "34508c",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "campera",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "top": "jacket",
+   "hat": "none",
+   "accessory": "none"
   },
   "street": true,
   "team": false,
   "vigor": 0.55
  },
  "tutorial": {
-  "name": "Abuela Hisa",
-  "title": "Relojera",
+  "name": "Grandma Hisa",
+  "title": "Clockmaker",
   "bots": [
    {
     "families": {
@@ -455,7 +455,7 @@
      "arm_l": "kamado",
      "legs": "hanabi"
     },
-    "kokoro": "rocio",
+    "kokoro": "dew",
     "level": 1
    }
   ],
@@ -463,26 +463,26 @@
    "ryo": 150,
    "xp": 60
   },
-  "intro": "Mostrame qué tan fuerte late ese corazón.",
-  "defeat": "Late fuerte. Igual que el de tu madre.",
+  "intro": "Show me how strong that heart beats.",
+  "defeat": "It beats strong. Just like your mother's.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "rodete",
+   "hair": "bun",
    "hair_color": "e4e4ea",
    "top_color": "34508c",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
    "top": "haori",
-   "hat": "ninguno",
-   "accessory": "anteojos"
+   "hat": "none",
+   "accessory": "glasses"
   },
   "street": false,
   "team": false,
   "vigor": 0.6
  },
- "copa_1": {
+ "cup_1": {
   "name": "Pipo Asada",
-  "title": "Copa Marea Alta, ronda 1",
+  "title": "High Tide Cup, Round 1",
   "bots": [
    {
     "families": {
@@ -492,7 +492,7 @@
      "arm_l": "kamado",
      "legs": "hanabi"
     },
-    "kokoro": "brasa",
+    "kokoro": "ember",
     "level": 2
    }
   ],
@@ -500,26 +500,26 @@
    "ryo": 400,
    "xp": 120
   },
-  "intro": "¡Vine por los fuegos artificiales y me quedé por la gloria!",
-  "defeat": "¡Pum! Ese fui yo.",
+  "intro": "I came for the fireworks and stayed for the glory!",
+  "defeat": "Boom! That was me.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "puntas",
+   "hair": "spiky",
    "hair_color": "e2543b",
    "top_color": "ffc65c",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
    "top": "haori",
-   "hat": "vincha",
-   "accessory": "ninguno"
+   "hat": "headband",
+   "accessory": "none"
   },
   "street": false,
   "team": false,
   "vigor": 0.6
  },
- "copa_2": {
-  "name": "Hermana Seiran",
-  "title": "Copa Marea Alta, ronda 2",
+ "cup_2": {
+  "name": "Sister Seiran",
+  "title": "High Tide Cup, Round 2",
   "bots": [
    {
     "families": {
@@ -529,7 +529,7 @@
      "arm_l": "komainu",
      "legs": "komainu"
     },
-    "kokoro": "roca",
+    "kokoro": "rock",
     "level": 5
    }
   ],
@@ -537,26 +537,26 @@
    "ryo": 700,
    "xp": 200
   },
-  "intro": "El santuario observa. Peleá con respeto.",
-  "defeat": "Con respeto te digo: qué paliza.",
+  "intro": "The shrine is watching. Fight with respect.",
+  "defeat": "With all due respect: what a beating.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "melena",
+   "hair": "long",
    "hair_color": "1f2440",
    "top_color": "f6ead2",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
    "top": "haori",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "hat": "none",
+   "accessory": "none"
   },
   "street": false,
   "team": false,
   "vigor": 1.1
  },
- "copa_3": {
+ "cup_3": {
   "name": "Sora Ibuki",
-  "title": "Copa Marea Alta, cuartos",
+  "title": "High Tide Cup, Quarterfinal",
   "bots": [
    {
     "families": {
@@ -566,7 +566,7 @@
      "arm_l": "shirasagi",
      "legs": "shirasagi"
     },
-    "kokoro": "eco",
+    "kokoro": "echo",
     "level": 8
    }
   ],
@@ -577,26 +577,26 @@
     "shirasagi_arm_r"
    ]
   },
-  "intro": "Estudié tus once hábitos en combate. Tenés doce, pero el último es ridículo.",
-  "defeat": "No estaba en mis notas. Voy a necesitar otro cuaderno.",
+  "intro": "I studied your eleven combat habits. You have twelve, but the last one is ridiculous.",
+  "defeat": "That wasn't in my notes. I'm going to need another notebook.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "melena",
+   "hair": "long",
    "hair_color": "c8d4e6",
    "top_color": "34508c",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "uniforme",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "top": "uniform",
+   "hat": "none",
+   "accessory": "none"
   },
   "street": false,
   "team": false,
   "vigor": 0.8
  },
- "copa_4": {
-  "name": "Maestro Dorobo",
-  "title": "Copa Marea Alta, semifinal",
+ "cup_4": {
+  "name": "Master Dorobo",
+  "title": "High Tide Cup, Semifinal",
   "bots": [
    {
     "families": {
@@ -606,7 +606,7 @@
      "arm_l": "kitsune",
      "legs": "kitsune"
     },
-    "kokoro": "sombra",
+    "kokoro": "shadow",
     "level": 12
    }
   ],
@@ -614,36 +614,36 @@
    "ryo": 1700,
    "xp": 480
   },
-  "intro": "Ya te robé algo. Adiviná qué.",
-  "defeat": "Era tu tiempo. Tomá, te lo devuelvo.",
+  "intro": "I've already stolen something from you. Guess what.",
+  "defeat": "It was your time. Here, have it back.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "corto",
+   "hair": "short",
    "hair_color": "3a2a4a",
    "top_color": "6b5a9a",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
    "top": "haori",
-   "hat": "sombrero_paja",
-   "accessory": "ninguno"
+   "hat": "straw_hat",
+   "accessory": "none"
   },
   "street": false,
   "team": false,
   "vigor": 0.55
  },
- "copa_5": {
+ "cup_5": {
   "name": "Kagami Enjo",
-  "title": "Copa Marea Alta, final",
+  "title": "High Tide Cup, Final",
   "bots": [
    {
     "families": {
-     "head": "silente",
-     "torso": "silente",
-     "arm_r": "silente",
-     "arm_l": "silente",
-     "legs": "silente"
+     "head": "silent",
+     "torso": "silent",
+     "arm_r": "silent",
+     "arm_l": "silent",
+     "legs": "silent"
     },
-    "kokoro": "sombra",
+    "kokoro": "shadow",
     "level": 16
    }
   ],
@@ -651,39 +651,39 @@
    "ryo": 4000,
    "xp": 900,
    "kokoros": [
-    "campana"
+    "bell"
    ]
   },
-  "intro": "El mundo se cansa de dar cuerda. Yo le ofrezco descanso.",
-  "defeat": "Late. Después de tanto tiempo... todavía late.",
+  "intro": "The world is tired of winding. I offer it rest.",
+  "defeat": "It's beating. After all this time... it still beats.",
   "look": {
    "skin": "f0c8a0",
-   "hair": "corto",
+   "hair": "short",
    "hair_color": "e8e8f0",
    "top_color": "1f2440",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
    "top": "haori",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "hat": "none",
+   "accessory": "none"
   },
   "street": false,
   "team": false,
   "vigor": 0.55
  },
- "silentes_muelle": {
-  "name": "Cuadrilla de Perpetua",
-  "title": "Muelle 7",
+ "silents_pier": {
+  "name": "Perpetua Crew",
+  "title": "Pier 7",
   "bots": [
    {
     "families": {
-     "head": "silente",
+     "head": "silent",
      "torso": "tsubame",
-     "arm_r": "silente",
-     "arm_l": "silente",
+     "arm_r": "silent",
+     "arm_l": "silent",
      "legs": "hanabi"
     },
-    "kokoro": "sombra",
+    "kokoro": "shadow",
     "level": 3
    },
    {
@@ -694,7 +694,7 @@
      "arm_l": "hanabi",
      "legs": "hanabi"
     },
-    "kokoro": "brasa",
+    "kokoro": "ember",
     "level": 3
    },
    {
@@ -705,7 +705,7 @@
      "arm_l": "kamado",
      "legs": "kamado"
     },
-    "kokoro": "roca",
+    "kokoro": "rock",
     "level": 3
    }
   ],
@@ -716,36 +716,36 @@
     "komainu_head"
    ]
   },
-  "intro": "Zona privada. Estos corazones ya tienen dueño.",
-  "defeat": "¡Se están despertando! ¡Retirada!",
+  "intro": "Private area. These hearts already have an owner.",
+  "defeat": "They're waking up! Fall back!",
   "look": {
    "skin": "f0c8a0",
-   "hair": "corto",
+   "hair": "short",
    "hair_color": "2a2a30",
    "top_color": "1f2440",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "uniforme",
-   "hat": "gorra",
-   "accessory": "ninguno"
+   "top": "uniform",
+   "hat": "cap",
+   "accessory": "none"
   },
   "street": false,
   "team": true,
   "vigor": 0.75
  },
- "silentes_santuario": {
-  "name": "Capataz Muro",
+ "silents_shrine": {
+  "name": "Foreman Muro",
   "title": "Perpetua",
   "bots": [
    {
     "families": {
-     "head": "silente",
+     "head": "silent",
      "torso": "komainu",
-     "arm_r": "silente",
-     "arm_l": "silente",
-     "legs": "silente"
+     "arm_r": "silent",
+     "arm_l": "silent",
+     "legs": "silent"
     },
-    "kokoro": "roca",
+    "kokoro": "rock",
     "level": 9
    },
    {
@@ -756,7 +756,7 @@
      "arm_l": "shirasagi",
      "legs": "shirasagi"
     },
-    "kokoro": "sombra",
+    "kokoro": "shadow",
     "level": 8
    },
    {
@@ -767,7 +767,7 @@
      "arm_l": "namazu",
      "legs": "namazu"
     },
-    "kokoro": "roca",
+    "kokoro": "rock",
     "level": 8
    }
   ],
@@ -775,61 +775,61 @@
    "ryo": 1500,
    "xp": 420,
    "kokoros": [
-    "farol"
+    "lantern"
    ]
   },
-  "intro": "El santuario tapa una veta de resonancia. Se corren o los corro.",
-  "defeat": "Informaré que la montaña... se resistió.",
+  "intro": "The shrine is sitting on a resonance vein. Move, or I'll move you.",
+  "defeat": "I will report that the mountain... resisted.",
   "look": {
    "skin": "b57b50",
-   "hair": "rapado",
+   "hair": "buzz",
    "hair_color": "1f1f26",
    "top_color": "1f2440",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "uniforme",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "top": "uniform",
+   "hat": "none",
+   "accessory": "none"
   },
   "street": false,
   "team": true,
   "vigor": 0.65
  },
- "faro": {
-  "name": "Guardia Silente",
-  "title": "Faro",
+ "lighthouse": {
+  "name": "Silent Guard",
+  "title": "Beacon",
   "bots": [
    {
     "families": {
-     "head": "silente",
-     "torso": "silente",
-     "arm_r": "silente",
-     "arm_l": "silente",
-     "legs": "silente"
+     "head": "silent",
+     "torso": "silent",
+     "arm_r": "silent",
+     "arm_l": "silent",
+     "legs": "silent"
     },
-    "kokoro": "sombra",
+    "kokoro": "shadow",
     "level": 13
    },
    {
     "families": {
-     "head": "silente",
-     "torso": "silente",
-     "arm_r": "silente",
-     "arm_l": "silente",
+     "head": "silent",
+     "torso": "silent",
+     "arm_r": "silent",
+     "arm_l": "silent",
      "legs": "komainu"
     },
-    "kokoro": "roca",
+    "kokoro": "rock",
     "level": 12
    },
    {
     "families": {
-     "head": "silente",
-     "torso": "silente",
+     "head": "silent",
+     "torso": "silent",
      "arm_r": "kitsune",
-     "arm_l": "silente",
-     "legs": "silente"
+     "arm_l": "silent",
+     "legs": "silent"
     },
-    "kokoro": "eco",
+    "kokoro": "echo",
     "level": 12
    }
   ],
@@ -837,29 +837,29 @@
    "ryo": 2400,
    "xp": 650,
    "parts": [
-    "silente_arm_r"
+    "silent_arm_r"
    ]
   },
   "intro": "...",
-  "defeat": "... ¿tic?",
+  "defeat": "...tick?",
   "look": {
    "skin": "f0c8a0",
-   "hair": "corto",
+   "hair": "short",
    "hair_color": "e8e8f0",
    "top_color": "1f2440",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "uniforme",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "top": "uniform",
+   "hat": "none",
+   "accessory": "none"
   },
   "street": false,
   "team": true,
   "vigor": 0.5
  },
- "gatos": {
-  "name": "Banda del Callejón",
-  "title": "Tres vivos",
+ "cats": {
+  "name": "Alley Gang",
+  "title": "Three Wise Guys",
   "bots": [
    {
     "families": {
@@ -869,7 +869,7 @@
      "arm_l": "tsubame",
      "legs": "tsubame"
     },
-    "kokoro": "sombra",
+    "kokoro": "shadow",
     "level": 5
    },
    {
@@ -880,7 +880,7 @@
      "arm_l": "hanabi",
      "legs": "hanabi"
     },
-    "kokoro": "brasa",
+    "kokoro": "ember",
     "level": 4
    },
    {
@@ -891,7 +891,7 @@
      "arm_l": "tsubame",
      "legs": "tsubame"
     },
-    "kokoro": "vendaval",
+    "kokoro": "gale",
     "level": 4
    }
   ],
@@ -902,18 +902,18 @@
     "kitsune_head"
    ]
   },
-  "intro": "El que encuentra se lo queda. Ley de callejón.",
-  "defeat": "¡Tomá tu paquete! ¡Y el gato también!",
+  "intro": "Finders keepers. Alley law.",
+  "defeat": "Take your package! And the cat too!",
   "look": {
    "skin": "f0c8a0",
-   "hair": "puntas",
+   "hair": "spiky",
    "hair_color": "5a3424",
    "top_color": "6b5a9a",
    "bottom_color": "34405c",
    "shoes_color": "3a3a48",
-   "top": "campera",
-   "hat": "ninguno",
-   "accessory": "ninguno"
+   "top": "jacket",
+   "hat": "none",
+   "accessory": "none"
   },
   "street": false,
   "team": true,

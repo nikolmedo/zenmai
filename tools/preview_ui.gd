@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders every UI screen with a mid-game session and saves artifacts/ui_*.png.
-## tools/shot.sh res://tools/preview_ui.gd -- [filter] [en] [1280x720]. With en the shots are ui_en_*.png.
+## tools/shot.sh res://tools/preview_ui.gd -- [filter] [es] [1280x720]. With es the shots are ui_es_*.png.
 ## The argument title_art renders assets/ui/title.webp again from the real city and robot.
 ## Screens are loaded by path: this script compiles before the autoloads exist.
 
@@ -8,7 +8,7 @@ const UI := "res://src/presentation/ui/"
 
 var game: Node
 var filter := ""
-var english := false
+var spanish := false
 var suffix := ""
 var wanted := Vector2i.ZERO
 
@@ -19,8 +19,8 @@ func _initialize() -> void:
 		if parts.size() == 2 and parts[0].is_valid_int():
 			wanted = Vector2i(int(parts[0]), int(parts[1]))
 			suffix = "_" + arg
-		elif arg == "en":
-			english = true
+		elif arg == "es":
+			spanish = true
 		else:
 			filter = arg
 	await process_frame
@@ -28,11 +28,11 @@ func _initialize() -> void:
 		root.mode = Window.MODE_WINDOWED
 		root.size = wanted
 		await process_frame
+	TranslationServer.set_locale("es" if spanish else "en")
 	if filter == "title_art":
 		await _title_art()
 		quit()
 		return
-	TranslationServer.set_locale("en" if english else "es")
 	game = root.get_node("Game")
 	game.saves = load("res://src/infrastructure/save_repository.gd").new("user://preview_saves")
 	_mid_game()
@@ -43,17 +43,17 @@ func _initialize() -> void:
 
 
 func _mid_game() -> void:
-	var look := {"skin": "e8b48c", "hair": "puntas", "hair_color": "3b2a24", "top_color": "e2543b", "bottom_color": "34405c",
-		"shoes_color": "f6ead2", "top": "campera", "hat": "ninguno", "accessory": "mochila"}
-	game.start_new("Maximiliana Az", look, "brasa", "tsubame")
+	var look := {"skin": "e8b48c", "hair": "spiky", "hair_color": "3b2a24", "top_color": "e2543b", "bottom_color": "34405c",
+		"shoes_color": "f6ead2", "top": "jacket", "hat": "none", "accessory": "backpack"}
+	game.start_new("Maximiliana Az", look, "ember", "tsubame")
 	var state: Object = game.session.state
 	state.trainer.level = 5
 	state.trainer.xp = 230
 	state.ryo = 300
 	for id in ["kamado_arm_r", "hanabi_arm_r", "hanabi_head", "kamado_legs", "kamado_arm_r"]:
 		state.add_part(id, 2)
-	state.add_kokoro("eco")
-	state.clothes.append("hat_gorra")
+	state.add_kokoro("echo")
+	state.clothes.append("hat_cap")
 	var damage := {"head": 9, "torso": 38, "arm_r": 0, "arm_l": 999, "legs": 31}
 	for slot in damage:
 		var item: Dictionary = state.equipped_part(slot)
@@ -75,9 +75,9 @@ func _screen(file: String) -> Control:
 
 func _shots() -> Array:
 	return [
-		["shop_piezas", func() -> Control: return _shop("bazar", 2)],
-		["shop_kokoros", func() -> Control: return _shop("bazar", 5)],
-		["shop_vender", func() -> Control: return _shop("bazar", 6)],
+		["shop_parts", func() -> Control: return _shop("bazaar", 2)],
+		["shop_kokoros", func() -> Control: return _shop("bazaar", 5)],
+		["shop_sell", func() -> Control: return _shop("bazaar", 6)],
 		["boutique", func() -> Control: return _shop("boutique", 1)],
 		["workshop", func() -> Control: return _screen("workshop_screen")],
 		["workshop_kokoro", func() -> Control: return _screen("workshop_screen")],
@@ -99,7 +99,7 @@ func _shots() -> Array:
 		["results", func() -> Control: return _screen("results_screen")],
 		["title_options", func() -> Control: return _screen("title_screen")],
 		["title_load", func() -> Control: return _screen("title_screen")],
-		["confirm_sell", func() -> Control: return _shop("bazar", 6)],
+		["confirm_sell", func() -> Control: return _shop("bazaar", 6)],
 		["stamp_save", func() -> Control: return _screen("pause_screen")],
 		["confirm_save", func() -> Control: return _screen("pause_screen")],
 		["dialogue_full", func() -> Control: return _screen("dialogue_box")],
@@ -138,7 +138,7 @@ func _shoot(title: String, build: Callable) -> void:
 		"workshop_kokoro":
 			screen.tabs.select(5)
 			await process_frame
-		"shop_piezas":
+		"shop_parts":
 			screen._cards[2].grab_focus()
 		"boutique":
 			screen._cards[3].grab_focus()
@@ -153,11 +153,11 @@ func _shoot(title: String, build: Callable) -> void:
 		"pause_options":
 			screen.show_section("options")
 		"dialogue":
-			screen.play([["Rin", "¡Llegaste, {nombre}! Corrí siete cuadras para contarte algo y ahora no me sale el aire. Es sobre el Muelle 7."]])
+			screen.play([["Rin", "You made it, {name}! I ran seven blocks to tell you something and now I can't catch my breath. It's about Pier 7."]])
 		"dialogue_ask":
-			screen.ask("¿Te animás a un duelo ahora? Tengo tres minutos entre entregas.", ["Dale, vamos", "Primero reparo", "Ahora no"])
+			screen.ask("Up for a duel right now? I've got three minutes between deliveries.", ["Dale, vamos", "Repair first", "Not now"])
 		"dialogue_full":
-			screen.play([["Rin", "¡Llegaste, {nombre}! Corrí siete cuadras para contarte algo y ahora no me sale el aire. Es sobre el Muelle 7."]])
+			screen.play([["Rin", "You made it, {name}! I ran seven blocks to tell you something and now I can't catch my breath. It's about Pier 7."]])
 			await create_timer(4.0).timeout
 		"title_options":
 			screen._open("options")
@@ -187,12 +187,12 @@ func _shoot(title: String, build: Callable) -> void:
 		"hud":
 			_fill_hud(screen)
 		"results":
-			screen.open({"won": true, "xp": 132, "ryo": 210, "parts": ["kamado_head"], "kokoros": ["roca"],
+			screen.open({"won": true, "xp": 132, "ryo": 210, "parts": ["kamado_head"], "kokoros": ["rock"],
 				"levels": {"trainer": 1, "kokoro": 0, "head": 1, "torso": 0, "arm_r": 2, "arm_l": 0, "legs": 1}})
 	await create_timer(1.0).timeout
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
-	image.save_png("res://artifacts/ui_%s%s%s.png" % ["en_" if english else "", title, suffix])
+	image.save_png("res://artifacts/ui_%s%s%s.png" % ["es_" if spanish else "", title, suffix])
 	print(title, " ", image.get_size())
 	screen.free()
 	backdrop.free()
@@ -209,7 +209,7 @@ func _press(action: String) -> void:
 
 
 func _full_workshop() -> Control:
-	for family in ["shirasagi", "komainu", "kitsune", "namazu", "silente"]:
+	for family in ["shirasagi", "komainu", "kitsune", "namazu", "silent"]:
 		game.session.state.add_part(family + "_arm_r", 3)
 	var screen := _screen("workshop_screen")
 	screen.prepare()
@@ -220,7 +220,7 @@ func _full_workshop() -> Control:
 func _long_shop() -> Control:
 	for i in 6:
 		game.session.state.add_part("hanabi_arm_r", 2)
-	return _shop("bazar", 6)
+	return _shop("bazaar", 6)
 
 
 func _fill_hud(hud: Control) -> void:
@@ -234,12 +234,12 @@ func _fill_hud(hud: Control) -> void:
 			shapes.append({"kind": "building", "rect": Rect2(-52 + i * 34, -53 + j * 30, 14, 12)})
 	hud.setup(shapes)
 	hud.update_player(Vector3(4, 0, 3), 0.7)
-	hud.set_markers([{"position": Vector3(120, 0, -60), "kind": "main"}, {"position": Vector3(20, 0, 14), "kind": "bazar"},
-		{"position": Vector3(-14, 0, -20), "kind": "clinica"}, {"position": Vector3(26, 0, -22), "kind": "duel"}])
-	hud.set_prompt("Hablar con Nao")
-	hud.set_objective("Lo que late en el Muelle 7", "Investigá el Muelle 7 con Rin y Tobi", 134.0)
-	hud.toast("Partida guardada")
-	hud.toast("Nueva historia: El gato mensajero")
+	hud.set_markers([{"position": Vector3(120, 0, -60), "kind": "main"}, {"position": Vector3(20, 0, 14), "kind": "bazaar"},
+		{"position": Vector3(-14, 0, -20), "kind": "clinic"}, {"position": Vector3(26, 0, -22), "kind": "duel"}])
+	hud.set_prompt("Talk to Nao")
+	hud.set_objective("What Beats at Pier 7", "Investigate Pier 7 with Rin and Tobi", 134.0)
+	hud.toast("Game saved")
+	hud.toast("New story: The Messenger Cat")
 
 
 ## Robot on the quay with the lighthouse behind, on the right half so the menu fits on the left.

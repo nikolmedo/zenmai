@@ -4,7 +4,7 @@ extends RefCounted
 
 const INK := Color("3b313d")
 ## Street names in the order of CityLayout.ROADS.
-const NAMES: Array[String] = ["AV. DEL CERRO", "AV. MAREA", "C. PONIENTE", "C. VIADUCTO", "C. TALLERES", "C. LEVANTE", "C. DEL FARO"]
+const NAMES: Array[String] = ["HILL AVE.", "TIDE AVE.", "WEST ST.", "VIADUCT ST.", "WORKSHOP ST.", "EAST ST.", "LIGHTHOUSE ST."]
 
 ## Places to sit on each piece of furniture: [local spot, pose].
 const SEATS := {
@@ -309,7 +309,7 @@ func _hedge(p: Vector2, yaw: float) -> bool:
 ## Tall slim things must not stand between a shop sign and the street.
 func _hides_sign(p: Vector2) -> bool:
 	for lot in _layout.lots:
-		if lot.kind in ["casa", "galpon"]:
+		if lot.kind in ["house", "warehouse"]:
 			continue
 		var v := p - lot.front
 		var out := v.dot(lot.facing)
@@ -517,11 +517,11 @@ func _wire(a: Vector3, b: Vector3, sag: float) -> void:
 
 func _shop_fronts() -> void:
 	for lot in _layout.lots:
-		if lot.kind == "galpon":
+		if lot.kind == "warehouse":
 			continue
 		var side := lot.facing.orthogonal()
 		var yaw := atan2(-lot.facing.x, -lot.facing.y)
-		var shop := lot.kind != "casa"
+		var shop := lot.kind != "house"
 		for s: float in [-1.0, 1.0]:
 			var p := lot.front + lot.facing * 0.62 + side * s * (lot.width * 0.5 - 0.65)
 			if CityLayout.in_road(p, 0.2):

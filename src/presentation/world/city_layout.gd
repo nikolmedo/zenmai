@@ -233,45 +233,45 @@ func _place_lots() -> void:
 	var north := Vector2(0, -1)
 	var east := Vector2(1, 0)
 	var west := Vector2(-1, 0)
-	_lot(Vector2(24.5, 26), south, 10, 10, 2, "taller")
-	_lot(Vector2(36.5, 26), south, 11, 10, 2, "bazar")
+	_lot(Vector2(24.5, 26), south, 10, 10, 2, "workshop")
+	_lot(Vector2(36.5, 26), south, 11, 10, 2, "bazaar")
 	_lot(Vector2(48.5, 26), south, 10, 10, 2, "boutique")
-	_lot(Vector2(58, 35), west, 11, 7.5, 2, "clinica")
+	_lot(Vector2(58, 35), west, 11, 7.5, 2, "clinic")
 	_lot(Vector2(58, 49), west, 10, 7.5, 1, "ramen")
 	# Canal fronts get first pick so the promenade stays continuous.
 	_canal_row(1)
 	_canal_row(-1)
 	for a in ARCADES:
-		_row(Vector2(a.position.x, a.position.y), Vector2(a.end.x, a.position.y), south, 8, "tienda", 3, 5)
-		_row(Vector2(a.position.x, a.end.y), Vector2(a.end.x, a.end.y), north, 8, "tienda", 3, 5)
+		_row(Vector2(a.position.x, a.position.y), Vector2(a.end.x, a.position.y), south, 8, "store", 3, 5)
+		_row(Vector2(a.position.x, a.end.y), Vector2(a.end.x, a.end.y), north, 8, "store", 3, 5)
 	# Quay warehouses, then every block edge clockwise.
-	_row(Vector2(-104, 73), Vector2(-66, 73), south, 11, "galpon", 2, 2)
-	_row(Vector2(-54, 73), Vector2(-14, 73), south, 11, "galpon", 2, 2)
-	_row(Vector2(16, 73), Vector2(66, 73), south, 6.5, "tienda", 2, 4)
-	_row(Vector2(16, 60), Vector2(66, 60), north, 6.5, "tienda", 2, 3)
-	_row(Vector2(6, 7), Vector2(66, 7), north, 8.5, "tienda", 5, 7)
+	_row(Vector2(-104, 73), Vector2(-66, 73), south, 11, "warehouse", 2, 2)
+	_row(Vector2(-54, 73), Vector2(-14, 73), south, 11, "warehouse", 2, 2)
+	_row(Vector2(16, 73), Vector2(66, 73), south, 6.5, "store", 2, 4)
+	_row(Vector2(16, 60), Vector2(66, 60), north, 6.5, "store", 2, 3)
+	_row(Vector2(6, 7), Vector2(66, 7), north, 8.5, "store", 5, 7)
 	for z in [[7.0, 1.0], [-7.0, -1.0]]:
 		var dir := south if z[1] < 0 else north
-		_row(Vector2(-105, z[0]), Vector2(-67, z[0]), dir, 9, "tienda", 3, 7)
-		_row(Vector2(-53, z[0]), Vector2(-14, z[0]), dir, 9, "casa", 4, 7)
-	_row(Vector2(2, -7), Vector2(50, -7), south, 9, "tienda", 5, 8)
-	_row(Vector2(79, 7), Vector2(105, 7), north, 9, "tienda", 2, 4)
-	_row(Vector2(-53, -59), Vector2(-30, -59), north, 9, "casa", 2, 4)
-	_row(Vector2(-8, -59), Vector2(50, -59), north, 9, "casa", 2, 5)
-	_row(Vector2(-105, 7), Vector2(-105, 73), west, 9, "casa", 2, 4)
-	_row(Vector2(-105, -58), Vector2(-105, -8), west, 5, "casa", 2, 3)
-	_row(Vector2(-67, 7), Vector2(-67, 73), east, 9, "casa", 2, 4)
-	_row(Vector2(-53, 7), Vector2(-53, 73), west, 9, "casa", 2, 4)
-	_row(Vector2(-53, -58), Vector2(-53, -8), west, 9, "casa", 3, 5)
-	_row(Vector2(49, -58), Vector2(49, -8), east, 9, "tienda", 4, 7)
-	_row(Vector2(79, 7), Vector2(79, 73), west, 9, "casa", 3, 5)
-	_row(Vector2(105, 7), Vector2(105, 73), east, 9, "casa", 4, 7)
-	_row(Vector2(-52, -35), Vector2(-20, -35), south, 7, "casa", 2, 3)
-	_row(Vector2(4, -35), Vector2(40, -35), south, 8, "casa", 2, 4)
-	_row(Vector2(4, -29), Vector2(40, -29), north, 8, "casa", 2, 3)
-	_row(Vector2(-118, -73), Vector2(118, -73), south, 9, "casa", 4, 7)
-	_row(Vector2(-119, -72), Vector2(-119, 90), east, 9, "casa", 5, 8)
-	_row(Vector2(119, -72), Vector2(119, 90), west, 9, "casa", 5, 8)
+		_row(Vector2(-105, z[0]), Vector2(-67, z[0]), dir, 9, "store", 3, 7)
+		_row(Vector2(-53, z[0]), Vector2(-14, z[0]), dir, 9, "house", 4, 7)
+	_row(Vector2(2, -7), Vector2(50, -7), south, 9, "store", 5, 8)
+	_row(Vector2(79, 7), Vector2(105, 7), north, 9, "store", 2, 4)
+	_row(Vector2(-53, -59), Vector2(-30, -59), north, 9, "house", 2, 4)
+	_row(Vector2(-8, -59), Vector2(50, -59), north, 9, "house", 2, 5)
+	_row(Vector2(-105, 7), Vector2(-105, 73), west, 9, "house", 2, 4)
+	_row(Vector2(-105, -58), Vector2(-105, -8), west, 5, "house", 2, 3)
+	_row(Vector2(-67, 7), Vector2(-67, 73), east, 9, "house", 2, 4)
+	_row(Vector2(-53, 7), Vector2(-53, 73), west, 9, "house", 2, 4)
+	_row(Vector2(-53, -58), Vector2(-53, -8), west, 9, "house", 3, 5)
+	_row(Vector2(49, -58), Vector2(49, -8), east, 9, "store", 4, 7)
+	_row(Vector2(79, 7), Vector2(79, 73), west, 9, "house", 3, 5)
+	_row(Vector2(105, 7), Vector2(105, 73), east, 9, "house", 4, 7)
+	_row(Vector2(-52, -35), Vector2(-20, -35), south, 7, "house", 2, 3)
+	_row(Vector2(4, -35), Vector2(40, -35), south, 8, "house", 2, 4)
+	_row(Vector2(4, -29), Vector2(40, -29), north, 8, "house", 2, 3)
+	_row(Vector2(-118, -73), Vector2(118, -73), south, 9, "house", 4, 7)
+	_row(Vector2(-119, -72), Vector2(-119, 90), east, 9, "house", 5, 8)
+	_row(Vector2(119, -72), Vector2(119, 90), west, 9, "house", 5, 8)
 	# Lots leave the forecourt after the rows are laid, so every other building keeps its place.
 	lots = lots.filter(func(lot: Lot) -> bool: return not FORECOURT.grow(0.4).intersects(_bounds(lot)))
 	_open_sightlines()
@@ -312,7 +312,7 @@ func _row(a: Vector2, b: Vector2, facing: Vector2, depth: float, kind: String, l
 	var at := 0.0
 	while at < length - 5.0:
 		var width := minf(snappedf(rng.randf_range(6.5, 10.5), 0.5), length - at)
-		if kind == "galpon":
+		if kind == "warehouse":
 			width = minf(12.5, length - at)
 		if width >= 5.0 and _lot(a + along * (at + width * 0.5), facing, width - 0.25, depth, rng.randi_range(low, high), kind):
 			at += width
@@ -329,7 +329,7 @@ func _canal_row(side: int) -> void:
 	while z < 71.0:
 		var width := snappedf(rng.randf_range(6.5, 9.5), 0.5)
 		var mid := z + width * 0.5
-		var kind := "tienda" if rng.randf() < 0.4 else "casa"
+		var kind := "store" if rng.randf() < 0.4 else "house"
 		if _lot(canal_offset(mid, side * (PROMENADE + 0.6)), -canal_normal(mid) * side, width - 0.3, 8.5, rng.randi_range(2, 4), kind):
 			z += width
 		else:
@@ -346,7 +346,7 @@ func _lot(front: Vector2, facing: Vector2, width: float, depth: float, floors: i
 	lot.floors = floors
 	lot.kind = kind
 	var shape := lot.corners(-0.05)
-	var special := kind in ["taller", "bazar", "boutique", "clinica", "ramen"]
+	var special := kind in ["workshop", "bazaar", "boutique", "clinic", "ramen"]
 	if not special:
 		for p in shape:
 			if p.y > CANAL_START - 6.0 and absf(canal_distance(p)) < PROMENADE + 0.2:
@@ -391,16 +391,16 @@ func _point(id: String, p: Vector2, facing: Vector2) -> void:
 
 
 func _place_points() -> void:
-	for id: String in ["taller", "bazar", "boutique", "clinica", "ramen"]:
+	for id: String in ["workshop", "bazaar", "boutique", "clinic", "ramen"]:
 		var lot := lot_of(id)
 		_point(id, lot.front + lot.facing * (3.4 if id == "ramen" else 2.6), lot.facing)
 	_point("spawn", Vector2(26, 33), Vector2(LIGHTHOUSE.x - 26, LIGHTHOUSE.z - 33).normalized())
 	_point("plaza", Vector2(38, 51.5), Vector2(0, -1))
-	_point("estadio", Vector2(STADIUM.x, -7), Vector2(0, 1))
-	_point("muelle", Vector2(-50, 86), Vector2(0, 1))
-	_point("santuario", Vector2(STAIR_X, -105), Vector2(0, 1))
-	_point("faro", Vector2(LIGHTHOUSE.x, 97), Vector2(0, -1))
-	_point("teleferico", Vector2(92, 54), Vector2(0, -1))
+	_point("stadium", Vector2(STADIUM.x, -7), Vector2(0, 1))
+	_point("pier", Vector2(-50, 86), Vector2(0, 1))
+	_point("shrine", Vector2(STAIR_X, -105), Vector2(0, 1))
+	_point("lighthouse", Vector2(LIGHTHOUSE.x, 97), Vector2(0, -1))
+	_point("cable_car", Vector2(92, 54), Vector2(0, -1))
 	var npcs: Array[Vector4] = [
 		Vector4(28.8, 37, 1, 1), Vector4(47, 37, -1, 1), Vector4(28, 53, 1, -1), Vector4(50, 53, -1, -1),
 		Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(-32, 31.6, 0, -1), Vector4(-82, 28.4, 0, 1),

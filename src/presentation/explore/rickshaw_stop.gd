@@ -2,8 +2,8 @@ class_name RickshawStop
 extends Node3D
 ## Sign of the wind-up rickshaw: rides to any stop already visited.
 
-const STOPS := {"plaza": "La plaza", "teleferico": "El teleférico", "estadio": "Estadio Marea",
-	"santuario": "El santuario", "faro": "El faro", "muelle": "Muelle 7"}
+const STOPS := {"plaza": "The plaza", "cable_car": "The cable car", "stadium": "High Tide Stadium",
+	"shrine": "The shrine", "lighthouse": "The lighthouse", "pier": "Pier 7"}
 
 
 func _ready() -> void:

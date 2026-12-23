@@ -14,8 +14,8 @@ func check(condition: bool, message: String) -> void:
 
 
 func equal(actual: Variant, expected: Variant, message := "") -> void:
-	check(actual == expected, "%s esperado=%s obtenido=%s" % [message, expected, actual])
+	check(actual == expected, "%s expected=%s got=%s" % [message, expected, actual])
 
 
-func session(starter := "tsubame", kokoro := "brasa") -> GameSession:
-	return GameSession.start_new(catalog, "Noa", {"hair": "corto"}, kokoro, starter)
+func session(starter := "tsubame", kokoro := "ember") -> GameSession:
+	return GameSession.start_new(catalog, "Noa", {"hair": "short"}, kokoro, starter)

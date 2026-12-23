@@ -34,7 +34,7 @@ func _items() -> Array:
 
 
 func _empty_text() -> String:
-	return "Acá no hay nada por ahora."
+	return "Nothing here for now."
 
 
 func _show_entry(_entry: Dictionary) -> void:
@@ -152,7 +152,7 @@ func rebuild(keep: Variant = null) -> void:
 	if _entries.is_empty():
 		var note := UiTheme.paragraph(_empty_text(), 21, UiTheme.SOFT)
 		list.add_child(note)
-		detail.show_note("Sin piezas", _empty_text())
+		detail.show_note("No parts", _empty_text())
 		if had_focus and is_inside_tree():
 			tabs.button(tabs.current).grab_focus()
 		return
@@ -195,7 +195,7 @@ func _filtered(entries: Array) -> Array:
 			_filters.remove_child(chip)
 			chip.queue_free()
 		for id: String in ids:
-			var chip := UiButton.make("Todas" if id == "" else names[id], filter_by.bind(id))
+			var chip := UiButton.make("All" if id == "" else names[id], filter_by.bind(id))
 			chip.sound = "move"
 			chip.set_meta("family", id)
 			chip.custom_minimum_size = Vector2(64, 36)

@@ -76,14 +76,14 @@ func focus_part(slot := "torso") -> void:
 
 func _draw() -> void:
 	draw_style_box(_paper, Rect2(Vector2.ZERO, SIZE))
-	BattleInk.text(self, Vector2(22, 26), I18n.text("¿Dónde pega %s?") % _title, 21, UiTheme.TEXT, HORIZONTAL_ALIGNMENT_LEFT, UiTheme.heading_font(), 520)
+	BattleInk.text(self, Vector2(22, 26), I18n.text("Aim %s where?") % _title, 21, UiTheme.TEXT, HORIZONTAL_ALIGNMENT_LEFT, UiTheme.heading_font(), 520)
 	var words := I18n.text(_target.fighter.label)
 	if _factor > 1.0:
-		words += "   ·   " + I18n.text("Elemento a favor ×1,35")
+		words += "   ·   " + I18n.text("Element advantage ×1.35")
 	elif _factor < 1.0:
-		words += "   ·   " + I18n.text("Elemento en contra ×0,75")
+		words += "   ·   " + I18n.text("Element disadvantage ×0.75")
 	if _target.fighter.guard > 0.0:
-		words += "   ·   " + I18n.text("Guardia −%d %%") % roundi(_target.fighter.guard * 100)
+		words += "   ·   " + I18n.text("Guard −%d%%") % roundi(_target.fighter.guard * 100)
 	BattleInk.text(self, Vector2(SIZE.x - 34, 26), words, 17, UiTheme.GOOD if _factor > 1.0 else (UiTheme.DANGER if _factor < 1.0 else UiTheme.TEXT), HORIZONTAL_ALIGNMENT_RIGHT, null, 640)
 	var ratios := {}
 	for slot: String in _facts:
@@ -110,7 +110,7 @@ func _draw_label(label: Button, slot: String) -> void:
 	var chance: float = fact.chance
 	BattleInk.text(label, Vector2(12, 61), "%d %%" % roundi(chance * 100), 25, UiTheme.GOOD if chance >= 0.75 else (BattleInk.WORN if chance >= 0.55 else UiTheme.DANGER),
 		HORIZONTAL_ALIGNMENT_LEFT, UiTheme.heading_font())
-	BattleInk.text(label, Vector2(LABEL.x - 14, 61), I18n.text("Daño ~%d") % fact.damage + (" ×%d" % _hits if _hits > 1 else ""), 15, UiTheme.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	BattleInk.text(label, Vector2(LABEL.x - 14, 61), I18n.text("Damage ~%d") % fact.damage + (" ×%d" % _hits if _hits > 1 else ""), 15, UiTheme.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 	label.draw_line(Vector2(12, 79), Vector2(LABEL.x - 14, 79), UiTheme.LINE, 1.0)
-	BattleInk.text(label, Vector2(12, 90), I18n.text("ROMPE" if fact.breaks else "SI SE ROMPE"), 12, UiTheme.DANGER if fact.breaks else UiTheme.CYAN, HORIZONTAL_ALIGNMENT_LEFT, UiTheme.heading_font())
+	BattleInk.text(label, Vector2(12, 90), I18n.text("BREAKS" if fact.breaks else "IF IT BREAKS"), 12, UiTheme.DANGER if fact.breaks else UiTheme.CYAN, HORIZONTAL_ALIGNMENT_LEFT, UiTheme.heading_font())
 	label.draw_multiline_string(UiTheme.bold_font(), Vector2(12, 109), fact.effect, HORIZONTAL_ALIGNMENT_LEFT, LABEL.x - 24, 13, 2, UiTheme.TEXT)

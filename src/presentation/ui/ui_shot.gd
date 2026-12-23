@@ -34,14 +34,14 @@ static func garment(item: Dictionary, look: Dictionary) -> UiShot:
 	var node := _new("", item.slot, UiTheme.CYAN)
 	var worn := look.duplicate()
 	if item.slot != "hat":
-		worn.hat = "ninguno"
+		worn.hat = "none"
 	if item.slot != "accessory":
-		worn.accessory = "ninguno"
+		worn.accessory = "none"
 	worn[item.slot] = item.value
 	var trunk := ["chest", "arm_r", "arm_l", "fore_r", "fore_l", "hips", "skirt"]
-	var shown: Array = trunk if item.slot in ["top", "top_color"] or item.value == "mochila" else (["head", "chest"] if item.value == "bufanda" else ["head"])
+	var shown: Array = trunk if item.slot in ["top", "top_color"] or item.value == "backpack" else (["head", "chest"] if item.value == "scarf" else ["head"])
 	node._take({"key": "g%s%s" % [item.id, worn], "path": UiPhotoLab.HUMAN, "arguments": [worn], "show": shown, "shelf": "item",
-		"turn": 152.0 if item.value == "mochila" else -26.0})
+		"turn": 152.0 if item.value == "backpack" else -26.0})
 	return node
 
 

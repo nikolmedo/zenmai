@@ -9,7 +9,7 @@ const PAPER := Color("123a5e")
 const INK := Color("d6f1ff")
 const FAINT := Color(0.84, 0.95, 1.0, 0.45)
 const SHEET := Vector2(1540, 844)
-const VIEWS := [["Frente", 0.0], ["Perfil", 90.0], ["Dorso", 180.0]]
+const VIEWS := [["Front", 0.0], ["Side", 90.0], ["Rear", 180.0]]
 const SPREAD := 1.12 ## metres between elevations
 const TALL := 1.36 ## metres seen by both cameras
 const HERO := Rect2(34, 118, 470, 700)
@@ -103,7 +103,7 @@ func _assemble() -> void:
 	_add_side()
 	_add_cards(marks)
 	var hints := UiTheme.box(false, 22)
-	for hint: Array in [["ui_left", "Parte anterior"], ["ui_right", "Parte siguiente"], ["ui_cancel", "Volver"]]:
+	for hint: Array in [["ui_left", "Previous part"], ["ui_right", "Next part"], ["ui_cancel", "Back"]]:
 		var row := UiTheme.box(false, 8)
 		row.add_child(UiGlyph.make(hint[0]))
 		row.add_child(UiTheme.label(hint[1], 17, INK, "bold"))
@@ -220,10 +220,10 @@ func _add_side() -> void:
 	var shot := UiShot.kokoro(state.kokoro().id, Color(heart.color))
 	shot.custom_minimum_size = Vector2(0, 116)
 	column.add_child(shot)
-	var title := UiTheme.label(UiTheme.t("Kokoro %s") % UiTheme.t(heart.name), 22, INK, "heading")
+	var title := UiTheme.label(UiTheme.t("%s kokoro") % UiTheme.t(heart.name), 22, INK, "heading")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
-	var temper := UiTheme.label("%s · %s" % [UiTheme.t(heart.temper), UiTheme.t("Nivel %d") % state.kokoro().level], 15, FAINT.lerp(INK, 0.4), "bold")
+	var temper := UiTheme.label("%s · %s" % [UiTheme.t(heart.temper), UiTheme.t("Level %d") % state.kokoro().level], 15, FAINT.lerp(INK, 0.4), "bold")
 	temper.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(temper)
 	column.add_child(UiTheme.rule(FAINT))
@@ -233,7 +233,7 @@ func _add_side() -> void:
 		full += _parts[slot].max
 		left += _parts[slot].hp
 	var legs: Dictionary = _parts.legs.data
-	for row: Array in [["Armadura", full, 700.0, ""], ["Velocidad", legs.speed, 20.0, ""], ["Esquive", legs.evasion, 25.0, " %"], ["Estado", roundi(100.0 * left / full), 100.0, " %"]]:
+	for row: Array in [["Armor", full, 700.0, ""], ["Speed", legs.speed, 20.0, ""], ["Evasion", legs.evasion, 25.0, " %"], ["Condition", roundi(100.0 * left / full), 100.0, " %"]]:
 		var line := UiTheme.box(false, 8)
 		line.add_child(UiTheme.label(row[0], 16, INK))
 		var gap := Control.new()
@@ -241,7 +241,7 @@ func _add_side() -> void:
 		line.add_child(gap)
 		line.add_child(UiTheme.label("%d%s" % [row[1], row[3]], 19, INK, "heading"))
 		column.add_child(line)
-		column.add_child(UiStatBar.make(row[1] / row[2], UiStatBar.health_color(row[1] / row[2]) if row[0] == "Estado" else INK, 6))
+		column.add_child(UiStatBar.make(row[1] / row[2], UiStatBar.health_color(row[1] / row[2]) if row[0] == "Condition" else INK, 6))
 
 
 func _add_cards(marks: Control) -> void:
@@ -276,23 +276,23 @@ func _add_cards(marks: Control) -> void:
 		var shot := UiShot.part(fact.data.family, slot, INK)
 		shot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		column.add_child(shot)
-		var facts := [["Armadura", "%d / %d" % [fact.hp, fact.max]]]
+		var facts := [["Armor", "%d / %d" % [fact.hp, fact.max]]]
 		if fact.data.has("action"):
 			var action: Dictionary = fact.data.action
 			facts.append([UiDetail.KINDS[action.kind], str(UiDetail._power(action, fact.item.level))])
-			facts.append(["Cuerda", str(action.cost)] if action.accuracy == 0 else ["Precisión", "%d %%" % action.accuracy])
+			facts.append(["Winding", str(action.cost)] if action.accuracy == 0 else ["Accuracy", "%d %%" % action.accuracy])
 		elif fact.data.has("speed"):
-			facts.append(["Velocidad", str(fact.data.speed)])
-			facts.append(["Esquive", "%d %%" % fact.data.evasion])
+			facts.append(["Speed", str(fact.data.speed)])
+			facts.append(["Evasion", "%d %%" % fact.data.evasion])
 		else:
-			facts.append(["Elemento", UiTheme.t(UiTheme.ELEMENT_NAMES[fact.data.element])])
-			facts.append(["Familia", UiTheme.t(fact.data.family_name)])
+			facts.append(["Element", UiTheme.t(UiTheme.ELEMENT_NAMES[fact.data.element])])
+			facts.append(["Family", UiTheme.t(fact.data.family_name)])
 		for pair: Array in facts:
 			var line := UiTheme.box(false, 4)
 			var name_label := UiTheme.label(pair[0], 14, INK.darkened(0.15))
 			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			line.add_child(name_label)
-			line.add_child(UiTheme.label(pair[1], 15, UiTheme.DANGER if pair[0] == "Armadura" and fact.hp == 0 else INK, "heading"))
+			line.add_child(UiTheme.label(pair[1], 15, UiTheme.DANGER if pair[0] == "Armor" and fact.hp == 0 else INK, "heading"))
 			column.add_child(line)
 	for i in Catalog.SLOTS.size():
 		var card: Button = _cards[Catalog.SLOTS[i]]
@@ -337,18 +337,18 @@ func _draw_page() -> void:
 		families[_parts[slot].data.family_name] = families.get(_parts[slot].data.family_name, 0) + 1
 	var main: String = _parts.torso.data.family_name
 	UiIcon.paint(_page, "key", Rect2(30, 30, 52, 52), UiTheme.AMBER)
-	_text(Vector2(98, 42), UiTheme.t("Ficha técnica").to_upper(), 16, UiTheme.CYAN)
+	_text(Vector2(98, 42), UiTheme.t("Technical sheet").to_upper(), 16, UiTheme.CYAN)
 	_text(Vector2(98, 84), ("%s · %s" % [UiTheme.t(main), UiTheme.t(_session.catalog.kokoros[state.kokoro().id].name)]).to_upper(), 40, INK)
-	var build := UiTheme.t("De serie") if families.size() == 1 else UiTheme.t("Armado a medida: %d familias") % families.size()
-	_text(Vector2(664, 78), "%s   ·   %s" % [UiTheme.t("Artesano: %s") % state.trainer.name, build], 17, INK)
+	var build := UiTheme.t("Factory set") if families.size() == 1 else UiTheme.t("Custom build: %d families") % families.size()
+	_text(Vector2(664, 78), "%s   ·   %s" % [UiTheme.t("Artisan: %s") % state.trainer.name, build], 17, INK)
 	_text(Vector2(664, 31), "KK-%s-%03d" % [main.left(3).to_upper(), int(state.kokoro_uid) * 7 + 14], 15, FAINT)
 	for area: Rect2 in [PLANS, SIDE]:
 		var frame := UiNotch.outline(area, 12.0)
 		frame.append(frame[0])
 		_page.draw_polyline(frame, FAINT, 1.2, true)
-	_text(CARDS.position + Vector2(0, -14), UiTheme.t("Despiece").to_upper(), 16, UiTheme.CYAN)
-	_text(PLANS.position + Vector2(14, 24), UiTheme.t("Vistas").to_upper(), 16, UiTheme.CYAN)
-	_text(SIDE.position + Vector2(14, 24), UiTheme.t("Núcleo").to_upper(), 16, UiTheme.CYAN)
+	_text(CARDS.position + Vector2(0, -14), UiTheme.t("Parts breakdown").to_upper(), 16, UiTheme.CYAN)
+	_text(PLANS.position + Vector2(14, 24), UiTheme.t("Views").to_upper(), 16, UiTheme.CYAN)
+	_text(SIDE.position + Vector2(14, 24), UiTheme.t("Core").to_upper(), 16, UiTheme.CYAN)
 	# Turntable under the colour plate.
 	var foot := HERO.position + Vector2(HERO.size.x * 0.5, HERO.size.y * (0.5 + 0.56 / TALL) - 2.0)
 	for ring: Array in [[205.0, 0.5], [160.0, 0.25]]:

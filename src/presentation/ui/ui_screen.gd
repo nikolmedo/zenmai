@@ -216,7 +216,7 @@ func refresh_wallet() -> void:
 		return
 	var trainer: Dictionary = session().state.trainer
 	_money.text = UiTheme.money(session().state.ryo)
-	_level.text = UiTheme.t("Artesano nivel %d") % trainer.level
+	_level.text = UiTheme.t("Artisan level %d") % trainer.level
 	var top: bool = trainer.level >= Progression.CAPS.trainer
 	_level_bar.set_ratio(1.0 if top else float(trainer.xp) / Progression.needed("trainer", trainer.level))
 

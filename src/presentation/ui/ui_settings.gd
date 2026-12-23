@@ -2,9 +2,9 @@ class_name UiSettings
 extends RefCounted
 ## Player options, stored apart from the saves. Other modules read them with value().
 
-const PATH := "user://opciones.cfg"
+const PATH := "user://options.cfg"
 const DEFAULTS := {"master": 80, "music": 70, "effects": 80, "fullscreen": false, "sharp": false, "camera_speed": 100, "invert_y": false, "text_speed": 1}
-const BUSES := {"master": ["Master"], "music": ["Music", "Musica", "Música"], "effects": ["Effects", "Efectos", "Sfx", "SFX"]}
+const BUSES := {"master": ["Master"], "music": ["Music", "Musica", "Music"], "effects": ["Effects", "Effects", "Sfx", "SFX"]}
 
 ## Most pixels the 3D world is drawn with when it favours smoothness. Lettering and menus always use every pixel.
 const SMOOTH_PIXELS := 1750000.0
@@ -18,7 +18,7 @@ static func value(key: String) -> Variant:
 		var file := ConfigFile.new()
 		if file.load(PATH) == OK:
 			for name in DEFAULTS:
-				_values[name] = file.get_value("opciones", name, DEFAULTS[name])
+				_values[name] = file.get_value("options", name, DEFAULTS[name])
 	return _values[key]
 
 
@@ -27,7 +27,7 @@ static func set_value(key: String, new_value: Variant) -> void:
 	_values[key] = new_value
 	var file := ConfigFile.new()
 	for name in _values:
-		file.set_value("opciones", name, _values[name])
+		file.set_value("options", name, _values[name])
 	file.save(PATH)
 	apply()
 

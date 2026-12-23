@@ -16,10 +16,10 @@ func _init(buildings: CityBuildings) -> void:
 
 func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 	match lot.kind:
-		"taller": _taller(k, lot)
-		"bazar": _bazar(k, lot)
+		"workshop": _taller(k, lot)
+		"bazaar": _bazar(k, lot)
 		"boutique": _boutique(k, lot)
-		"clinica": _clinica(k, lot)
+		"clinic": _clinic(k, lot)
 		"ramen": _ramen(k, lot)
 	if lot.floors > 1:
 		_sides(k, lot)
@@ -79,7 +79,7 @@ func _taller(k: CityMesh, lot: CityLayout.Lot) -> void:
 	_windows(k, t, "wide", [0.0], 4.95, navy, CREAM)
 	k.box(t, 0, 3.3, -0.75, w + 0.4, 0.16, 1.5, navy)
 	k.box(t, 0, 3.24, -1.48, w + 0.4, 0.28, 0.1, Color("8ff0ee"))
-	_board(k, t.translated_local(Vector3(0, 0, -0.95)), 3.45, 8.2, 1.1, navy, CREAM, BRASS, "TRES CAMPANADAS", 0.66)
+	_board(k, t.translated_local(Vector3(0, 0, -0.95)), 3.45, 8.2, 1.1, navy, CREAM, BRASS, "THREE CHIMES", 0.66)
 	k.box(t, 0, h - 0.05, d / 2, w + 0.6, 0.35, d + 0.6, navy)
 	# Bell gantry: steel frame, three brass bells and their electric strikers.
 	var top := t.translated_local(Vector3(0, h + 0.3, 1.3))
@@ -116,7 +116,7 @@ func _bazar(k: CityMesh, lot: CityLayout.Lot) -> void:
 	k.gear(t.translated_local(Vector3(0, h + 0.2, 0.0)), 1.45, 7, 0.75, Color("ffc95c"), CREAM, 0.0, PI)
 	k.gear(t.translated_local(Vector3(4.0, h + 1.2, 0.4)), 1.15, 8, 0.4, Color("34508c"), Color("8fb4e0"))
 	k.box(t, 4.0, h, 0.6, 0.25, 1.2, 0.25, INK)
-	_board(k, t, 3.55, w - 0.6, 1.3, Color("ffd766"), INK, CREAM, "BAZAR ENGRANAJE", 0.72)
+	_board(k, t, 3.55, w - 0.6, 1.3, Color("ffd766"), INK, CREAM, "GEARWORK BAZAAR", 0.72)
 	# Open front: deep shelves full of colourful part crates.
 	k.box(t, 0, 0.1, -0.02, w - 0.8, 3.3, 0.12, Color("443947"))
 	var rng := RandomNumberGenerator.new()
@@ -168,7 +168,7 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 			k.ball(bust.translated_local(Vector3(0, 1.38, 0)), Vector3(0.12, 0.15, 0.12), 14, 9, CREAM)
 	k.add(_b._stamp("door", plum, CREAM), t.translated_local(Vector3(0, 0.02, 0)))
 	_b.awning(k, t.translated_local(Vector3(0, 3.3, -0.1)), 2.4, 1.1, plum, CREAM)
-	_board(k, t, 3.75, 7.6, 1.05, plum, CREAM, BRASS, "HILO & VAPOR", 0.68)
+	_board(k, t, 3.75, 7.6, 1.05, plum, CREAM, BRASS, "THREAD & STEAM", 0.68)
 	_windows(k, t, "tall", [-3.0, 0.0, 3.0], 4.75, plum, CREAM)
 	# Rooftop spool, needle and the thread that ties them together.
 	var s := t.translated_local(Vector3(-1.6, h + 0.25, 1.6))
@@ -214,7 +214,7 @@ func _arch_window(k: CityMesh, t: Transform3D, w: float, h: float, frame: Color)
 
 
 ## Clinic: white and mint, round window, with the winding key as its emblem.
-func _clinica(k: CityMesh, lot: CityLayout.Lot) -> void:
+func _clinic(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var t := lot.transform()
 	var w := lot.width
 	var d := lot.depth
@@ -236,7 +236,7 @@ func _clinica(k: CityMesh, lot: CityLayout.Lot) -> void:
 	for x: float in [-1.9, 1.9]:
 		k.box(t, x, 0, -1.7, 0.14, 3.0, 0.14, white)
 	_windows(k, t, "wide", [-4.0, 4.0], 1.6, mint, white)
-	_board(k, t, 3.7, w - 0.8, 1.05, white, Color("1f6f66"), mint, "CLÍNICA DE CUERDA", 0.66)
+	_board(k, t, 3.7, w - 0.8, 1.05, white, Color("1f6f66"), mint, "WINDING CLINIC", 0.66)
 	_windows(k, t, "sash", [-4.2, -2.6, 2.6, 4.2], 5.1, mint, white)
 	# Round emblem breaking the roof line.
 	var c := t.translated_local(Vector3(0, h + 0.75, -0.1)) * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO)

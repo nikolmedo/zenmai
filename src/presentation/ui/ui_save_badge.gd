@@ -41,15 +41,15 @@ func _process(delta: float) -> void:
 func run(ok: bool) -> void:
 	if _tween:
 		_tween.kill()
-	_show("saving", "gear", UiTheme.CYAN, "Guardando partida...")
+	_show("saving", "gear", UiTheme.CYAN, "Saving game...")
 	modulate.a = 1.0
 	show()
 	_tween = create_tween()
 	_tween.tween_interval(TURNING)
 	if ok:
-		_tween.tween_callback(_show.bind("done", "check", UiTheme.GOOD, "Partida guardada"))
+		_tween.tween_callback(_show.bind("done", "check", UiTheme.GOOD, "Game saved"))
 	else:
-		_tween.tween_callback(_show.bind("failed", "cross", UiTheme.DANGER, "No se pudo guardar la partida"))
+		_tween.tween_callback(_show.bind("failed", "cross", UiTheme.DANGER, "The game could not be saved"))
 	_tween.tween_interval(1.8 if ok else 4.0)
 	_tween.tween_property(self, "modulate:a", 0.0, 0.25)
 	_tween.tween_callback(func() -> void:

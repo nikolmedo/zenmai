@@ -28,7 +28,7 @@ static func make(text: String, yes: String) -> UiConfirm:
 	var row := UiTheme.box(false, 20)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(row)
-	node._no = UiButton.make("Mejor no", func() -> void: node.answered.emit(false))
+	node._no = UiButton.make("Never mind", func() -> void: node.answered.emit(false))
 	node._no.sound = "cancel"
 	row.add_child(node._no)
 	row.add_child(UiButton.make(yes, func() -> void: node.answered.emit(true), true))

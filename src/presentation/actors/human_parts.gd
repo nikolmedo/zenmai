@@ -19,23 +19,23 @@ static var _lock := Mutex.new() ## meshes are also built ahead of time on worker
 static func meshes(look: Dictionary) -> Dictionary:
 	var out := {}
 	var seated: bool = look.get("seated", false) # long coats end at the seat
-	var legs: String = "short" if seated and look.bottom == "pollera" else look.bottom # cloth all the way under the skirt
+	var legs: String = "short" if seated and look.bottom == "skirt" else look.bottom # cloth all the way under the skirt
 	var skin := Color(look.skin)
 	var top := Color(look.top_color)
 	var bottom := Color(look.bottom_color)
 	var shoes := Color(look.shoes_color)
 	var hair := Color(look.hair_color)
-	out.head = _once("head|%s|%s|%s|%s" % [skin, hair, look.accessory == "anteojos", look.hair == "rapado"], func(k: MeshKit) -> void: _face(k, skin, hair, look.accessory == "anteojos"))
+	out.head = _once("head|%s|%s|%s|%s" % [skin, hair, look.accessory == "glasses", look.hair == "buzz"], func(k: MeshKit) -> void: _face(k, skin, hair, look.accessory == "glasses"))
 	out.hair = _once("hair|%s|%s|%s|%s" % [look.hair, look.hat, hair, top], func(k: MeshKit) -> void: _hair(k, look.hair, look.hat, hair, top))
 	out.torso = _once("torso|%s|%s|%s|%s|%s|%s" % [look.top, look.accessory, top, skin, bottom, seated], func(k: MeshKit) -> void: _torso(k, look.top, look.accessory, top, skin, bottom, seated))
 	out.pelvis = _once("pelvis|%s|%s|%s" % [look.top, top, bottom], func(k: MeshKit) -> void: _pelvis(k, look.top, top, bottom))
-	out.skirt = _once("skirt|%s|%s|%s|%s" % [look.top == "delantal", top, look.bottom == "pollera", bottom], func(k: MeshKit) -> void: _skirt(k, look.top, top, look.bottom, bottom))
+	out.skirt = _once("skirt|%s|%s|%s|%s" % [look.top == "apron", top, look.bottom == "skirt", bottom], func(k: MeshKit) -> void: _skirt(k, look.top, top, look.bottom, bottom))
 	for side: String in ["r", "l"]:
 		var left := side == "l"
 		out["upper_" + side] = _once("upper|%s|%s|%s|%s" % [side, look.top, top, skin], func(k: MeshKit) -> void: _upper(k, look.top, top, skin), left)
 		out["fore_" + side] = _once("fore|%s|%s|%s|%s" % [side, look.top, top, skin], func(k: MeshKit) -> void: _fore(k, look.top, top, skin), left)
 		out["thigh_" + side] = _once("thigh|%s|%s|%s|%s" % [side, bottom, legs, skin], func(k: MeshKit) -> void: _thigh(k, bottom, legs, skin), left)
-		out["shin_" + side] = _once("shin|%s|%s|%s|%s|%s" % [side, bottom, shoes, skin, look.bottom == "pantalon"], func(k: MeshKit) -> void: _shin(k, bottom, shoes, skin, look.bottom == "pantalon"), left)
+		out["shin_" + side] = _once("shin|%s|%s|%s|%s|%s" % [side, bottom, shoes, skin, look.bottom == "trousers"], func(k: MeshKit) -> void: _shin(k, bottom, shoes, skin, look.bottom == "trousers"), left)
 	return out
 
 
@@ -104,8 +104,8 @@ static func _face(k: MeshKit, skin: Color, hair: Color, glasses: bool) -> void:
 
 static func _hair(k: MeshKit, style: String, hat: String, color: Color, cloth: Color) -> void:
 	var dark := color.darkened(0.13)
-	var covered := hat in ["gorra", "sombrero_paja"]
-	if style == "rapado":
+	var covered := hat in ["cap", "straw_hat"]
+	if style == "buzz":
 		_cap(k, 1.04, color)
 		_hat(k, hat, cloth)
 		return
@@ -113,8 +113,8 @@ static func _hair(k: MeshKit, style: String, hat: String, color: Color, cloth: C
 	_fringe(k, style, color, 0.1 if covered else 0.0)
 	var crown := 98.0 if not covered else 38.0
 	match style:
-		"corto", "puntas":
-			var wild := style == "puntas"
+		"short", "spiky":
+			var wild := style == "spiky"
 			# Under layer peeking out at the nape, then five broad locks falling from the crown.
 			for i in 4:
 				_sweep(k, -57 + i * 38, 22, -36, 0.05, 0.05 if wild else 0.045, 0.02, dark)
@@ -138,12 +138,12 @@ static func _hair(k: MeshKit, style: String, hat: String, color: Color, cloth: C
 			if wild:
 				for s: float in [-1.0, 1.0]:
 					k.lock([Vector3(s * 0.1, 0.2, 0.04), Vector3(s * 0.155, 0.17, 0.07), Vector3(s * 0.195, 0.15, 0.115)], [0.036, 0.036, 0.0], color, 0.6, Vector3.UP, 8)
-		"melena":
+		"long":
 			for i in 4:
 				_sweep(k, -66 + i * 44, -12, -38, 0.05, 0.2, -0.02, dark)
 			for i in 7:
 				_sweep(k, -108 + i * 36, crown, -8, 0.058, 0.235 - 0.03 * absf(i - 3.0) * 0.6 + 0.02 * (i % 2), 0.012, color, 4.0 * (3 - i))
-		"coleta":
+		"ponytail":
 			for i in 7:
 				# Combed back towards the tie.
 				var a := deg_to_rad(-120 + i * 40)
@@ -154,7 +154,7 @@ static func _hair(k: MeshKit, style: String, hat: String, color: Color, cloth: C
 				var x := (i - 1) * 0.03
 				k.lock([Vector3(0, 0.245, 0.155), Vector3(x, 0.272, 0.225), Vector3(x * 1.7, 0.16, 0.272), Vector3(x * 1.9, 0.0, 0.25), Vector3(x * 1.1, -0.13 - 0.03 * (i % 2), 0.285)], [0.02, 0.048, 0.056, 0.044, 0.0], color if i != 1 else dark, 0.6, Vector3.BACK, 9, 4, Vector2(0.17, 0.205))
 			_nape(k, dark)
-		"rodete":
+		"bun":
 			for i in 5:
 				_sweep(k, -90 + i * 45, crown, -12, 0.058, 0.04, -0.012, color)
 			var bun := Vector3(0, 0.325, 0.085) if not covered else Vector3(0, 0.15, 0.175)
@@ -226,20 +226,20 @@ static func _fringe(k: MeshKit, style: String, color: Color, sink: float) -> voi
 	var dark := color.darkened(0.06)
 	# x of the root, x of the tip, height of the tip, width. Few uneven locks, swept to one side.
 	var locks: Array = [[0.0, -0.1, 0.15, 0.042], [0.02, -0.058, 0.184, 0.04], [0.03, -0.004, 0.158, 0.052], [0.04, 0.05, 0.19, 0.036], [0.045, 0.098, 0.16, 0.046]]
-	if style in ["coleta", "rodete"]:
+	if style in ["ponytail", "bun"]:
 		locks = [[0.03, -0.1, 0.17], [0.03, -0.062, 0.198], [0.035, 0.07, 0.196], [0.035, 0.1, 0.168]]
-	elif style == "melena":
+	elif style == "long":
 		locks = [[-0.05, -0.096, 0.15, 0.044], [-0.03, -0.05, 0.172, 0.044], [0.0, 0.004, 0.165, 0.05], [0.03, 0.056, 0.176, 0.04], [0.05, 0.098, 0.15, 0.044]]
 	for i in locks.size():
 		var l: Array = locks[i]
 		var z := -sqrt(maxf(0.0205 - float(l[1]) * float(l[1]), 0.002))
 		k.lock([Vector3(l[0], 0.3 - sink, -0.04 - sink * 0.6), Vector3(lerpf(l[0], l[1], 0.6), 0.262 - sink * 0.6, z * (0.95 - sink) - 0.006), Vector3(l[1], l[2], z - 0.004)], [0.03, l[3] if l.size() > 3 else 0.041, 0.0], color if i % 2 == 0 else dark, 0.36, Vector3(0, 0.5, -1).normalized(), 9)
-	if style in ["coleta", "rodete"]:
+	if style in ["ponytail", "bun"]:
 		# Broad locks combed back over the temples, so no scalp shows from any side.
 		for s: float in [-1.0, 1.0]:
 			k.lock([Vector3(s * 0.02, 0.302 - sink, -0.05 - sink * 0.4), Vector3(s * 0.09, 0.27 - sink * 0.6, -0.052), Vector3(s * 0.134, 0.205, -0.012), Vector3(s * 0.128, 0.16, 0.06)], [0.03, 0.05, 0.05, 0.02], color, 0.32, Vector3(s, 0.6, -0.4).normalized(), 9)
 	for s: float in [-1.0, 1.0]:
-		var drop: float = {"melena": -0.02, "coleta": 0.03, "rodete": 0.02}.get(style, 0.085)
+		var drop: float = {"long": -0.02, "ponytail": 0.03, "bun": 0.02}.get(style, 0.085)
 		k.lock([Vector3(s * 0.1, 0.25, -0.05), Vector3(s * 0.137, 0.175, -0.055), Vector3(s * 0.128, drop, -0.06)], [0.026, 0.026, 0.0], color, 0.5, Vector3.RIGHT, 8)
 
 
@@ -252,16 +252,16 @@ static func _nape(k: MeshKit, color: Color) -> void:
 
 static func _hat(k: MeshKit, hat: String, cloth: Color) -> void:
 	match hat:
-		"gorra":
+		"cap":
 			var tone := cloth.lerp(VERMILION, 0.75)
 			k.lathe([Vector2(0.142, 0.2), Vector2(0.151, 0.205), Vector2(0.15, 0.245), Vector2(0.115, 0.312), Vector2(0.05, 0.342), Vector2(0, 0.346)], tone, MeshKit.at(Vector3(0, 0, 0.006), V), 1, 1.04, 4, [CREAM], 28)
 			k.ball(Vector3(0, 0.346, 0.006), Vector3(0.013, 0.009, 0.013), CREAM, V, 10)
 			k.plate([Vector2(-0.115, 0), Vector2(-0.1, 0.07), Vector2(-0.045, 0.112), Vector2(0.045, 0.112), Vector2(0.1, 0.07), Vector2(0.115, 0)], 0.016, tone.darkened(0.12), MeshKit.at(Vector3(0, 0.222, -0.115), Vector3(-108, 0, 0), Vector3(1.05, 1.1, 1)), 4, 0.007, -2.2)
-		"sombrero_paja":
+		"straw_hat":
 			k.lathe([Vector2(0.12, 0.222), Vector2(0.2, 0.212), Vector2(0.275, 0.198), Vector2(0.282, 0.206), Vector2(0.2, 0.226), Vector2(0.146, 0.236), Vector2(0.144, 0.27), Vector2(0.137, 0.325), Vector2(0.09, 0.354), Vector2(0, 0.358)], STRAW, MeshKit.at(Vector3(0, 0, 0.01), Vector3(5, 0, 0)), 1, 1.02, 3, [STRAW, STRAW, STRAW, STRAW, STRAW, cloth.darkened(0.25)], 32)
 			for r: float in [0.185, 0.235]:
 				k.torus(MeshKit.at(Vector3(0, 0.229 - (r - 0.146) * 0.22, 0.01), Vector3(5, 0, 0)), r, 0.0035, STRAW.darkened(0.16), 1, 1.02, 30)
-		"vincha":
+		"headband":
 			k.torus(MeshKit.at(Vector3(0, 0.215, 0.006), Vector3(7, 0, 0)), 0.1445, 0.0165, VERMILION, 1.0, 1.05, 30)
 			for s: float in [-1.0, 1.0]:
 				k.tube([Vector3(0, 0.2, 0.155), Vector3(s * 0.035, 0.17, 0.2), Vector3(s * 0.055, 0.08, 0.215)], [0.012, 0.019, 0.022], VERMILION, 0.35, Vector3.BACK, 8)
@@ -291,7 +291,7 @@ static func _torso(k: MeshKit, top: String, accessory: String, color: Color, ski
 				k.tube([Vector3(0, 0.208, -0.134), Vector3(s * 0.026, 0.226, -0.143), Vector3(s * 0.04, 0.208, -0.142), Vector3(s * 0.022, 0.196, -0.14), Vector3(0, 0.206, -0.136)], [0.006, 0.008, 0.008, 0.007, 0.006], VERMILION, 0.8, Vector3.BACK, 7)
 				k.tube([Vector3(0, 0.204, -0.134), Vector3(s * 0.012, 0.17, -0.137), Vector3(s * 0.016, 0.125, -0.132)], [0.006, 0.006, 0.012], VERMILION, 0.8, Vector3.BACK, 7)
 			k.ball(Vector3(0, 0.207, -0.138), Vector3(0.013, 0.012, 0.01), VERMILION.darkened(0.12), V, 10)
-		"campera":
+		"jacket":
 			# Colour blocks: ribbed hem, body, pale stripe and dark yoke.
 			var yoke := color.darkened(0.42)
 			var body := k.lathe([Vector2(0, -0.075), Vector2(0.115, -0.075), Vector2(0.12, -0.045), Vector2(0.138, -0.01), Vector2(0.143, 0.14), Vector2(0.153, 0.255), Vector2(0.154, 0.284), Vector2(0.142, 0.366), Vector2(0.08, 0.42), Vector2(0, 0.425)], color, Transform3D.IDENTITY, 1, 0.8, 4, [yoke, yoke, color, color, color, light, yoke, yoke, yoke], 26)
@@ -310,13 +310,13 @@ static func _torso(k: MeshKit, top: String, accessory: String, color: Color, ski
 			k.torus(MeshKit.at(Vector3(0, 0.425, 0.004), Vector3(8, 0, 0)), 0.068, 0.026, color, 1.05, 0.98, 22)
 			# Hood resting on the shoulders.
 			k.tube([Vector3(-0.11, 0.4, 0.03), Vector3(-0.07, 0.375, 0.115), Vector3(0, 0.352, 0.145), Vector3(0.07, 0.375, 0.115), Vector3(0.11, 0.4, 0.03)], [0.022, 0.044, 0.052, 0.044, 0.022], color, 0.8, Vector3.UP, 12)
-		"remera":
+		"tshirt":
 			# Loose tee with a contrast collar, chest block and rolled hem.
 			var tee := k.lathe([Vector2(0, -0.085), Vector2(0.15, -0.085), Vector2(0.152, -0.06), Vector2(0.137, 0.03), Vector2(0.13, 0.15), Vector2(0.135, 0.19), Vector2(0.148, 0.29), Vector2(0.137, 0.36), Vector2(0.078, 0.412), Vector2(0.046, 0.428), Vector2(0, 0.428)], CREAM, Transform3D.IDENTITY, 1, 0.78, 4, [color, color, CREAM, CREAM, color, color, color, color, light, light], 24)
 			for side: float in [-1.0, 1.0]:
 				_crease(k, tee, [Vector2(0.1, 0.0), Vector2(0.05, -0.02), Vector2(0.0, -0.01)], CREAM, side)
 				_crease(k, tee, [Vector2(-0.115, 0.1), Vector2(-0.08, 0.06), Vector2(-0.07, 0.01)], CREAM, side)
-		"saco":
+		"blazer":
 			# Open blazer over a shirt and tie.
 			var shirt := k.lathe(trunk, WHITE, Transform3D.IDENTITY, 1.0, 0.74, 4, [], 24)
 			k.stroke(shirt, [Vector2(0, 0.4), Vector2(0, 0.25), Vector2(0, 0.06)], 0.034, VERMILION.darkened(0.15), 0.004, 0.5)
@@ -324,7 +324,7 @@ static func _torso(k: MeshKit, top: String, accessory: String, color: Color, ski
 			for s: float in [-1.0, 1.0]:
 				k.plate([Vector2(0, 0), Vector2(s * 0.05, 0.0), Vector2(s * 0.064, -0.09), Vector2(s * 0.04, -0.105), Vector2(-s * 0.004, -0.27)], 0.014, dark, MeshKit.at(Vector3(s * 0.022, 0.41, -0.1), Vector3(-9, -s * 14, 0)), 2, 0.004)
 			k.ball(Vector3(0.018, 0.075, -0.106), Vector3(0.01, 0.01, 0.006), BRASS, V, 8)
-		"delantal":
+		"apron":
 			var shirt := k.lathe(trunk, CREAM, Transform3D.IDENTITY, 1.04, 0.76, 4, [], 24)
 			k.decal(shirt, [Vector2(-0.03, 0.408), Vector2(0, 0.412), Vector2(0.03, 0.408), Vector2(0.014, 0.375), Vector2(0.0, 0.345), Vector2(-0.014, 0.375)], skin, 0.002)
 			for s: float in [-1.0, 1.0]:
@@ -350,12 +350,12 @@ static func _torso(k: MeshKit, top: String, accessory: String, color: Color, ski
 				k.plate([Vector2(0, 0), Vector2(s * 0.075, -0.012), Vector2(s * 0.068, -0.055), Vector2(s * 0.016, -0.075)], 0.012, light, MeshKit.at(Vector3(s * 0.006, 0.418, -0.088), Vector3(-34, -s * 16, 0)), 2, 0.004)
 			k.stroke(body, [Vector2(-0.095, 0.27), Vector2(-0.05, 0.268)], 0.02, light, 0.004, 1.0)
 	match accessory:
-		"bufanda":
+		"scarf":
 			k.torus(MeshKit.at(Vector3(0, 0.432, 0.0), Vector3(6, 0, 0)), 0.078, 0.034, VERMILION, 1.1, 1.05, 26, 0.12, 5)
 			k.tube([Vector3(-0.05, 0.42, 0.085), Vector3(-0.075, 0.3, 0.16), Vector3(-0.06, 0.14, 0.185), Vector3(-0.09, 0.02, 0.2)], [0.024, 0.036, 0.04, 0.044], VERMILION, 0.3, Vector3.BACK, 10)
 			k.tube([Vector3(-0.071, 0.09, 0.19), Vector3(-0.08, 0.055, 0.196)], [0.045, 0.046], CREAM, 0.33, Vector3.BACK, 10, 2)
 			k.tube([Vector3(0.045, 0.425, -0.08), Vector3(0.062, 0.34, -0.135), Vector3(0.056, 0.23, -0.15)], [0.024, 0.034, 0.038], VERMILION, 0.32, Vector3.BACK, 10)
-		"mochila":
+		"backpack":
 			# Canvas pack: tan body, teal lid, straps with buckles, pockets, bedroll, flask and a hexagonal charm.
 			var pack := Color("cf9152")
 			var lid := Color("2c7f88")
@@ -432,14 +432,14 @@ static func _shell(k: MeshKit, color: Color, profile: PackedVector2Array, sx: fl
 
 ## Apron skirt on its own joint so it rides the leading leg.
 static func _skirt(k: MeshKit, top: String, color: Color, kind: String, bottom: Color) -> void:
-	if kind == "pollera":
+	if kind == "skirt":
 		# Pleated skirt: alternating tones with a pale hem line.
 		var cloth := k.lathe([Vector2(0.2, -0.262), Vector2(0.232, -0.268), Vector2(0.228, -0.245), Vector2(0.225, -0.235), Vector2(0.176, -0.11), Vector2(0.126, 0.0), Vector2(0.11, 0.03), Vector2(0, 0.03)], bottom, Transform3D.IDENTITY, 1.0, 0.86, 2, [bottom, bottom, bottom.lerp(CREAM, 0.7)], 24)
 		for side: float in [-1.0, 1.0]:
 			for i in 5:
 				var x := (i - 2) * 0.055
 				k.stroke(cloth, [Vector2(x * 0.72, -0.03), Vector2(x * 1.05, -0.13), Vector2(x * 1.35, -0.232)], 0.014, bottom.darkened(0.3), 0.003, 0.2, side)
-	if top != "delantal":
+	if top != "apron":
 		return
 	var dark := color.darkened(0.22)
 	_shell(k, color, [Vector2(0.19, -0.31), Vector2(0.165, -0.15), Vector2(0.12, 0.02)], 1.02, 0.86, 72.0, 80.0)
@@ -456,12 +456,12 @@ static func _upper(k: MeshKit, top: String, color: Color, skin: Color) -> void:
 	match top:
 		"haori":
 			k.lathe([Vector2(0, -0.235), Vector2(0.055, -0.235), Vector2(0.068, -0.2), Vector2(0.058, -0.08), Vector2(0.05, 0.0), Vector2(0.034, 0.034), Vector2(0, 0.046)], color, Transform3D.IDENTITY, 0.9, 1.05, 4, [], 16)
-		"campera":
+		"jacket":
 			k.lathe([Vector2(0, -0.235), Vector2(0.045, -0.232), Vector2(0.058, -0.195), Vector2(0.051, -0.16), Vector2(0.059, -0.125), Vector2(0.059, -0.07), Vector2(0.058, -0.045), Vector2(0.053, 0.0), Vector2(0.034, 0.038), Vector2(0, 0.044)], color, Transform3D.IDENTITY, 1, 1.05, 4, [color, color, color, color, color, color.lerp(CREAM, 0.75), color.darkened(0.42), color.darkened(0.42), color.darkened(0.42)], 16)
-		"remera":
+		"tshirt":
 			k.lathe([Vector2(0, -0.24), Vector2(0.03, -0.235), Vector2(0.034, -0.13), Vector2(0.036, -0.09)], skin, Transform3D.IDENTITY, 1, 1, 2, [], 14)
 			k.lathe([Vector2(0.03, -0.13), Vector2(0.056, -0.138), Vector2(0.059, -0.112), Vector2(0.052, 0.0), Vector2(0.034, 0.034), Vector2(0, 0.042)], color, Transform3D.IDENTITY, 1, 1.05, 3, [color.lerp(CREAM, 0.75), color.lerp(CREAM, 0.75)], 16)
-		"delantal":
+		"apron":
 			k.lathe([Vector2(0, -0.225), Vector2(0.045, -0.222), Vector2(0.052, -0.18), Vector2(0.05, -0.05), Vector2(0.046, 0.0), Vector2(0.03, 0.036), Vector2(0, 0.04)], CREAM, Transform3D.IDENTITY, 1, 1.05, 4, [], 16)
 		_:
 			k.lathe([Vector2(0, -0.23), Vector2(0.04, -0.227), Vector2(0.046, -0.18), Vector2(0.049, -0.05), Vector2(0.048, 0.0), Vector2(0.032, 0.038), Vector2(0, 0.043)], color, Transform3D.IDENTITY, 1, 1.05, 4, [], 16)
@@ -513,18 +513,18 @@ static func _fore(k: MeshKit, top: String, color: Color, skin: Color) -> void:
 	match top:
 		"haori":
 			k.lathe([Vector2(0.03, -0.1), Vector2(0.078, -0.13), Vector2(0.094, -0.13), Vector2(0.09, -0.108), Vector2(0.078, -0.04), Vector2(0.06, 0.02), Vector2(0, 0.045)], color, Transform3D.IDENTITY, 0.72, 1.2, 3, [dark, color.lerp(CREAM, 0.75), color.lerp(CREAM, 0.75)], 20)
-		"campera":
+		"jacket":
 			k.lathe([Vector2(0, -0.18), Vector2(0.036, -0.18), Vector2(0.04, -0.155), Vector2(0.057, -0.135), Vector2(0.05, -0.105), Vector2(0.055, -0.075), Vector2(0.049, -0.04), Vector2(0.053, 0.0), Vector2(0.03, 0.03), Vector2(0, 0.036)], color, Transform3D.IDENTITY, 1, 1.04, 4, [color.darkened(0.42), color.darkened(0.42), color.lerp(CREAM, 0.75)], 16)
-		"remera":
+		"tshirt":
 			k.lathe([Vector2(0, -0.186), Vector2(0.03, -0.186), Vector2(0.03, -0.166), Vector2(0, -0.166)], VERMILION, Transform3D.IDENTITY, 1, 1, 1, [], 12)
-		"delantal":
+		"apron":
 			k.lathe([Vector2(0.03, -0.035), Vector2(0.05, -0.04), Vector2(0.056, -0.025), Vector2(0.052, 0.0), Vector2(0.034, 0.028), Vector2(0, 0.034)], CREAM, Transform3D.IDENTITY, 1, 1.05, 3, [], 16)
 		_:
 			k.lathe([Vector2(0, -0.182), Vector2(0.039, -0.182), Vector2(0.041, -0.155), Vector2(0.041, -0.09), Vector2(0.043, 0.0), Vector2(0.03, 0.03), Vector2(0, 0.034)], color, Transform3D.IDENTITY, 1, 1.04, 3, [dark, dark], 16)
 
 
 static func _thigh(k: MeshKit, bottom: Color, kind: String, skin: Color) -> void:
-	if kind != "pantalon":
+	if kind != "trousers":
 		k.lathe([Vector2(0, -0.385), Vector2(0.036, -0.38), Vector2(0.041, -0.33), Vector2(0.052, -0.16), Vector2(0.056, -0.04), Vector2(0, 0.0)], skin, Transform3D.IDENTITY, 1, 1.06, 3, [], 16)
 		if kind == "short":
 			var hem := bottom.lerp(CREAM, 0.6)

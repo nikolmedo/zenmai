@@ -12,11 +12,11 @@ var _content: VBoxContainer
 
 
 func _build() -> void:
-	set_title("Pausa", "La ciudad te espera. No se va a ningún lado.")
+	set_title("Pause", "The city can wait. It isn't going anywhere.")
 	_menu = UiTheme.box(true, 13) as VBoxContainer
 	_menu.custom_minimum_size.x = 340
 	body.add_child(_menu)
-	for row in [["continue", "Continuar"], ["save", "Guardar"], ["load", "Cargar"], ["controls", "Controles"], ["options", "Opciones"], ["exit", "Salir"]]:
+	for row in [["continue", "Continue"], ["save", "Save"], ["load", "Load"], ["controls", "Controls"], ["options", "Options"], ["exit", "Exit"]]:
 		var button := UiButton.make(row[1], _pick.bind(row[0]), row[0] == "continue")
 		button.name = row[0]
 		button.custom_minimum_size.y = 60
@@ -67,11 +67,11 @@ func show_section(id: String) -> void:
 	for child in _content.get_children():
 		_content.remove_child(child)
 		child.queue_free()
-	set_hints([["ui_accept", "Elegir"], ["ui_cancel", "Seguir jugando" if id == "" else "Volver"]])
+	set_hints([["ui_accept", "Select"], ["ui_cancel", "Keep playing" if id == "" else "Back"]])
 	if id == "":
 		_home()
 		return
-	_content.add_child(UiTheme.label({"save": "Guardar partida", "load": "Cargar partida", "controls": "Controles", "options": "Opciones", "exit": "Salir"}[id], 32, UiTheme.TEXT, "heading"))
+	_content.add_child(UiTheme.label({"save": "Save game", "load": "Load game", "controls": "Controls", "options": "Options", "exit": "Exit"}[id], 32, UiTheme.TEXT, "heading"))
 	match id:
 		"save":
 			_content.add_child(UiSections.slots(true, _save_asked))
@@ -82,11 +82,11 @@ func show_section(id: String) -> void:
 		"options":
 			_content.add_child(UiSections.options())
 		"exit":
-			_content.add_child(UiTheme.paragraph("Lo que no guardaste se pierde.", 21, UiTheme.SOFT))
+			_content.add_child(UiTheme.paragraph("Anything you haven't saved will be lost.", 21, UiTheme.SOFT))
 			var column := UiTheme.box(true, 14)
 			column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			_content.add_child(column)
-			for row in [["save", "Guardar antes", show_section.bind("save")], ["quit", "Ir al título", action.emit.bind("quit")], ["desktop", "Cerrar el juego", action.emit.bind("desktop")]]:
+			for row in [["save", "Save first", show_section.bind("save")], ["quit", "Go to title", action.emit.bind("quit")], ["desktop", "Quit game", action.emit.bind("desktop")]]:
 				var button := UiButton.make(row[1], row[2])
 				button.custom_minimum_size = Vector2(340, 58)
 				column.add_child(button)
@@ -111,46 +111,46 @@ func _home() -> void:
 	var who := UiTheme.label("", 36, UiTheme.TEXT, "heading")
 	who.text = game.state.trainer.name # never translated
 	words.add_child(who)
-	words.add_child(UiTheme.label(UiTheme.t("%s de juego") % UiSections.played(game.state.play_seconds), 20, UiTheme.SOFT))
+	words.add_child(UiTheme.label(UiTheme.t("%s played") % UiSections.played(game.state.play_seconds), 20, UiTheme.SOFT))
 	words.add_child(UiTheme.rule())
 	if game.state.tracked != "" and game.quests.is_active(game.state.tracked):
-		words.add_child(UiTheme.label("Ahora", 20, UiTheme.AMBER, "bold"))
+		words.add_child(UiTheme.label("Right now", 20, UiTheme.AMBER, "bold"))
 		var quest := UiTheme.paragraph(game.catalog.quests[game.state.tracked].name, 27, UiTheme.TEXT)
 		quest.add_theme_font_override("font", UiTheme.heading_font())
 		words.add_child(quest)
 		words.add_child(UiTheme.paragraph(game.quests.step(game.state.tracked).objective, 20))
 		words.add_child(UiTheme.rule())
-	words.add_child(UiTheme.paragraph(UiTheme.t("%d piezas y %d kokoros en el taller") % [game.state.parts.size(), game.state.kokoros.size()], 20, UiTheme.SOFT))
+	words.add_child(UiTheme.paragraph(UiTheme.t("%d parts and %d kokoros in the workshop") % [game.state.parts.size(), game.state.kokoros.size()], 20, UiTheme.SOFT))
 
 
 func _save_asked(slot: String, info: Dictionary) -> void:
 	if info.is_empty():
 		save(slot)
 	else:
-		confirm(UiTheme.t("La ranura %s tiene la partida de %s, nivel %d. ¿La pisamos?") % [slot, info.name, info.level], "Guardar acá", save.bind(slot))
+		confirm(UiTheme.t("Slot %s holds %s's game, level %d. Overwrite it?") % [slot, info.name, info.level], "Save here", save.bind(slot))
 
 
 func save(slot: String) -> bool:
 	if not Game.save_slot(slot):
-		say("No se pudo guardar. Fijate si hay espacio en el disco.")
+		say("Couldn't save. Check that there's space on the disk.")
 		return false
 	show_section("save")
 	for card in _content.get_child(1).get_children():
 		if card.key == slot and is_inside_tree():
 			card.grab_focus()
-	say("Guardado. Podés respirar.", true)
-	UiFx.stamp(_panel, "Guardado")
+	say("Saved. You can breathe.", true)
+	UiFx.stamp(_panel, "Saved")
 	action.emit("saved")
 	return true
 
 
 func _load_asked(slot: String, _info: Dictionary) -> void:
-	confirm("¿Cargamos esta partida? Lo que no guardaste se pierde.", "Cargar", load_slot.bind(slot))
+	confirm("Load this game? Anything you haven't saved will be lost.", "Load", load_slot.bind(slot))
 
 
 func load_slot(slot: String) -> bool:
 	if not Game.load_slot(slot):
-		say("Esa partida no se pudo abrir.")
+		say("That save couldn't be opened.")
 		return false
 	action.emit("loaded")
 	return true

@@ -4,8 +4,8 @@ extends Control
 
 const REACH := 62.0 ## metres from the centre to the rim
 const COLORS := {"road": Color("4a6379"), "water": Color("1f7f9c"), "building": Color("0f1b28"), "park": Color("2f6d57")}
-const MARKS := {"main": ["flag", UiTheme.AMBER], "side": ["flag", UiTheme.CYAN], "bazar": ["ryo", Color("ffe08a")], "boutique": ["top", Color("ff9ac0")],
-	"clinica": ["wrench", UiTheme.GOOD], "taller": ["gear", Color("9cc4ff")], "duel": ["key", Color("ff8a6b")], "friend": ["kokoro", UiTheme.TEXT],
+const MARKS := {"main": ["flag", UiTheme.AMBER], "side": ["flag", UiTheme.CYAN], "bazaar": ["ryo", Color("ffe08a")], "boutique": ["top", Color("ff9ac0")],
+	"clinic": ["wrench", UiTheme.GOOD], "workshop": ["gear", Color("9cc4ff")], "duel": ["key", Color("ff8a6b")], "friend": ["kokoro", UiTheme.TEXT],
 	"talk": ["talk", UiTheme.TEXT], "goal": ["flag", Color("ff9ac0")], "place": ["kokoro", Color("c9d8e4")], "stop": ["speed", Color("ffb83d")]}
 
 var shapes: Array = []

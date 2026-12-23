@@ -25,22 +25,22 @@ static func build(family: String, c: Array) -> Dictionary:
 		"kamado":
 			_bastion(k, c, out)
 		"hanabi":
-			_salva(k, c, out)
+			_salvo(k, c, out)
 		"shirasagi":
-			_lanza(k, c, out)
+			_lance(k, c, out)
 		"komainu":
-			_coloso(k, c, out)
+			_colossus(k, c, out)
 		"kitsune":
-			_espectro(k, c, out)
+			_specter(k, c, out)
 		"namazu":
-			_dinamo(k, c, out)
-		"silente":
+			_dynamo(k, c, out)
+		"silent":
 			_silente(k, c, out)
 	var x: float = out.shoulder.x
 	k.rod(Vector3(-x, out.shoulder.y, 0), Vector3(x, out.shoulder.y, 0), 0.036, FRAME, 12)
 	var at: Vector3 = out.kokoro_at
 	var r: float = out.kokoro_r
-	k.hexagon(at + Vector3(0, 0, 0.012), Vector3.FORWARD, r * 1.42, 0.034, STEEL if family != "silente" else c[0], 0.008)
+	k.hexagon(at + Vector3(0, 0, 0.012), Vector3.FORWARD, r * 1.42, 0.034, STEEL if family != "silent" else c[0], 0.008)
 	k.hexagon(at + Vector3(0, 0, 0.002), Vector3.FORWARD, r * 1.14, 0.012, DARK, 0.002)
 	if out.key_at != null:
 		k.turn([Vector2(0, -0.02), Vector2(0.036, -0.02), Vector2(0.036, 0.002), Vector2(0.026, 0.008), Vector2(0, 0.008)], STEEL, ArmorKit.along(out.key_at, out.key_at + Vector3.BACK), 8)
@@ -86,7 +86,7 @@ static func _bastion(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	k.armor(Vector3(0, 0.15, 0.17), Vector3(0.18, 0.17, 0.1), c[1], {"ch": 0.024, "cap": 0.03, "base": 0.03})
 
 
-static func _salva(k: ArmorKit, c: Array, out: Dictionary) -> void:
+static func _salvo(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	out.shoulder = Vector3(0.212, 0.205, 0)
 	out.kokoro_at = Vector3(0, 0.16, -0.136)
 	out.key_at = Vector3(0, 0.12, 0.2)
@@ -112,7 +112,7 @@ static func _salva(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	k.armor(Vector3(0, 0.15, 0.135), Vector3(0.2, 0.16, 0.09), c[0], {"ch": 0.02, "base": 0.03})
 
 
-static func _lanza(k: ArmorKit, c: Array, out: Dictionary) -> void:
+static func _lance(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	out.shoulder = Vector3(0.168, 0.21, 0)
 	out.kokoro_at = Vector3(0, 0.168, -0.137)
 	out.kokoro_r = 0.032
@@ -131,7 +131,7 @@ static func _lanza(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	k.armor(Vector3(0, 0.185, 0.105), Vector3(0.12, 0.13, 0.06), c[2], {"ch": 0.018, "cap": 0.03, "base": 0.03})
 
 
-static func _coloso(k: ArmorKit, c: Array, out: Dictionary) -> void:
+static func _colossus(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	out.shoulder = Vector3(0.25, 0.195, 0)
 	out.kokoro_at = Vector3(0, 0.148, -0.152)
 	out.kokoro_r = 0.042
@@ -157,7 +157,7 @@ static func _coloso(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	k.vent(engine.left, Vector2(0, 0), Vector2(0.05, 0.1), 5)
 
 
-static func _espectro(k: ArmorKit, c: Array, out: Dictionary) -> void:
+static func _specter(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	out.shoulder = Vector3(0.163, 0.208, 0)
 	out.kokoro_at = Vector3(0, 0.158, -0.118)
 	out.kokoro_r = 0.033
@@ -174,7 +174,7 @@ static func _espectro(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	k.armor(Vector3(0, 0.18, 0.1), Vector3(0.11, 0.12, 0.066), c[0], {"ch": 0.022, "cap": 0.03, "base": 0.03})
 
 
-static func _dinamo(k: ArmorKit, c: Array, out: Dictionary) -> void:
+static func _dynamo(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	out.shoulder = Vector3(0.222, 0.2, 0)
 	out.kokoro_at = Vector3(0, 0.158, -0.162)
 	out.kokoro_r = 0.036

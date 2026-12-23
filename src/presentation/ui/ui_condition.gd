@@ -68,7 +68,7 @@ func _row(top: float, title: String, level: int, ink: Color) -> void:
 	draw_style_box(UiNotch.make({"notch": 10.0}), Rect2(0, top, size.x, ROW))
 	draw_rect(Rect2(5, top + 3, FACE.x, FACE.y), Color(UiTheme.CYAN, 0.12))
 	draw_line(Vector2(71, top + 8), Vector2(71, top + ROW - 8), Color(UiTheme.CYAN, 0.4), 1.0)
-	var mark := UiTheme.t("Nv. %d") % level
+	var mark := UiTheme.t("Lv. %d") % level
 	var font := UiTheme.heading_font()
 	var wide := font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	draw_string(UiTheme.bold_font(), Vector2(82, top + 28), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 108 - wide, 18, ink)

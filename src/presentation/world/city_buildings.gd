@@ -13,8 +13,8 @@ const ROOFS: Array[Color] = [
 	Color("4d5a66"), Color("5a6b74"), Color("96604c"), Color("565f68"), Color("4f6b6b"), Color("7a5146"), Color("66605f")]
 const TRIMS: Array[Color] = [Color("5e4c41"), Color("e6e0d3"), Color("3f474e"), Color("475a55"), Color("48403f")]
 const ACCENTS: Array[Color] = [Color("e2543b"), Color("2f9fa8"), Color("f2b33d"), Color("34508c"), Color("6fae58"), Color("f58f6c"), Color("b8568a")]
-const SIGNS: Array[String] = ["PAN", "FLORES", "LIBROS", "TÉ", "PIEZAS", "HIELO", "RADIO", "TELAS", "DULCES", "DRONES", "FRUTA",
-	"CIRCUITOS", "PAPEL", "ÓPTICA", "CAFÉ", "RELOJES", "BATERÍAS", "BICIS", "MOTORES", "SOLDADURA"]
+const SIGNS: Array[String] = ["BREAD", "FLOWERS", "BOOKS", "TEA", "PARTS", "ICE", "RADIO", "FABRICS", "SWEETS", "DRONES", "FRUIT",
+	"CIRCUITS", "PAPER", "OPTICS", "COFFEE", "CLOCKS", "BATTERIES", "BIKES", "MOTORS", "WELDING"]
 const GLASS_LOW := Color("2c6d92")
 const GLASS_HIGH := Color("a8e0ee")
 
@@ -26,7 +26,7 @@ var holo := CityMesh.new()
 func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([CityLayout.SEED, lot.front, lot.width])
-	if lot.kind == "galpon":
+	if lot.kind == "warehouse":
 		_warehouse(k, lot, rng)
 		return
 	var t := lot.transform()
@@ -47,7 +47,7 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var quiet := Color.from_hsv(accent.h, accent.s * 0.55, accent.v * 0.72)
 
 	body(k, t, w, d, h, wall, trim, style, lot.floors)
-	var shop := lot.kind == "tienda"
+	var shop := lot.kind == "store"
 	var word := SIGNS[rng.randi() % SIGNS.size()]
 	# Arcade fronts stay clear above the board: the canopy springs from there.
 	var covered := false
@@ -402,14 +402,14 @@ func storefront(k: CityMesh, t: Transform3D, w: float, accent: Color, trim: Colo
 ## Window display on the glass line, matched to the trade on the board. `w` is the clear width.
 func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng: RandomNumberGenerator) -> void:
 	var tone := func() -> Color: return ACCENTS[rng.randi() % ACCENTS.size()].lerp(Color.WHITE, 0.2)
-	if word in ["PIEZAS", "MOTORES", "DRONES", "CIRCUITOS", "SOLDADURA", "BATERÍAS"]:
+	if word in ["PARTS", "MOTORS", "DRONES", "CIRCUITS", "WELDING", "BATTERIES"]:
 		if slot % 2:
 			_shelf(k, t, w, 0.95)
 			for n in 3:
 				CityTech.spare(k, t.translated_local(Vector3((n - 1) * w * 0.3, 0.99, -0.12)), (n + 1) % 4, tone.call(), 0.8)
 		for n in 4:
 			CityTech.spare(k, t.translated_local(Vector3((n - 1.5) * w * 0.25, 0, -0.12)), (n + slot) % 4, tone.call(), 1.1)
-	elif word in ["TELAS", "PAPEL"]:
+	elif word in ["FABRICS", "PAPER"]:
 		# Hanging lengths of cloth over folded stacks.
 		k.box(t, 0, 1.72, -0.06, w, 0.05, 0.05, Color("48403f"))
 		for n in 4:
@@ -417,32 +417,32 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 			k.box(t, (n - 1.5) * w * 0.24, 1.72 - h, -0.06, w * 0.2, h, 0.03, tone.call())
 		for n in 6:
 			k.box(t, (n / 3 - 0.5) * w * 0.55, (n % 3) * 0.13, -0.05, w * 0.36, 0.12, 0.1, tone.call())
-	elif word in ["LIBROS", "ÓPTICA", "RADIO", "RELOJES"]:
+	elif word in ["BOOKS", "OPTICS", "RADIO", "CLOCKS"]:
 		for row in 2:
 			_shelf(k, t, w, 0.62 + row * 0.62)
 		for row in 3:
 			var x := -w * 0.46
 			while x < w * 0.4:
-				var step := rng.randf_range(0.07, 0.15) if word == "LIBROS" else rng.randf_range(0.26, 0.4)
+				var step := rng.randf_range(0.07, 0.15) if word == "BOOKS" else rng.randf_range(0.26, 0.4)
 				var h := rng.randf_range(0.26, 0.42)
-				if word == "RELOJES":
+				if word == "CLOCKS":
 					var dial := t * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(x + step * 0.5, row * 0.62 + 0.2, -0.02))
 					k.cylinder(dial, 0.13, 0.13, 0.06, 10, tone.call(), true, Color("fdf6e4"))
 				else:
-					k.box(t, x + step * 0.5, row * 0.62 + 0.03, -0.05, step * 0.86, h if word == "LIBROS" else h * 0.75, 0.1, tone.call())
+					k.box(t, x + step * 0.5, row * 0.62 + 0.03, -0.05, step * 0.86, h if word == "BOOKS" else h * 0.75, 0.1, tone.call())
 				x += step + 0.02
-	elif word in ["FLORES", "FRUTA", "TÉ"]:
+	elif word in ["FLOWERS", "FRUIT", "TEA"]:
 		for n in 3:
 			_pot(k, t.translated_local(Vector3((n - 1) * w * 0.31, 0.0, -0.14)), 1.25, rng)
 		_shelf(k, t, w, 1.0)
 		for n in 5:
 			k.cylinder(t.translated_local(Vector3((n - 2) * w * 0.19, 1.04, -0.08)), 0.08, 0.06, rng.randf_range(0.2, 0.34), 7, tone.call())
-	elif word in ["PAN", "DULCES", "CAFÉ", "HIELO"]:
+	elif word in ["BREAD", "SWEETS", "COFFEE", "ICE"]:
 		_shelf(k, t, w, 0.55)
 		for row in 2:
 			for n in 5:
 				var at := t.translated_local(Vector3((n - 2) * w * 0.2, row * 0.59, -0.08))
-				if word == "PAN":
+				if word == "BREAD":
 					k.box(at, 0, 0.02, 0, w * 0.17, 0.14, 0.14, Color("d99a55") if n % 2 else Color("c17f3e"))
 				else:
 					k.cylinder(at, 0.1, 0.08, 0.16, 8, tone.call())
@@ -506,7 +506,7 @@ func _blade_sign(k: CityMesh, t: Transform3D, x: float, col: Color, word: String
 	var y := GROUND_H + 0.7
 	var inset := x - signf(x) * 0.3
 	# Long trades do not fit upright, so those shops hang a plain one.
-	var letters := word if word.length() <= 6 else "TALLER"
+	var letters := word if word.length() <= 6 else "WORKSHOP"
 	var h := letters.length() * 0.44 + 0.3
 	var side := t.translated_local(Vector3(inset, y, -0.62))
 	k.box(side, 0, 0, 0, 0.16, h, 0.62, Color("fff6e2"))
@@ -634,7 +634,7 @@ func _warehouse(k: CityMesh, lot: CityLayout.Lot, rng: RandomNumberGenerator) ->
 	k.box(t, 0, 0.1, -0.3, 0.12, 3.7, 0.08, CityMesh.shade(door, -0.3))
 	k.box(t, 0, 4.15, -0.35, 5.4, 0.14, 0.2, Color("493d4c"))
 	k.box(t, 0, 4.55, -0.16, 2.2, 1.1, 0.12, trim)
-	k.text(t.translated_local(Vector3(0, 5.1, -0.25)), "Nº %d" % (lot.id % 90 + 1), 0.7, Color("2f2730"))
+	k.text(t.translated_local(Vector3(0, 5.1, -0.25)), "No. %d" % (lot.id % 90 + 1), 0.7, Color("2f2730"))
 	for s: float in [-1.0, 1.0]:
 		k.add(_stamp("wide", wall, trim), t.translated_local(Vector3(s * (w / 2 - 1.6), 3.3, 0)))
 		for z: float in [d * 0.3, d * 0.7]:

@@ -109,7 +109,7 @@ func _populate() -> void:
 		npc.lines = host.get("lines", [])
 		_hosts[id] = npc
 	for i in 12:
-		var rival := "calle_%02d" % (i + 1)
+		var rival := "street_%02d" % (i + 1)
 		var data: Dictionary = Game.catalog.rivals[rival]
 		var owner_npc := _stand("npc_%02d" % (i + 1), data.name, data.look)
 		owner_npc.rival_id = rival
@@ -185,8 +185,8 @@ func _newcomer(with_robot: bool, route := PackedVector3Array(), seated := false)
 	var look := Cast.random_look(_rng)
 	if seated:
 		look.seated = true
-		if look.get("accessory", "") == "mochila": # no room for it against the backrest
-			look.accessory = "ninguno"
+		if look.get("accessory", "") == "backpack": # no room for it against the backrest
+			look.accessory = "none"
 	var families := Cast.random_robot(_rng, Game.catalog) if with_robot else {}
 	await _prepare_aside(look, families)
 	if not is_inside_tree():
@@ -244,7 +244,7 @@ func _standing() -> Array:
 	for id in Cast.HOSTS:
 		pairs.append([Cast.look_for(Cast.HOSTS[id], Game.catalog), {}])
 	for i in 12:
-		var data: Dictionary = Game.catalog.rivals["calle_%02d" % (i + 1)]
+		var data: Dictionary = Game.catalog.rivals["street_%02d" % (i + 1)]
 		pairs.append([data.look, data.bots[0].families])
 	for look in _neighbour_looks:
 		pairs.append([look, {}])
@@ -268,7 +268,7 @@ func _process(delta: float) -> void:
 	gears.update(delta, player.global_position + Vector3.UP * 0.9)
 	if Game.session.quests.tick(delta):
 		Audio.play("miss")
-		hud.toast(tr("Se te acabó el tiempo. Volvé a buscar el encargo."))
+		hud.toast(tr("Time's up. Go back for the parcel."))
 	_refresh -= delta
 	if _refresh <= 0.0:
 		_refresh = 0.15
@@ -295,7 +295,7 @@ func _update_guides() -> void:
 	var goal: String = Game.session.state.goal
 	if goal != "":
 		if player.global_position.distance_to(city.point(goal).origin) < REACH + 2.0:
-			hud.toast(tr("Llegaste: %s") % tr(JournalScreen.PLACES[goal]))
+			hud.toast(tr("You have arrived: %s") % tr(JournalScreen.PLACES[goal]))
 			Game.session.head_for("")
 			goal = ""
 		else:
@@ -303,12 +303,12 @@ func _update_guides() -> void:
 	hud.set_markers(markers)
 	var tracked: String = Game.session.state.tracked
 	if goal != "":
-		hud.set_objective(tr("Destino"), tr(JournalScreen.PLACES[goal]), player.global_position.distance_to(city.point(goal).origin))
+		hud.set_objective(tr("Destination"), tr(JournalScreen.PLACES[goal]), player.global_position.distance_to(city.point(goal).origin))
 	elif quests.is_active(tracked):
 		var step := quests.step(tracked)
 		var text := tr(step.objective)
 		if not quests.level_met(tracked):
-			text = tr("Llegá a nivel %d de artesano: buscá duelos en la calle") % step.min_level
+			text = tr("Reach artisan level %d: look for street duels") % step.min_level
 		elif quests.delivery.get("id", "") == tracked:
 			text = "%s: %d s" % [text, ceili(quests.delivery.left)]
 		elif step.kind == "deliver":
@@ -317,7 +317,7 @@ func _update_guides() -> void:
 			text = "%s (%d/%d)" % [text, Game.session.state.gears.size(), step.gears]
 		hud.set_objective(tr(Game.catalog.quests[tracked].name), text, player.global_position.distance_to(city.point(quests.place(tracked)).origin))
 	else:
-		hud.set_objective("Shiokaze", tr("Recorré la ciudad a tu ritmo"), 0.0)
+		hud.set_objective("Shiokaze", tr("Explore the city at your own pace"), 0.0)
 	var target := _nearest()
 	hud.set_prompt(target.get("prompt", ""), _story_of(target.get("point", "")))
 	_update_route(goal if goal != "" else quests.place(tracked) if quests.is_active(tracked) else "")
@@ -392,20 +392,20 @@ func _nearest() -> Dictionary:
 		if away < distance:
 			distance = away
 			var point: Variant = _hosts.find_key(npc)
-			best = {"npc": npc, "prompt": tr("Hablar con %s") % tr(npc.npc_name)}
+			best = {"npc": npc, "prompt": tr("Talk to %s") % tr(npc.npc_name)}
 			if npc.rival_id != "":
-				best.prompt = tr("Desafiar a %s (nivel %d)") % [tr(npc.npc_name), _street_level(npc.rival_id)]
+				best.prompt = tr("Challenge %s (level %d)") % [tr(npc.npc_name), _street_level(npc.rival_id)]
 			if point != null:
 				best.point = point
 	if best.is_empty():
 		for id in Game.session.quests.active():
 			var point: String = Game.session.quests.place(id)
 			if not _hosts.has(point) and player.global_position.distance_to(city.point(point).origin) < REACH + 1.5:
-				return {"point": point, "prompt": tr("Investigar")}
+				return {"point": point, "prompt": tr("Investigate")}
 		for id: String in _stops:
 			if player.global_position.distance_to(_stops[id].global_position) < REACH:
 				_remember_stop(id)
-				return {"stop": id, "prompt": tr("Tomar el rickshaw a cuerda")}
+				return {"stop": id, "prompt": tr("Take the wind-up rickshaw")}
 	return best
 
 
@@ -439,25 +439,25 @@ func _visit(point: String, npc: Npc) -> void:
 		options.append(tr(Game.catalog.quests[id].name))
 		actions.append(_play_quest.bind(id))
 	match point:
-		"taller":
-			options.append_array([tr("Pedir un remiendo"), tr("Usar el banco de trabajo")])
+		"workshop":
+			options.append_array([tr("Ask for a patch-up"), tr("Use the workbench")])
 			actions.append_array([_grandma, func(): _open(WorkshopScreen.new())])
-		"bazar", "boutique":
-			options.append(tr("Ver la mercadería"))
+		"bazaar", "boutique":
+			options.append(tr("Browse the goods"))
 			actions.append(_open_shop.bind(point))
-		"clinica":
-			options.append(tr("Reparar piezas"))
+		"clinic":
+			options.append(tr("Repair parts"))
 			actions.append(func(): _open(ClinicScreen.new()))
 		_:
 			if npc and not npc.lines.is_empty():
-				options.append(tr("Charlar"))
+				options.append(tr("Chat"))
 				actions.append(func(): say([[npc.npc_name, npc.lines.pick_random()]]))
 	if actions.size() == 1:
 		actions[0].call()
 	elif actions.size() > 1:
-		options.append(tr("Nada, gracias"))
+		options.append(tr("Nothing, thanks"))
 		_set_busy(true)
-		var choice: int = await _dialogue.ask(tr("%s te escucha.") % (tr(npc.npc_name) if npc else "Shiokaze"), options, kinds)
+		var choice: int = await _dialogue.ask(tr("%s is listening.") % (tr(npc.npc_name) if npc else "Shiokaze"), options, kinds)
 		_set_busy(false)
 		if choice >= 0 and choice < actions.size():
 			actions[choice].call()
@@ -467,11 +467,11 @@ func _play_quest(id: String) -> void:
 	var session: GameSession = Game.session
 	var step := session.quests.step(id)
 	if not session.quests.level_met(id):
-		say([["", tr("Para seguir necesitás nivel %d de artesano. Los duelos en la calle y los encargos ayudan.") % step.min_level]])
+		say([["", tr("You need artisan level %d to continue. Street duels and errands help.") % step.min_level]])
 		return
 	if step.kind == "battle":
 		if not session.can_fight():
-			say([["", "Tu karakuri tiene el torso roto. La abuela Hisa lo remienda gratis en Tres Campanadas."]])
+			say([["", "Your karakuri's torso is broken. Grandma Hisa patches it up for free at Three Chimes."]])
 			return
 		await say(step.lines)
 		battle_requested.emit(step.rival, id)
@@ -492,9 +492,9 @@ func _play_quest(id: String) -> void:
 func _on_gear(number: int) -> void:
 	var prize: Dictionary = Game.session.collect_gear(number)
 	Audio.play("level_up" if prize.part != "" else "accept")
-	hud.toast(tr("Engranaje suelto %d de %d  +%d ryo") % [Game.session.state.gears.size(), GearHunt.SPOTS.size(), prize.ryo])
+	hud.toast(tr("Loose gear %d of %d  +%d ryo") % [Game.session.state.gears.size(), GearHunt.SPOTS.size(), prize.ryo])
 	if prize.part != "":
-		hud.toast(tr("Premio por juntarlos: %s") % tr(Game.catalog.parts[prize.part].name))
+		hud.toast(tr("Prize for collecting them: %s") % tr(Game.catalog.parts[prize.part].name))
 	remember_position()
 	Game.autosave()
 	Game.changed.emit()
@@ -526,23 +526,23 @@ func _place_stops() -> void:
 func _remember_stop(id: String) -> void:
 	if id not in Game.session.state.stops:
 		Game.session.state.stops.append(id)
-		hud.toast(tr("Parada nueva: %s") % tr(RickshawStop.STOPS[id]))
+		hud.toast(tr("New stop: %s") % tr(RickshawStop.STOPS[id]))
 
 
 func _ride(from: String) -> void:
 	var known: Array = RickshawStop.STOPS.keys().filter(func(id): return id != from and id in Game.session.state.stops and _stops.has(id))
 	if known.is_empty():
-		say([["", "El rickshaw solo va a paradas que ya conocés. Buscá otra en la ciudad."]])
+		say([["", "The rickshaw only goes to stops you already know. Find another one in the city."]])
 		return
 	if not Game.session.quests.delivery.is_empty():
-		say([["", "Con un encargo encima, el rickshaw no te lleva: se enfría en el camino."]])
+		say([["", "The rickshaw won't take you with a delivery: it would go cold on the way."]])
 		return
 	var options: Array[String] = []
 	for id: String in known:
 		options.append(tr(RickshawStop.STOPS[id]))
-	options.append(tr("Nada, gracias"))
+	options.append(tr("Nothing, thanks"))
 	_set_busy(true)
-	var choice: int = await _dialogue.ask(tr("¿A dónde te llevo?"), options)
+	var choice: int = await _dialogue.ask(tr("Where to?"), options)
 	if choice >= 0 and choice < known.size():
 		await _travel(known[choice])
 	_set_busy(false)
@@ -562,7 +562,7 @@ func complete_step(id: String) -> void:
 	var result: Dictionary = Game.session.advance_quest(id)
 	if result.finished:
 		Audio.play("level_up")
-		hud.toast(tr("Capítulo completo: %s  +%d ryo") % [tr(quest.name), result.reward.get("ryo", 0)])
+		hud.toast(tr("Chapter complete: %s  +%d ryo") % [tr(quest.name), result.reward.get("ryo", 0)])
 	remember_position()
 	Game.autosave()
 	Game.changed.emit()
@@ -570,10 +570,10 @@ func complete_step(id: String) -> void:
 
 func _offer_duel(npc: Npc) -> void:
 	if not Game.session.can_fight():
-		say([[npc.npc_name, "Así como está, tu karakuri se desarma con un estornudo. Pasá por Tres Campanadas."]])
+		say([[npc.npc_name, "The way it is, your karakuri would fall apart if I sneezed. Stop by Three Chimes."]])
 		return
 	_set_busy(true)
-	var choice: int = await _dialogue.ask("%s: «%s»" % [tr(npc.npc_name), tr(Game.catalog.rivals[npc.rival_id].intro)], [tr("¡Dale, duelo!"), tr("Ahora no")] as Array[String])
+	var choice: int = await _dialogue.ask("%s: «%s»" % [tr(npc.npc_name), tr(Game.catalog.rivals[npc.rival_id].intro)], [tr("You're on!"), tr("Not now")] as Array[String])
 	_set_busy(false)
 	if choice == 0:
 		battle_requested.emit(npc.rival_id, "")
@@ -585,7 +585,7 @@ func _grandma() -> void:
 	Game.changed.emit()
 	if helped:
 		Audio.play("repair")
-	say([["Abuela Hisa", "Listo, remendado hasta la mitad. Lo demás es cosa de la doctora Mori." if helped else "No hace falta remendar nada. Andá, que se te enfría el día."]])
+	say([["Grandma Hisa", "There, patched up halfway. The rest is Doctor Mori's job." if helped else "Nothing needs patching. Go on, the day's getting cold."]])
 
 
 func _open_shop(kind: String) -> void:
@@ -617,12 +617,12 @@ func offer_autosave() -> void:
 	var state: GameState = Game.session.state
 	if state.autosave != GameState.Autosave.ASK:
 		return
-	var text := tr("¿Querés que la partida se guarde automáticamente después de cada duelo? Podés cambiarlo en Pausa, Opciones.")
+	var text := tr("Do you want the game to save automatically after every duel? You can change this in Pause, Options.")
 	var other: Dictionary = Game.saves.summary("auto")
 	if not other.is_empty() and other.name != state.trainer.name:
-		text += " " + tr("Reemplaza la partida automática de %s, nivel %d.") % [other.name, other.level]
+		text += " " + tr("It replaces the automatic save of %s, level %d.") % [other.name, other.level]
 	_set_busy(true)
-	var choice: int = await _dialogue.ask(text, [tr("Sí, guardado automático"), tr("No, guardo yo")] as Array[String])
+	var choice: int = await _dialogue.ask(text, [tr("Yes, save automatically"), tr("No, I will save myself")] as Array[String])
 	_set_busy(false)
 	state.autosave = GameState.Autosave.ON if choice == 0 else GameState.Autosave.OFF
 	Game.autosave()

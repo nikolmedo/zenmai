@@ -10,7 +10,7 @@ const HUMAN := "res://src/presentation/actors/human_model.gd"
 const FAST := 2.6
 const RIVAL_SKILL := 0.55
 const ALLY_SKILL := 0.75
-const BREAK_WORDS := {"head": "¡Cabeza rota!", "arm_r": "¡Brazo roto!", "arm_l": "¡Brazo roto!", "legs": "¡Piernas rotas!", "torso": "¡Pecho roto!"}
+const BREAK_WORDS := {"head": "Head broken!", "arm_r": "Arm broken!", "arm_l": "Arm broken!", "legs": "Legs broken!", "torso": "Torso broken!"}
 
 var battle: Battle
 var battlers: Array[Battler] = []
@@ -52,9 +52,9 @@ func begin(rival_id: String, prepared: Battle, seed := 1) -> void:
 
 
 func _theme() -> String:
-	if _rival_id == "copa_5":
+	if _rival_id == "cup_5":
 		return "final"
-	return "boss" if _rival_id in ["copa_4", "faro", "silentes_santuario"] else "battle"
+	return "boss" if _rival_id in ["cup_4", "lighthouse", "silents_shrine"] else "battle"
 
 
 # --- Stage ---
@@ -180,7 +180,7 @@ func _intro() -> void:
 	while _clock < limit and not _skip:
 		await _ticked
 	_pose_person(1, "idle")
-	ui.stamp(I18n.text("¡A TODA CUERDA!"))
+	ui.stamp(I18n.text("FULL WIND!"))
 	Audio.play("heavy_hit")
 	camera.frame(Vector3(4.6, 1.5, 0.6), Vector3(0, 0.45, 0), 40, true)
 	camera.frame(Vector3(4.2, 1.3, -0.4), Vector3(0, 0.45, 0), 40, false, 1.0)
@@ -239,12 +239,12 @@ func _outro() -> void:
 	_pose_person(0 if won else 1, "cheer")
 	Audio.music("")
 	Audio.play("victory" if won else "defeat")
-	_update_score(I18n.text("GANA %s") % I18n.text(star.fighter.label).to_upper())
+	_update_score(I18n.text("%s WINS") % I18n.text(star.fighter.label).to_upper())
 	var front := star.global_position + star.forward() * 2.7
 	camera.frame(front + Vector3(0.9, 0.55, 0), star.global_position + Vector3(0, 0.6, 0), 42, true)
 	camera.frame(front + Vector3(0.3, 0.75, 0) - star.forward() * 0.3, star.global_position + Vector3(0, 0.5, 0), 42, false, 0.9)
 	await _wait(0.35)
-	ui.stamp(I18n.text("VICTORIA" if won else "DERROTA"), UiTheme.AMBER if won else UiTheme.DANGER)
+	ui.stamp(I18n.text("VICTORY" if won else "DEFEAT"), UiTheme.AMBER if won else UiTheme.DANGER)
 	if won:
 		for i in 3:
 			fx.confetti(star.global_position + Vector3((i - 1) * 1.1, 2.4, 0), i * 0.15)
@@ -304,7 +304,7 @@ func _frame_shot(actor: Battler, target: Battler) -> void:
 func play_events(events: Array[Dictionary]) -> void:
 	var action: Dictionary = events[0].action
 	var actor := battlers[events[0].actor]
-	actor.cuerda -= action.cost
+	actor.winding -= action.cost
 	ui.refresh(actor)
 	ui.announce(actor.fighter, action)
 	_frame_actor(actor)
@@ -345,7 +345,7 @@ func _attack(actor: Battler, action: Dictionary, events: Array) -> void:
 		return
 	var target := battlers[beats[0][0].target]
 	var way := (target.home - actor.home).normalized()
-	var melee := element in ["golpe", "corte"]
+	var melee := element in ["strike", "slash"]
 	if melee:
 		_frame_impact(target, actor.home)
 		actor.play("walk")
@@ -358,7 +358,7 @@ func _attack(actor: Battler, action: Dictionary, events: Array) -> void:
 		if melee:
 			actor.play("melee")
 			await _wait(0.27)
-			Audio.play("slash" if element == "corte" else "miss")
+			Audio.play("slash" if element == "slash" else "miss")
 			await _wait(0.1)
 		else:
 			actor.play("ranged")
@@ -375,7 +375,7 @@ func _attack(actor: Battler, action: Dictionary, events: Array) -> void:
 
 
 func _shoot(actor: Battler, target: Battler, muzzle: Vector3, goal: Vector3, element: String) -> void:
-	if element == "chispa":
+	if element == "spark":
 		Audio.play("spark")
 		_frame_impact(target, actor.home)
 		for k in 3:
@@ -405,7 +405,7 @@ func _sweep(actor: Battler, element: String, beats: Array[Array]) -> void:
 	camera.shake(0.06)
 	for beat in beats:
 		var target := battlers[beat[0].target]
-		if element == "chispa":
+		if element == "spark":
 			fx.bolt(centre + Vector3.UP * 0.6, target.spot("torso"), 0.5, 0.022)
 			Audio.play("spark")
 		await _land(actor, target, element, beat, way)
@@ -421,7 +421,7 @@ func _land(actor: Battler, target: Battler, element: String, beat: Array, way: V
 		match event.type:
 			"miss":
 				Audio.play("miss")
-				ui.overlay.say(target.spot("head"), I18n.text("Falla"), 38, Color("cfe3ef"), 0.9)
+				ui.overlay.say(target.spot("head"), I18n.text("Miss"), 38, Color("cfe3ef"), 0.9)
 				_dodge(target)
 			"damage":
 				_hurt(target, element, event, way)
@@ -429,10 +429,10 @@ func _land(actor: Battler, target: Battler, element: String, beat: Array, way: V
 				await _break(target, event.slot, way)
 			"defeat":
 				await _fall(target)
-			"cuerda":
+			"winding":
 				if event.amount < 0:
 					fx.siphon(target.spot("torso"), actor.spot("torso"), 0.6)
-				_show_cuerda(event)
+				_show_winding(event)
 
 
 func _hurt(target: Battler, element: String, event: Dictionary, way: Vector3) -> void:
@@ -448,7 +448,7 @@ func _hurt(target: Battler, element: String, event: Dictionary, way: Vector3) ->
 	var tone := Color("ffd36b") if event.factor > 1.0 else (Color("c3c9da") if event.factor < 1.0 else Color("fff6dc"))
 	ui.overlay.say(at, str(event.amount), 66 if strong else 52, tone)
 	if event.factor != 1.0:
-		ui.overlay.say(at, I18n.text("¡Eficaz!" if event.factor > 1.0 else "Resiste"), 26, tone, 0.9, 0.05)
+		ui.overlay.say(at, I18n.text("Effective!" if event.factor > 1.0 else "Resisted"), 26, tone, 0.9, 0.05)
 	if "guard" not in target.marks:
 		target.play("hit")
 	camera.shake(0.05 if strong else 0.022)
@@ -496,12 +496,12 @@ func _fall(target: Battler) -> void:
 	await _wait(0.7)
 
 
-func _show_cuerda(event: Dictionary) -> void:
+func _show_winding(event: Dictionary) -> void:
 	var who := battlers[event.target]
-	who.cuerda = clampi(who.cuerda + int(event.amount), 0, Fighter.MAX_CUERDA)
+	who.winding = clampi(who.winding + int(event.amount), 0, Fighter.MAX_WINDING)
 	ui.refresh(who)
 	if event.amount != 0:
-		ui.overlay.say(who.spot("head") + Vector3.UP * 0.15, I18n.text("%+d cuerda") % event.amount, 34, Color("ffc65c") if event.amount > 0 else Color("b8c4f2"))
+		ui.overlay.say(who.spot("head") + Vector3.UP * 0.15, I18n.text("%+d winding") % event.amount, 34, Color("ffc65c") if event.amount > 0 else Color("b8c4f2"))
 
 
 func _support(actor: Battler, action: Dictionary, events: Array) -> void:
@@ -512,13 +512,13 @@ func _support(actor: Battler, action: Dictionary, events: Array) -> void:
 		fx.winding(actor, 1.15)
 		await _wait(0.75)
 	if events.is_empty():
-		ui.overlay.say(actor.spot("head"), I18n.text("Sin efecto"), 32, Color("cfe3ef"))
+		ui.overlay.say(actor.spot("head"), I18n.text("No effect"), 32, Color("cfe3ef"))
 	for event: Dictionary in events:
 		if not event.has("target"):
 			continue
 		var who := battlers[event.target]
 		match event.type:
-			"cuerda":
+			"winding":
 				if event.amount < 0:
 					Audio.play("spark")
 					fx.siphon(who.spot("torso"), actor.spot("torso"), 0.8)
@@ -526,7 +526,7 @@ func _support(actor: Battler, action: Dictionary, events: Array) -> void:
 				elif action.id != "wind":
 					Audio.play("wind")
 					fx.coil(who, Toon.BRASS, 0.8)
-				_show_cuerda(event)
+				_show_winding(event)
 			"repair":
 				# A repaired part works again even if it was at zero.
 				if who.hp[event.slot] <= 0 and event.amount > 0:
@@ -573,24 +573,24 @@ func _show_status(who: Battler, status: String) -> void:
 			Audio.play("guard")
 			who.play("guard")
 			fx.set_dome(who, true)
-			ui.overlay.say(head, I18n.text("Guardia"), 34, Color("bfeefa"))
+			ui.overlay.say(head, I18n.text("Guard"), 34, Color("bfeefa"))
 		"mark":
 			Audio.play("spark")
 			fx.seal(who)
-			ui.overlay.say(head + Vector3.UP * 0.3, I18n.text("Marcado"), 34, Color("ff9b7a"), 1.0, 0.1)
+			ui.overlay.say(head + Vector3.UP * 0.3, I18n.text("Marked"), 34, Color("ff9b7a"), 1.0, 0.1)
 		"boost":
 			Audio.play("skill")
 			fx.coil(who, Toon.VERMILION)
 			fx.sparks(who.spot("torso"), 12, Vector3.UP, 3.0)
-			ui.overlay.say(head, I18n.text("Potencia"), 34, Color("ffb09a"))
+			ui.overlay.say(head, I18n.text("Power"), 34, Color("ffb09a"))
 		"focus":
 			Audio.play("skill")
 			fx.stroke(0, head, 0.42, Color("63e0f2"), 0.5)
 			fx.coil(who, Color("63e0f2"))
-			ui.overlay.say(head, I18n.text("Puntería"), 34, Color("bfeefa"))
+			ui.overlay.say(head, I18n.text("Aim"), 34, Color("bfeefa"))
 		"haste":
 			Audio.play("skill")
 			for i in 3:
 				fx.stroke(0, who.global_position + Vector3.UP * (0.1 + i * 0.3), 0.9, Color("b5e36a"), 0.45, true, 0.0, i * 0.08)
 			fx.dust(who.global_position + Vector3.UP * 0.1, 8, 2.0)
-			ui.overlay.say(head, I18n.text("Aceleración"), 34, Color("d6f2a4"))
+			ui.overlay.say(head, I18n.text("Haste"), 34, Color("d6f2a4"))

@@ -9,11 +9,11 @@ const HIPS_Y := 0.8
 
 const DEFAULT_LOOK := {
 	"skin": "f2c9a5", "hair_color": "4a3328", "top_color": "34508c", "bottom_color": "3c4466", "shoes_color": "e2543b",
-	"hair": "corto", "top": "campera", "hat": "ninguno", "accessory": "ninguno",
-	"bottom": "pantalon", "build": "joven",
+	"hair": "short", "top": "jacket", "hat": "none", "accessory": "none",
+	"bottom": "trousers", "build": "young",
 }
 ## Body types: overall scale, head scale, shoulder width.
-const BUILDS := {"nino": [0.76, 1.36, 0.94], "joven": [0.985, 1.1, 1.0], "adulto": [1.06, 1.02, 1.08], "mayor": [0.97, 1.08, 1.0]}
+const BUILDS := {"child": [0.76, 1.36, 0.94], "young": [0.985, 1.1, 1.0], "adult": [1.06, 1.02, 1.08], "elder": [0.97, 1.08, 1.0]}
 
 ## Contact points of a bicycle, in metres for a body of scale 1. Cyclist builds the bike around them.
 const SADDLE := Vector3(0, 0.86, 0.2) ## hip joint when seated
@@ -44,17 +44,17 @@ static func townsperson(person: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = person * 7919 + 17
 	var pick := func(options: Array) -> Variant: return options[rng.randi() % options.size()]
-	var age: String = ["joven", "adulto", "nino", "adulto", "mayor", "joven"][absi(person) % 6]
+	var age: String = ["young", "adult", "child", "adult", "elder", "young"][absi(person) % 6]
 	var hues: Array = pick.call([["3f7fb0", "3c4466", "e2543b"], ["d9654a", "46506a", "f6ead2"], ["5f9a62", "7a6a58", "8a5a3c"], ["8f6bb0", "2d3454", "f6ead2"], ["e0a23c", "3f5668", "3a3a48"], ["c9d4dc", "34508c", "e2543b"], ["2f8f96", "c9b391", "8a5a3c"], ["b8566e", "4a4038", "f6ead2"]])
-	var top: String = pick.call({"nino": ["remera", "remera", "campera"], "joven": ["remera", "campera", "uniforme", "haori"], "adulto": ["saco", "saco", "remera", "haori", "delantal"], "mayor": ["haori", "haori", "delantal", "saco"]}[age])
+	var top: String = pick.call({"child": ["tshirt", "tshirt", "jacket"], "young": ["tshirt", "jacket", "uniform", "haori"], "adult": ["blazer", "blazer", "tshirt", "haori", "apron"], "elder": ["haori", "haori", "apron", "blazer"]}[age])
 	return {
 		"skin": pick.call(["f6d7b8", "f0c8a0", "d9a377", "b57b50", "8c5a3a"]),
-		"hair": pick.call(["corto", "melena", "coleta", "rodete", "puntas", "rapado"]),
-		"hair_color": pick.call(["d8d5da", "a9a6b4", "8d8a99"] if age == "mayor" else ["2b2a3a", "4a3328", "6b4028", "2b2f52", "b0713a", "1f2430"]),
+		"hair": pick.call(["short", "long", "ponytail", "bun", "spiky", "buzz"]),
+		"hair_color": pick.call(["d8d5da", "a9a6b4", "8d8a99"] if age == "elder" else ["2b2a3a", "4a3328", "6b4028", "2b2f52", "b0713a", "1f2430"]),
 		"top": top, "top_color": hues[0], "bottom_color": hues[1], "shoes_color": hues[2],
-		"bottom": pick.call({"nino": ["short", "short", "pollera"], "joven": ["pantalon", "short", "pollera"], "adulto": ["pantalon", "pantalon", "pollera"], "mayor": ["pantalon"]}[age]) if top in ["remera", "campera", "uniforme"] else "pantalon",
-		"hat": pick.call(["ninguno", "ninguno", "ninguno", "ninguno", "gorra", "sombrero_paja"]),
-		"accessory": pick.call(["ninguno", "ninguno", "mochila", "anteojos", "bufanda"]),
+		"bottom": pick.call({"child": ["short", "short", "skirt"], "young": ["trousers", "short", "skirt"], "adult": ["trousers", "trousers", "skirt"], "elder": ["trousers"]}[age]) if top in ["tshirt", "jacket", "uniform"] else "trousers",
+		"hat": pick.call(["none", "none", "none", "none", "cap", "straw_hat"]),
+		"accessory": pick.call(["none", "none", "backpack", "glasses", "scarf"]),
 		"build": age,
 	}
 
@@ -70,16 +70,16 @@ func build(look: Dictionary) -> void:
 	var m := HumanParts.meshes(full)
 	var cloth := Toon.material(Color.WHITE, CLOTH)
 	var rig := _joint("rig", self, Vector3.ZERO)
-	var frame: Array = BUILDS.get(full.build, BUILDS.joven)
+	var frame: Array = BUILDS.get(full.build, BUILDS.young)
 	outfit = "%s_%s_%s" % [full.top, full.bottom, full.build]
-	_stoop = 5.0 if full.build == "mayor" else 0.0
-	_full_skirt = full.bottom == "pollera" or full.top in ["haori", "saco"]
+	_stoop = 5.0 if full.build == "elder" else 0.0
+	_full_skirt = full.bottom == "skirt" or full.top in ["haori", "blazer"]
 	rig.scale = Vector3.ONE * frame[0]
 	# Weight shift, looking around, hands behind the back; pockets and crossed arms need close-fitting clothes.
 	_habits = [0, 3, 4]
 	if full.top != "haori":
 		_habits.append(2)
-	if full.top in ["campera", "remera"] and full.bottom != "pollera":
+	if full.top in ["jacket", "tshirt"] and full.bottom != "skirt":
 		_habits.append_array([1, 1])
 	var hips := _joint("hips", rig, Vector3(0, HIPS_Y, 0))
 	var chest := _joint("chest", hips, Vector3(0, 0.03, 0))
@@ -297,7 +297,7 @@ func _sit(high: float) -> void:
 	_pair("shin", -lift, 0, -3)
 	# Skirts and aprons lie flat over the lap instead of hanging through the seat.
 	if joints.has("skirt"):
-		var hugs := "pollera" in outfit
+		var hugs := "skirt" in outfit
 		joints.skirt.scale = Vector3(0.74, 1.18, 0.41) if hugs else Vector3(0.9, 1.0, 0.42)
 		_move("skirt", Vector3(0, -0.047 if hugs else 0.0, 0))
 		_turn("skirt", lift)

@@ -32,7 +32,7 @@ func _draw() -> void:
 		draw_style_box(plate, Rect2(Vector2(0, 1), size - Vector2(0, 2)))
 	else:
 		draw_line(Vector2(4, size.y), Vector2(size.x - 4, size.y), Color(UiTheme.CYAN, 0.16), 1.0)
-	BattleInk.element(self, Vector2(25, size.y * 0.5), 15, "golpe" if action.id == "ram" else action.get("element", ""), not action.usable)
+	BattleInk.element(self, Vector2(25, size.y * 0.5), 15, "strike" if action.id == "ram" else action.get("element", ""), not action.usable)
 	BattleInk.text(self, Vector2(50, 14), I18n.text(action.name), 18, tone, HORIZONTAL_ALIGNMENT_LEFT, null, 215)
 	BattleInk.text(self, Vector2(50, 32), note, 13, UiTheme.SOFT if action.usable else UiTheme.DANGER, HORIZONTAL_ALIGNMENT_LEFT, UiTheme.body_font(), 215)
 	var cost: int = action.get("cost", 0)

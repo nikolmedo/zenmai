@@ -6,10 +6,10 @@ extends SceneTree
 ##   tools/shot.sh res://tools/preview_battle.gd -- shrine  a team duel on the hardest background for red robots
 ##   tools/shot.sh res://tools/preview_battle.gd -- motion  one strong cut and the crowd, frame by frame
 ##   tools/shot.sh res://tools/preview_battle.gd -- fx      one still of each element
-##   tools/shot.sh res://tools/preview_battle.gd -- english command menu and part choice in English
+##   tools/shot.sh res://tools/preview_battle.gd -- spanish command menu and part choice in Spanish
 
-const LOOK := {"skin": "f0c8a0", "hair": "puntas", "hair_color": "2b2f45", "top": "campera", "top_color": "e2543b",
-	"bottom_color": "34405c", "shoes_color": "f6ead2", "hat": "ninguno", "accessory": "mochila"}
+const LOOK := {"skin": "f0c8a0", "hair": "spiky", "hair_color": "2b2f45", "top": "jacket", "top_color": "e2543b",
+	"bottom_color": "34405c", "shoes_color": "f6ead2", "hat": "none", "accessory": "backpack"}
 const LIMIT := 120.0
 
 var _game: Node
@@ -31,7 +31,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	_game = root.get_node("Game")
-	TranslationServer.set_locale("es")
+	TranslationServer.set_locale("en")
 	var args := OS.get_cmdline_user_args()
 	match args[0] if args.size() > 0 else "":
 		"edges":
@@ -40,21 +40,21 @@ func _run() -> void:
 			await _arenas()
 		"fx":
 			await _elements()
-		"english":
-			await _english()
+		"spanish":
+			await _spanish()
 		"shrine":
-			await _duel("silentes_santuario", "shrine", 5, "kamado", 8.0)
+			await _duel("silents_shrine", "shrine", 5, "kamado", 8.0)
 		"motion":
 			await _motion()
 		_:
-			await _duel("copa_1", "cup", 7, "tsubame")
-			await _duel("silentes_muelle", "team", 5, "tsubame")
+			await _duel("cup_1", "cup", 7, "tsubame")
+			await _duel("silents_pier", "team", 5, "tsubame")
 	print("done failures=", _failures)
 	quit(1 if _failures else 0)
 
 
 func _new_game(starter: String) -> void:
-	_game.start_new("Haru", LOOK, "brasa", starter)
+	_game.start_new("Haru", LOOK, "ember", starter)
 
 
 func _make_scene(pace: float) -> Node3D:
@@ -125,7 +125,7 @@ func _drive(turn: int) -> void:
 	while is_instance_valid(_scene) and _scene.ui.choosing:
 		tries += 1
 		if tries % 4 == 0:
-			await _press("ui_down") # that order costs more cuerda than there is
+			await _press("ui_down") # that order costs more winding than there is
 		await _press("ui_accept")
 		await create_timer(0.2).timeout
 
@@ -151,14 +151,14 @@ func _await_choice(scene: Node3D) -> void:
 	await process_frame
 
 
-func _english() -> void:
-	_tag = "english"
+func _spanish() -> void:
+	_tag = "spanish"
 	_shots = false
-	TranslationServer.set_locale("en")
+	TranslationServer.set_locale("es")
 	_new_game("kamado")
 	_game.session.state.kokoro().level = 10
 	var scene := _make_scene(4.0)
-	scene.start("calle_01", 3)
+	scene.start("street_01", 3)
 	await create_timer(0.6).timeout
 	await _save("intro")
 	await _await_choice(scene)
@@ -210,20 +210,20 @@ func _stage(rival: String, mine: Array, theirs: Array) -> Node3D:
 
 ## Performs each action of each kokoro and family through the real playback.
 func _every_skill() -> void:
-	const FAMILIES: Array[String] = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silente"]
+	const FAMILIES: Array[String] = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent"]
 	var played := 0
 	var rounds := 0
 	for kokoro: String in _game.catalog.kokoros:
 		_phase = "skills " + kokoro
-		var scene := _stage("gatos", [_bot(kokoro, FAMILIES[rounds % 8]), _bot("roca"), _bot("eco")], [_bot("roca", "kamado"), _bot("roca", "komainu"), _bot("roca", "kamado")])
+		var scene := _stage("cats", [_bot(kokoro, FAMILIES[rounds % 8]), _bot("rock"), _bot("echo")], [_bot("rock", "kamado"), _bot("rock", "komainu"), _bot("rock", "kamado")])
 		rounds += 1
 		var actor: Fighter = scene.battle.fighters[0]
 		for id: String in ["arm_r", "arm_l", "head", "skill_0", "skill_1", "skill_2", "wind"]:
 			for fighter: Fighter in scene.battle.fighters:
-				fighter.cuerda = 5
+				fighter.winding = 5
 				for slot in Catalog.SLOTS:
 					fighter.parts[slot].hp = maxi(fighter.parts[slot].max_hp / 2, 1)
-			actor.cuerda = 6
+			actor.winding = 6
 			actor.parts.legs.hp = 0
 			for battler: Node3D in scene.battlers:
 				battler.fallen = false
@@ -234,8 +234,8 @@ func _every_skill() -> void:
 				continue
 			await scene.play_events(events)
 			for battler: Node3D in scene.battlers:
-				if battler.cuerda != battler.fighter.cuerda:
-					_check(false, "%s %s: shown cuerda differs" % [kokoro, id])
+				if battler.winding != battler.fighter.winding:
+					_check(false, "%s %s: shown winding differs" % [kokoro, id])
 				for slot in Catalog.SLOTS:
 					if battler.hp[slot] != battler.fighter.parts[slot].hp:
 						_check(false, "%s %s: shown hp differs in %s" % [kokoro, id, slot])
@@ -248,14 +248,14 @@ func _every_skill() -> void:
 func _lost(title: String, dead: Array) -> void:
 	_phase = title
 	_new_game("tsubame")
-	var battle: Battle = _game.session.create_battle("gatos", 4)
+	var battle: Battle = _game.session.create_battle("cats", 4)
 	for id: int in dead:
 		battle.fighters[id].parts.torso.hp = 0
 	var scene := _make_scene(40.0)
 	scene.autopilot = 0 not in dead
 	var reports := []
 	scene.finished.connect(func(report: Dictionary) -> void: reports.append(report))
-	scene.begin("gatos", battle, 4)
+	scene.begin("cats", battle, 4)
 	while reports.is_empty():
 		await process_frame
 	await create_timer(0.2).timeout
@@ -267,14 +267,14 @@ func _lost(title: String, dead: Array) -> void:
 func _broken_arms() -> void:
 	_phase = "broken arms"
 	_new_game("tsubame")
-	var battle: Battle = _game.session.create_battle("calle_01", 4)
+	var battle: Battle = _game.session.create_battle("street_01", 4)
 	var me := battle.fighters[0]
 	for slot in ["arm_r", "arm_l", "head"]:
 		me.parts[slot].hp = 0
-	me.cuerda = 0
+	me.winding = 0
 	me.next_time = 0.0
 	var scene := _make_scene(20.0)
-	scene.begin("calle_01", battle, 4)
+	scene.begin("street_01", battle, 4)
 	await _await_choice(scene)
 	var focus: Variant = root.gui_get_focus_owner()
 	_check(focus != null and focus.action.id == "ram", "an unarmed robot can still ram and it has focus")
@@ -293,7 +293,7 @@ func _surrender() -> void:
 	var scene := _make_scene(20.0)
 	var reports := []
 	scene.finished.connect(func(report: Dictionary) -> void: reports.append(report))
-	scene.start("calle_02", 9)
+	scene.start("street_02", 9)
 	await _await_choice(scene)
 	await _press("ui_up")
 	var focus: Variant = root.gui_get_focus_owner()
@@ -312,7 +312,7 @@ func _back_and_fast() -> void:
 	_phase = "back and fast"
 	_new_game("tsubame")
 	var scene := _make_scene(20.0)
-	scene.start("calle_01", 9)
+	scene.start("street_01", 9)
 	await _await_choice(scene)
 	await _press("ui_down")
 	var focus: Variant = root.gui_get_focus_owner()
@@ -334,7 +334,7 @@ func _back_and_fast() -> void:
 func _arenas() -> void:
 	_tag = "arena"
 	_shots = false
-	for item: Array in [["copa_1", "stadium"], ["silentes_muelle", "dock"], ["silentes_santuario", "shrine"], ["faro", "lighthouse"], ["calle_03", "plaza"]]:
+	for item: Array in [["cup_1", "stadium"], ["silents_pier", "dock"], ["silents_shrine", "shrine"], ["lighthouse", "lighthouse"], ["street_03", "plaza"]]:
 		_phase = item[1]
 		_new_game("tsubame")
 		var scene := _make_scene(1.0)
@@ -351,13 +351,13 @@ func _arenas() -> void:
 func _elements() -> void:
 	_tag = "fx"
 	_shots = false
-	var scene := _stage("copa_1", [_bot("campana", "kamado")], [_bot("roca", "shirasagi")])
+	var scene := _stage("cup_1", [_bot("bell", "kamado")], [_bot("rock", "shirasagi")])
 	scene.pace = 1.0
 	var me: Node3D = scene.battlers[0]
 	var foe: Node3D = scene.battlers[1]
 	scene._frame_impact(foe, me.home)
 	me.position = foe.home + Vector3(0, 0, 0.92)
-	for element: String in ["golpe", "corte", "disparo", "chispa"]:
+	for element: String in ["strike", "slash", "shot", "spark"]:
 		me.play("melee")
 		await create_timer(0.38).timeout
 		scene.fx.impact(element, foe.spot("torso"), true, Vector3.FORWARD)
@@ -396,14 +396,14 @@ func _elements() -> void:
 func _motion() -> void:
 	_tag = "motion"
 	_shots = false
-	var scene := _stage("copa_1", [_bot("campana", "tsubame")], [_bot("roca", "kamado")])
+	var scene := _stage("cup_1", [_bot("bell", "tsubame")], [_bot("rock", "kamado")])
 	scene.pace = 1.0
 	var me: Node3D = scene.battlers[0]
 	var foe: Node3D = scene.battlers[1]
 	scene._frame_impact(foe, me.home)
 	me.position = foe.home + Vector3(0, 0, 0.92)
 	await create_timer(0.5).timeout
-	scene.fx.impact("corte", foe.spot("torso"), true, Vector3.FORWARD)
+	scene.fx.impact("slash", foe.spot("torso"), true, Vector3.FORWARD)
 	scene.fx.speed_lines(foe.spot("torso"), 1.0, 0.3)
 	# Saving is slow, so the clock is stepped by hand between stills.
 	scene.set_process(false)

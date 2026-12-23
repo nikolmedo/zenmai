@@ -5,19 +5,19 @@ extends UiScreen
 signal finished(player_name: String, look: Dictionary, kokoro_id: String, starter: String)
 
 const NAMES := ["Haru", "Nilo", "Mika", "Teo", "Suri", "Kiri", "Lumi", "Bruno", "Nao", "Iru", "Emi", "Tomo", "Vera", "Rui", "Yuna", "Dante"]
-const STARTER_NOTES := {"tsubame": "Liviano y filoso. Llega antes, corta primero y casi nunca está donde apuntás.",
-	"kamado": "Puro blindaje y puños. Tarda en arrancar, pero no lo mueve nadie.",
-	"hanabi": "Artillería de bengalas. Pelea de lejos y con mucho ruido."}
+const STARTER_NOTES := {"tsubame": "Light and sharp. Arrives early, cuts first, and is rarely where you aim.",
+	"kamado": "All armor and fists. Slow to start, but nobody can budge it.",
+	"hanabi": "Flare artillery. Fights from afar, and loudly."}
 const PALETTES := {"skin": ["f7d7bb", "f0c8a0", "e8b48c", "c98d62", "9a6444", "6b432e"],
 	"hair_color": ["2b2430", "3b2a24", "7a4a2c", "c9984a", "b8452f", "34508c", "8f9bb0"],
 	"bottom_color": ["34405c", "5a4636", "2f6a66", "7a3b3b", "c9b48c"],
 	"shoes_color": ["3a3a48", "f6ead2", "e2543b", "2f9fa8", "6fae58"]}
-const HAIR := {"corto": "Corto", "melena": "Melena", "coleta": "Coleta", "rodete": "Rodete", "puntas": "Puntas", "rapado": "Rapado"}
+const HAIR := {"short": "Short", "long": "Long", "ponytail": "Ponytail", "bun": "Bun", "spiky": "Spiky", "buzz": "Buzz cut"}
 
 var step := 0
-var look := {"skin": "f0c8a0", "hair": "corto", "hair_color": "3b2a24", "top": "campera", "top_color": "e2543b",
-	"bottom_color": "34405c", "shoes_color": "f6ead2", "hat": "ninguno", "accessory": "ninguno"}
-var kokoro_id := "brasa"
+var look := {"skin": "f0c8a0", "hair": "short", "hair_color": "3b2a24", "top": "jacket", "top_color": "e2543b",
+	"bottom_color": "34405c", "shoes_color": "f6ead2", "hat": "none", "accessory": "none"}
+var kokoro_id := "ember"
 var starter := "tsubame"
 var name_edit: LineEdit
 var _draft: GameSession ## throwaway session, only to describe parts
@@ -36,8 +36,8 @@ func session() -> GameSession:
 
 func _build() -> void:
 	_draft = GameSession.start_new(Game.catalog, "", look, kokoro_id, starter)
-	set_title("Una página en blanco", "", false)
-	_steps = UiTabs.make([["top", "Quién sos"], ["kokoro", "Su corazón"], ["key", "Tu karakuri"]])
+	set_title("A blank page", "", false)
+	_steps = UiTabs.make([["top", "Who you are"], ["kokoro", "Its heart"], ["key", "Your karakuri"]])
 	_steps.select(step)
 	_steps.changed.connect(go_to)
 	body.get_parent().add_child(_steps)
@@ -57,17 +57,17 @@ func _build() -> void:
 	var row := UiTheme.box(false, 18)
 	row.alignment = BoxContainer.ALIGNMENT_END
 	right.add_child(row)
-	_back = UiButton.make("Atrás", _cancel)
+	_back = UiButton.make("Back", _cancel)
 	_back.sound = ""
 	row.add_child(_back)
-	_next = UiButton.make("Siguiente", _advance, true)
+	_next = UiButton.make("Next", _advance, true)
 	_next.custom_minimum_size.x = 260
 	row.add_child(_next)
 	if is_instance_valid(name_edit) and name_edit.get_parent() == null:
 		name_edit.free()
 	name_edit = LineEdit.new()
 	name_edit.max_length = 14
-	name_edit.placeholder_text = UiTheme.t("Escribí tu nombre")
+	name_edit.placeholder_text = UiTheme.t("Type your name")
 	name_edit.custom_minimum_size.y = 58
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_edit.text_submitted.connect(func(_text: String) -> void: name_edit.find_next_valid_focus().grab_focus())
@@ -126,10 +126,10 @@ func _show_step() -> void:
 		_content.remove_child(child)
 		child.queue_free()
 	_choices.clear()
-	_subtitle.text = UiTheme.t(["¿Cómo te dicen en el barrio?", "El kokoro le da carácter. Vas a convivir con él: elegí bien.", "Los tres esperan en el banco de Hisa. Uno se va con vos."][step])
-	_next.text = UiTheme.t("Darle cuerda" if step == 2 else "Siguiente")
-	_back.text = UiTheme.t("Volver" if step == 0 else "Atrás")
-	set_hints([["ui_accept", "Elegir"], ["ui_cancel", _back.text]])
+	_subtitle.text = UiTheme.t(["What do they call you around here?", "A kokoro gives it character. You'll be living together, so choose well.", "All three are waiting on Hisa's bench. One leaves with you."][step])
+	_next.text = UiTheme.t("Wind it up" if step == 2 else "Next")
+	_back.text = UiTheme.t("Back" if step == 0 else "Back")
+	set_hints([["ui_accept", "Select"], ["ui_cancel", _back.text]])
 	if step == 0:
 		_person_step()
 	else:
@@ -144,17 +144,17 @@ func _person_step() -> void:
 	sheet.add_child(column)
 	var row := UiTheme.box(false, 14)
 	row.add_child(name_edit)
-	row.add_child(UiButton.make("Nombre al azar", random_name))
+	row.add_child(UiButton.make("Random name", random_name))
 	column.add_child(row)
-	column.add_child(_picker("skin", "Piel", _swatches("skin")))
-	column.add_child(_picker("hair", "Peinado", HAIR.keys().map(func(id: String) -> Dictionary: return {"value": id, "label": HAIR[id]})))
-	column.add_child(_picker("hair_color", "Color de pelo", _swatches("hair_color")))
-	column.add_child(_picker("bottom_color", "Pantalón", _swatches("bottom_color")))
-	column.add_child(_picker("shoes_color", "Zapatillas", _swatches("shoes_color")))
+	column.add_child(_picker("skin", "Skin", _swatches("skin")))
+	column.add_child(_picker("hair", "Hairstyle", HAIR.keys().map(func(id: String) -> Dictionary: return {"value": id, "label": HAIR[id]})))
+	column.add_child(_picker("hair_color", "Hair color", _swatches("hair_color")))
+	column.add_child(_picker("bottom_color", "Trousers", _swatches("bottom_color")))
+	column.add_child(_picker("shoes_color", "Sneakers", _swatches("shoes_color")))
 	# Only garments every new player owns; the rest wait in the boutique.
 	var free := Game.catalog.clothes.values().filter(func(c: Dictionary) -> bool: return c.slot == "accessory" and c.price == 0)
-	column.add_child(_picker("accessory", "Accesorio", free.map(func(c: Dictionary) -> Dictionary: return {"value": c.value, "label": c.name})))
-	column.add_child(UiTheme.paragraph("En la boutique del centro hay más ropa. Hoy salís con la campera de siempre.", 19, UiTheme.SOFT))
+	column.add_child(_picker("accessory", "Accessory", free.map(func(c: Dictionary) -> Dictionary: return {"value": c.value, "label": c.name})))
+	column.add_child(UiTheme.paragraph("The boutique downtown has more clothes. Today you're going out in your usual jacket.", 19, UiTheme.SOFT))
 	_stage.show_human(look)
 
 
@@ -181,11 +181,11 @@ func _choice_step() -> void:
 		var data := {}
 		if step == 1:
 			var kokoro: Dictionary = Game.catalog.kokoros[id]
-			data = {"icon": "kokoro", "kokoro": id, "tint": Color(kokoro.color), "title": kokoro.name, "note": kokoro.temper, "tag": "Elegido" if id == kokoro_id else ""}
+			data = {"icon": "kokoro", "kokoro": id, "tint": Color(kokoro.color), "title": kokoro.name, "note": kokoro.temper, "tag": "Chosen" if id == kokoro_id else ""}
 		else:
 			var torso: Dictionary = Game.catalog.parts[id + "_torso"]
 			data = {"icon": torso.element, "robot": id, "tint": UiTheme.ELEMENTS[torso.element], "title": torso.family_name,
-				"note": UiTheme.ELEMENT_NAMES[torso.element], "tag": "Elegido" if id == starter else ""}
+				"note": UiTheme.ELEMENT_NAMES[torso.element], "tag": "Chosen" if id == starter else ""}
 		var card := UiCard.create(id, data, choose.bind(id))
 		card.custom_minimum_size.y = 104
 		card.focus_entered.connect(_describe.bind(id))

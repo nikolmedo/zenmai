@@ -59,23 +59,23 @@ static func paint(ci: CanvasItem, icon: String, rect: Rect2, c: Color) -> void:
 			_loop(ci, hexagon(Vector2(0.5, 0.5), 0.46), c, w)
 			ci.draw_arc(Vector2(0.5, 0.5), 0.27, 0, TAU, 24, c, w * 0.9, true)
 			ci.draw_circle(Vector2(0.5, 0.5), 0.13, c)
-		"golpe":
+		"strike":
 			ci.draw_set_transform(rect.position + rect.size * 0.5, -0.7, rect.size)
 			ci.draw_rect(Rect2(-0.32, -0.42, 0.64, 0.32), c)
 			ci.draw_rect(Rect2(-0.07, -0.1, 0.14, 0.56), c)
-		"corte":
+		"slash":
 			var blade := PackedVector2Array()
 			for i in 13:
 				blade.append(Vector2(0.36, 0.5) + Vector2.from_angle(lerpf(-PI, PI, i / 12.0) * 0.5) * 0.45)
 			for i in range(1, 12):
 				blade.append(Vector2(0.36, 0.5) + Vector2.from_angle(lerpf(PI, -PI, i / 12.0) * 0.5) * Vector2(0.2, 0.45))
 			ci.draw_colored_polygon(blade, c)
-		"disparo":
+		"shot":
 			ci.draw_circle(Vector2(0.5, 0.5), 0.15, c)
 			for i in 8:
 				var d := Vector2.from_angle(i * TAU / 8.0)
 				ci.draw_line(Vector2(0.5, 0.5) + d * 0.25, Vector2(0.5, 0.5) + d * (0.46 if i % 2 == 0 else 0.38), c, w * 1.2, true)
-		"chispa":
+		"spark":
 			ci.draw_colored_polygon(_pts([0.6, 0.04, 0.2, 0.56, 0.46, 0.56, 0.36, 0.96, 0.8, 0.4, 0.53, 0.4]), c)
 		"ryo":
 			ci.draw_arc(Vector2(0.5, 0.5), 0.41, 0, TAU, 32, c, w * 1.2, true)

@@ -120,7 +120,7 @@ func _mark_story(button: UiButton, kind: String) -> void:
 	var mark := UiIcon.make("bang", 42, UiTheme.DEEP)
 	mark.position = Vector2(18, 18)
 	button.add_child(mark)
-	var caption := UiTheme.label("HISTORIA PRINCIPAL" if kind == "main" else "HISTORIA SECUNDARIA", 14, UiTheme.DEEP, "bold")
+	var caption := UiTheme.label("MAIN STORY" if kind == "main" else "SIDE STORY", 14, UiTheme.DEEP, "bold")
 	caption.position = Vector2(74, 10)
 	button.add_child(caption)
 
@@ -154,11 +154,11 @@ func _advance() -> void:
 
 func _say(speaker: String, text: String) -> void:
 	var player: String = Game.session.state.trainer.name if Game.session else ""
-	var own := speaker == "{nombre}"
-	_name.text = UiTheme.t(speaker).replace("{nombre}", player)
+	var own := speaker == "{name}"
+	_name.text = UiTheme.t(speaker).replace("{name}", player)
 	_name_tag.visible = speaker != ""
 	_name_tag.add_theme_stylebox_override("panel", UiNotch.make({"fill": UiTheme.TEXT if own else UiTheme.CYAN, "line": UiTheme.TEXT, "notch": 8.0, "pad": Vector2(22, 5)}))
-	_text.text = UiTheme.t(text).replace("{nombre}", player)
+	_text.text = UiTheme.t(text).replace("{name}", player)
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if speaker != "" or _asking else HORIZONTAL_ALIGNMENT_CENTER
 	_text.visible_characters = 0
 	_typing = 0.0

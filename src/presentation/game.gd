@@ -32,7 +32,7 @@ func load_slot(slot: String) -> bool:
 
 func save_slot(slot: String) -> bool:
 	var ok := session != null and saves.save(slot, session.state) == OK
-	notice.emit(tr("Partida guardada") if ok else tr("No se pudo guardar la partida"))
+	notice.emit(tr("Game saved") if ok else tr("The game could not be saved"))
 	return ok
 
 

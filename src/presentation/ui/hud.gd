@@ -153,7 +153,7 @@ func update_player(position: Vector3, yaw: float) -> void:
 	_map.move(Vector2(position.x, position.z), yaw)
 
 
-## markers: [{position: Vector3, kind}]; kinds: main, side, taller, bazar, boutique, clinica, duel, friend.
+## markers: [{position: Vector3, kind}]; kinds: main, side, workshop, bazaar, boutique, clinic, duel, friend.
 func set_markers(markers: Array) -> void:
 	_map.markers = markers
 	_map.overlay.queue_redraw()

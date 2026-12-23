@@ -35,7 +35,7 @@ static func create(item_key: Variant, data: Dictionary, action: Callable) -> UiC
 static func picture(data: Dictionary, side: float) -> Control:
 	if data.has("family"):
 		return UiShot.part(data.family, data.slot, data.tint)
-	if data.has("garment") and data.garment.value != "ninguno":
+	if data.has("garment") and data.garment.value != "none":
 		return UiShot.garment(data.garment, data.look)
 	if data.has("kokoro"):
 		return UiShot.kokoro(data.kokoro, data.tint)
@@ -78,9 +78,9 @@ func _fill_tile(data: Dictionary, locked: bool) -> void:
 	foot.custom_minimum_size.y = 22
 	column.add_child(foot)
 	if data.has("level"):
-		foot.add_child(UiTheme.label(UiTheme.t("Nv. %d") % data.level, 15, UiTheme.CYAN, "heading"))
+		foot.add_child(UiTheme.label(UiTheme.t("Lv. %d") % data.level, 15, UiTheme.CYAN, "heading"))
 	elif data.has("count"):
-		foot.add_child(UiTheme.label(UiTheme.t("Tenés %d") % data.count, 13, UiTheme.SOFT, "bold"))
+		foot.add_child(UiTheme.label(UiTheme.t("Owned: %d") % data.count, 13, UiTheme.SOFT, "bold"))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
@@ -132,7 +132,7 @@ func _fill_row(data: Dictionary, locked: bool) -> void:
 		seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(seal)
 	if data.has("level"):
-		row.add_child(UiTheme.label(UiTheme.t("Nv. %d") % data.level, 19, UiTheme.CYAN, "heading"))
+		row.add_child(UiTheme.label(UiTheme.t("Lv. %d") % data.level, 19, UiTheme.CYAN, "heading"))
 	if data.has("price"):
 		row.add_child(_price(data, locked, 21))
 

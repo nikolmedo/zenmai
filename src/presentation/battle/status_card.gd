@@ -1,10 +1,10 @@
 class_name StatusCard
 extends Control
-## Compact read-out of one fighter: live portrait, torso gauge, cuerda and one lamp per part.
+## Compact read-out of one fighter: live portrait, torso gauge, winding and one lamp per part.
 
 const SIZE := Vector2(268, 80)
 const FACE := Rect2(8, 5, 66, 70)
-const NOTES := {"guard": "Guardia", "boost": "Potencia", "focus": "Puntería", "mark": "Marcado"}
+const NOTES := {"guard": "Guard", "boost": "Power", "focus": "Aim", "mark": "Marked"}
 
 var who: Battler
 var portrait: UiShot ## also used by the turn order
@@ -73,7 +73,7 @@ func _draw() -> void:
 	var bar := Rect2(x, 31, SIZE.x - x - 12, 10)
 	UiStatBar.paint(self, bar, _shown, UiTheme.TEXT)
 	UiStatBar.paint(self, bar, minf(_shown, _torso()), BattleInk.health(_torso()), 10, 0.0, false)
-	BattleInk.coils(self, Vector2(x + 6, 60), 16, who.cuerda, Fighter.MAX_CUERDA, 13)
+	BattleInk.coils(self, Vector2(x + 6, 60), 16, who.winding, Fighter.MAX_WINDING, 13)
 	# The torso already has the long gauge; the other four parts get a lamp each.
 	var at := SIZE.x - 12.0 - 4 * 22.0
 	for slot: String in ["head", "arm_r", "arm_l", "legs"]:
@@ -92,10 +92,10 @@ func _draw() -> void:
 
 ## Tag over the foot of the portrait: out of the duel, active effect or level.
 func _draw_state(on: Control) -> void:
-	var words := I18n.text("Nv. %d") % who.fighter.kokoro_level
+	var words := I18n.text("Lv. %d") % who.fighter.kokoro_level
 	var tone := UiTheme.SOFT
 	if who.fallen:
-		words = I18n.text("FUERA")
+		words = I18n.text("OUT")
 		tone = UiTheme.DANGER
 	elif not who.marks.is_empty():
 		words = I18n.text(NOTES[who.marks[0]]) + ("" if who.marks.size() == 1 else " +%d" % (who.marks.size() - 1))

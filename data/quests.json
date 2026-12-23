@@ -1,50 +1,50 @@
 [
  {
-  "id": "primer_latido",
-  "name": "Primer latido",
+  "id": "first_beat",
+  "name": "First Beat",
   "main": true,
-  "desc": "Tu primer karakuri acaba de despertar en el taller.",
+  "desc": "Your first karakuri has just woken up in the workshop.",
   "steps": [
    {
     "kind": "battle",
-    "point": "taller",
-    "objective": "Hablá con la abuela Hisa en Tres Campanadas",
+    "point": "workshop",
+    "objective": "Talk to Grandma Hisa at Three Chimes",
     "rival": "tutorial",
     "lines": [
      [
-      "Abuela Hisa",
-      "Diez años guardé ese corazón de vidrio. Esperaba a que alguien le diera cuerda sin apuro."
+      "Grandma Hisa",
+      "I kept that glass heart for ten years, waiting for someone who would wind it without rushing."
      ],
      [
-      "{nombre}",
-      "Está tibio. ¿Siempre estuvo tibio?"
+      "{name}",
+      "It's warm. Has it always been warm?"
      ],
      [
-      "Abuela Hisa",
-      "Desde que se paró el Gran Reloj. Vení, probemos cómo pelea antes de que se ponga nervioso."
+      "Grandma Hisa",
+      "Ever since the Great Clock stopped. Come, let's see how it fights before it gets nervous."
      ]
     ]
    },
    {
     "kind": "talk",
-    "point": "taller",
-    "objective": "Volvé a hablar con la abuela",
+    "point": "workshop",
+    "objective": "Talk to Grandma again",
     "lines": [
      [
-      "Abuela Hisa",
-      "Los golpes que recibe quedan en la pieza. Yo te remiendo hasta la mitad, gratis. El resto lo hace la doctora Mori en la Clínica de Cuerda."
+      "Grandma Hisa",
+      "Every hit it takes stays in the part. I'll patch you up halfway, for free. Doctor Mori does the rest at the Winding Clinic."
      ],
      [
-      "Abuela Hisa",
-      "Y llevate esto. Tu madre lo usaba para anotar ideas y manchas de té."
+      "Grandma Hisa",
+      "And take this. Your mother used it for writing down ideas and collecting tea stains."
      ],
      [
-      "{nombre}",
-      "La libreta de mamá... La última página dice «11:11, no es una avería»."
+      "{name}",
+      "Mom's notebook... The last page says \"11:11 is not a malfunction.\""
      ],
      [
-      "Abuela Hisa",
-      "Esa página yo no la había visto nunca."
+      "Grandma Hisa",
+      "I had never seen that page before."
      ]
     ]
    }
@@ -56,43 +56,43 @@
   "requires": []
  },
  {
-  "id": "marea_alta",
-  "name": "La Copa Marea Alta",
+  "id": "high_tide",
+  "name": "The High Tide Cup",
   "main": true,
-  "desc": "Quien gane la copa le dará cuerda al Gran Reloj.",
+  "desc": "Whoever wins the cup will wind the Great Clock.",
   "steps": [
    {
     "kind": "talk",
     "point": "plaza",
-    "objective": "Encontrate con Rin y Tobi en la plaza",
+    "objective": "Meet Rin and Tobi in the plaza",
     "lines": [
      [
       "Rin",
-      "¡Llegaste! Corrí siete cuadras para contarte algo y ahora no me sale el aire."
+      "You made it! I ran seven blocks to tell you something and now I can't catch my breath."
      ],
      [
       "Tobi",
-      "Abrió la inscripción de la Copa. Yo traje bollos, por si había fila."
+      "Sign-ups for the Cup are open. I brought buns, in case there was a line."
      ],
      [
       "Rin",
-      "El que gana sube al faro. ¡Al faro! Donde trabajaba tu mamá."
+      "The winner goes up the lighthouse. The lighthouse! Where your mom used to work."
      ],
      [
-      "{nombre}",
-      "Entonces no hay mucho que pensar."
+      "{name}",
+      "Then there isn't much to think about."
      ]
     ]
    },
    {
     "kind": "battle",
-    "point": "estadio",
-    "objective": "Jugá la ronda 1 en el Estadio Marea",
-    "rival": "copa_1",
+    "point": "stadium",
+    "objective": "Play Round 1 at High Tide Stadium",
+    "rival": "cup_1",
     "lines": [
      [
-      "Presentador",
-      "¡Primera ronda! De un lado, dinamita con patas. Del otro, alguien que claramente durmió poco."
+      "Announcer",
+      "Round one! On one side, dynamite with legs. On the other, someone who clearly didn't get much sleep."
      ]
     ],
     "min_level": 2
@@ -103,51 +103,51 @@
    "xp": 60
   },
   "requires": [
-   "primer_latido"
+   "first_beat"
   ]
  },
  {
-  "id": "muelle_siete",
-  "name": "Lo que late en el Muelle 7",
+  "id": "pier_seven",
+  "name": "What Beats at Pier 7",
   "main": true,
-  "desc": "Hay karakuri que vuelven del puerto sin voz.",
+  "desc": "Some karakuri are coming back from the harbor without a voice.",
   "steps": [
    {
     "kind": "talk",
     "point": "ramen",
-    "objective": "Tobi te espera en Ramen Hamada",
+    "objective": "Tobi is waiting at Ramen Hamada",
     "lines": [
      [
       "Tobi",
-      "El karakuri de mi vieja cantaba mientras cortaba cebolla. Ayer volvió del puerto y no canta más."
+      "My mom's karakuri used to sing while it chopped onions. Yesterday it came back from the harbor, and it doesn't sing anymore."
      ],
      [
       "Rin",
-      "Seguí el camión que lo trajo. Muelle 7. Tiene un cartel que dice «Perpetua: olvidate de la cuerda»."
+      "I followed the truck that brought it. Pier 7. There's a sign that says \"Perpetua: forget about winding.\""
      ],
      [
       "Tobi",
-      "Yo no me quiero olvidar de la cuerda. Me gusta la cuerda."
+      "I don't want to forget about winding. I like winding."
      ]
     ]
    },
    {
     "kind": "battle",
-    "point": "muelle",
-    "objective": "Investigá el Muelle 7 con Rin y Tobi",
-    "rival": "silentes_muelle",
+    "point": "pier",
+    "objective": "Investigate Pier 7 with Rin and Tobi",
+    "rival": "silents_pier",
     "lines": [
      [
       "Rin",
-      "Miren esas cajas. Están llenas de kokoros. Todos apagados."
+      "Look at those crates. They're full of kokoros. All of them dark."
      ],
      [
-      "Capataz",
-      "¡Eh! ¡Zona privada!"
+      "Foreman",
+      "Hey! Private area!"
      ],
      [
       "Tobi",
-      "Ay. Bueno. Tres contra tres, por lo menos."
+      "Oh. Well. At least it's three on three."
      ]
     ],
     "min_level": 3
@@ -155,19 +155,19 @@
    {
     "kind": "talk",
     "point": "ramen",
-    "objective": "Volvé al puesto de ramen",
+    "objective": "Return to the ramen stand",
     "lines": [
      [
       "Tobi",
-      "¡Está cantando otra vez! Desafina igual que siempre. Nunca estuve tan contento."
+      "It's singing again! As off-key as ever. I've never been so happy."
      ],
      [
       "Rin",
-      "Los corazones de Perpetua no necesitan cuerda porque se la sacan a los demás. Por eso los llaman Silentes."
+      "Perpetua's hearts don't need winding because they take it from everyone else. That's why people call them Silents."
      ],
      [
-      "{nombre}",
-      "Mamá escribió algo así. «Si todos laten para uno, nadie late»."
+      "{name}",
+      "Mom wrote something like that. \"If everyone beats for one, no one beats.\""
      ]
     ]
    }
@@ -177,44 +177,44 @@
    "xp": 120
   },
   "requires": [
-   "marea_alta"
+   "high_tide"
   ]
  },
  {
-  "id": "ronda_dos",
-  "name": "Respeto de piedra",
+  "id": "round_two",
+  "name": "Respect of Stone",
   "main": true,
-  "desc": "La segunda ronda te enfrenta a la guardiana del santuario.",
+  "desc": "The second round pits you against the guardian of the shrine.",
   "steps": [
    {
     "kind": "battle",
-    "point": "estadio",
-    "objective": "Jugá la ronda 2 en el Estadio Marea",
-    "rival": "copa_2",
+    "point": "stadium",
+    "objective": "Play Round 2 at High Tide Stadium",
+    "rival": "cup_2",
     "lines": [
      [
-      "Presentador",
-      "La Hermana Seiran barrió las hojas del santuario esta mañana. ¿Barrerá también esta arena?"
+      "Announcer",
+      "Sister Seiran swept the leaves off the shrine this morning. Will she sweep this arena too?"
      ]
     ],
     "min_level": 5
    },
    {
     "kind": "talk",
-    "point": "santuario",
-    "objective": "Seiran quiere verte en el santuario",
+    "point": "shrine",
+    "objective": "Seiran wants to see you at the shrine",
     "lines": [
      [
-      "Hermana Seiran",
-      "Peleás como tu madre. Dejás respirar al otro."
+      "Sister Seiran",
+      "You fight like your mother. You let the other side breathe."
      ],
      [
-      "{nombre}",
-      "¿La conoció?"
+      "{name}",
+      "You knew her?"
      ],
      [
-      "Hermana Seiran",
-      "Subía acá a escuchar la montaña. Decía que el reloj no marcaba la hora: la cantaba."
+      "Sister Seiran",
+      "She used to come up here to listen to the mountain. She said the clock didn't tell the time: it sang it."
      ]
     ]
    }
@@ -224,43 +224,43 @@
    "xp": 120
   },
   "requires": [
-   "muelle_siete"
+   "pier_seven"
   ]
  },
  {
-  "id": "cuartos",
-  "name": "El cuaderno de Sora",
+  "id": "quarterfinal",
+  "name": "Sora's Notebook",
   "main": true,
-  "desc": "Sora Ibuki nunca perdió un duelo. Lo tiene todo anotado.",
+  "desc": "Sora Ibuki has never lost a duel, and has it all written down.",
   "steps": [
    {
     "kind": "talk",
-    "point": "clinica",
-    "objective": "Pasá por la Clínica de Cuerda",
+    "point": "clinic",
+    "objective": "Stop by the Winding Clinic",
     "lines": [
      [
-      "Doctora Mori",
-      "Tu rival estuvo acá toda la noche. No por su karakuri. Por el tuyo: quería asegurarse de que llegaras entero."
+      "Doctor Mori",
+      "Your rival was here all night. Not for their own karakuri. For yours: they wanted to be sure you'd arrive in one piece."
      ],
      [
       "Sora",
-      "Un rival dañado arruina los datos. No le busques otra explicación."
+      "A damaged rival ruins the data. Don't look for any other explanation."
      ],
      [
-      "{nombre}",
-      "Gracias igual."
+      "{name}",
+      "Thanks anyway."
      ]
     ]
    },
    {
     "kind": "battle",
-    "point": "estadio",
-    "objective": "Enfrentá a Sora en cuartos de final",
-    "rival": "copa_3",
+    "point": "stadium",
+    "objective": "Face Sora in the quarterfinal",
+    "rival": "cup_3",
     "lines": [
      [
       "Sora",
-      "Mi padre trabaja en Perpetua. Dice que dar cuerda es perder el tiempo. Hoy voy a medir cuánto."
+      "My father works at Perpetua. He says winding is a waste of time. Today I'm going to measure how much."
      ]
     ],
     "min_level": 8
@@ -268,15 +268,15 @@
    {
     "kind": "talk",
     "point": "plaza",
-    "objective": "Sora quiere hablar en la plaza",
+    "objective": "Sora wants to talk in the plaza",
     "lines": [
      [
       "Sora",
-      "Le di cuerda a Lanza anoche. Cuarenta vueltas. En la treinta y dos se rió."
+      "I wound Lance last night. Forty turns. On the thirty-second, it laughed."
      ],
      [
       "Sora",
-      "Eso tampoco estaba en mis notas. Si Perpetua hace lo que dicen, contá conmigo."
+      "That wasn't in my notes either. If Perpetua is doing what people say, count me in."
      ]
     ]
    }
@@ -286,44 +286,44 @@
    "xp": 180
   },
   "requires": [
-   "ronda_dos"
+   "round_two"
   ]
  },
  {
   "id": "semifinal",
-  "name": "Ladrón de minutos",
+  "name": "Thief of Minutes",
   "main": true,
-  "desc": "El Maestro Dorobo pelea como un truco de cartas.",
+  "desc": "Master Dorobo fights like a card trick.",
   "steps": [
    {
     "kind": "battle",
-    "point": "estadio",
-    "objective": "Jugá la semifinal",
-    "rival": "copa_4",
+    "point": "stadium",
+    "objective": "Play the semifinal",
+    "rival": "cup_4",
     "lines": [
      [
-      "Presentador",
-      "¡Semifinal! Revisen sus bolsillos: entra el Maestro Dorobo."
+      "Announcer",
+      "Semifinal time! Check your pockets: here comes Master Dorobo."
      ]
     ],
     "min_level": 11
    },
    {
     "kind": "talk",
-    "point": "teleferico",
-    "objective": "Dorobo te cita en el teleférico",
+    "point": "cable_car",
+    "objective": "Dorobo wants to meet at the cable car",
     "lines": [
      [
-      "Maestro Dorobo",
-      "Trabajé para Kagami. Robé los planos del faro. Fue lo peor que hice, y una vez robé un pastel de cumpleaños."
+      "Master Dorobo",
+      "I worked for Kagami. I stole the lighthouse plans. It's the worst thing I ever did, and I once stole a birthday cake."
      ],
      [
-      "Maestro Dorobo",
-      "El Gran Reloj no es una máquina. Es un karakuri. El más grande que existió. Y alguien lo cerró desde adentro."
+      "Master Dorobo",
+      "The Great Clock isn't a machine. It's a karakuri. The biggest there ever was. And someone locked it from the inside."
      ],
      [
-      "{nombre}",
-      "Mamá."
+      "{name}",
+      "Mom."
      ]
     ]
    }
@@ -333,67 +333,67 @@
    "xp": 240
   },
   "requires": [
-   "cuartos"
+   "quarterfinal"
   ]
  },
  {
-  "id": "once_once",
-  "name": "Las once y once",
+  "id": "eleven_eleven",
+  "name": "Eleven Eleven",
   "main": true,
-  "desc": "El faro guarda la verdad sobre la noche en que se detuvo el tiempo.",
+  "desc": "The lighthouse holds the truth about the night time stopped.",
   "steps": [
    {
     "kind": "talk",
-    "point": "taller",
-    "objective": "Contale la verdad a la abuela",
+    "point": "workshop",
+    "objective": "Tell Grandma the truth",
     "lines": [
      [
-      "Abuela Hisa",
-      "Yo sabía que no se había ido. Una madre reconoce el modo en que su hija cierra una puerta."
+      "Grandma Hisa",
+      "I knew she hadn't left. A mother knows the way her daughter closes a door."
      ],
      [
-      "Abuela Hisa",
-      "Tomá su llave. Pesa poco porque está casi toda gastada de tanto usarla."
+      "Grandma Hisa",
+      "Take her key. It weighs so little because it's nearly worn away from use."
      ]
     ]
    },
    {
     "kind": "battle",
-    "point": "faro",
-    "objective": "Entrá al faro con Rin y Tobi",
-    "rival": "faro",
+    "point": "lighthouse",
+    "objective": "Enter the lighthouse with Rin and Tobi",
+    "rival": "lighthouse",
     "lines": [
      [
       "Tobi",
-      "No tienen voz. Me dan más pena que miedo."
+      "They have no voice. I feel more sorry for them than scared."
      ],
      [
       "Rin",
-      "A mí me dan miedo. Pero pena también."
+      "They do scare me. But I feel sorry for them too."
      ]
     ],
     "min_level": 14
    },
    {
     "kind": "talk",
-    "point": "faro",
-    "objective": "Escuchá al Gran Reloj",
+    "point": "lighthouse",
+    "objective": "Listen to the Great Clock",
     "lines": [
      [
       "Aya",
-      "Tic. ¿Hisa? No. Más joven. Conozco esa manera de respirar."
+      "Tick. Hisa? No. Younger. I know that way of breathing."
      ],
      [
-      "{nombre}",
-      "Mamá. Tardé un poco."
-     ],
-     [
-      "Aya",
-      "Paré el reloj para que Perpetua no pudiera beber de él. Si vuelve a andar con las manos de Kagami, drenará toda la ciudad."
+      "{name}",
+      "Mom. It took me a while."
      ],
      [
       "Aya",
-      "Ganá la copa. Y no le des cuerda en soledad."
+      "I stopped the clock so Perpetua couldn't drink from it. If it starts again by Kagami's hands, it will drain the whole city."
+     ],
+     [
+      "Aya",
+      "Win the cup. And don't wind it alone."
      ]
     ]
    }
@@ -408,67 +408,67 @@
  },
  {
   "id": "final",
-  "name": "Corazón de cuerda",
+  "name": "The Wind-Up Heart",
   "main": true,
-  "desc": "La final de la Copa Marea Alta. Toda Shiokaze mira.",
+  "desc": "The final of the High Tide Cup. All of Shiokaze is watching.",
   "steps": [
    {
     "kind": "battle",
-    "point": "estadio",
-    "objective": "Enfrentá a Kagami Enjo en la final",
-    "rival": "copa_5",
+    "point": "stadium",
+    "objective": "Face Kagami Enjo in the final",
+    "rival": "cup_5",
     "lines": [
      [
       "Kagami Enjo",
-      "Mi hermano murió de cansancio, dándole cuerda a una fábrica ajena. Yo construí un mundo donde nadie tiene que hacerlo."
+      "My brother died of exhaustion, winding someone else's factory. I built a world where no one has to."
      ],
      [
-      "{nombre}",
-      "Lo construyó sacándosela a los demás."
+      "{name}",
+      "You built it by taking from everyone else."
      ],
      [
       "Kagami Enjo",
-      "Alguien siempre paga. Prefiero que sean relojes."
+      "Someone always pays. I'd rather it were clocks."
      ]
     ],
     "min_level": 16
    },
    {
     "kind": "talk",
-    "point": "faro",
-    "objective": "Subí al faro con todos",
+    "point": "lighthouse",
+    "objective": "Go up the lighthouse with everyone",
     "lines": [
      [
       "Kagami Enjo",
-      "El mío late. Le di cuerda yo, en el vestuario. Me temblaban las manos."
+      "Mine is beating. I wound it myself, in the locker room. My hands were shaking."
      ],
      [
       "Sora",
-      "Diez mil vueltas. Hice la cuenta. Una persona tardaría una semana."
+      "Ten thousand turns. I did the math. It would take one person a week."
      ],
      [
       "Tobi",
-      "Por eso trajimos a todo el barrio."
+      "That's why we brought the whole neighborhood."
      ],
      [
       "Rin",
-      "¡La fila llega hasta el puerto!"
+      "The line goes all the way to the harbor!"
      ],
      [
-      "Abuela Hisa",
-      "Primero vos, corazón."
+      "Grandma Hisa",
+      "You first, sweetheart."
      ],
      [
       "",
-      "La llave gira. Una vuelta por cada mano de Shiokaze. A las once y doce, el Gran Reloj canta."
+      "The key turns. One turn for every hand in Shiokaze. At eleven twelve, the Great Clock sings."
      ],
      [
       "Aya",
-      "Hola, mamá. Hola, {nombre}. ¿Quedó té?"
+      "Hi, Mom. Hi, {name}. Is there any tea left?"
      ],
      [
       "",
-      "Gracias por jugar. La ciudad sigue abierta: hay duelos, encargos y piezas por descubrir."
+      "Thanks for playing. The city is still open: there are duels, errands and parts to discover."
      ]
     ]
    }
@@ -477,47 +477,47 @@
    "ryo": 3000,
    "xp": 600,
    "clothes": [
-    "accessory_anteojos"
+    "accessory_glasses"
    ]
   },
   "requires": [
-   "once_once"
+   "eleven_eleven"
   ]
  },
  {
-  "id": "gato_mensajero",
-  "name": "El gato mensajero",
+  "id": "messenger_cat",
+  "name": "The Messenger Cat",
   "main": false,
-  "desc": "A Rin le falta un paquete. Y un gato.",
+  "desc": "Rin is missing a package. And a cat.",
   "steps": [
    {
     "kind": "talk",
     "point": "boutique",
-    "objective": "Rin te espera frente a Hilo & Vapor",
+    "objective": "Rin is waiting outside Thread & Steam",
     "lines": [
      [
       "Rin",
-      "Perdí un paquete. Bueno, me lo robaron. Bueno, me lo robó un gato, y al gato me lo robó una banda."
+      "I lost a package. Well, it was stolen. Well, a cat stole it, and then a gang stole the cat."
      ],
      [
-      "{nombre}",
-      "¿Cuál es la parte urgente?"
+      "{name}",
+      "Which part is urgent?"
      ],
      [
       "Rin",
-      "El gato."
+      "The cat."
      ]
     ]
    },
    {
     "kind": "battle",
-    "point": "bazar",
-    "objective": "Encará a la Banda del Callejón cerca del bazar",
-    "rival": "gatos",
+    "point": "bazaar",
+    "objective": "Confront the Alley Gang near the bazaar",
+    "rival": "cats",
     "lines": [
      [
       "Tobi",
-      "¿Son tres? Nosotros somos tres. Qué prolijo."
+      "There are three of them? There are three of us. How tidy."
      ]
     ],
     "min_level": 5
@@ -525,15 +525,15 @@
    {
     "kind": "talk",
     "point": "boutique",
-    "objective": "Devolvé el paquete en la boutique",
+    "objective": "Return the package to the boutique",
     "lines": [
      [
-      "Modista Orie",
-      "¡Mis botones! ¿Y este gato?"
+      "Orie the Dressmaker",
+      "My buttons! And this cat?"
      ],
      [
       "Rin",
-      "Viene con el paquete. No acepta devoluciones."
+      "It comes with the package. No returns."
      ]
     ]
    }
@@ -542,61 +542,61 @@
    "ryo": 450,
    "xp": 120,
    "clothes": [
-    "accessory_bufanda"
+    "accessory_scarf"
    ]
   },
   "requires": [
-   "muelle_siete"
+   "pier_seven"
   ]
  },
  {
-  "id": "caldo_perfecto",
-  "name": "El caldo perfecto",
+  "id": "perfect_broth",
+  "name": "The Perfect Broth",
   "main": false,
-  "desc": "La mamá de Tobi quiere recuperar una receta.",
+  "desc": "Tobi's mom wants to recover a recipe.",
   "steps": [
    {
     "kind": "talk",
     "point": "ramen",
-    "objective": "Preguntá por la receta en Ramen Hamada",
+    "objective": "Ask about the recipe at Ramen Hamada",
     "lines": [
      [
-      "Señora Hamada",
-      "A mi caldo le falta algo. Mi abuela decía: «agua que haya escuchado campanas»."
+      "Mrs. Hamada",
+      "Something's missing from my broth. My grandmother used to say: \"water that has heard bells.\""
      ],
      [
       "Tobi",
-      "En el santuario hay una fuente. Y campanas. Muchas."
+      "There's a fountain at the shrine. And bells. Lots of them."
      ]
     ]
    },
    {
     "kind": "talk",
-    "point": "santuario",
-    "objective": "Buscá agua en la fuente del santuario",
+    "point": "shrine",
+    "objective": "Look for water at the shrine fountain",
     "lines": [
      [
       "",
-      "El agua vibra apenas, como si tarareara. Llenás la botella."
+      "The water trembles slightly, as if humming. You fill the bottle."
      ]
     ]
    },
    {
     "kind": "talk",
     "point": "ramen",
-    "objective": "Llevá el agua a la señora Hamada",
+    "objective": "Take the water to Mrs. Hamada",
     "lines": [
      [
-      "Señora Hamada",
-      "Mmm. Sí. Es este. Sabe a que alguien te espera en casa."
+      "Mrs. Hamada",
+      "Mmm. Yes. This is the one. It tastes like someone waiting for you at home."
      ],
      [
       "Tobi",
-      "Mamá, estás llorando en la olla."
+      "Mom, you're crying into the pot."
      ],
      [
-      "Señora Hamada",
-      "Es sal. Va bien."
+      "Mrs. Hamada",
+      "It's salt. It helps."
      ]
     ]
    }
@@ -605,63 +605,63 @@
    "ryo": 350,
    "xp": 110,
    "clothes": [
-    "top_delantal"
+    "top_apron"
    ]
   },
   "requires": [
-   "marea_alta"
+   "high_tide"
   ]
  },
  {
-  "id": "veta_dormida",
-  "name": "La veta dormida",
+  "id": "sleeping_vein",
+  "name": "The Sleeping Vein",
   "main": false,
-  "desc": "Perpetua excava bajo el santuario.",
+  "desc": "Perpetua is digging beneath the shrine.",
   "steps": [
    {
     "kind": "talk",
-    "point": "santuario",
-    "objective": "Hablá con la Hermana Seiran",
+    "point": "shrine",
+    "objective": "Talk to Sister Seiran",
     "lines": [
      [
-      "Hermana Seiran",
-      "Anoche la montaña dejó de roncar. Hay máquinas abajo."
+      "Sister Seiran",
+      "Last night the mountain stopped snoring. There are machines down there."
      ],
      [
       "Rin",
-      "¿La montaña ronca?"
+      "The mountain snores?"
      ],
      [
-      "Hermana Seiran",
-      "Todas roncan. Hay que quedarse callado."
+      "Sister Seiran",
+      "They all snore. You just have to be quiet."
      ]
     ]
    },
    {
     "kind": "battle",
-    "point": "santuario",
-    "objective": "Detené la excavación con tus amigos",
-    "rival": "silentes_santuario",
+    "point": "shrine",
+    "objective": "Stop the excavation with your friends",
+    "rival": "silents_shrine",
     "lines": [
      [
       "Tobi",
-      "Permiso, señor. Está tapando el jardín."
+      "Excuse me, sir. You're blocking the garden."
      ]
     ],
     "min_level": 9
    },
    {
     "kind": "talk",
-    "point": "santuario",
-    "objective": "Escuchá la montaña",
+    "point": "shrine",
+    "objective": "Listen to the mountain",
     "lines": [
      [
       "",
-      "Un ronquido largo y grave hace temblar las hojas. Tobi se tienta de risa."
+      "A long, low snore shakes the leaves. Tobi gets the giggles."
      ],
      [
-      "Hermana Seiran",
-      "Ahí está. Tu kokoro también lo escuchó."
+      "Sister Seiran",
+      "There it is. Your kokoro heard it too."
      ]
     ]
    }
@@ -671,53 +671,53 @@
    "xp": 260
   },
   "requires": [
-   "ronda_dos"
+   "round_two"
   ]
  },
  {
-  "id": "foto_del_dia",
-  "name": "La foto que falta",
+  "id": "missing_photo",
+  "name": "The Missing Photo",
   "main": false,
-  "desc": "La doctora Mori guarda una foto cortada al medio.",
+  "desc": "Doctor Mori keeps a photo cut in half.",
   "steps": [
    {
     "kind": "talk",
-    "point": "clinica",
-    "objective": "Hablá con la doctora Mori",
+    "point": "clinic",
+    "objective": "Talk to Doctor Mori",
     "lines": [
      [
-      "Doctora Mori",
-      "Tengo media foto. En la otra mitad está tu madre, y nuestra promesa de abrir la clínica juntas."
+      "Doctor Mori",
+      "I have half a photo. The other half has your mother in it, and our promise to open the clinic together."
      ],
      [
-      "Doctora Mori",
-      "Creo que la guardó en el teleférico. Ahí almorzábamos."
+      "Doctor Mori",
+      "I think she kept it at the cable car. We used to have lunch there."
      ]
     ]
    },
    {
     "kind": "talk",
-    "point": "teleferico",
-    "objective": "Buscá la otra mitad en el teleférico",
+    "point": "cable_car",
+    "objective": "Look for the other half at the cable car",
     "lines": [
      [
       "",
-      "Detrás de un panel hay una lata. Dentro, media foto y un boleto que nunca se usó."
+      "Behind a panel there's a tin. Inside: half a photo and a ticket that was never used."
      ]
     ]
    },
    {
     "kind": "talk",
-    "point": "clinica",
-    "objective": "Volvé con la doctora Mori",
+    "point": "clinic",
+    "objective": "Go back to Doctor Mori",
     "lines": [
      [
-      "Doctora Mori",
-      "Mirá esas caras. No sabíamos nada de nada."
+      "Doctor Mori",
+      "Look at those faces. We didn't know a thing."
      ],
      [
-      "Doctora Mori",
-      "Las próximas reparaciones te las hago igual de caras. Pero con más cariño."
+      "Doctor Mori",
+      "Your next repairs will cost just as much. But I'll do them with more love."
      ]
     ]
    }
@@ -726,49 +726,49 @@
    "ryo": 500,
    "xp": 150,
    "kokoros": [
-    "eco"
+    "echo"
    ]
   },
   "requires": [
-   "ronda_dos"
+   "round_two"
   ]
  },
  {
-  "id": "engranajes_sueltos",
-  "name": "Engranajes sueltos",
+  "id": "loose_gears",
+  "name": "Loose gears",
   "main": false,
-  "desc": "Don Baltasar perdió una caja de engranajes por toda la ciudad.",
+  "desc": "Don Baltasar lost a box of gears all over the city.",
   "steps": [
    {
     "kind": "talk",
-    "point": "bazar",
-    "objective": "Hablá con Don Baltasar",
+    "point": "bazaar",
+    "objective": "Talk to Don Baltasar",
     "lines": [
      [
       "Don Baltasar",
-      "Se me abrió la caja en la bici. Engranajes por toda la ciudad, y yo pedaleando feliz."
+      "The box came open on my bike. Gears all over the city, and me pedalling along, happy as ever."
      ],
      [
       "Don Baltasar",
-      "Traeme diez. Los que brillan alto, saltando se alcanzan."
+      "Bring me ten. The ones shining up high, you can reach with a jump."
      ]
     ]
    },
    {
     "kind": "find",
-    "point": "bazar",
+    "point": "bazaar",
     "gears": 10,
-    "objective": "Juntá engranajes sueltos y volvé al bazar",
+    "objective": "Collect loose gears and return to the bazaar",
     "waiting": [
      [
       "Don Baltasar",
-      "Todavía faltan. Mirá arriba de los bancos y en los rincones."
+      "Still a few missing. Look above the benches and in the corners."
      ]
     ],
     "lines": [
      [
       "Don Baltasar",
-      "¡Diez! Yo había perdido ocho. No preguntemos."
+      "Ten! I had lost eight. Let's not ask."
      ]
     ]
    }
@@ -778,67 +778,67 @@
    "xp": 90
   },
   "requires": [
-   "marea_alta"
+   "high_tide"
   ]
  },
  {
-  "id": "ramen_volador",
-  "name": "Ramen volador",
+  "id": "flying_ramen",
+  "name": "Flying ramen",
   "main": false,
-  "desc": "Tobi tiene un pedido lejos y el caldo no espera.",
+  "desc": "Tobi has a faraway order and the broth won't wait.",
   "steps": [
    {
     "kind": "talk",
     "point": "ramen",
-    "objective": "Hablá con Tobi en el ramen",
+    "objective": "Talk to Tobi at the ramen shop",
     "lines": [
      [
       "Tobi Hamada",
-      "Pedido para el estadio. Banzo no presenta con la panza vacía."
+      "Order for the stadium. Banzo won't announce on an empty stomach."
      ],
      [
       "Tobi Hamada",
-      "Si llega frío, mi vieja me hace lavar ollas hasta el verano."
+      "If it arrives cold, my mom has me scrubbing pots until summer."
      ]
     ]
    },
    {
     "kind": "deliver",
     "from": "ramen",
-    "point": "estadio",
+    "point": "stadium",
     "seconds": 26,
-    "pickup": "Buscá el ramen en lo de Tobi",
-    "objective": "Llevá el ramen al estadio",
+    "pickup": "Pick up the ramen at Tobi's",
+    "objective": "Take the ramen to the stadium",
     "hurry": [
      [
       "Tobi Hamada",
-      "¡Está humeando! Corré, y no saltes con la sopa. Bueno, saltá poco."
+      "It's steaming! Run, and don't jump with the soup. Well, jump a little."
      ]
     ],
     "lines": [
      [
-      "Presentador Banzo",
-      "¡Damas y caballeros, el ramen! Todavía quema. Me emocioné."
+      "Announcer Banzo",
+      "Ladies and gentlemen, the ramen! Still piping hot. I'm moved."
      ]
     ]
    },
    {
     "kind": "deliver",
     "from": "ramen",
-    "point": "faro",
+    "point": "lighthouse",
     "seconds": 26,
-    "pickup": "Buscá el segundo pedido en lo de Tobi",
-    "objective": "Llevá el ramen al faro",
+    "pickup": "Pick up the second order at Tobi's",
+    "objective": "Take the ramen to the lighthouse",
     "hurry": [
      [
       "Tobi Hamada",
-      "Otro más. En el faro pagan doble porque nadie quiere ir."
+      "One more. The lighthouse pays double because nobody wants to go."
      ]
     ],
     "lines": [
      [
       "",
-      "Una canasta baja con una soga. Adentro hay monedas y una nota: «Llegó caliente. Primera vez en nueve años.»"
+      "A basket comes down on a rope. Inside are coins and a note: “It arrived hot. First time in nine years.”"
      ]
     ]
    }
@@ -848,7 +848,7 @@
    "xp": 120
   },
   "requires": [
-   "muelle_siete"
+   "pier_seven"
   ]
  }
 ]

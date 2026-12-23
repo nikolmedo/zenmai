@@ -2,7 +2,7 @@ extends SceneTree
 ## Builds the city, checks its contract, and saves one PNG per viewpoint.
 ## Extra args after "--": names of the views to render (all by default).
 
-const REQUIRED: Array[String] = ["spawn", "taller", "bazar", "boutique", "clinica", "plaza", "estadio", "muelle", "santuario", "faro", "teleferico", "ramen"]
+const REQUIRED: Array[String] = ["spawn", "workshop", "bazaar", "boutique", "clinic", "plaza", "stadium", "pier", "shrine", "lighthouse", "cable_car", "ramen"]
 const VIEWS := {
 	"canal": [Vector3(-1.4, 2.2, 49), Vector3(3.5, 2.4, 20)],
 	"canal_north": [Vector3(3.8, 2.4, 2), Vector3(-16, 3.0, -40)],

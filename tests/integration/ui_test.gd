@@ -6,10 +6,10 @@ const SAVES := "user://test_saves_ui"
 
 
 func _start(ryo := 3000) -> GameSession:
-	TranslationServer.set_locale("es")
+	TranslationServer.set_locale("en")
 	Game.catalog = catalog
 	Game.saves = SaveRepository.new(SAVES)
-	Game.session = session("tsubame", "brasa")
+	Game.session = session("tsubame", "ember")
 	Game.session.state.ryo = ryo
 	return Game.session
 
@@ -26,17 +26,17 @@ func test_every_screen_instantiates_in_both_languages() -> void:
 		for screen in [TitleScreen.new(), CreationScreen.new(), WorkshopScreen.new(), ShopScreen.new(), ClinicScreen.new(),
 				PauseScreen.new(), JournalScreen.new(), ResultsScreen.new()]:
 			screen.prepare()
-			check(screen.body != null and screen.has_signal("closed"), "no se arma: %s" % screen.get_script().get_global_name())
+			check(screen.body != null and screen.has_signal("closed"), "cannot be built: %s" % screen.get_script().get_global_name())
 			screen.free()
 		var hud := Hud.new()
 		hud.prepare()
-		hud.set_objective("Lo que late en el Muelle 7", "", 10.0)
+		hud.set_objective("What Beats at Pier 7", "", 10.0)
 		hud.free()
 		var talk := DialogueBox.new()
 		talk.prepare()
-		talk.play([["Rin", "Hola, {nombre}"]])
+		talk.play([["Rin", "Hi, {name}"]])
 		talk.free()
-	TranslationServer.set_locale("es")
+	TranslationServer.set_locale("en")
 
 
 func test_language_change_keeps_place() -> void:
@@ -45,24 +45,24 @@ func test_language_change_keeps_place() -> void:
 	var bench := WorkshopScreen.new()
 	bench.prepare()
 	bench.tabs.select(3)
-	equal(bench._title.text, "Mesa de trabajo")
-	TranslationServer.set_locale("en")
-	bench.relocalize()
 	equal(bench._title.text, "Workbench")
+	TranslationServer.set_locale("es")
+	bench.relocalize()
+	equal(bench._title.text, "Mesa de trabajo")
 	equal(bench.tabs.current, 3)
 	bench.free()
 	var pause := PauseScreen.new()
 	pause.prepare()
 	pause.show_section("options")
-	TranslationServer.set_locale("es")
+	TranslationServer.set_locale("en")
 	pause.relocalize()
 	equal(pause.section, "options")
-	equal(pause._title.text, "Pausa")
+	equal(pause._title.text, "Pause")
 	pause.free()
 
 
-func test_english_keeps_placeholders() -> void:
-	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/i18n/en_ui.json"))
+func test_spanish_keeps_placeholders() -> void:
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/i18n/es_ui.json"))
 	var marks := RegEx.create_from_string("%[sd%]")
 	for key in words:
 		equal(marks.search_all(words[key]).map(func(m: RegExMatch) -> String: return m.get_string()),
@@ -75,31 +75,31 @@ func test_hud_contract() -> void:
 	hud.setup([{"kind": "road", "rect": Rect2(0, 0, 10, 4)}] as Array[Dictionary])
 	hud.update_player(Vector3.ONE, 0.5)
 	hud.set_markers([{"position": Vector3.ZERO, "kind": "main"}] as Array[Dictionary])
-	hud.set_objective("Título", "Texto", 12.4)
-	hud.set_prompt("Hablar")
-	hud.toast("Aviso")
+	hud.set_objective("Title", "Text", 12.4)
+	hud.set_prompt("Talk")
+	hud.toast("Notice")
 	equal(hud._objective_distance.text, "12 m")
-	check(hud._prompt.visible, "sin indicación")
+	check(hud._prompt.visible, "no hint")
 	hud.free()
 
 
 func test_bazaar_buys_and_sells() -> void:
 	var game := _start()
 	var shop := ShopScreen.new()
-	shop.open("bazar")
+	shop.open("bazaar")
 	shop.tabs.select(2)
-	check("kamado_arm_r" in _keys(shop), "no lista la pieza")
+	check("kamado_arm_r" in _keys(shop), "the part is not listed")
 	var price := game.price_of(catalog.parts["kamado_arm_r"].price)
-	check(shop.buy("kamado_arm_r"), "no compra")
+	check(shop.buy("kamado_arm_r"), "does not buy")
 	equal(game.state.ryo, 3000 - price)
 	equal(game.state.parts.size(), 6)
 	var bought: int = game.state.parts[-1].uid
 	shop.tabs.select(6)
-	equal(_keys(shop), [bought], "solo se vende lo que sobra")
-	check(shop.sell(bought), "no vende")
-	check(shop._cards.is_empty() and game.state.parts.size() == 5, "sigue en venta")
+	equal(_keys(shop), [bought], "only spares can be sold")
+	check(shop.sell(bought), "does not sell")
+	check(shop._cards.is_empty() and game.state.parts.size() == 5, "still on sale")
 	game.state.ryo = 0
-	check(not shop.buy("kamado_arm_r") and shop._status.text != "", "compra sin plata o no avisa")
+	check(not shop.buy("kamado_arm_r") and shop._status.text != "", "buys without money or gives no warning")
 	shop.free()
 
 
@@ -109,24 +109,24 @@ func test_boutique_buys_and_wears() -> void:
 	shop.prepare()
 	shop.open("boutique")
 	shop.tabs.select(1)
-	check(not shop.buy("hat_sombrero_paja"), "ignora el nivel")
-	check(shop.buy("hat_gorra") and "hat_gorra" in game.state.clothes, "no compra ropa")
-	check(shop.wear("hat_gorra"), "no se la pone")
-	equal(game.state.look.hat, "gorra")
+	check(not shop.buy("hat_straw_hat"), "ignores the level")
+	check(shop.buy("hat_cap") and "hat_cap" in game.state.clothes, "does not buy clothes")
+	check(shop.wear("hat_cap"), "does not wear it")
+	equal(game.state.look.hat, "cap")
 	shop.free()
 
 
 func test_workshop_equips() -> void:
 	var game := _start()
 	var part := game.state.add_part("hanabi_head")
-	var heart := game.state.add_kokoro("eco")
+	var heart := game.state.add_kokoro("echo")
 	var bench := WorkshopScreen.new()
 	bench.prepare()
 	equal(_keys(bench).size(), 2)
 	bench._cards[1].pressed.emit()
 	equal(game.state.equipped.head, part.uid)
-	check(not bench.equip(part.uid), "equipa dos veces")
-	check(bench.equip(heart.uid), "no cambia el kokoro")
+	check(not bench.equip(part.uid), "equips twice")
+	check(bench.equip(heart.uid), "does not swap the kokoro")
 	equal(game.state.kokoro_uid, heart.uid)
 	bench.free()
 
@@ -137,10 +137,10 @@ func test_clinic_repairs() -> void:
 	game.state.equipped_part("head").damage = 999
 	var clinic := ClinicScreen.new()
 	clinic.prepare()
-	check(clinic.repair(game.state.equipped.legs), "no repara una")
+	check(clinic.repair(game.state.equipped.legs), "does not repair one")
 	equal(game.state.equipped_part("legs").damage, 0)
-	check(clinic.repair_all() and game.repair_all_cost() == 0, "no repara todo")
-	check(clinic._all.disabled, "el botón sigue activo")
+	check(clinic.repair_all() and game.repair_all_cost() == 0, "does not repair all")
+	check(clinic._all.disabled, "the button is still enabled")
 	clinic.free()
 
 
@@ -151,9 +151,9 @@ func test_journal_follows() -> void:
 	var journal := JournalScreen.new()
 	journal.prepare()
 	var other: Array = _keys(journal).filter(func(id: String) -> bool: return id != game.state.tracked)
-	check(not other.is_empty(), "faltan historias para probar")
+	check(not other.is_empty(), "not enough stories to test")
 	if not other.is_empty():
-		check(journal.follow(other[0]), "no sigue la historia")
+		check(journal.follow(other[0]), "does not follow the story")
 		equal(game.state.tracked, other[0])
 	journal.free()
 
@@ -165,16 +165,16 @@ func test_creation_reports_choices() -> void:
 	var got := []
 	creation.finished.connect(func(n: String, look: Dictionary, k: String, s: String) -> void: got.append_array([n, look, k, s]))
 	creation.random_name()
-	check(creation.name_edit.text in CreationScreen.NAMES, "nombre al azar vacío")
+	check(creation.name_edit.text in CreationScreen.NAMES, "empty random name")
 	creation.name_edit.text = "  Lumi "
 	creation.go_to(1)
-	creation.choose("rocio")
+	creation.choose("dew")
 	creation.go_to(2)
 	creation.choose("kamado")
 	creation.finish()
-	equal([got[0], got[2], got[3]], ["Lumi", "rocio", "kamado"])
+	equal([got[0], got[2], got[3]], ["Lumi", "dew", "kamado"])
 	for key in ["skin", "hair", "hair_color", "top", "top_color", "bottom_color", "shoes_color", "hat", "accessory"]:
-		check(got[1].has(key), "falta %s" % key)
+		check(got[1].has(key), "missing %s" % key)
 	creation.free()
 
 
@@ -184,9 +184,9 @@ func test_pause_saves_and_loads() -> void:
 	pause.prepare()
 	var ids := []
 	pause.action.connect(func(id: String) -> void: ids.append(id))
-	check(pause.save("3"), "no guarda")
+	check(pause.save("3"), "does not save")
 	game.state.ryo = 1
-	check(pause.load_slot("3"), "no carga")
+	check(pause.load_slot("3"), "does not load")
 	equal(Game.session.state.ryo, 777)
 	pause.close()
 	equal(ids, ["saved", "loaded", "continue"])
@@ -198,15 +198,15 @@ func test_dialogue_and_results() -> void:
 	var box := DialogueBox.new()
 	var ends := []
 	box.finished.connect(func() -> void: ends.append(true))
-	box.play([["{nombre}", "Soy {nombre}."], ["Rin", "Hola."]])
-	equal(box._text.text, "Soy Noa.")
+	box.play([["{name}", "I am {name}."], ["Rin", "Hi."]])
+	equal(box._text.text, "I am Noa.")
 	for i in 4:
 		box._next()
-	equal(ends.size(), 1, "termina una vez")
+	equal(ends.size(), 1, "finishes once")
 	box.free()
 	var results := ResultsScreen.new()
 	results.open({"won": false, "xp": 10, "ryo": 0, "parts": [], "kokoros": [], "levels": {}})
-	equal(results._title.text, "Esta vez no")
+	equal(results._title.text, "Not this time")
 	results.free()
 
 
@@ -220,7 +220,7 @@ func test_technical_sheet_describes_the_robot() -> void:
 		for slot in Catalog.SLOTS:
 			equal(sheet._parts[slot].item.uid, Game.session.state.equipped[slot])
 		sheet.free()
-	TranslationServer.set_locale("es")
+	TranslationServer.set_locale("en")
 
 
 func test_cards_compare_with_the_equipped_part() -> void:
@@ -245,11 +245,11 @@ func test_map_chooses_and_clears_a_destination() -> void:
 		screen.points[id] = Vector3(screen.points.size() * 6.0, 0, 20)
 	screen.prepare()
 	equal(screen.goal_key(), "quest:" + game.state.tracked)
-	screen.choose("place:faro")
-	equal(game.state.goal, "faro")
-	check(screen.map.route.size() > 1, "no traza el camino")
-	screen.choose("place:faro")
-	equal(game.state.goal, "", "elegirlo de nuevo lo quita")
+	screen.choose("place:lighthouse")
+	equal(game.state.goal, "lighthouse")
+	check(screen.map.route.size() > 1, "does not draw the way")
+	screen.choose("place:lighthouse")
+	equal(game.state.goal, "", "choosing it again clears it")
 	screen.free()
 
 
@@ -257,7 +257,7 @@ func test_story_answer_stands_out() -> void:
 	_start()
 	var box := DialogueBox.new()
 	box.prepare()
-	box.ask("Hola", ["Historia", "Encargo", "Nada"], ["main", "side"])
+	box.ask("Hi", ["Story", "Errand", "Nothing"], ["main", "side"])
 	var marked := box._options.get_children().filter(func(b: Node) -> bool: return b.has_theme_stylebox_override("normal"))
 	equal(marked.size(), 2)
 	box.free()

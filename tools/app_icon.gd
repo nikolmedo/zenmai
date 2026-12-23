@@ -48,7 +48,7 @@ func _initialize() -> void:
 	icon.resize(256, 256, Image.INTERPOLATE_LANCZOS)
 	icon.save_png("res://assets/ui/icon.png")
 	_save_ico(icon)
-	print("icon listo")
+	print("icon ready")
 	quit()
 
 

@@ -16,7 +16,7 @@ func _initialize() -> void:
 			var script: GDScript = load("res://tests/%s/%s" % [folder, file])
 			if script == null or not script.can_instantiate():
 				failed += 1
-				print("FALLA  %s no compila" % file)
+				print("FAIL  %s does not compile" % file)
 				continue
 			for method in script.get_script_method_list():
 				if not method.name.begins_with("test_"):
@@ -27,9 +27,9 @@ func _initialize() -> void:
 				ran += 1
 				checks += case.checks
 				if case.checks == 0:
-					case.failures.append("no verificó nada (¿error de script?)")
+					case.failures.append("checked nothing (script error?)")
 				for failure in case.failures:
-					print("FALLA  %s.%s: %s" % [file, method.name, failure])
+					print("FAIL  %s.%s: %s" % [file, method.name, failure])
 				failed += 1 if not case.failures.is_empty() else 0
-	print("%s  tests=%d verificaciones=%d fallas=%d" % [wanted if wanted else "todo", ran, checks, failed])
+	print("%s  tests=%d checks=%d failures=%d" % [wanted if wanted else "all", ran, checks, failed])
 	quit(1 if failed > 0 or ran == 0 else 0)

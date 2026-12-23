@@ -2,8 +2,8 @@ extends TestCase
 ## Plays battles with the AI on both sides to catch stalls and unfair difficulty.
 
 ## rival -> trainer level the story asks for
-const GATES := {"tutorial": 1, "copa_1": 2, "silentes_muelle": 3, "copa_2": 5, "gatos": 5, "copa_3": 8,
-	"silentes_santuario": 9, "copa_4": 11, "faro": 14, "copa_5": 16}
+const GATES := {"tutorial": 1, "cup_1": 2, "silents_pier": 3, "cup_2": 5, "cats": 5, "cup_3": 8,
+	"silents_shrine": 9, "cup_4": 11, "lighthouse": 14, "cup_5": 16}
 const SHOP_SETS := {1: ["tsubame", "kamado", "hanabi"], 2: ["shirasagi", "komainu"], 3: ["kitsune", "namazu"]}
 
 
@@ -26,17 +26,17 @@ func rate(rival: String, trainer_level: int, family: String, rounds: int, vigor 
 			var pick := BattleAI.choose(battle, actor, rng, 0.95 if actor.team == 0 else 0.55)
 			battle.perform(actor, pick.action, pick.target, pick.slot)
 			turns += 1
-		check(battle.is_over(), "%s no termina" % rival)
+		check(battle.is_over(), "%s never ends" % rival)
 		wins += 1 if battle.winner() == 0 else 0
 	return float(wins) / rounds
 
 
 func test_opening_is_friendly_for_every_starter() -> void:
 	for family in Catalog.STARTERS:
-		for rival in ["tutorial", "copa_1"]:
+		for rival in ["tutorial", "cup_1"]:
 			var value := rate(rival, GATES[rival], family, 30)
-			print("  %s contra %s: %d %%" % [family, rival, value * 100])
-			check(value >= 0.6, "%s contra %s gana %.2f" % [family, rival, value])
+			print("  %s against %s: %d %%" % [family, rival, value * 100])
+			check(value >= 0.6, "%s against %s wins %.2f" % [family, rival, value])
 
 
 func test_story_battles_are_fair() -> void:
@@ -45,17 +45,17 @@ func test_story_battles_are_fair() -> void:
 		for family in SHOP_SETS[Catalog.shop_tier(GATES[rival])]:
 			best = maxf(best, rate(rival, GATES[rival], family, 18))
 		print("  %s: %d %%" % [rival, best * 100])
-		check(best >= 0.5, "%s demasiado difícil (%.2f)" % [rival, best])
+		check(best >= 0.5, "%s is too hard (%.2f)" % [rival, best])
 
 
 ## A duel at the level shown on screen: nobody's first robot is hopeless, and shop gear gives an edge.
 func test_street_duels_are_fair() -> void:
 	for n in range(1, 13):
-		var id := "calle_%02d" % n
+		var id := "street_%02d" % n
 		var level: int = catalog.rivals[id].bots[0].level
 		var tier := Catalog.shop_tier(level)
 		var rates: Array = SHOP_SETS[tier].map(func(family): return rate(id, level, family, 18))
-		print("  %s nivel %d: %s" % [id, level, rates.map(func(r): return "%d %%" % (r * 100))])
-		check(rates.max() >= 0.6, "%s demasiado difícil" % id)
+		print("  %s level %d: %s" % [id, level, rates.map(func(r): return "%d %%" % (r * 100))])
+		check(rates.max() >= 0.6, "%s is too hard" % id)
 		if tier == 1:
-			check(rates.min() >= 0.4, "%s castiga a un inicial" % id)
+			check(rates.min() >= 0.4, "%s punishes a starter" % id)

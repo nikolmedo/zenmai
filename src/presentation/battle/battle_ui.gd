@@ -67,7 +67,7 @@ func set_fast(on: bool) -> void:
 	var plate := UiTheme.chip({"pad": Vector2(10, 2), "notch": 6.0})
 	var row := UiTheme.box(false, 8)
 	row.add_child(UiGlyph.make("tab_right"))
-	row.add_child(UiTheme.label(I18n.text("Ritmo rápido" if on else "Ritmo normal"), 15, UiTheme.AMBER if on else UiTheme.TEXT, "bold"))
+	row.add_child(UiTheme.label(I18n.text("Fast pace" if on else "Normal pace"), 15, UiTheme.AMBER if on else UiTheme.TEXT, "bold"))
 	plate.add_child(row)
 	_hint.add_child(plate)
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -228,12 +228,12 @@ func _open_actions(battle: Battle, actor: Fighter, can_surrender: bool, last: St
 	var column := UiTheme.box(true, 0)
 	plate.add_child(column)
 	var head := UiTheme.box(false, 12)
-	var title := UiTheme.label(I18n.text("Orden de trabajo"), 22, UiTheme.TEXT, "heading")
+	var title := UiTheme.label(I18n.text("Work order"), 22, UiTheme.TEXT, "heading")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var stock := Control.new()
 	stock.custom_minimum_size = Vector2(120, 36)
-	stock.draw.connect(func() -> void: BattleInk.coils(stock, Vector2(10, 16), 22, actor.cuerda, Fighter.MAX_CUERDA, 20))
+	stock.draw.connect(func() -> void: BattleInk.coils(stock, Vector2(10, 16), 22, actor.winding, Fighter.MAX_WINDING, 20))
 	head.add_child(stock)
 	column.add_child(head)
 	column.add_child(UiTheme.rule())
@@ -246,8 +246,8 @@ func _open_actions(battle: Battle, actor: Fighter, can_surrender: bool, last: St
 			Audio.play("accept")
 			_picked.emit(action.id)))
 	if can_surrender:
-		rows.append(ActionRow.make({"id": "surrender", "name": "Rendirse", "usable": true, "desc": "Abandona el duelo. Cuenta como derrota y el pecho queda roto."},
-			I18n.text("Solo en duelos callejeros"), func() -> void: _picked.emit("surrender")))
+		rows.append(ActionRow.make({"id": "surrender", "name": "Surrender", "usable": true, "desc": "Give up the duel. It counts as a defeat and leaves your torso broken."},
+			I18n.text("Street duels only"), func() -> void: _picked.emit("surrender")))
 	var focus: ActionRow
 	for row in rows:
 		row.focus_entered.connect(func() -> void: detail.text = _describe(row.action))
@@ -268,7 +268,7 @@ func _open_targets(foes: Array[Battler], action: Dictionary, last: Battler) -> v
 	var plate := UiTheme.panel({"pad": Vector2(18, 14), "fill": Color(UiTheme.GLASS, 0.88)})
 	var column := UiTheme.box(true, 8)
 	plate.add_child(column)
-	column.add_child(UiTheme.label(I18n.text("Blanco: %s") % I18n.text(action.name), 21, UiTheme.TEXT, "heading"))
+	column.add_child(UiTheme.label(I18n.text("Target: %s") % I18n.text(action.name), 21, UiTheme.TEXT, "heading"))
 	var line := UiTheme.box(false, 10)
 	column.add_child(line)
 	var rows: Array[Button] = []
@@ -305,13 +305,13 @@ func _confirm_surrender() -> bool:
 	var plate := UiTheme.panel({"pad": Vector2(28, 22)})
 	var column := UiTheme.box(true, 12)
 	plate.add_child(column)
-	column.add_child(UiTheme.label(I18n.text("¿Rendirse?"), 28, UiTheme.TEXT, "heading"))
-	var words := UiTheme.paragraph(I18n.text("El duelo termina en derrota y tu robot vuelve con el pecho roto."), 19)
+	column.add_child(UiTheme.label(I18n.text("Surrender?"), 28, UiTheme.TEXT, "heading"))
+	var words := UiTheme.paragraph(I18n.text("The duel ends in defeat and your robot comes back with a broken torso."), 19)
 	words.custom_minimum_size = Vector2(420, 60)
 	column.add_child(words)
-	var stay := UiButton.make(I18n.text("Seguir peleando"), func() -> void: _picked.emit(BACK), true)
+	var stay := UiButton.make(I18n.text("Keep fighting"), func() -> void: _picked.emit(BACK), true)
 	column.add_child(stay)
-	column.add_child(UiButton.make(I18n.text("Rendirse"), func() -> void: _picked.emit("yes")))
+	column.add_child(UiButton.make(I18n.text("Surrender"), func() -> void: _picked.emit("yes")))
 	_set_sheet(plate)
 	stay.grab_focus()
 	return await _picked == "yes"
@@ -356,18 +356,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 static func _origin(actor: Fighter, action: Dictionary) -> String:
 	if action.id == "wind":
-		return I18n.text("Siempre disponible")
+		return I18n.text("Always available")
 	if action.id == "ram":
-		return I18n.text("Todo el cuerpo")
+		return I18n.text("Whole body")
 	var words := ""
 	if action.has("slot"):
 		words = I18n.text(UiTheme.SLOT_NAMES[action.slot]) + " · "
 		if not actor.works(action.slot):
-			return words + I18n.text("pieza rota")
-		words += I18n.text(UiTheme.ELEMENT_NAMES.get(action.get("element", ""), "Apoyo"))
+			return words + I18n.text("part broken")
+		words += I18n.text(UiTheme.ELEMENT_NAMES.get(action.get("element", ""), "Support"))
 	else:
-		words = I18n.text("Kokoro %s") % I18n.text(actor.kokoro.name)
-	return words if action.usable else words + " · " + I18n.text("falta cuerda")
+		words = I18n.text("%s kokoro") % I18n.text(actor.kokoro.name)
+	return words if action.usable else words + " · " + I18n.text("not enough winding")
 
 
 static func _describe(action: Dictionary) -> String:
@@ -376,19 +376,19 @@ static func _describe(action: Dictionary) -> String:
 	match action.kind:
 		"attack", "drain":
 			var hits: int = action.get("hits", 1)
-			var words := I18n.text("Potencia %d, precisión %d.") % [action.power, action.accuracy]
+			var words := I18n.text("Power %d, accuracy %d.") % [action.power, action.accuracy]
 			if hits > 1:
-				words = I18n.text("Potencia %d en %d golpes, precisión %d.") % [action.power, hits, action.accuracy]
+				words = I18n.text("Power %d over %d hits, accuracy %d.") % [action.power, hits, action.accuracy]
 			var beaten: String = Battle.BEATS.get(action.element, "")
 			if beaten != "":
-				words += " " + I18n.text("Fuerte contra %s.") % I18n.text(UiTheme.ELEMENT_NAMES[beaten])
+				words += " " + I18n.text("Strong against %s.") % I18n.text(UiTheme.ELEMENT_NAMES[beaten])
 			if action.kind == "drain":
-				words += " " + I18n.text("Además roba 2 de cuerda.")
+				words += " " + I18n.text("Also steals 2 winding.")
 			return words
 		"guard":
-			return I18n.text("Reduce %d %% del daño recibido hasta tu próximo turno.") % action.power
+			return I18n.text("Cuts damage taken by %d%% until your next turn.") % action.power
 		"focus":
-			return I18n.text("Suma %d de precisión a tu próximo ataque.") % action.power
+			return I18n.text("Adds %d accuracy to your next attack.") % action.power
 		"repair":
-			return I18n.text("Repara %d puntos de tu pieza más dañada.") % action.power
+			return I18n.text("Repairs %d points on your most damaged part.") % action.power
 	return ""

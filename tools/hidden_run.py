@@ -5,7 +5,7 @@ import subprocess
 import sys
 from ctypes import wintypes
 
-DESKTOP = "karakuri_dev"
+DESKTOP = "zenmai_dev"
 GENERIC_ALL = 0x10000000
 STARTF_USESTDHANDLES = 0x100
 INFINITE = 0xFFFFFFFF

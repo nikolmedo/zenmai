@@ -56,7 +56,7 @@ func summary(slot: String) -> Dictionary:
 
 
 func _path(slot: String) -> String:
-	return "%s/partida_%s.json" % [_folder, slot]
+	return "%s/save_%s.json" % [_folder, slot]
 
 
 func _read(path: String) -> Dictionary:

@@ -5,7 +5,7 @@ const SOUNDS: Array[String] = ["move", "accept", "cancel", "buy", "equip", "repa
 	"break", "wind", "guard", "skill", "victory", "defeat", "level_up", "step", "talk", "slash", "shot", "spark"]
 const THEMES: Array[String] = ["title", "city", "battle", "boss", "final", "ending"]
 const MUSIC_BUS := "Musica"
-const EFFECTS_BUS := "Efectos"
+const EFFECTS_BUS := "Effects"
 const VOICES := 12
 const SILENCE := -60.0
 ## Random pitch spread; melodic cues stay in tune.

@@ -1,7 +1,7 @@
 config_version=5
 
 [application]
-config/name="Karakuri: Corazón de Cuerda"
+config/name="Zenmai: Wind-Up Heart"
 config/icon="res://assets/ui/icon.png"
 config/windows_native_icon="res://assets/ui/icon.ico"
 config/features=PackedStringArray("4.8")

@@ -1,160 +1,164 @@
-# Karakuri: Corazón de Cuerda — diseño y contrato técnico
+# Zenmai: Wind-Up Heart — design and technical contract
 
-Juego original de mundo abierto, 3D en tercera persona, con combates tácticos por turnos.
-Todo nombre, diseño, texto y sonido es propio. No se admiten referencias a franquicias existentes.
+An original 3D open-world game in third person, with tactical turn-based combat.
+Every name, design, text and sound is our own. References to existing franchises are not accepted.
+*Zenmai* is Japanese for mainspring: the coil that keeps a clockwork machine moving.
 
-## Premisa
-En **Shiokaze**, ciudad de canales junto al mar, la gente convive con los *karakuri*: autómatas
-artesanales que se mueven gracias a un **kokoro**, un corazón de vidrio con carácter propio al que hay
-que darle cuerda a mano. Hace diez años, a las 11:11, el Gran Reloj del faro se detuvo. Esa noche
-desapareció Aya, relojera y madre del protagonista. Hoy vivís con tu abuela Hisa en el taller
-**Tres Campanadas**. La **Copa Marea Alta** promete a quien la gane el honor de darle cuerda al Gran Reloj.
+## Premise
+In **Shiokaze**, a city of canals by the sea, people live alongside the *karakuri*: handcrafted automata
+that move thanks to a **kokoro**, a glass heart with a character of its own that has to be
+wound by hand. Ten years ago, at 11:11, the lighthouse's Great Clock stopped. That night
+Aya, clockmaker and mother of the protagonist, disappeared. Today you live with your grandmother Hisa at the
+**Three Chimes** workshop. The **High Tide Cup** promises its winner the honor of winding the Great Clock.
 
-La empresa **Perpetua**, dirigida por Kagami Enjo, vende kokoros que nunca necesitan cuerda. Funcionan
-porque drenan a los demás. Sus karakuri, los **Silentes**, no tienen voz.
-Giro: el Gran Reloj es un karakuri gigante y Aya lo detuvo desde adentro para que Perpetua no pudiera
-drenar a la ciudad entera. Final: la ciudad le da cuerda entre todos.
+The company **Perpetua**, run by Kagami Enjo, sells kokoros that never need winding. They work
+because they drain everyone else's. Its karakuri, the **Silents**, have no voice.
+Twist: the Great Clock is a giant karakuri, and Aya stopped it from the inside so that Perpetua could not
+drain the whole city. Ending: the city winds it together.
 
-Amigos: **Rin Kurose** (mensajera, inventa atajos, karakuri Vector) y **Tobi Hamada** (hijo de la
-cocinera de ramen, bonachón, karakuri Bastión). Rival: **Sora Ibuki** (perfeccionista, karakuri Lanza).
+Friends: **Rin Kurose** (courier, invents shortcuts, karakuri Vector) and **Tobi Hamada** (son of the
+ramen cook, good-natured, karakuri Bastion). Rival: **Sora Ibuki** (perfectionist, karakuri Lance).
 
 ## Karakuri
-Cinco piezas: `head`, `torso`, `arm_r`, `arm_l`, `legs`. Pierde quien se queda sin `torso`.
-Una pieza en 0 queda rota: no puede usar su acción. El daño persiste al salir del combate.
-Lenguaje visual: **robots de combate mecánicos**, compactos y heroicos, de anime de robots. Placas de blindaje facetadas con
-biseles, líneas de panel, tornillos y rejillas; marco interno gris oscuro visible en cuello, codos, cintura y rodillas;
-pistones, articulaciones de bola y manos con dedos. Casco con visor u ojos ópticos luminosos, hombreras, antebrazos-arma,
-piernas robustas con pies blindados. Dos colores fuertes por familia más metal. El kokoro brilla en un núcleo hexagonal
-del pecho y la llave de cuerda es una pieza mecánica pequeña en la mochila dorsal.
-Evitar: formas de juguete tradicional, cerámica, faroles, teteras, máscaras de teatro, cuerpos redondos o lisos.
-Todo diseño es original: sin cuernos de escarabajo o ciervo, sin cañones sobre la cabeza, sin V-fin, sin robot amarillo.
-Familias (id interno → nombre visible): `tsubame` → **Vector** (interceptor, azul cobalto y blanco), `kamado` → **Bastión**
-(blindado pesado, rojo y grafito), `hanabi` → **Salva** (artillero, verde azulado y naranja), `shirasagi` → **Lanza** (duelista,
-blanco y celeste), `komainu` → **Coloso** (demoledor, verde oliva y acero), `kitsune` → **Espectro** (sigilo, violeta y gris
-claro), `namazu` → **Dínamo** (eléctrico, petróleo y lima), `silente` → **Silente** (negro y blanco, una ranura óptica, sin llave).
-Iniciales: Vector (ligero), Bastión (pesado), Salva (a distancia).
+Five parts: `head`, `torso`, `arm_r`, `arm_l`, `legs`. Whoever loses their `torso` loses the duel.
+A part at 0 is broken: its action cannot be used. Damage persists after combat.
+Visual language: **mechanical combat robots**, compact and heroic, in the spirit of robot anime. Faceted armor plates with
+bevels, panel lines, bolts and grilles; a dark grey inner frame visible at the neck, elbows, waist and knees;
+pistons, ball joints and hands with fingers. Helmets with a visor or glowing optics, shoulder guards, weapon forearms,
+sturdy legs with armored feet. Two strong colors per family plus metal. The kokoro glows in a hexagonal core
+on the chest, and the winding key is a small mechanical piece on the backpack.
+Avoid: traditional toy shapes, ceramics, lanterns, teapots, theater masks, round or smooth bodies.
+Every design is original: no beetle or stag horns, no cannons over the head, no V-fin, no yellow robot.
+Families (internal id → visible name): `tsubame` → **Vector** (interceptor, cobalt blue and white), `kamado` → **Bastion**
+(heavy armor, red and graphite), `hanabi` → **Salvo** (gunner, teal and orange), `shirasagi` → **Lance** (duelist,
+white and light blue), `komainu` → **Colossus** (demolisher, olive green and steel), `kitsune` → **Specter** (stealth, violet and light
+grey), `namazu` → **Dynamo** (electric, petrol and lime), `silent` → **Silent** (black and white, a single optical slit, no key).
+Starters: Vector (light), Bastion (heavy), Salvo (ranged).
 
-## Combate
-Línea de tiempo por velocidad. Recurso: **cuerda** (0 a 6). Cada acción cuesta cuerda; "Dar cuerda" recupera 3.
-Elementos: `golpe` > `disparo` > `corte` > `golpe` (x1.35 / x0.75); `chispa` es neutral y quita cuerda.
-Se elige blanco y pieza. El jugador maneja su karakuri; los amigos actúan solos.
-Cada pieza tiene su precisión (`Battle.AIM`) y cada brazo sano cubre el torso (`COVER`). Romper una pieza da 2 de cuerda
-y atrasa medio turno al rival. Quien se queda sin armas todavía tiene el Topetazo, así ningún duelo se traba.
-En la calle, el ganador se queda con una pieza que rompió y no tenía.
+## Combat
+A timeline ordered by speed. Resource: **winding** (0 to 6). Every action costs winding; "Wind Up" restores 3.
+Elements: `strike` > `shot` > `slash` > `strike` (x1.35 / x0.75); `spark` is neutral and steals winding.
+You choose a target and a part. The player controls their own karakuri; friends act on their own.
+Every part has its own accuracy (`Battle.AIM`) and every healthy arm covers the torso (`COVER`). Breaking a part gives 2 winding
+and delays the rival by half a turn. A robot left without weapons still has its Headbutt, so no duel can stall.
+In the street, the winner keeps a part they broke and did not own.
 
-## Progresión
-Nivel de pieza (máx. 10), de kokoro (máx. 15, desbloquea habilidad a nivel 1, 5 y 10) y de artesano (máx. 30).
-Moneda: **ryo**. Reparar cuesta según daño; la abuela Hisa repara gratis hasta el 50 %, así nunca hay bloqueo.
+## Progression
+Part level (max 10), kokoro level (max 15, unlocks a skill at levels 1, 5 and 10) and artisan level (max 30).
+Currency: **ryo**. Repairs cost according to damage; Grandma Hisa repairs up to 50 % for free, so the player is never blocked.
 
-## Exploración
-30 engranajes sueltos (`GearHunt.SPOTS`, generados por `tools/gear_spots.gd`; el orden queda en la partida guardada: no se
-cambia después de publicar). Cada diez, una pieza. El rickshaw a cuerda une las paradas ya visitadas.
-Pasos de misión: `talk`, `battle`, `find` (engranajes) y `deliver` (entrega contra reloj; si se acaba, se vuelve a buscar).
+## Exploration
+30 loose gears (`GearHunt.SPOTS`, generated by `tools/gear_spots.gd`; saves store their order, so it does not
+change after release). Every ten, a part. The wind-up rickshaw links the stops already visited.
+Quest steps: `talk`, `battle`, `find` (gears) and `deliver` (against the clock; when time runs out, you pick it up again).
 
-## Guardado
-Desde el menú de pausa en cualquier momento de la exploración, 3 ranuras más la ranura automática.
-`GameState.autosave` empieza en `ASK`: nada se guarda solo hasta que la persona acepta, y se le pregunta tras el primer
-duelo. Todo guardado automático pasa por `Game.autosave()`, que relee el archivo y emite `autosaved(ok)`; `UiSaveBadge`
-muestra el engranaje mientras guarda y luego la tilde o la cruz. Durante un combate no se guarda.
+## Saving
+From the pause menu at any point while exploring, with 3 slots plus the automatic slot.
+`GameState.autosave` starts at `ASK`: nothing saves by itself until the player agrees, and they are asked after the first
+duel. Every automatic save goes through `Game.autosave()`, which reads the file back and emits `autosaved(ok)`; `UiSaveBadge`
+shows the gear while saving and then a tick or a cross. The game does not save during combat.
 
-## Dirección de arte
-Guía pedida por el usuario. Fija **cómo se dibuja**, no qué se dibuja: robots, personajes, ciudad, tiendas, carteles,
-marcas e interfaz son propios de Karakuri. No se usan nombres, siluetas ni logotipos de Medabots ni de otros juegos.
+## Art direction
+Sets **how things are drawn**, not what is drawn: robots, characters, city, shops, signs,
+brands and interface belong to Zenmai. No names, silhouettes or logos from other games or series.
 
-- **Render:** anime 3D NPR con cel-shading nítido. Dos o tres bandas duras: base, sombra media y luz de borde afilada.
-  Sin degradés fotorrealistas ni microtexturas PBR ruidosas.
-- **Contornos:** finos, limpios y oscuros, carbón cálido `2b2430`, nunca negro puro. Marcados en personajes y robots;
-  en el fondo se afinan y se funden con la distancia por perspectiva atmosférica.
-- **Luz y color:** mediodía soleado, cielo cian vibrante y nubes pintadas. Entorno algo desaturado (grises cálidos, ladrillo
-  apagado, verdes suaves) para que resalten protagonistas y robots (amarillo, naranja, rojo, azul, blanco metálico).
-  Sombras azul grisáceo, ya no lavanda.
-- **Materiales:** arquitectura y calles pintadas a mano, con poco ruido. Robots lisos, con bandas blancas duras de brillo y
-  líneas de panel finas, como metal pulido o plástico de calidad.
-- **Reflejos:** el agua refleja la escena real (`WaterMirror`, solo cerca del agua y a baja resolución). Los vidrios, y el piso
-  visto casi al ras, reflejan una panorámica fija (`sky/street.png`): tras cambios grandes en la ciudad se rehace con
-  `tools/shot.sh res://tools/bake_street.gd -- bake` y una importación. Siempre suaves y en escalones, nunca espejos realistas.
-- **Mundo:** barrio japonés futurista y cotidiano: canales, postes con cables, tiendas chicas, transporte elevado,
-  anillos de duelo holográficos y neón cian/azul discreto. Hitos: faro con el Gran Reloj, teleférico, canal, puentes, santuario.
-- **Interfaz:** vidrio oscuro translúcido, geométrico, con bordes finos cian o blancos y letra sans nítida. En juego, poco y en las
-  esquinas. Menús con el modelo 3D grande, filtros con iconos y barras de datos breves. Ámbar para lo elegido.
+- **Rendering:** 3D anime NPR with crisp cel shading. Two or three hard bands: base, mid shadow and a sharp rim light.
+  No photorealistic gradients or noisy PBR microtextures.
+- **Outlines:** thin, clean and dark, warm charcoal `2b2430`, never pure black. Pronounced on characters and robots;
+  in the background they thin out and fade with distance through atmospheric perspective.
+- **Light and color:** sunny midday, vibrant cyan sky and painted clouds. Slightly desaturated surroundings (warm greys, muted
+  brick, soft greens) so that protagonists and robots stand out (yellow, orange, red, blue, metallic white).
+  Blue-grey shadows, no longer lavender.
+- **Materials:** hand-painted architecture and streets, with little noise. Smooth robots, with hard white bands of shine and
+  thin panel lines, like polished metal or quality plastic.
+- **Reflections:** water reflects the real scene (`WaterMirror`, only near the water and at low resolution). Glass, and the ground
+  seen at a grazing angle, reflect a fixed panorama (`sky/street.png`): after big changes to the city, bake it again with
+  `tools/shot.sh res://tools/bake_street.gd -- bake` and an import. Always soft and stepped, never realistic mirrors.
+- **World:** a futuristic, everyday Japanese neighborhood: canals, poles with cables, small shops, elevated transport,
+  holographic duel rings and discreet cyan/blue neon. Landmarks: lighthouse with the Great Clock, cable car, canal, bridges, shrine.
+- **Interface:** dark translucent glass, geometric, with thin cyan or white borders and crisp sans lettering. In play, little of it and in the
+  corners. Menus with the large 3D model, icon filters and short data bars. Amber for the current choice.
 
-Acentos: cian `5fe0e6`, ámbar `ffb83d`, vidrio `101c2b` al 80 %, texto `f2f8fb`, texto suave `9fb6c6`, peligro `ff6b57`, bien `63d98a`.
-Toda ejecución de prueba usa `tools/godot.sh` o `tools/shot.sh`, que renderizan en un escritorio invisible y sin sonido.
+Accents: cyan `5fe0e6`, amber `ffb83d`, glass `101c2b` at 80 %, text `f2f8fb`, soft text `9fb6c6`, danger `ff6b57`, good `63d98a`.
+Every test run uses `tools/godot.sh` or `tools/shot.sh`, which render on an invisible desktop and without sound.
 
-## Arquitectura
-`src/domain` reglas puras (RefCounted, sin nodos) · `src/application` casos de uso · `src/infrastructure`
-archivos · `src/presentation` nodos. Las dependencias apuntan solo hacia el dominio. Contenido en `data/*.json`.
+## Architecture
+`src/domain` pure rules (RefCounted, no nodes) · `src/application` use cases · `src/infrastructure`
+files · `src/presentation` nodes. Dependencies only point towards the domain. Content lives in `data/*.json`.
 
-## Contratos entre módulos
-Familias de piezas: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
-`kitsune`, `namazu`, `silente` (aspecto de cada una en la sección Karakuri).
+## Contracts between modules
+Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
+`kitsune`, `namazu`, `silent` (their looks are described in the Karakuri section).
 
 `KarakuriModel` (Node3D, `src/presentation/actors/karakuri_model.gd`)
-- `build(families: Dictionary, kokoro_color: Color)`; clave slot, valor familia. Altura aproximada 1.1 m.
-- `play(anim: String)`: idle, walk, melee, ranged, guard, hit, wind, defeat, victory. Señal `anim_finished(anim)`.
+- `build(families: Dictionary, kokoro_color: Color)`; slot as key, family as value. About 1.1 m tall.
+- `play(anim: String)`: idle, walk, melee, ranged, guard, hit, wind, defeat, victory. Signal `anim_finished(anim)`.
 - `set_broken(slot: String, broken: bool)` · `slot_position(slot: String) -> Vector3` (global).
 
 `HumanModel` (Node3D, `src/presentation/actors/human_model.gd`)
 - `build(look: Dictionary)`: `skin`, `hair_color`, `top_color`, `bottom_color`, `shoes_color` (hex);
-  `hair` (corto, melena, coleta, rodete, puntas, rapado), `top` (haori, campera, delantal, uniforme),
-  `hat` (ninguno, gorra, sombrero_paja, vincha), `accessory` (ninguno, bufanda, mochila, anteojos). Altura 1.6 m.
+  `hair` (short, long, ponytail, bun, spiky, buzz), `top` (haori, jacket, apron, uniform),
+  `hat` (none, cap, straw_hat, headband), `accessory` (none, scarf, backpack, glasses). 1.6 m tall.
 - `play(anim)`: idle, walk, run, talk, wave, cheer.
-- `sit` y `perch` apoyan la cadera en la altura de `SEATS` y calculan las piernas según el cuerpo. El aspecto lleva `seated` para que
-  abrigos y polleras no atraviesen el asiento. Lo revisa `playthrough -- seated`.
-- `every`: cuadros entre poses; solo la gente fuera de cámara se anima con menos frecuencia.
+- `sit` and `perch` rest the hips at the height in `SEATS` and work out the legs from the body. The look carries `seated` so that
+  coats and skirts do not go through the seat. Checked by `playthrough -- seated`.
+- `every`: frames between poses; only people off camera are animated less often.
 
 `CityBuilder` (Node3D, `src/presentation/world/city_builder.gd`)
-- `build()`: geometría con colisiones, mar, cielo y vegetación. `point(id: String) -> Transform3D`, `has_point(id)`.
-- Puntos: `spawn`, `taller`, `bazar`, `boutique`, `clinica`, `plaza`, `estadio`, `muelle`, `santuario`, `faro`,
-  `teleferico`, `ramen` y `npc_01` … `npc_16`. `routes() -> Array[PackedVector3Array]` para peatones.
-- `map_shapes() -> Array[Dictionary]`: `{kind: "road|water|building|park", rect: Rect2}` para el minimapa.
-Frente de todo modelo: **-Z**. Unidades en metros.
+- `build()`: geometry with collisions, sea, sky and vegetation. `point(id: String) -> Transform3D`, `has_point(id)`.
+- Points: `spawn`, `workshop`, `bazaar`, `boutique`, `clinic`, `plaza`, `stadium`, `pier`, `shrine`, `lighthouse`,
+  `cable_car`, `ramen` and `npc_01` … `npc_16`. `routes() -> Array[PackedVector3Array]` for pedestrians.
+- `map_shapes() -> Array[Dictionary]`: `{kind: "road|water|building|park", rect: Rect2}` for the minimap.
 
-### Pantallas y servicios
-Autoloads: `Game` (`session`, `catalog`, `saves`, `start_new`, `load_slot`, `save_slot`, señales `changed`, `notice`) y
+Every model faces **-Z**. Units are meters.
+
+### Screens and services
+Autoloads: `Game` (`session`, `catalog`, `saves`, `start_new`, `load_slot`, `save_slot`, signals `changed`, `notice`) and
 `Audio` (`play(sound)`: move, accept, cancel, buy, equip, repair, hit, heavy_hit, miss, break, wind, guard, skill, victory,
-defeat, level_up, step, talk · `music(theme)`: title, city, battle, boss, final, ending, "" para silencio).
+defeat, level_up, step, talk · `music(theme)`: title, city, battle, boss, final, ending, "" for silence).
 
-Toda pantalla es un `Control` a pantalla completa creado con `.new()`, con navegación completa por foco (teclado y
-joystick), mouse opcional, `ui_cancel` para volver y señal `closed`. Carpeta `src/presentation/ui/`:
-- `TitleScreen`: señales `new_game`, `load_requested(slot)`, `quit_requested`.
-- `CreationScreen`: nombre, apariencia con modelo 3D, kokoro y uno de tres karakuri. Señal `finished(name, look, kokoro_id, starter)`.
-- `WorkshopScreen`: piezas y kokoro equipados, inventario, comparación, niveles.
-- `ShopScreen`: `open(kind)` con `bazar` (piezas y kokoros, comprar y vender) o `boutique` (ropa con prueba 3D).
-- `ClinicScreen` · `PauseScreen` (continuar, guardar, cargar, controles, opciones, salir; señal `action(id)`) · `JournalScreen` (misiones, elegir la que se sigue).
-- `DialogueBox`: `play(lines: Array)`, líneas `[orador, texto]`, reemplaza `{nombre}`; señal `finished`; `ask(text, options) -> int` con await.
+Every screen is a full-screen `Control` created with `.new()`, fully navigable by focus (keyboard and
+gamepad), with optional mouse, `ui_cancel` to go back and a `closed` signal. Folder `src/presentation/ui/`:
+- `TitleScreen`: signals `new_game`, `load_requested(slot)`, `quit_requested`.
+- `CreationScreen`: name, looks with a 3D model, kokoro and one of three karakuri. Signal `finished(name, look, kokoro_id, starter)`.
+- `WorkshopScreen`: equipped parts and kokoro, inventory, comparison, levels.
+- `ShopScreen`: `open(kind)` with `bazaar` (parts and kokoros, buy and sell) or `boutique` (clothes with a 3D fitting).
+- `ClinicScreen` · `PauseScreen` (continue, save, load, controls, options, quit; signal `action(id)`) · `JournalScreen` (quests, choosing which one to follow).
+- `DialogueBox`: `play(lines: Array)`, lines `[speaker, text]`, replaces `{name}`; signal `finished`; `ask(text, options) -> int` with await.
 - `Hud`: `setup(map_shapes)`, `update_player(position, yaw)`, `set_markers(Array[{position, kind}])`, `set_prompt(text)`, `set_objective(title, text, distance)`, `toast(text)`.
 - `ResultsScreen`: `open(report)`.
-- `MapScreen`: mapa (`UiCityMap`) con historias y lugares; elegir marca el destino, señal `travel(stop)` para el rickshaw.
-- `UiPointers`: carteles sobre las personas: `main`, `side`, `locked`, `goal` (rombos) y `duel`, `shop`, `talk` (chicos). Fuera de
-  cuadro, el que se sigue queda como flecha en el borde.
-- `StreetGuide` (`explore/`): `path(from, to)`, camino a pie con A* en celdas de 2 m sobre `map_shapes()`.
-- `DialogueBox.ask(text, options, kinds)`: una opción de historia va a color pleno, con icono y rótulo.
-- `UiSettings.fit_detail()`: tope de 1,75 millones de puntos para el mundo 3D; textos y menús usan toda la resolución.
+- `MapScreen`: map (`UiCityMap`) with stories and places; choosing one sets the destination, signal `travel(stop)` for the rickshaw.
+- `UiPointers`: signs over people: `main`, `side`, `locked`, `goal` (diamonds) and `duel`, `shop`, `talk` (small). Out of
+  frame, the one being followed stays as an arrow at the edge.
+- `StreetGuide` (`explore/`): `path(from, to)`, a walking route with A* over 2 m cells on `map_shapes()`.
+- `DialogueBox.ask(text, options, kinds)`: a story option is shown in full color, with an icon and a label.
+- `UiSettings.fit_detail()`: caps the 3D world at 1.75 million pixels; text and menus use the full resolution.
 
-Destino: `GameSession.head_for(point)` fija `GameState.goal`; se borra al llegar o al seguir una historia.
+Destination: `GameSession.head_for(point)` sets `GameState.goal`; it is cleared on arrival or when a story is followed.
 
-`BattleScene` (Node3D, `src/presentation/battle/battle_scene.gd`): `start(rival_id: String, seed: int)`, señal `finished(report: Dictionary)`.
+`BattleScene` (Node3D, `src/presentation/battle/battle_scene.gd`): `start(rival_id: String, seed: int)`, signal `finished(report: Dictionary)`.
 
-### Idiomas
-Español (origen) e inglés. El texto en español es la clave; la traducción vive en `data/i18n/en_<modulo>.json`
-(`{"texto en español": "English text"}`). Todo texto visible pasa por `tr("...")` o `I18n.text(...)` **antes** de
-formatear con `%`, incluidos los datos (nombres, descripciones, diálogos) y lo dibujado en `_draw`.
-Las pantallas se actualizan al cambiar el idioma. Los carteles de la ciudad son nombres propios y no cambian.
+### Languages
+English (source) and Spanish. The English text is the key; the translation lives in `data/i18n/es_<module>.json`
+(`{"English text": "texto en español"}`). Every visible text goes through `tr("...")` or `I18n.text(...)` **before**
+being formatted with `%`, including data (names, descriptions, dialogue) and anything drawn in `_draw`.
+Two different Spanish texts need two different English texts, since each English text has a single translation.
+Screens refresh when the language changes. City signs are translated while the city is built (`es_signs.json`), so they
+change the next time it loads.
 
-## Vara de calidad visual
-Las imágenes de referencia del usuario fijan el **nivel de acabado**, nunca el contenido: robots, personajes, lugares,
-carteles e interfaz son propios. Cada ronda se puntúa de 1 a 5 a la altura de los ojos y con la cámara de juego.
+## Visual quality bar
+The reference images set the **level of finish**, never the content: robots, characters, places,
+signs and interface are our own. Each round is scored from 1 to 5 at eye level and with the game camera.
 
-| Criterio | Meta | Hoy |
+| Criterion | Goal | Today |
 | --- | --- | --- |
-| Contorno de tinta en edificios y objetos cercanos | líneas finas y parejas, también dentro de la forma | 4 |
-| Materiales | juntas, ladrillo, revoque, desgaste y manchas suaves pintadas | 3,5 |
-| Luz | degradés cálidos y fríos, oclusión en esquinas, reflejos en vidrio y agua | 4 |
-| Densidad urbana | cables, cañerías, carteles, plantas y equipos en cada fachada | 4 |
-| Vida en la calle | gente y robots variados a la vista desde cualquier punto | 3,5 |
-| Profundidad | capas: primer plano, calle, torres lejanas, montes con bruma | 4,5 |
-| Robots | planchas con volumen, brillo pintado, líneas de panel finas, siluetas con carácter | 4 |
-| Personas | manos, ropa con pliegues, proporciones y poses naturales | 4 |
+| Ink outline on buildings and nearby objects | thin, even lines, also inside the shape | 4 |
+| Materials | joints, brick, plaster, wear and soft painted stains | 3.5 |
+| Light | warm and cool gradients, corner occlusion, reflections in glass and water | 4 |
+| Urban density | cables, pipes, signs, plants and equipment on every facade | 4 |
+| Street life | varied people and robots in view from any point | 3.5 |
+| Depth | layers: foreground, street, distant towers, misty hills | 4.5 |
+| Robots | plates with volume, painted shine, thin panel lines, silhouettes with character | 4 |
+| People | hands, clothes with folds, natural proportions and poses | 4 |
 
-Se sigue puliendo hasta que ningún criterio baje de 4 y el juego sostenga 60 fps en la PC de desarrollo.
+Polishing continues until no criterion is below 4 and the game holds 60 fps on the development PC.

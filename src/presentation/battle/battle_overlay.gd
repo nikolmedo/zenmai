@@ -16,7 +16,7 @@ func _init() -> void:
 func say(at: Vector3, words: String, font_size: int, tone: Color, life := 1.0, delay := 0.0) -> void:
 	# Notices born together on the same spot stack upwards.
 	var row := _notes.filter(func(n: Dictionary) -> bool: return n.age < 0.6 and n.at.distance_to(at) < 0.7).size()
-	if words == I18n.text("Falla"):
+	if words == I18n.text("Miss"):
 		font_size = 48
 		tone = Color.WHITE
 	_notes.append({"row": row, "at": at, "words": words, "size": font_size, "tone": tone, "life": life, "age": -delay, "drift": randf_range(-16.0, 16.0)})

@@ -5,7 +5,7 @@ extends UiScreen
 
 signal travel(stop: String)
 
-const PLACE_KINDS := {"taller": "taller", "bazar": "bazar", "boutique": "boutique", "clinica": "clinica"}
+const PLACE_KINDS := {"workshop": "workshop", "bazaar": "bazaar", "boutique": "boutique", "clinic": "clinic"}
 
 var map: UiCityMap
 var guide: StreetGuide
@@ -23,7 +23,7 @@ var _about_text: Label
 
 
 func _build() -> void:
-	set_title("Mapa de Shiokaze", "Elegí a dónde ir: el camino queda marcado en la ciudad.", false)
+	set_title("Map of Shiokaze", "Choose where to go: the way stays marked in the city.", false)
 	var column := UiTheme.box(true, 12)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.size_flags_stretch_ratio = 2.1
@@ -74,7 +74,7 @@ func _fill() -> void:
 	_rows.clear()
 	var game := session()
 	var together := {}
-	_section("Historias")
+	_section("Stories")
 	for id in game.quests.active():
 		var quest: Dictionary = game.catalog.quests[id]
 		var point: String = game.quests.place(id)
@@ -82,13 +82,13 @@ func _fill() -> void:
 		var step := game.quests.step(id)
 		var text: String = UiTheme.t(step.objective)
 		if not game.quests.level_met(id):
-			text = UiTheme.t("Llegá a nivel %d de artesano: buscá duelos en la calle") % step.min_level
+			text = UiTheme.t("Reach artisan level %d: look for street duels") % step.min_level
 		_entry({"key": "quest:" + id, "name": UiTheme.t(quest.name), "text": text, "kind": "main" if quest.main else "side",
 			"point": point, "title": false, "shift": Vector2(34.0 * (together[point] - 1), -36)})
-	_section("Lugares")
+	_section("Places")
 	for id: String in JournalScreen.PLACES:
 		if points.has(id):
-			var text := "Tiene parada de rickshaw." if _can_ride(id) else ("Acá hay una parada de rickshaw que todavía no usaste." if stops.has(id) else "")
+			var text := "It has a rickshaw stop." if _can_ride(id) else ("There is a rickshaw stop here you have not used yet." if stops.has(id) else "")
 			_entry({"key": "place:" + id, "name": UiTheme.t(JournalScreen.PLACES[id]), "text": UiTheme.t(text), "kind": PLACE_KINDS.get(id, "place"), "point": id})
 	map.places = _entries.duplicate()
 	map.places.reverse()
@@ -145,10 +145,10 @@ func look_at_place(key: String) -> void:
 	map.focus_on(entry.at)
 	_about.text = entry.name
 	_about_text.text = entry.text
-	var hints := [["ui_accept", "Ir hasta acá"], ["tab_left", "Acercar o alejar", map.toggle_zoom]]
+	var hints := [["ui_accept", "Go here"], ["tab_left", "Zoom in or out", map.toggle_zoom]]
 	if _can_ride(entry.point):
-		hints.append(["tab_right", "Viajar en rickshaw", ride])
-	hints.append(["ui_cancel", "Cerrar"])
+		hints.append(["tab_right", "Travel by rickshaw", ride])
+	hints.append(["ui_cancel", "Close"])
 	set_hints(hints)
 
 
@@ -160,13 +160,13 @@ func choose(key: String) -> void:
 	var game := session()
 	if key.begins_with("quest:"):
 		game.track_quest(key.trim_prefix("quest:"))
-		say("Destino marcado", true)
+		say("Destination set", true)
 	elif goal_key() == key:
 		game.head_for("")
-		say("Destino quitado", true)
+		say("Destination cleared", true)
 	else:
 		game.head_for(entry.point)
-		say("Destino marcado", true)
+		say("Destination set", true)
 	Game.changed.emit()
 	_mark_goal()
 	look_at_place(key)
@@ -185,7 +185,7 @@ func ride() -> void:
 	if entry.is_empty() or not _can_ride(entry.point):
 		return
 	if not session().quests.delivery.is_empty():
-		say("Con un encargo encima no podés tomar el rickshaw.")
+		say("You cannot take the rickshaw while carrying a parcel.")
 		return
 	travel.emit(entry.point)
 	close()

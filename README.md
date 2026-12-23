@@ -1,48 +1,128 @@
-# Karakuri: Corazón de Cuerda
+<div align="center">
 
-Juego original de mundo abierto en 3D, con robots artesanales por piezas y duelos tácticos por turnos.
-Hecho con Godot 4.8. En **Shiokaze**, ciudad de canales junto al mar, el Gran Reloj lleva diez años detenido
-a las 11:11. Armá tu karakuri, elegí el carácter de su kokoro y ganá la Copa Marea Alta para darle cuerda.
+# Zenmai: Wind-Up Heart
 
-## Controles
+**Build a robot. Wind its heart by hand. Wake up a city where time stopped at 11:11.**
 
-| Acción | Teclado y mouse | Joystick |
+An original open-world robot RPG with tactical, part-by-part duels, made with Godot 4.8.
+
+![Title screen of Zenmai: a robot built from mixed parts in front of the lighthouse and its Great Clock](docs/media/title.webp)
+
+[The game](#the-game) · [Features](#features) · [Controls](#controls) · [Run it](#run-it) · [Development](#development)
+
+</div>
+
+## The game
+
+In **Shiokaze**, a city of canals by the sea, people live alongside the *karakuri*: handcrafted robots that run on a
+**kokoro**, a glass heart with a character of its own. A kokoro has no battery. Someone has to wind it by hand.
+
+Ten years ago, at 11:11, the Great Clock in the lighthouse stopped. That same night its clockmaker, your mother, disappeared.
+
+Today your grandmother hands you your first karakuri. The **High Tide Cup** is about to begin, and whoever wins it gets to
+wind the Great Clock. But karakuri are coming back from the harbor without a voice, and a company called Perpetua is
+selling hearts that never need winding.
+
+> *Zenmai* (ゼンマイ) is Japanese for mainspring, the coil that keeps a clockwork machine alive.
+
+## Features
+
+### A city to get lost in
+
+![The plaza of Shiokaze, with a holographic duel ring, shops and an elevated train](docs/media/city.webp)
+
+Walk along canals, markets, a shrine and a working harbor under a hand-painted sky. Talk to the neighbors, deliver ramen before it
+gets cold, chase 30 loose gears across the city or take the wind-up rickshaw. If someone on the street looks ready for
+a duel, they probably are.
+
+### Duels where every part matters
+
+![Choosing which part of the rival to hit, with the odds and the consequence of breaking each one](docs/media/aim.webp)
+
+Don't just attack: choose **where**. Break the legs to slow a rival down, the head to ruin their aim, or an arm to silence a weapon and
+expose the torso behind it. Lose your own torso and the duel is over.
+
+- **Winding is your energy.** Every action spends it, and stopping to wind up costs you a turn.
+- **Strike beats shot, shot beats slash, slash beats strike.** Spark ignores them all and steals winding.
+- **Break it, keep it.** Win a street duel and you can take home a part you broke.
+
+![Rin's robot lands a Double Thrust in a three-on-three duel by the sea](docs/media/duel.webp)
+
+Fight alone in the Cup, or three on three alongside your friends Rin and Tobi.
+
+### Your robot, your way
+
+![The workbench, with a robot, its five parts and the details of the selected one](docs/media/workbench.webp)
+
+Mix **40 parts from 8 families**, from the light and sharp Vector to the heavily armored Bastion. Then choose its heart: **8 kokoros**, each
+with its own temper and three skills to unlock. Parts, hearts and you all level up, and damage stays until it is repaired.
+
+### A story with heart
+
+![The High Tide Cup stadium during the first round](docs/media/stadium.webp)
+
+- **14 stories**: 8 chapters of the main plot and 6 neighborhood tales.
+- **22 rivals and gangs**, from a baker whose dough is rising to the undefeated Mrs. Ume.
+- Playable in **English and Spanish**, with keyboard and mouse or a gamepad.
+
+### Made from scratch
+
+No asset packs. The robots, the people and the whole city are modeled in code, and the music and sound effects are synthesized by a
+[Python script](tools/make_audio.py). Every design is original.
+
+## Controls
+
+| Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
-| Moverse / cámara | WASD o flechas / mouse | Stick izquierdo / derecho |
-| Correr / saltar | Shift / Espacio | Stick izquierdo o gatillo izquierdo / X |
-| Hablar, desafiar, confirmar | E, Enter | A |
-| Volver | Esc | B |
-| Banco de trabajo / misiones | T / J | Y / Back |
-| Mapa de la ciudad | M | Cruz ↑ |
-| Ficha técnica (dentro del banco) | T | Y |
-| Cambiar pestaña | Q / E | LB / RB |
-| Pausa y guardado | Esc | Start |
+| Move / camera | WASD or arrows / mouse | Left stick / right stick |
+| Run / jump | Shift / Space | Left stick click or left trigger / X |
+| Talk, challenge, confirm | E, Enter | A |
+| Back | Esc | B |
+| Workbench / notebook | T / J | Y / Back |
+| City map | M | D-pad ↑ |
+| Technical sheet (at the workbench) | T | Y |
+| Switch tabs | Q / E | LB / RB |
+| Pause and save | Esc | Start |
 
-Se puede guardar en cualquier momento de la exploración desde la pausa (3 ranuras). Tras el primer duelo el juego
-pregunta si querés guardado automático; con él activo guarda después de cada duelo y de cada paso de misión, y un
-engranaje abajo a la derecha avisa cuándo guarda y cuándo terminó. Se cambia en Pausa, Opciones. Durante un duelo no se guarda.
+You can save at any time while exploring, in three slots. After your first duel the game asks whether you want it to save automatically too.
 
-En el mapa se ven las historias y los lugares. Al elegir uno, el camino queda marcado en el minimapa y una flecha en pantalla indica hacia dónde ir.
-El rombo con `!` señala a quien hace avanzar la historia: ámbar para la principal, cian para las secundarias.
+On a large display, if the game does not feel smooth, choose *Smoother* in Pause → Options → Picture.
 
-En pantallas grandes el mundo se dibuja con menos puntos para mantener la fluidez. Se cambia en Pausa, Opciones, Imagen.
+## Run it
 
-## Desarrollo
+Zenmai is in development and has no packaged release yet. To play it from source:
 
-Requiere Godot 4.8 en `.tools/godot/`, o la variable `GODOT` apuntando al ejecutable.
+1. Get [Godot 4.8](https://godotengine.org/download) (the standard version, no .NET needed).
+2. Clone or download this repository.
+3. Open `project.godot` in Godot and press **F5**. The first import takes a moment.
+
+| Platform | Status |
+| --- | --- |
+| Windows x64 and ARM64 | Main target |
+| macOS | Export preset included; distributing it needs Apple signing and notarization |
+| Android | Planned; touch controls are missing |
+
+## Development
+
+The scripts look for Godot in `.tools/godot/`, or wherever the `GODOT` variable points. On Windows, run them from Git Bash.
 
 ```bash
-tools/godot.sh --path .            # jugar (con HIDE=1 corre en un escritorio invisible)
-tools/test.sh                      # todos los tests, en paralelo
-tools/test.sh battle session       # solo esas suites
-tools/shot.sh res://tools/playthrough.gd -- walk   # el juego se recorre solo y guarda capturas
-tools/export.sh                    # ejecutables de Windows (x64 y ARM64) en build/
+tools/godot.sh --path .            # play (HIDE=1 runs it on an invisible desktop)
+tools/test.sh                      # every test suite, in parallel
+tools/test.sh battle session       # only those suites
+tools/shot.sh res://tools/playthrough.gd -- walk   # the game walks itself and saves screenshots
+tools/export.sh                    # Windows builds (x64 and ARM64) in build/
 ```
 
-Diseño, historia y arquitectura: [docs/DESIGN.md](docs/DESIGN.md).
+The code is split into layers that only depend inwards:
 
-## Plataformas
+```text
+src/domain          pure rules: battle, progression, quests
+src/application     use cases
+src/infrastructure  content and save files
+src/presentation    Godot scenes: city, battle, interface, audio
+data                parts, kokoros, rivals and quests as JSON
+```
 
-- **Windows** x64 y ARM64: objetivo principal.
-- **macOS**: preset incluido. Para distribuirlo hace falta firmarlo y notarizarlo desde una cuenta de Apple.
-- **Android**: el render móvil y los tamaños táctiles ya están previstos. Faltan controles táctiles y el SDK.
+English is the source language and the Spanish translation lives in `data/i18n/`. The story, the art direction and the contracts between
+modules are in the [design document](docs/DESIGN.md) (spoilers included).

@@ -359,7 +359,7 @@ func wind_key(t: Transform3D, size: float, col: Color) -> void:
 
 ## Bakes a text into the buffer, facing -Z and centred on the origin of `t`.
 func text(t: Transform3D, content: String, height: float, col: Color, max_width := 0.0) -> void:
-	var stamp := text_stamp(content)
+	var stamp := text_stamp(I18n.text(content))
 	if max_width > 0.0:
 		height = minf(height, max_width / stamp.bounds().size.x)
 	var was := kind

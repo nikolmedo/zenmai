@@ -4,7 +4,7 @@ extends RefCounted
 
 const SLOTS: Array[String] = ["head", "torso", "arm_r", "arm_l", "legs"]
 const STARTERS: Array[String] = ["tsubame", "kamado", "hanabi"]
-const STARTER_KOKOROS: Array[String] = ["brasa", "rocio", "vendaval"]
+const STARTER_KOKOROS: Array[String] = ["ember", "dew", "gale"]
 
 var parts := {}
 var kokoros := {}
@@ -29,7 +29,7 @@ func _init(raw: Dictionary) -> void:
 
 func parts_for_sale(trainer_level: int) -> Array:
 	var tier := shop_tier(trainer_level)
-	return parts.values().filter(func(p): return p.tier <= tier and p.family != "silente")
+	return parts.values().filter(func(p): return p.tier <= tier and p.family != "silent")
 
 
 func kokoros_for_sale(trainer_level: int) -> Array:

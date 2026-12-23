@@ -6,7 +6,7 @@ var joints := {} ## the photo lab asks every model for its joints
 
 
 func build(id: String, color: Color) -> void:
-	var order := maxi(["brasa", "rocio", "vendaval", "roca", "eco", "farol", "sombra", "campana"].find(id), 0)
+	var order := maxi(["ember", "dew", "gale", "rock", "echo", "lantern", "shadow", "bell"].find(id), 0)
 	var teeth: int = [8, 12, 10, 6, 14, 9, 7, 16][order]
 	var kit := ArmorKit.new()
 	kit.disc(Vector3(0, 0, 0.12), Vector3.FORWARD, 1.32, 0.16, ArmorKit.FRAME, ArmorKit.FRAME, 36)

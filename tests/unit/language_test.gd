@@ -21,12 +21,12 @@ func _collect(value: Variant, found: Dictionary) -> void:
 
 
 func test_content_is_translated() -> void:
-	var english := I18n.english_messages()
+	var spanish := I18n.spanish_messages()
 	var found := {}
 	for table in [catalog.parts, catalog.kokoros, catalog.clothes, catalog.rivals, catalog.allies, catalog.quests, Cast.HOSTS, _neighbours()]:
 		_collect(table, found)
 	for text in found:
-		check(text == "" or english.has(text), "sin inglés: %s" % text)
+		check(text == "" or spanish.has(text), "no Spanish: %s" % text)
 
 
 func _neighbours() -> Array:
@@ -34,32 +34,32 @@ func _neighbours() -> Array:
 
 
 func test_code_strings_are_translated() -> void:
-	var english := I18n.english_messages()
+	var spanish := I18n.spanish_messages()
 	var pattern := RegEx.create_from_string("(?:\\btr|I18n\\.text)\\(\"((?:[^\"\\\\]|\\\\.)+)\"\\)")
 	var files := _scripts("res://src")
 	for file in files:
 		for hit in pattern.search_all(FileAccess.get_file_as_string(file)):
 			var text := hit.get_string(1).c_unescape()
-			check(english.has(text), "%s sin inglés: %s" % [file.get_file(), text])
-	check(files.size() > 10, "no encontró scripts")
+			check(spanish.has(text), "%s has no Spanish: %s" % [file.get_file(), text])
+	check(files.size() > 10, "found no scripts")
 
 
 func test_placeholders_match() -> void:
 	var pattern := RegEx.create_from_string("%[ds]|%\\.\\d+f|\\{\\w+\\}")
-	var english := I18n.english_messages()
-	for text in english:
+	var spanish := I18n.spanish_messages()
+	for text in spanish:
 		var source := pattern.search_all(text).map(func(m): return m.get_string())
-		var target := pattern.search_all(english[text]).map(func(m): return m.get_string())
+		var target := pattern.search_all(spanish[text]).map(func(m): return m.get_string())
 		equal(target, source, text)
 
 
 func test_switching_language() -> void:
 	I18n.setup()
 	TranslationServer.set_locale("en")
-	equal(I18n.text("Coloso 2"), "Colossus 2")
-	equal(I18n.text("Lo que late en el Muelle 7"), "What Beats at Pier 7")
+	equal(I18n.text("Colossus 2"), "Colossus 2")
 	TranslationServer.set_locale("es")
-	equal(I18n.text("Coloso 2"), "Coloso 2")
+	equal(I18n.text("Colossus 2"), "Coloso 2")
+	equal(I18n.text("What Beats at Pier 7"), "Lo que late en el Muelle 7")
 
 
 func _scripts(folder: String) -> Array[String]:

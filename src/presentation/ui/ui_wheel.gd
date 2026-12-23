@@ -1,8 +1,8 @@
 class_name UiWheel
 extends Control
-## Who beats whom: golpe > disparo > corte > golpe, and chispa apart.
+## Who beats whom: strike > shot > slash > strike, and spark apart.
 
-const ORDER := ["golpe", "disparo", "corte"]
+const ORDER := ["strike", "shot", "slash"]
 
 var highlight := ""
 
@@ -20,7 +20,7 @@ func _draw() -> void:
 	var font := UiTheme.bold_font()
 	var gap := size.x / 4.0
 	for i in 4:
-		var id: String = (ORDER + ["golpe"])[i]
+		var id: String = (ORDER + ["strike"])[i]
 		var at := Vector2(gap * (i + 0.5), 28)
 		var on := id == highlight
 		var tone: Color = UiTheme.ELEMENTS[id]

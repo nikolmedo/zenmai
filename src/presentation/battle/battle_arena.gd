@@ -25,9 +25,9 @@ var _body := StaticBody3D.new() ## props bring colliders; a duel has no use for 
 
 
 static func kind_for(rival_id: String) -> String:
-	if rival_id.begins_with("copa_"):
+	if rival_id.begins_with("cup_"):
 		return "stadium"
-	return {"silentes_muelle": "dock", "silentes_santuario": "shrine", "faro": "lighthouse"}.get(rival_id, "plaza")
+	return {"silents_pier": "dock", "silents_shrine": "shrine", "lighthouse": "lighthouse"}.get(rival_id, "plaza")
 
 
 func build(kind: String) -> void:
@@ -111,7 +111,7 @@ func _building(k: CityMesh, kind: String, x: float, z: float, facing: Vector2, w
 	lot.floors = floors
 	lot.kind = kind
 	lot.id = absi(int(x * 7.0 + z * 13.0)) # seeds colours and details
-	if kind in ["taller", "bazar", "boutique", "clinica", "ramen"]:
+	if kind in ["workshop", "bazaar", "boutique", "clinic", "ramen"]:
 		CityShops.new(_houses).build(k, lot)
 	else:
 		_houses.build(k, lot)
@@ -196,15 +196,15 @@ func _plaza() -> void:
 	var k := CityMesh.new()
 	_floor(k, Rect2(-60, -60, 120, 120), -RING_TOP, CityMesh.PAVE, Color("c3b3a2"))
 	var south := Vector2(0, 1)
-	_building(k, "tienda", -18.6, -17.5, south, 8.0, 8.0, 4)
-	_building(k, "bazar", -9.2, -17.5, south, 10.0, 8.0, 2)
-	_building(k, "tienda", 0.2, -17.5, south, 7.6, 8.0, 3)
+	_building(k, "store", -18.6, -17.5, south, 8.0, 8.0, 4)
+	_building(k, "bazaar", -9.2, -17.5, south, 10.0, 8.0, 2)
+	_building(k, "store", 0.2, -17.5, south, 7.6, 8.0, 3)
 	_building(k, "ramen", 9.0, -17.0, south, 8.0, 7.0, 1)
-	_building(k, "tienda", 18.4, -17.5, south, 9.0, 8.0, 5)
-	for row: Array in [[-1.0, [["casa", -8.5, 8.0, 3], ["tienda", 0.5, 8.0, 2], ["tienda", 10.0, 9.0, 4]]], [1.0, [["tienda", -7.5, 8.6, 3], ["casa", 1.8, 8.0, 2], ["tienda", 11.2, 9.0, 3]]]]:
+	_building(k, "store", 18.4, -17.5, south, 9.0, 8.0, 5)
+	for row: Array in [[-1.0, [["house", -8.5, 8.0, 3], ["store", 0.5, 8.0, 2], ["store", 10.0, 9.0, 4]]], [1.0, [["store", -7.5, 8.6, 3], ["house", 1.8, 8.0, 2], ["store", 11.2, 9.0, 3]]]]:
 		for item: Array in row[1]:
 			_building(k, item[0], row[0] * 20.5, item[1], Vector2(-row[0], 0), item[2], 8.0, item[3])
-	for item: Array in [["tienda", -16.0, 9.0, 3], ["clinica", -5.0, 11.0, 2], ["tienda", 5.6, 8.6, 4], ["casa", 15.6, 9.0, 3]]:
+	for item: Array in [["store", -16.0, 9.0, 3], ["clinic", -5.0, 11.0, 2], ["store", 5.6, 8.6, 4], ["house", 15.6, 9.0, 3]]:
 		_building(k, item[0], item[1], 21.0, Vector2(0, -1), item[2], 8.0, item[3])
 	for x: float in [-13.4, 13.8]:
 		_props.put("pole", Vector3(x, 0, -15.0))
@@ -275,7 +275,7 @@ func _dock() -> void:
 	CityLandmarks.crane(k, Vector3(21.5, -RING_TOP, -7.4), 0.5, Color("c9614c"))
 	CityLandmarks.crane(k, Vector3(-27.0, -RING_TOP, -7.0), -0.35, Color("3f8f98"))
 	for i in 5:
-		_building(k, "galpon", -28.0 + i * 14.0, 21.0, Vector2(0, -1), 13.4, 11.0, 1)
+		_building(k, "warehouse", -28.0 + i * 14.0, 21.0, Vector2(0, -1), 13.4, 11.0, 1)
 	_wire(k, Vector3(-11.0, 4.3, 11.6), Vector3(11.0, 4.3, 11.6), 0.8, 7)
 	for x: float in [-11.0, 11.0]:
 		k.cylinder(_at(x, -RING_TOP, 11.6), 0.12, 0.09, 4.5, 8, Color("5c6370"))
