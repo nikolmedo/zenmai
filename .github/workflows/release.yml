@@ -61,6 +61,7 @@ jobs:
   smoke:
     needs: build
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { os: windows-latest, package: windows-x64 }
@@ -77,11 +78,13 @@ jobs:
           name: dist
       - name: Start the game
         run: |
-          unzip -q "Zenmai-${{ matrix.package }}.zip" -d game
+          package="Zenmai-${{ matrix.package }}.zip"
           if [ "$RUNNER_OS" = macOS ]; then
+            unzip -q "$package" -d game
             app="$(find game -maxdepth 1 -name '*.app')"; codesign --verify --deep "$app"
             bin="$(find "$app/Contents/MacOS" -type f | head -1)"
           else
+            7z x -bso0 -ogame "$package"
             bin=game/Zenmai.exe
           fi
           "$bin" --headless --quit-after 300 > game.log 2>&1 || { cat game.log; exit 1; }
