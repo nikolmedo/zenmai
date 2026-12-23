@@ -43,10 +43,12 @@ func _walk(_game: Node, _main: Node, city: Node) -> void:
 	Input.action_release("move_forward")
 	_expect(city.player.global_position.distance_to(from) > 1.0, "el jugador no camina")
 	for point in ["plaza", "bazar", "taller", "estadio", "faro", "santuario", "muelle"]:
-		city.player.place(city.city.point(point))
+		var spot: Transform3D = city.city.point(point)
+		spot.origin -= spot.basis.z * 1.8 # in front of whoever stands there
+		city.player.place(spot)
 		city.companion.snap()
 		await _shot(point, 20)
-		_expect(city.player.global_position.distance_to(city.city.point(point).origin) < 2.0, "el jugador no queda parado en " + point)
+		_expect(city.player.global_position.distance_to(spot.origin) < 1.5, "el jugador no queda parado en " + point)
 
 
 func _shops(game: Node, _main: Node, city: Node) -> void:

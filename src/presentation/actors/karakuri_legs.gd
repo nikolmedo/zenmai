@@ -75,21 +75,19 @@ static func _boot(f: ArmorKit, w: float, toe: float, heel: float, main: Color, t
 
 static func _vector(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	_thigh(t, Vector3(0.086, 0.13, 0.1), c[1])
-	var calf := s.armor(Vector3(0.002, -0.12, 0.012), Vector3(0.11, 0.17, 0.12), c[0], {"ch": 0.03, "cap": 0.04, "base": 0.03, "top": Vector2(0.86, 0.9)})
-	s.seam(calf.right, [Vector2(-0.026, 0.03), Vector2(0.0, 0.0), Vector2(0.026, 0.0)])
-	s.armor(Vector3(0, -0.116, -0.05), Vector3(0.06, 0.15, 0.034), c[1], {"ch": 0.014, "cap": 0.03, "base": 0.04})
-	s.armor(Vector3(0, -0.01, -0.044), Vector3(0.07, 0.066, 0.04), c[1], {"ch": 0.018, "cap": 0.024, "base": 0.02, "deg": Vector3(-8, 0, 0)})
-	# Calf thruster under a swept fairing.
-	s.nozzle(Vector3(0.0, -0.1, 0.074), Vector3(0, -0.86, 0.5), 0.032, 0.062)
-	s.armor(Vector3(0, -0.076, 0.076), Vector3(0.074, 0.07, 0.044), c[1], {"ch": 0.014, "cap": 0.024})
-	s.slab([Vector2(0.0, -0.02), Vector2(-0.06, 0.02), Vector2(-0.13, 0.085), Vector2(-0.05, 0.064), Vector2(0.01, 0.03)], 0.014, c[0], KarakuriHeads.side_xf(Vector3(0.056, -0.1, 0.02), 16))
-	_boot(f, 0.104, 0.13, 0.066, c[0], c[1])
+	# Blue greave with a white blade down the front.
+	s.armor(Vector3(0.002, -0.12, 0.012), Vector3(0.112, 0.17, 0.124), c[0], {"ch": 0.024, "cap": 0.03, "base": 0.02, "top": Vector2(0.8, 0.86)})
+	s.loft([Vector2(-0.034, 0.02), Vector2(-0.03, -0.008), Vector2(0, -0.03), Vector2(0.03, -0.008), Vector2(0.034, 0.02)], [[-0.195, 0.6, 0.7, 0, 0], [-0.06, 1.05, 1.05, 0, -0.004], [0.004, 1.15, 1.1, 0, -0.012], [0.044, 0.5, 0.5, 0, -0.004]], c[1], MeshKit.at(Vector3(0, 0, -0.05)), 0.006)
+	# Booster nacelle on the outer calf.
+	s.turn([Vector2(0, -0.075), Vector2(0.03, -0.075), Vector2(0.038, -0.05), Vector2(0.038, 0.03), Vector2(0.024, 0.075), Vector2(0, 0.082)], c[1], MeshKit.at(Vector3(0.062, -0.085, 0.052), Vector3(16, 0, 0)), 14, [LIGHT, LIGHT, c[1], c[1], c[0]])
+	s.nozzle(Vector3(0.062, -0.152, 0.034), Vector3(0, -1, -0.29), 0.034, 0.034)
+	s.slab([Vector2(0.0, -0.05), Vector2(-0.07, 0.0), Vector2(-0.15, 0.12), Vector2(-0.06, 0.07), Vector2(0.01, 0.04)], 0.018, c[0], KarakuriHeads.side_xf(Vector3(0.09, -0.09, 0.05), 24), 0.006)
+	_boot(f, 0.104, 0.142, 0.066, c[0], c[1])
 
 
 static func _bastion(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	_thigh(t, Vector3(0.12, 0.13, 0.13), c[1])
 	var calf := s.armor(Vector3(0.004, -0.115, 0.006), Vector3(0.156, 0.18, 0.16), c[0], {"ch": 0.036, "cap": 0.03, "base": 0.016, "top": Vector2(0.86, 0.88)})
-	s.corners(calf.right, 0.016, 0.008)
 	s.vent(calf.back, Vector2(0, 0), Vector2(0.06, 0.06), 4)
 	var knee := s.armor(Vector3(0, -0.012, -0.066), Vector3(0.11, 0.09, 0.05), c[1], {"ch": 0.022, "cap": 0.026, "base": 0.02})
 	s.bolts(knee.front, [Vector2(0, 0)], 0.014)
@@ -132,7 +130,7 @@ static func _coloso(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	_thigh(t, Vector3(0.12, 0.12, 0.13), c[0])
 	t.piston(Vector3(0.062, -0.03, -0.02), Vector3(0.06, -0.17, -0.03), 0.016, c[1])
 	var calf := s.armor(Vector3(0.002, -0.12, 0.004), Vector3(0.15, 0.17, 0.156), c[0], {"ch": 0.018, "cap": 0.024, "top": Vector2(0.9, 0.9)})
-	s.corners(calf.right, 0.018, 0.009)
+	s.bolts(calf.right, [Vector2(0, 0.03), Vector2(0, -0.04)], 0.012)
 	s.armor(Vector3(0, -0.11, -0.08), Vector3(0.1, 0.12, 0.03), c[1], {"ch": 0.008, "cap": 0.02, "base": 0.02})
 	var knee := s.armor(Vector3(0, -0.004, -0.066), Vector3(0.12, 0.07, 0.056), c[1], {"ch": 0.014, "cap": 0.02, "base": 0.014})
 	for i in 3:

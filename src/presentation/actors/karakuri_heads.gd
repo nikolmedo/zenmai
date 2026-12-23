@@ -35,33 +35,32 @@ static func side_xf(at: Vector3, splay := 0.0, roll := 0.0) -> Transform3D:
 
 
 static func _vector(k: ArmorKit, e: ArmorKit, c: Array) -> void:
-	var shell := k.armor(Vector3(0, 0.14, 0.012), Vector3(0.2, 0.17, 0.235), c[0], {"ch": 0.048, "cap": 0.055, "base": 0.02, "top": Vector2(0.82, 0.84), "shift": Vector2(0, 0.018)})
-	for f: String in ["right", "left"]:
-		k.seam(shell[f], [Vector2(-0.05, 0.03), Vector2(-0.01, -0.01), Vector2(0.05, -0.01)])
-	k.vent(shell.back, Vector2(0, -0.01), Vector2(0.07, 0.045), 3)
-	k.armor(Vector3(0, 0.107, -0.092), Vector3(0.158, 0.082, 0.05), DARK, {"ch": 0.026})
-	# Wraparound visor under a white brow.
-	e.armor(Vector3(0, 0.124, -0.107), Vector3(0.156, 0.034, 0.044), Color.WHITE, {"ch": 0.034, "top": Vector2(1.05, 0.96)})
-	k.armor(Vector3(0, 0.156, -0.1), Vector3(0.172, 0.026, 0.066), c[1], {"ch": 0.044, "top": Vector2(0.9, 0.84), "deg": Vector3(-10, 0, 0)})
-	var jaw := k.armor(Vector3(0, 0.06, -0.092), Vector3(0.104, 0.064, 0.074), c[1], {"ch": 0.034, "base": 0.016, "top": Vector2(1.22, 1.0)})
-	for i in 2:
-		k.rect(jaw.front, Vector2(0, 0.002 - i * 0.014), Vector2(0.03, 0.005), DARK)
-	# Low aerodynamic keel along the crown.
-	k.slab([Vector2(0.11, 0.186), Vector2(0.03, 0.238), Vector2(-0.12, 0.222), Vector2(-0.14, 0.17), Vector2(0.1, 0.17)], 0.03, c[1], side_xf(Vector3.ZERO), 0.007)
+	# Aerodynamic shell: smooth, so the sun draws one hard band on it.
+	k.rbox(Vector3(0, 0.142, 0.022), Vector3(0.196, 0.168, 0.24), 0.068, c[0], Vector3(-5, 0, 0), Vector2(0.86, 0.86))
+	var nape := k.armor(Vector3(0, 0.1, 0.122), Vector3(0.12, 0.07, 0.04), c[1], {"ch": 0.012, "base": 0.02})
+	k.vent(nape.back, Vector2.ZERO, Vector2(0.07, 0.032), 2)
+	# Smoked wraparound glass with two lit blades behind it.
+	k.rbox(Vector3(0, 0.122, -0.078), Vector3(0.176, 0.07, 0.074), 0.03, DARK)
 	for s: float in [-1.0, 1.0]:
-		k.disc(Vector3(s * 0.104, 0.12, 0.012), Vector3(s, 0, 0), 0.036, 0.026, LIGHT, c[2], 12)
-		# Stabiliser swept back from the ear.
-		k.slab([Vector2(0.045, -0.006), Vector2(-0.03, -0.026), Vector2(-0.14, -0.016), Vector2(-0.17, 0.002), Vector2(-0.06, 0.02), Vector2(0.025, 0.022)], 0.018, c[1], side_xf(Vector3(s * 0.12, 0.13, 0.0), s * 6))
-		k.slab([Vector2(0.02, -0.014), Vector2(-0.04, -0.03), Vector2(-0.12, -0.026), Vector2(-0.1, -0.008), Vector2(0.01, 0.008)], 0.014, c[0], side_xf(Vector3(s * 0.12, 0.092, 0.0), s * 8))
+		var eye := Transform3D(Basis.from_euler(Vector3(0, s * 0.3, 0)) * Basis.from_scale(Vector3(s, 1, 1)), Vector3(s * 0.041, 0.124, -0.11))
+		e.slab([Vector2(-0.03, -0.012), Vector2(0.014, -0.014), Vector2(0.036, 0.004), Vector2(0.04, 0.024), Vector2(-0.024, 0.004)], 0.016, Color.WHITE, eye, 0.002)
+	k.armor(Vector3(0, 0.168, -0.092), Vector3(0.176, 0.026, 0.078), c[1], {"ch": 0.044, "top": Vector2(0.88, 0.8), "deg": Vector3(-12, 0, 0)})
+	k.loft([Vector2(-0.056, 0.03), Vector2(-0.05, -0.02), Vector2(0, -0.044), Vector2(0.05, -0.02), Vector2(0.056, 0.03)], [[0.022, 0.5, 0.6, 0, 0.004], [0.052, 0.95, 1.0, 0, 0], [0.092, 1.1, 0.96, 0, 0]], c[1], MeshKit.at(Vector3(0, 0, -0.082)), 0.005)
+	# Keel along the crown, trailing past the nape.
+	k.slab([Vector2(0.1, 0.196), Vector2(0.02, 0.246), Vector2(-0.12, 0.236), Vector2(-0.2, 0.2), Vector2(-0.13, 0.18), Vector2(0.08, 0.17)], 0.032, c[1], side_xf(Vector3.ZERO), 0.008)
+	for s: float in [-1.0, 1.0]:
+		k.disc(Vector3(s * 0.1, 0.122, 0.02), Vector3(s, 0, 0), 0.04, 0.03, c[1], c[2], 16)
+		k.slab([Vector2(0.03, -0.012), Vector2(-0.03, -0.024), Vector2(-0.16, -0.012), Vector2(-0.19, 0.004), Vector2(-0.05, 0.02), Vector2(0.02, 0.016)], 0.02, c[0], side_xf(Vector3(s * 0.118, 0.122, 0.0), s * 5), 0.006)
 
 
 static func _bastion(k: ArmorKit, e: ArmorKit, c: Array) -> void:
-	var shell := k.armor(Vector3(0, 0.105, 0.015), Vector3(0.236, 0.15, 0.21), c[0], {"ch": 0.036, "cap": 0.03, "top": Vector2(0.9, 0.9)})
+	k.rbox(Vector3(0, 0.11, 0.012), Vector3(0.232, 0.15, 0.2), 0.05, c[0], Vector3.ZERO, Vector2(0.92, 0.92))
+	var shell := k.armor(Vector3(0, 0.1, 0.1), Vector3(0.16, 0.09, 0.03), c[1], {"ch": 0.01})
 	k.vent(shell.back, Vector2(0, 0), Vector2(0.1, 0.06), 4)
 	k.armor(Vector3(0, 0.098, -0.082), Vector3(0.196, 0.052, 0.05), DARK, {"ch": 0.012})
 	# Two square lamps sunk below a massive brow.
 	for s: float in [-1.0, 1.0]:
-		e.armor(Vector3(s * 0.048, 0.097, -0.103), Vector3(0.056, 0.024, 0.02), Color.WHITE, {"deg": Vector3(0, 0, s * 7)})
+		e.armor(Vector3(s * 0.05, 0.098, -0.104), Vector3(0.062, 0.03, 0.02), Color.WHITE, {"deg": Vector3(0, 0, s * 11)})
 		k.disc(Vector3(s * 0.12, 0.09, 0.02), Vector3(s, 0, 0), 0.042, 0.03, c[1], STEEL, 8)
 		k.armor(Vector3(s * 0.094, 0.05, -0.07), Vector3(0.05, 0.075, 0.09), c[1], {"ch": 0.014, "base": 0.02})
 	k.armor(Vector3(0, 0.138, -0.092), Vector3(0.224, 0.04, 0.074), c[1], {"ch": 0.03, "top": Vector2(0.94, 0.66), "shift": Vector2(0, 0.012)})
@@ -73,9 +72,9 @@ static func _bastion(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 
 
 static func _salva(k: ArmorKit, e: ArmorKit, c: Array) -> void:
-	var shell := k.armor(Vector3(0, 0.125, 0.015), Vector3(0.196, 0.165, 0.2), c[0], {"ch": 0.032, "cap": 0.03, "top": Vector2(0.9, 0.9)})
+	k.rbox(Vector3(0, 0.125, 0.01), Vector3(0.196, 0.165, 0.19), 0.036, c[0], Vector3.ZERO, Vector2(0.92, 0.92))
+	var shell := k.armor(Vector3(0, 0.12, 0.094), Vector3(0.15, 0.12, 0.03), c[0], {"ch": 0.01})
 	k.vent(shell.back, Vector2(0, 0.01), Vector2(0.08, 0.05), 3)
-	k.seam(shell.right, [Vector2(-0.06, 0.02), Vector2(0.06, 0.02)])
 	k.armor(Vector3(0, 0.122, -0.088), Vector3(0.166, 0.122, 0.044), FRAME, {"ch": 0.022, "cap": 0.018, "base": 0.018})
 	# Triple rangefinder: one wide lens and two auxiliaries.
 	for lens: Array in [[0.03, 0.136, 0.036], [-0.044, 0.15, 0.022], [-0.036, 0.094, 0.027]]:
@@ -93,8 +92,7 @@ static func _salva(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 
 
 static func _lanza(k: ArmorKit, e: ArmorKit, c: Array) -> void:
-	var shell := k.armor(Vector3(0, 0.145, 0.018), Vector3(0.164, 0.2, 0.2), c[0], {"ch": 0.042, "cap": 0.065, "base": 0.02, "top": Vector2(0.78, 0.84), "shift": Vector2(0, 0.022)})
-	k.seam(shell.back, [Vector2(0, 0.05), Vector2(0, -0.05)])
+	k.rbox(Vector3(0, 0.145, 0.022), Vector3(0.164, 0.2, 0.196), 0.06, c[0], Vector3(-4, 0, 0), Vector2(0.82, 0.86))
 	var prow: PackedVector2Array = [Vector2(-0.076, 0.03), Vector2(-0.066, -0.012), Vector2(0, -0.058), Vector2(0.066, -0.012), Vector2(0.076, 0.03)]
 	# Knightly wedge: jaw, dark sight gap, brow.
 	k.loft(prow, [[0.03, 0.55, 0.5, 0, 0.012], [0.06, 0.95, 0.95, 0, 0], [0.12, 1, 1, 0, 0]], c[0], MeshKit.at(Vector3(0, 0, -0.082)))
@@ -135,7 +133,7 @@ static func _espectro(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	k.armor(Vector3(0, 0.12, 0.0), Vector3(0.146, 0.17, 0.17), DARK, {"ch": 0.034, "cap": 0.03})
 	# Cowl of separate facets with a forward peak.
 	var hood: PackedVector2Array = [Vector2(-0.07, -0.1), Vector2(0, -0.152), Vector2(0.07, -0.1), Vector2(0.1, 0.0), Vector2(0.07, 0.11), Vector2(-0.07, 0.11), Vector2(-0.1, 0.0)]
-	k.loft(hood, [[0.152, 1.04, 1.0, 0, 0], [0.18, 1.0, 0.92, 0, 0.008], [0.236, 0.42, 0.5, 0, 0.034]], c[0])
+	k.loft(hood, [[0.15, 1.06, 1.06, 0, -0.004], [0.176, 1.0, 0.94, 0, 0.006], [0.226, 0.5, 0.66, 0, 0.05]], c[0], Transform3D.IDENTITY, 0.012)
 	for s: float in [-1.0, 1.0]:
 		var side := k.armor(Vector3(s * 0.088, 0.098, 0.024), Vector3(0.03, 0.14, 0.16), c[0], {"ch": 0.01, "base": 0.05, "top": Vector2(1.0, 1.1), "deg": Vector3(0, s * -5, s * 5)})
 		k.seam(side["right" if s > 0 else "left"], [Vector2(-0.05, 0.0), Vector2(0.0, 0.0), Vector2(0.03, 0.03)])
@@ -147,7 +145,8 @@ static func _espectro(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 
 
 static func _dinamo(k: ArmorKit, e: ArmorKit, c: Array) -> void:
-	var shell := k.armor(Vector3(0, 0.12, 0.012), Vector3(0.206, 0.16, 0.2), c[0], {"ch": 0.052, "cap": 0.045, "base": 0.02, "top": Vector2(0.88, 0.88)})
+	k.rbox(Vector3(0, 0.122, 0.01), Vector3(0.204, 0.165, 0.2), 0.066, c[0], Vector3.ZERO, Vector2(0.92, 0.92))
+	var shell := k.armor(Vector3(0, 0.12, 0.1), Vector3(0.12, 0.09, 0.03), c[0], {"ch": 0.01})
 	k.vent(shell.back, Vector2(0, 0.0), Vector2(0.06, 0.05), 3)
 	k.armor(Vector3(0, 0.122, -0.086), Vector3(0.17, 0.082, 0.04), FRAME, {"ch": 0.024})
 	for s: float in [-1.0, 1.0]:
@@ -166,7 +165,7 @@ static func _dinamo(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 
 
 static func _silente(k: ArmorKit, e: ArmorKit, c: Array) -> void:
-	k.armor(Vector3(0, 0.138, 0.018), Vector3(0.18, 0.2, 0.21), c[0], {"ch": 0.046, "cap": 0.06, "base": 0.03, "top": Vector2(0.8, 0.86)})
+	k.rbox(Vector3(0, 0.138, 0.02), Vector3(0.18, 0.2, 0.2), 0.068, c[0], Vector3.ZERO, Vector2(0.86, 0.88))
 	# Blank faceplate split by one optic slit.
 	var plate := k.armor(Vector3(0, 0.122, -0.084), Vector3(0.15, 0.19, 0.056), c[1], {"ch": 0.034, "cap": 0.05, "base": 0.06, "top": Vector2(0.96, 1.0), "tier": false})
 	k.seam(plate.front, [Vector2(0, -0.028), Vector2(0, -0.05)], 0.004)

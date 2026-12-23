@@ -33,5 +33,5 @@ void light() {
 	DIFFUSE_LIGHT += edge * rim * LIGHT_COLOR * 0.6;
 	float spec = dot(NORMAL, normalize(LIGHT + VIEW));
 	float shine = band(0.965, spec) + band(0.90, spec) * (1.0 - band(0.93, spec)) * 0.25;
-	SPECULAR_LIGHT += shine * gloss * lit * LIGHT_COLOR * 0.22;
+	SPECULAR_LIGHT += shine * gloss * lit * LIGHT_COLOR * 0.17;
 }

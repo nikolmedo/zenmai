@@ -51,27 +51,25 @@ static func _hand(f: ArmorKit, y: float, s: float, plate: Color) -> void:
 
 
 static func _vector(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
-	var pad := u.armor(Vector3(0.044, 0.022, 0), Vector3(0.12, 0.12, 0.15), c[1], {"ch": 0.024, "cap": 0.04, "base": 0.014, "top": Vector2(0.9, 0.86), "shift": Vector2(-0.008, 0), "deg": Vector3(0, 0, -9)})
-	u.vent(pad.right, Vector2(0, 0.0), Vector2(0.07, 0.03), 2)
-	u.armor(Vector3(0.05, -0.042, 0), Vector3(0.104, 0.024, 0.136), c[0], {"ch": 0.026, "deg": Vector3(0, 0, -9)})
-	var guard := f.armor(Vector3(0.008, -0.1, 0), Vector3(0.09, 0.15, 0.104), c[0], {"ch": 0.022, "base": 0.02, "cap": 0.03, "top": Vector2(0.84, 0.86)})
-	f.seam(guard.front, [Vector2(-0.02, 0.02), Vector2(0.02, 0.0)])
-	f.armor(Vector3(0.056, -0.1, 0.004), Vector3(0.026, 0.13, 0.064), c[1], {"ch": 0.008, "cap": 0.03, "base": 0.03})
-	_hand(f, -0.188, 1.0, c[1])
-	# Retractable blade: extended on the right, half stowed on the left.
-	var reach := 0.0 if not left else 0.07
-	f.slab([Vector2(-0.02, 0.0), Vector2(0.018, 0.0), Vector2(0.02, -0.2), Vector2(-0.012, -0.275), Vector2(-0.022, -0.21)], 0.011, STEEL, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.074, -0.075 + reach, -0.004)), 0.004)
-	f.armor(Vector3(0.074, -0.074, -0.004), Vector3(0.022, 0.05, 0.056), FRAME, {"ch": 0.006})
+	# Smooth shoulder shell over one blue skirt plate.
+	u.rbox(Vector3(0.042, 0.022, 0), Vector3(0.12, 0.12, 0.15), 0.046, c[1], Vector3(0, 0, -10), Vector2(0.86, 0.86))
+	u.armor(Vector3(0.052, -0.044, 0), Vector3(0.108, 0.03, 0.142), c[0], {"ch": 0.026, "deg": Vector3(0, 0, -10)})
+	var guard := f.armor(Vector3(0.008, -0.1, 0), Vector3(0.092, 0.156, 0.106), c[0], {"ch": 0.02, "base": 0.02, "cap": 0.03, "top": Vector2(0.8, 0.84)})
+	f.seam(guard.front, [Vector2(-0.02, -0.03), Vector2(0.02, -0.044)])
+	_hand(f, -0.19, 1.05, c[1])
+	# Scabbard fairing with the retractable blade: out on the right arm, half stowed on the left.
+	f.slab([Vector2(-0.036, 0.0), Vector2(-0.024, 0.052), Vector2(0.026, 0.04), Vector2(0.04, -0.03), Vector2(0.03, -0.15), Vector2(-0.026, -0.15)], 0.036, c[1], Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.068, -0.05, 0)), 0.009)
+	var reach := 0.0 if not left else 0.13
+	f.slab([Vector2(-0.024, 0.0), Vector2(0.024, 0.0), Vector2(0.03, -0.24), Vector2(-0.006, -0.35), Vector2(-0.026, -0.26)], 0.015, STEEL, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.072, -0.13 + reach, 0)), 0.005)
 
 
 static func _bastion(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
-	var pad := u.armor(Vector3(0.06, 0.03, 0), Vector3(0.17, 0.16, 0.21), c[0], {"ch": 0.034, "cap": 0.05, "base": 0.016, "top": Vector2(0.88, 0.9), "shift": Vector2(-0.01, 0), "deg": Vector3(0, 0, -5)})
-	u.corners(pad.right, 0.018, 0.009)
-	u.seam(pad.front, [Vector2(-0.05, 0.0), Vector2(0.05, 0.0)])
-	u.armor(Vector3(0.066, -0.058, 0), Vector3(0.18, 0.03, 0.218), c[1], {"ch": 0.036, "deg": Vector3(0, 0, -5)})
+	var pad := u.armor(Vector3(0.076, 0.044, 0), Vector3(0.2, 0.19, 0.25), c[0], {"ch": 0.034, "cap": 0.05, "base": 0.016, "top": Vector2(0.8, 0.84), "shift": Vector2(-0.01, 0), "deg": Vector3(0, 0, -5)})
+	u.bolts(pad.right, [Vector2(-0.07, -0.04), Vector2(0.07, -0.04)], 0.012)
+	u.armor(Vector3(0.08, -0.06, 0), Vector3(0.212, 0.036, 0.262), c[1], {"ch": 0.036, "deg": Vector3(0, 0, -5)})
 	if left:
 		var guard := f.armor(Vector3(0.01, -0.095, 0), Vector3(0.13, 0.15, 0.14), c[0], {"ch": 0.028, "base": 0.02, "cap": 0.024, "top": Vector2(0.84, 0.86)})
-		f.corners(guard.right, 0.02, 0.008)
+		f.seam(guard.right, [Vector2(-0.03, -0.02), Vector2(0.03, -0.02)])
 		f.armor(Vector3(0.012, -0.158, 0), Vector3(0.146, 0.03, 0.156), c[1], {"ch": 0.032})
 		_hand(f, -0.19, 1.5, c[0])
 	else:
@@ -82,8 +80,7 @@ static func _bastion(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 			f.piston(Vector3(-0.044, -0.05, z), Vector3(-0.044, -0.17, z), 0.017, c[0])
 		f.rod(Vector3(0, -0.1, 0), Vector3(0, -0.18, 0), 0.04, LIGHT, 10)
 		var ram := f.armor(Vector3(0.006, -0.225, 0), Vector3(0.17, 0.125, 0.18), c[0], {"ch": 0.036, "cap": 0.024, "base": 0.03})
-		f.corners(ram.right, 0.02, 0.009)
-		f.seam(ram.front, [Vector2(-0.05, 0.012), Vector2(0.05, 0.012)])
+		f.bolts(ram.right, [Vector2(-0.05, 0.03), Vector2(0.05, 0.03)], 0.011)
 		for z in 3:
 			f.armor(Vector3(0.006, -0.29, (z - 1) * 0.048), Vector3(0.12, 0.034, 0.038), STEEL, {"ch": 0.006, "base": 0.012})
 
@@ -91,7 +88,6 @@ static func _bastion(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 static func _salva(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 	var pad := u.armor(Vector3(0.05, 0.028, 0), Vector3(0.14, 0.12, 0.17), c[1], {"ch": 0.018, "cap": 0.028, "top": Vector2(0.92, 0.9), "shift": Vector2(-0.006, 0)})
 	u.seam(pad.right, [Vector2(-0.05, 0.01), Vector2(0.05, 0.01)])
-	u.bolts(pad.right, [Vector2(-0.045, -0.024), Vector2(0.045, -0.024)], 0.008)
 	u.armor(Vector3(0.052, -0.044, 0), Vector3(0.126, 0.03, 0.156), c[0], {"ch": 0.02})
 	if left:
 		# Three-barrel cluster with a feed box.
@@ -134,7 +130,7 @@ static func _lanza(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 
 static func _coloso(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 	var pad := u.armor(Vector3(0.056, 0.03, 0), Vector3(0.17, 0.14, 0.2), c[0], {"ch": 0.014, "cap": 0.03, "top": Vector2(0.94, 0.86)})
-	u.corners(pad.right, 0.02, 0.01)
+	u.bolts(pad.right, [Vector2(-0.06, -0.03), Vector2(0.06, -0.03)], 0.012)
 	u.rect(pad.front, Vector2(-0.03, -0.034), Vector2(0.024, 0.02), c[2], 0.0015, 0.006)
 	u.rect(pad.front, Vector2(0.01, -0.034), Vector2(0.024, 0.02), c[2], 0.0015, 0.006)
 	u.armor(Vector3(0.05, 0.108, 0), Vector3(0.12, 0.026, 0.14), c[1], {"ch": 0.02, "top": Vector2(0.9, 0.9)})

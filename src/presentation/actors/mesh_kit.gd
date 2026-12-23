@@ -324,6 +324,58 @@ func rim(mask: Surf, head: Surf, width: float, color: Color) -> void:
 	tube(line, sizes, color, 1.0, Vector3.FORWARD, 8, 1)
 
 
+## Hair lock: a tube whose normals lean towards the head as a whole, so many locks shade as one mass,
+## with one crisp painted highlight where it crosses the `band` heights.
+func lock(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, flat: float, thin: Vector3, segs := 8, div := 4,
+		band := Vector2(0.236, 0.262), heart := Vector3(0, 0.15, 0.01)) -> void:
+	var c := PackedVector3Array()
+	var r := PackedFloat32Array()
+	var last := points.size() - 1
+	for i in last * div + 1:
+		var a := mini(i / div, last - 1)
+		var t := float(i - a * div) / div
+		c.append(points[a].cubic_interpolate(points[a + 1], points[maxi(a - 1, 0)], points[mini(a + 2, last)], t))
+		r.append(maxf(cubic_interpolate(radii[a], radii[a + 1], radii[maxi(a - 1, 0)], radii[mini(a + 2, last)], t), 0.0))
+	r[last * div] = radii[last]
+	# Split the lock where it enters and leaves the band.
+	var i := 1
+	while i < c.size():
+		for edge: float in [band.x, band.y]:
+			if (c[i - 1].y - edge) * (c[i].y - edge) < -1e-8:
+				var t := inverse_lerp(c[i - 1].y, c[i].y, edge)
+				c.insert(i, c[i - 1].lerp(c[i], t))
+				r.insert(i, lerpf(r[i - 1], r[i], t))
+				break
+		i += 1
+	var up := thin
+	var light := color.lerp(Color(1.0, 0.95, 0.9), 0.34)
+	var pts := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var tones := PackedColorArray()
+	var rows := 0
+	for q in c.size():
+		var dir := (c[mini(q + 1, c.size() - 1)] - c[maxi(q - 1, 0)]).normalized()
+		up = (up - dir * up.dot(dir)).normalized()
+		var side := dir.cross(up)
+		var before := q > 0 and _within((c[q - 1].y + c[q].y) * 0.5, band)
+		var after := q < c.size() - 1 and _within((c[q].y + c[q + 1].y) * 0.5, band)
+		for lit: bool in ([before] if before == after or q == 0 or q == c.size() - 1 else [before, after]):
+			if q == 0:
+				lit = after
+			rows += 1
+			for j in segs + 1:
+				var a := TAU * j / segs
+				var p := c[q] + (side * cos(a) + up * sin(a) * flat) * maxf(r[q], 0.0004)
+				pts.append(p)
+				nrm.append(((side * cos(a) * flat + up * sin(a)).normalized() * 0.7 + (p - heart).normalized() * 0.55).normalized())
+				tones.append(light if lit else color)
+	grid(pts, nrm, rows, segs + 1, color, Transform3D.IDENTITY, tones)
+
+
+static func _within(y: float, band: Vector2) -> bool:
+	return y > band.x and y < band.y
+
+
 ## Paints a soft darkening from `high` (untouched) down to `low`, for everything added since `from`.
 func shade(from: int, low: float, high: float, tint: Color) -> void:
 	for i in range(from, cols.size()):

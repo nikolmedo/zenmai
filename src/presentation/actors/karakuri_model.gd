@@ -2,7 +2,7 @@ class_name KarakuriModel
 extends ActorRig
 ## Mechanical battle robot assembled from any mix of families, one per slot. Front is -Z.
 
-const PLATE := {"gloss": 0.16, "outline": 2.2, "rim": 0.12}
+const PLATE := {"gloss": 0.5, "outline": 2.2, "rim": 0.12}
 ## The small key goes without outline to save a draw.
 const BARE := {"gloss": 0.3, "rim": 0.12}
 const BROKEN_TINT := Color(0.42, 0.4, 0.48)
@@ -174,7 +174,12 @@ func _pose(name_: String, t: float) -> void:
 			_blend = 22.0
 			var w := t * 9.5
 			var s := sin(w)
+			# Heavy step: the frame sinks and the shoulders give just after each footfall.
+			var fall := cos(w * 2.0 - 0.6)
 			_turn("rig", -5, 0, s * 3.0)
+			_turn("chest", -2.6 * fall, 0, -cos(w) * 3.0)
+			_turn("head", 2.6 * fall)
+			_pair("arm", 0, 0, 2.0 - 2.5 * fall)
 			_turn("hips", 0, s * 7.0)
 			_turn("chest", 0, -s * 13.0)
 			_turn("head", 3, s * 6.0, -s * 2.5)

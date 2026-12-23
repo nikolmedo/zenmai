@@ -3,13 +3,13 @@ extends MeshKit
 ## Hard-surface shapes. Faces are flat shaded and joined by bevel strips that reuse the face normals,
 ## so edges look machined while the outline hull stays closed.
 
-const PANEL := Color("2b2f40")
-const FRAME := Color("474d61")
+const PANEL := Color("322e38")
+const FRAME := Color("504c5a")
 const FRAME_LIGHT := Color("6d758c")
-const STEEL := Color("b3bccd")
+const STEEL := Color("c3ccdb")
 const BRASS := Color("d9a650")
 ## Painted light: every plate darkens and cools towards its lower edge.
-const SHADE_LOW := Color(0.7, 0.69, 0.82)
+const SHADE_LOW := Color(0.88, 0.87, 0.94)
 const SHADE_HIGH := Color(1.05, 1.04, 1.02)
 
 ## Flat area of a solid: details are placed in metres from its centre, x right, y up, z outwards.
@@ -29,7 +29,7 @@ static func left_side() -> ArmorKit:
 
 ## Closed polyhedron. `faces` are index loops with one consistent orientation.
 func solid(points: PackedVector3Array, faces: Array[PackedInt32Array], color: Color, xf := Transform3D.IDENTITY,
-		bevel := 0.006, shine := 0.16, concave := false) -> Array[Face]:
+		bevel := 0.006, shine := 0.05, concave := false) -> Array[Face]:
 	var volume := 0.0
 	for f in faces:
 		for i in range(1, f.size() - 1):
@@ -173,9 +173,9 @@ func armor(center: Vector3, size: Vector3, color: Color, o := {}) -> Dictionary:
 	var d := size.z * 0.5
 	var h := size.y
 	# Broad flat faces: oversized cuts would read as rounded lumps.
-	ch = minf(ch, minf(w, d) * 0.46)
-	cap = minf(cap, h * 0.26)
-	foot = minf(foot, h * 0.26)
+	ch = minf(ch, minf(w, d) * 0.3)
+	cap = minf(cap, h * 0.17)
+	foot = minf(foot, h * 0.17)
 	var line := PackedVector2Array()
 	if ch > 0.0:
 		line = [Vector2(-w + ch, -d), Vector2(w - ch, -d), Vector2(w, -d + ch), Vector2(w, d - ch), Vector2(w - ch, d), Vector2(-w + ch, d), Vector2(-w, d - ch), Vector2(-w, -d + ch)]
@@ -196,14 +196,14 @@ func armor(center: Vector3, size: Vector3, color: Color, o := {}) -> Dictionary:
 		elif i == levels.size() - 1:
 			trim = cap * 0.85
 		sections.append([levels[i] - h * 0.5, lerpf(low.x, top.x, t) * (1.0 - minf(trim / w, 0.42)), lerpf(low.y, top.y, t) * (1.0 - minf(trim / d, 0.42)), shift.x * t, shift.y * t])
-	var faces := loft(line, sections, color, MeshKit.at(center, o.get("deg", Vector3.ZERO)), o.get("bevel", clampf(minf(minf(w, d), h) * 0.08, 0.002, 0.0045)))
+	var faces := loft(line, sections, color, MeshKit.at(center, o.get("deg", Vector3.ZERO)), o.get("bevel", clampf(minf(minf(w * 2.0, d * 2.0), h) * 0.13, 0.002, 0.011)))
 	var n := line.size()
 	var step := n / 4
 	var row := n if foot > 0.0 else 0
 	var out := {"front": faces[row], "right": faces[row + step], "back": faces[row + step * 2], "left": faces[row + step * 3], "top": faces[faces.size() - 1]}
 	if o.get("tier", color not in [FRAME, PANEL, FRAME_LIGHT, STEEL, BRASS]):
 		for side: String in ["front", "right", "back", "left"]:
-			if minf(out[side].w, out[side].h) > 0.046:
+			if minf(out[side].w, out[side].h) > 0.068:
 				out[side] = tier(out[side], color)
 	return out
 
@@ -255,7 +255,7 @@ func slab(outline: PackedVector2Array, thick: float, color: Color, xf := Transfo
 		high.append(n + i)
 	faces.append(low)
 	faces.append(high)
-	return solid(points, faces, color, xf, minf(bevel, thick * 0.35), 0.16, true)
+	return solid(points, faces, color, xf, minf(bevel, thick * 0.35), 0.05, true)
 
 
 ## Machined round part: every profile corner is a crisp bevel. Profile is (radius, height), bottom to top.
@@ -373,6 +373,18 @@ func bolts(face: Face, places: PackedVector2Array, r := 0.007, color := STEEL) -
 	for p in places:
 		var seat := face.xf * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(p.x, p.y, 0.0))
 		turn([Vector2(r, -0.002), Vector2(r, 0.004), Vector2(0, 0.004)], color, seat, 6, [], 0.0015)
+
+
+## Flares everything added so far by height: `keys` are [y, width, depth] from top to bottom.
+func swell(keys: Array) -> void:
+	for i in verts.size():
+		var p := verts[i]
+		var k := Vector2(keys[0][1], keys[0][2])
+		for j in range(1, keys.size()):
+			if p.y <= keys[j - 1][0]:
+				var t := clampf(inverse_lerp(keys[j - 1][0], keys[j][0], p.y), 0.0, 1.0)
+				k = Vector2(keys[j - 1][1], keys[j - 1][2]).lerp(Vector2(keys[j][1], keys[j][2]), t)
+		verts[i] = Vector3(p.x * k.x, p.y, p.z * k.y)
 
 
 ## Four bolts near the corners of a face.

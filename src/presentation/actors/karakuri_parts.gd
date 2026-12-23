@@ -23,6 +23,8 @@ const HEAVY: Array[float] = [1.0, 1.1, 0.96, 1.1, 1.14]
 const MEDIUM: Array[float] = [1.02, 1.24, 1.0, 1.24, 1.3]
 const LIGHT: Array[float] = [1.08, 1.36, 1.08, 1.4, 1.42]
 const GIRTH := {"kamado": HEAVY, "komainu": HEAVY, "shirasagi": LIGHT, "kitsune": LIGHT, "silente": LIGHT}
+## Overall size of heads and forearms where a family leaves the norm: [head, right forearm, left forearm].
+const BUILD := {"kamado": [0.88, 1.2, 1.08], "komainu": [0.94, 1.18, 1.14], "hanabi": [1.0, 1.14, 1.1], "kitsune": [0.9, 1.1, 1.0], "shirasagi": [0.92, 1.0, 1.0]}
 const ANKLE := 0.21
 const SOLE := 0.08
 
@@ -84,6 +86,9 @@ static func _build(family: String, slot: String) -> Dictionary:
 		"head":
 			var k := ArmorKit.new()
 			var glow := ArmorKit.new()
+			var size: float = BUILD.get(family, [1.0])[0]
+			k.base = Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3.ZERO)
+			glow.base = k.base
 			KarakuriHeads.build(family, k, glow, PAINT[family])
 			return {"head": k.to_mesh(false), "eyes": glow.to_mesh(false)}
 		"torso":
@@ -99,6 +104,8 @@ static func _build(family: String, slot: String) -> Dictionary:
 					kits.append(ArmorKit.new() if side == "r" else ArmorKit.left_side())
 				_widen(kits, family, 2)
 				KarakuriLegs.leg(family, kits[0], kits[1], kits[2], PAINT[family])
+				kits[0].swell([[0.0, 1.0, 1.0], [-0.17, 0.84, 0.88]])
+				kits[1].swell([[0.02, 0.86, 0.9], [-0.06, 1.0, 1.02], [-0.19, 1.24, 1.26]])
 				for i in 3:
 					out[["thigh_", "shin_", "foot_"][i] + side] = kits[i].to_mesh(false)
 			return out
@@ -106,5 +113,8 @@ static func _build(family: String, slot: String) -> Dictionary:
 	var upper := ArmorKit.left_side() if left else ArmorKit.new()
 	var fore := ArmorKit.left_side() if left else ArmorKit.new()
 	_widen([upper, fore], family, 0)
+	fore.base = fore.base * Transform3D(Basis.from_scale(Vector3.ONE * float(BUILD.get(family, [1.0, 1.0, 1.0])[2 if left else 1])), Vector3.ZERO)
 	KarakuriArms.build(family, left, upper, fore, PAINT[family])
+	upper.swell([[-0.03, 1.0, 1.0], [-0.1, 0.86, 0.9]])
+	fore.swell([[0.0, 0.86, 0.9], [-0.05, 1.0, 1.0], [-0.16, 1.14, 1.12], [-0.185, 1.0, 1.0]])
 	return {"upper": upper.to_mesh(false), "fore": fore.to_mesh(false)}

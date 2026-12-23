@@ -31,11 +31,7 @@ static func look_for(host: Dictionary, catalog: Catalog) -> Dictionary:
 
 
 static func random_look(rng: RandomNumberGenerator) -> Dictionary:
-	var pick := func(options: Array) -> Variant: return options[rng.randi() % options.size()]
-	return {"skin": pick.call(["f0c8a0", "d9a377", "b57b50", "8c5a3a"]), "hair": pick.call(["corto", "melena", "coleta", "rodete", "puntas", "rapado"]),
-		"hair_color": pick.call(["22222c", "3b2a24", "5a3424", "8a5a3c", "c9c9d4"]), "top_color": pick.call(["e2543b", "2f9fa8", "34508c", "6fae58", "c9984a", "f6ead2", "f58f6c"]),
-		"bottom_color": pick.call(["34405c", "4a4038", "1f2440", "7a6a58"]), "shoes_color": "3a3a48", "top": pick.call(["haori", "campera", "delantal", "uniforme"]),
-		"hat": pick.call(["ninguno", "ninguno", "ninguno", "gorra", "sombrero_paja"]), "accessory": pick.call(["ninguno", "ninguno", "mochila", "bufanda", "anteojos"])}
+	return HumanModel.townsperson(rng.randi())
 
 
 ## A mixed build for someone in the street: one family with a couple of parts from another.

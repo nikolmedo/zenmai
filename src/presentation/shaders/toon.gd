@@ -49,12 +49,12 @@ static func add_daylight(parent: Node3D) -> DirectionalLight3D:
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 80.0
-	sun.directional_shadow_split_1 = 0.08
+	sun.directional_shadow_split_1 = 0.1
 	sun.directional_shadow_split_2 = 0.22
 	sun.directional_shadow_split_3 = 0.5
 	sun.directional_shadow_blend_splits = true
 	sun.shadow_blur = 0.7
-	sun.shadow_normal_bias = 1.6
+	sun.shadow_normal_bias = 2.4
 	parent.add_child(sun)
 	var holder := WorldEnvironment.new()
 	var env := Environment.new()

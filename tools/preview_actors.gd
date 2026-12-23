@@ -80,6 +80,28 @@ func _initialize() -> void:
 	for i: int in [0, 1, 2, 3]:
 		faces.append(people[i])
 	await _sheet("faces", faces, 165.0, true)
+	# What the player sees all day: from behind, over the shoulder camera.
+	await _sheet("play_idle", [people[0], _same("tsubame", HEARTS[0]), people[1], _same("kamado", HEARTS[1]), people[2]], 0.0)
+	var strolling := []
+	for i in 5:
+		var a: Dictionary = [people[0], _same("tsubame", HEARTS[0]), people[3], _same("kamado", HEARTS[1]), people[5]][i].duplicate()
+		a.anim = ["walk", 0.1 + i * 0.13]
+		strolling.append(a)
+	await _sheet("play_walk", strolling, 20.0)
+	# One slot alone, as the part cards show them.
+	for fam: String in ["tsubame", "kamado"]:
+		var slots := []
+		for slot: String in KarakuriParts.SLOTS:
+			var a := _same(fam, HEARTS[0])
+			a.only = slot
+			slots.append(a)
+		await _sheet("slots_" + fam, slots, 155.0)
+	await _sheet("silhouettes", crowd, 162.0)
+	for part in 2:
+		var town := []
+		for i in 6:
+			town.append({"look": HumanModel.townsperson(part * 6 + i + 1)})
+		await _sheet("town_%d" % part, town, 160.0, true)
 	var acting := []
 	for i in 6:
 		var a: Dictionary = people[(i + 3) % 6].duplicate()
@@ -106,6 +128,8 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 	for child in stage.get_children():
 		child.free()
 	var gap := 0.66 if tall else (0.76 if group.size() < 5 else 0.62)
+	if title == "silhouettes":
+		gap = 0.8
 	if title.begins_with("anims"):
 		gap = 0.95
 	var labels := PackedStringArray()
@@ -118,6 +142,10 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 			k.build(spec.families, Color(spec.heart))
 			for slot: String in spec.get("broken", []):
 				k.set_broken(slot, true)
+			if spec.has("only"):
+				for slot: String in KarakuriParts.SLOTS:
+					for node: MeshInstance3D in k._meshes[slot]:
+						node.visible = slot == spec.only
 			actor = k
 		else:
 			var h := HumanModel.new()
@@ -140,8 +168,23 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		camera.look_at_from_position(Vector3(0, 2.2, 12), Vector3(0, 0.7, 0))
 	if title == "far":
 		camera.look_at_from_position(Vector3(0, 6, 26), Vector3(0, 0.6, 0))
+	if title.begins_with("play"):
+		camera.fov = 62.0
+		camera.look_at_from_position(Vector3(0, 1.55, 0) + Vector3(0, sin(0.22), cos(0.22)) * 4.6, Vector3(0, 1.55, 0))
+	if title == "silhouettes":
+		var black := StandardMaterial3D.new()
+		black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		black.albedo_color = Color.BLACK
+		for node: MeshInstance3D in stage.find_children("*", "MeshInstance3D", true, false):
+			node.material_override = black
+		camera.look_at_from_position(Vector3(0, 0.9, 15), Vector3(0, 0.5, 0))
 	for i in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("res://artifacts/actors_%s.png" % title)
+	var shot := root.get_texture().get_image()
+	if title.begins_with("play"):
+		# Middle of the frame at its real size.
+		shot = shot.get_region(Rect2i(400, 380, 800, 340))
+	shot.save_png("res://artifacts/actors_%s.png" % title)
+	camera.fov = 15.5
 	print(title, " ", root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME), " prims: ", ", ".join(labels))
