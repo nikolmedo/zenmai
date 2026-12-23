@@ -16,7 +16,7 @@ void fragment() {
 }
 
 void light() {
-	float lit = smoothstep(0.0, 0.06, dot(NORMAL, LIGHT)) * smoothstep(0.35, 0.65, ATTENUATION);
+	float lit = smoothstep(0.0, 0.06, dot(NORMAL, LIGHT)) * smoothstep(0.2, 0.8, ATTENUATION);
 	DIFFUSE_LIGHT += lit * LIGHT_COLOR * 0.26;
 	float spec = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), 60.0);
 	SPECULAR_LIGHT += smoothstep(0.4, 0.5, spec) * gloss * lit * LIGHT_COLOR * 0.35;

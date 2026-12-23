@@ -1,0 +1,170 @@
+class_name CityBuilder
+extends Node3D
+## Builds Shiokaze, an original seaside canal town, entirely from code.
+## Lighting belongs to the caller (Toon.add_daylight); pass its Environment to apply_sky().
+
+const CHUNK := 40.0
+
+var water := CityMesh.new()
+var body: StaticBody3D
+var _layout := CityLayout.new()
+var _chunks := {}
+var _built := false
+
+
+func build() -> void:
+	if _built:
+		return
+	_built = true
+	body = StaticBody3D.new()
+	body.name = "Solids"
+	body.collision_layer = 1
+	body.collision_mask = 0
+
+	CityGround.new(_layout).build(self)
+	var paving := _chunks
+	_chunks = {}
+	var houses := CityBuildings.new()
+	var shops := CityShops.new(houses)
+	for lot in _layout.lots:
+		var c := lot.center()
+		if lot.kind in ["taller", "bazar", "boutique", "clinica", "ramen"]:
+			shops.build(at(c.x, c.y), lot)
+		else:
+			houses.build(at(c.x, c.y), lot)
+	var dials := CityMesh.new()
+	CityLandmarks.lighthouse(at(CityLayout.LIGHTHOUSE.x, CityLayout.LIGHTHOUSE.z), dials)
+	CityLandmarks.stadium(at(CityLayout.STADIUM.x, CityLayout.STADIUM.z))
+	CityLandmarks.shrine(at(20, -110))
+	CityLandmarks.duel_ring(at(CityLayout.RING.x, CityLayout.RING.y))
+	var line := CityMesh.new()
+	CityLandmarks.cable_line(line)
+	for b in _layout.bridges:
+		CityLandmarks.bridge(at(CityLayout.canal_x(b.z), b.z), b)
+	var props := CityProps.new()
+	CityDressing.new(_layout, props, self).dress()
+
+	var matte := Toon.material(Color.WHITE)
+	for key: Vector2i in _chunks:
+		_add_mesh("Chunk_%d_%d" % [key.x, key.y], _chunks[key], matte, true)
+	for key: Vector2i in paving:
+		_add_mesh("Ground_%d_%d" % [key.x, key.y], paving[key], matte, false)
+	_add_mesh("CableLine", line, matte, true)
+	_add_mesh("Dials", dials, Toon.material(Color("fff3d4"), {"glow": 0.5, "rim": 0.0}), false)
+	var land := CityMesh.new()
+	CityGround.new(_layout).terrain(land)
+	_add_mesh("Terrain", land, matte, false)
+	var sea := ShaderMaterial.new()
+	sea.shader = preload("res://src/presentation/world/water.gdshader")
+	_add_mesh("Water", water, sea, false)
+	props.flush(self, body)
+	CityCollision.new(_layout, self).build()
+	add_child(body)
+	add_child(GondolaLine.new())
+	_chunks.clear()
+
+
+## Buffer of the chunk that owns a ground position.
+func at(x: float, z: float) -> CityMesh:
+	var key := Vector2i(floori(x / CHUNK), floori(z / CHUNK))
+	if not _chunks.has(key):
+		_chunks[key] = CityMesh.new()
+	return _chunks[key]
+
+
+func solid_box(center: Vector3, size: Vector3, basis := Basis()) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var node := CollisionShape3D.new()
+	node.shape = shape
+	node.transform = Transform3D(basis, center)
+	body.add_child(node)
+
+
+## Shop and landmark points look away from their door; -Z is the facing side.
+func point(id: String) -> Transform3D:
+	return global_transform_or_local() * (_layout.points.get(id, Transform3D.IDENTITY) as Transform3D)
+
+
+func has_point(id: String) -> bool:
+	return _layout.points.has(id)
+
+
+func point_ids() -> Array[String]:
+	var out: Array[String] = []
+	out.assign(_layout.points.keys())
+	return out
+
+
+## Closed loops: after the last vertex walkers return to the first one.
+func routes() -> Array[PackedVector3Array]:
+	return _layout.walks
+
+
+func map_shapes() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	out.append({"kind": "park", "rect": CityLayout.PARK})
+	out.append({"kind": "park", "rect": CityLayout.PROMONTORY})
+	out.append({"kind": "park", "rect": Rect2(6, -127, 28, 51)})
+	for r in CityLayout.ROADS:
+		out.append({"kind": "road", "rect": r})
+	for r: Rect2 in [CityLayout.QUAY, CityLayout.PLAZA, CityLayout.LANE]:
+		out.append({"kind": "road", "rect": r})
+	for r in CityLayout.ARCADES:
+		out.append({"kind": "road", "rect": r})
+	var z := CityLayout.CANAL_START
+	while z < CityLayout.QUAY_Z:
+		var half := CityLayout.CANAL_HALF / CityLayout.canal_normal(z + 2).x
+		out.append({"kind": "water", "rect": Rect2(CityLayout.canal_x(z + 2) - half, z, half * 2, minf(4.0, CityLayout.QUAY_Z - z))})
+		z += 4.0
+	out.append({"kind": "water", "rect": Rect2(-130, 92, 214, 38)})
+	out.append({"kind": "water", "rect": Rect2(118, 92, 12, 38)})
+	for r in CityLayout.PIERS:
+		out.append({"kind": "road", "rect": r})
+	for b in _layout.bridges:
+		out.append({"kind": "road", "rect": Rect2(CityLayout.canal_x(b.z) - b.half_length, b.z - b.width / 2, b.half_length * 2, b.width)})
+	for lot in _layout.lots:
+		var c := lot.corners()
+		var box := Rect2(c[0], Vector2.ZERO)
+		for p in c:
+			box = box.expand(p)
+		out.append({"kind": "building", "rect": box})
+	var s := CityLayout.STADIUM
+	var r := CityLayout.STADIUM_R
+	out.append({"kind": "building", "rect": Rect2(s.x - r, s.z - r, r * 2, r * 2)})
+	out.append({"kind": "building", "rect": Rect2(CityLayout.LIGHTHOUSE.x - 10, CityLayout.LIGHTHOUSE.z - 10, 20, 20)})
+	out.append({"kind": "building", "rect": Rect2(84.4, 60.4, 15.2, 11.2)})
+	return out
+
+
+## Replaces a flat background with the painted sky and adds light distance haze.
+static func apply_sky(env: Environment) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/presentation/world/sky/sky.gdshader")
+	mat.set_shader_parameter("clouds", preload("res://src/presentation/world/sky/clouds.png"))
+	var sky := Sky.new()
+	sky.sky_material = mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.fog_enabled = true
+	env.fog_light_color = Color("a9dcf0")
+	env.fog_light_energy = 1.0
+	env.fog_density = 0.0008
+	env.fog_sky_affect = 0.0
+
+
+func global_transform_or_local() -> Transform3D:
+	return global_transform if is_inside_tree() else transform
+
+
+func _add_mesh(id: String, k: CityMesh, material: Material, shadows: bool) -> void:
+	if k.is_empty():
+		return
+	var node := MeshInstance3D.new()
+	node.name = id
+	node.mesh = k.to_mesh(material)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)

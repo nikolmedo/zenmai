@@ -1,0 +1,397 @@
+class_name CityLayout
+extends RefCounted
+## Single source of truth for Shiokaze's plan: x grows east, z grows south.
+## Visuals, collisions, points, routes and the minimap are all derived from here.
+
+const SEED := 1111
+const CELL := 2.0
+const HALF_CELLS := 65
+const CANAL_HALF := 6.0
+const PROMENADE := 11.0
+const CANAL_START := -78.0
+const QUAY_Z := 92.0
+const WATER_Y := -1.5
+const PLATEAU_Y := 12.0
+const STAIR_X := 20.0
+const STAIR_Z0 := -76.0
+const STAIR_Z1 := -100.0
+const TOWN := Rect2(-119, -73, 238, 165)
+const PLAZA := Rect2(14, 26, 44, 34)
+const RING := Vector2(38, 43)
+const PARK := Rect2(-100, -60, 34, 40)
+const LANE := Rect2(-56, -34, 108, 4)
+const ARCADES: Array[Rect2] = [Rect2(-106, 26, 42, 8), Rect2(-56, 26, 44, 8)]
+const STATION := Rect2(80, 52, 24, 22)
+const STADIUM := Vector3(84, 0, -33)
+const STADIUM_R := 20.5
+const LIGHTHOUSE := Vector3(101, 0, 112)
+const PROMONTORY := Rect2(84, 92, 34, 36)
+const PIERS: Array[Rect2] = [Rect2(-82, 92, 6, 24), Rect2(-34, 92, 6, 24)]
+const ROADS: Array[Rect2] = [
+	Rect2(-116, -70, 232, 8), Rect2(-116, -4, 232, 8),
+	Rect2(-116, -70, 8, 146), Rect2(108, -70, 8, 146),
+	Rect2(-64, -70, 8, 146), Rect2(52, -70, 8, 74), Rect2(68, -4, 8, 80),
+]
+const QUAY := Rect2(-118, 76, 236, 16)
+## Cable car stops and pylons: x, cable height, z.
+const CABLE: Array[Vector3] = [
+	Vector3(92, 9, 66), Vector3(66, 25, 38), Vector3(17.6, 28, -15), Vector3(-34, 31, -72), Vector3(-66, 26, -106),
+]
+
+class Lot:
+	var id: int
+	var front: Vector2
+	var facing: Vector2
+	var width: float
+	var depth: float
+	var floors: int
+	var kind: String
+
+	func center() -> Vector2:
+		return front - facing * depth * 0.5
+
+	## Local frame: origin at the middle of the facade, -Z points to the street.
+	func transform() -> Transform3D:
+		return Transform3D(Basis(Vector3.UP, atan2(-facing.x, -facing.y)), Vector3(front.x, 0, front.y))
+
+	func corners(grow := 0.0) -> PackedVector2Array:
+		var side := facing.orthogonal() * (width * 0.5 + grow)
+		var deep := facing * (depth * 0.5 + grow)
+		var c := center()
+		return PackedVector2Array([c - side - deep, c + side - deep, c + side + deep, c - side + deep])
+
+class Bridge:
+	var z: float
+	var width: float
+	var half_length: float
+	var rise: float
+	var style: String
+
+	func height(p: Vector2) -> float:
+		var s := absf(p.x - CityLayout.canal_x(z)) / half_length
+		if s >= 1.0 or absf(p.y - z) > width * 0.5:
+			return 0.0
+		return rise * (1.0 - s * s)
+
+var lots: Array[Lot] = []
+var bridges: Array[Bridge] = []
+var points := {}
+var walks: Array[PackedVector3Array] = []
+## Coarse buckets so proximity queries only look at neighbours.
+var _lot_grid := {}
+var _walk_grid := {}
+
+
+func _init() -> void:
+	_bridge(-66, 8, 1.3, "stone")
+	_bridge(-32, 4, 1.7, "steel")
+	_bridge(0, 8, 1.3, "stone")
+	_bridge(30, 5, 1.7, "steel")
+	_bridge(84, 7, 1.3, "stone")
+	_place_lots()
+	_place_points()
+	_place_walks()
+	_index()
+
+
+static func canal_x(z: float) -> float:
+	return 14.0 * sin(z * 0.028) - 6.0
+
+
+static func canal_normal(z: float) -> Vector2:
+	return Vector2(1.0, -14.0 * 0.028 * cos(z * 0.028)).normalized()
+
+
+static func canal_offset(z: float, offset: float) -> Vector2:
+	return Vector2(canal_x(z), z) + canal_normal(z) * offset
+
+
+## Signed distance to the canal axis (east positive), good enough near the banks.
+static func canal_distance(p: Vector2) -> float:
+	return (p.x - canal_x(p.y)) * canal_normal(p.y).x
+
+
+static func in_road(p: Vector2, grow := 0.0) -> bool:
+	for r in ROADS:
+		if r.grow(grow).has_point(p):
+			return true
+	return false
+
+
+static func hill_y(p: Vector2) -> float:
+	var north := smoothstep(-83.0, -102.0, p.y) * PLATEAU_Y
+	var plateau := Rect2(-6, -128, 52, 30)
+	var away := clampf(p.distance_to(p.clamp(plateau.position, plateau.end)) / 26.0, 0.0, 1.0)
+	var lumps := 0.5 + 0.5 * sin(p.x * 0.045 + 1.3) * cos(p.y * 0.05)
+	north += away * smoothstep(-92.0, -190.0, p.y) * (20.0 + 26.0 * lumps)
+	var side := smoothstep(126.0, 215.0, absf(p.x)) * (16.0 + 20.0 * lumps)
+	return lerpf(maxf(north, side), -4.0, smoothstep(70.0, 104.0, p.y))
+
+
+func ground_y(p: Vector2) -> float:
+	if p.y < STAIR_Z0:
+		return lerpf(0.0, PLATEAU_Y, clampf((p.y - STAIR_Z0) / (STAIR_Z1 - STAIR_Z0), 0, 1))
+	for b in bridges:
+		var y := b.height(p)
+		if y > 0.0:
+			return y
+	return 0.0
+
+
+func near_walk(p: Vector2, distance: float) -> bool:
+	for s: PackedVector2Array in _walk_grid.get(_bucket(p), []):
+		if Geometry2D.get_closest_point_to_segment(p, s[0], s[1]).distance_squared_to(p) < distance * distance:
+			return true
+	return false
+
+
+func near_point(p: Vector2, distance: float) -> bool:
+	for t: Transform3D in points.values():
+		if Vector2(t.origin.x, t.origin.z).distance_squared_to(p) < distance * distance:
+			return true
+	return false
+
+
+func in_lot(p: Vector2, grow := 0.0) -> bool:
+	for lot: Lot in _lot_grid.get(_bucket(p), []):
+		var local := p - lot.center()
+		if absf(local.dot(lot.facing)) < lot.depth * 0.5 + grow and absf(local.dot(lot.facing.orthogonal())) < lot.width * 0.5 + grow:
+			return true
+	return false
+
+
+static func _bucket(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / 8.0), floori(p.y / 8.0))
+
+
+func _index() -> void:
+	for lot in lots:
+		var box := Rect2(lot.center(), Vector2.ZERO).grow(maxf(lot.width, lot.depth) * 0.75 + 2.0)
+		_fill(_lot_grid, box, lot)
+	for walk in walks:
+		for i in walk.size():
+			var a := Vector2(walk[i].x, walk[i].z)
+			var next := walk[(i + 1) % walk.size()]
+			var b := Vector2(next.x, next.z)
+			_fill(_walk_grid, Rect2(a, Vector2.ZERO).expand(b).grow(2.0), PackedVector2Array([a, b]))
+
+
+static func _fill(grid: Dictionary, box: Rect2, item: Variant) -> void:
+	var from := _bucket(box.position)
+	var to := _bucket(box.end)
+	for x in range(from.x, to.x + 1):
+		for y in range(from.y, to.y + 1):
+			var key := Vector2i(x, y)
+			if not grid.has(key):
+				grid[key] = []
+			grid[key].append(item)
+
+
+func lot_of(kind: String) -> Lot:
+	for lot in lots:
+		if lot.kind == kind:
+			return lot
+	return null
+
+
+func _bridge(z: float, width: float, rise: float, style: String) -> void:
+	var b := Bridge.new()
+	b.z = z
+	b.width = width
+	b.rise = rise
+	b.style = style
+	var n := canal_normal(z)
+	b.half_length = (CANAL_HALF + 0.9) / n.x + width * 0.5 * absf(n.y / n.x) + 0.5
+	bridges.append(b)
+
+
+func _place_lots() -> void:
+	var south := Vector2(0, 1)
+	var north := Vector2(0, -1)
+	var east := Vector2(1, 0)
+	var west := Vector2(-1, 0)
+	_lot(Vector2(24.5, 26), south, 10, 10, 2, "taller")
+	_lot(Vector2(36.5, 26), south, 11, 10, 2, "bazar")
+	_lot(Vector2(48.5, 26), south, 10, 10, 2, "boutique")
+	_lot(Vector2(58, 35), west, 11, 7.5, 2, "clinica")
+	_lot(Vector2(58, 49), west, 10, 7.5, 1, "ramen")
+	# Canal fronts get first pick so the promenade stays continuous.
+	_canal_row(1)
+	_canal_row(-1)
+	for a in ARCADES:
+		_row(Vector2(a.position.x, a.position.y), Vector2(a.end.x, a.position.y), south, 8, "tienda", 2, 3)
+		_row(Vector2(a.position.x, a.end.y), Vector2(a.end.x, a.end.y), north, 8, "tienda", 2, 3)
+	# Quay warehouses, then every block edge clockwise.
+	_row(Vector2(-104, 73), Vector2(-66, 73), south, 11, "galpon", 2, 2)
+	_row(Vector2(-54, 73), Vector2(-14, 73), south, 11, "galpon", 2, 2)
+	_row(Vector2(16, 73), Vector2(66, 73), south, 6.5, "tienda", 2, 4)
+	_row(Vector2(16, 60), Vector2(66, 60), north, 6.5, "tienda", 2, 3)
+	_row(Vector2(6, 7), Vector2(66, 7), north, 8.5, "tienda", 2, 4)
+	for z in [[7.0, 1.0], [-7.0, -1.0]]:
+		var dir := south if z[1] < 0 else north
+		_row(Vector2(-105, z[0]), Vector2(-67, z[0]), dir, 9, "tienda", 2, 5)
+		_row(Vector2(-53, z[0]), Vector2(-14, z[0]), dir, 9, "casa", 2, 5)
+	_row(Vector2(2, -7), Vector2(50, -7), south, 9, "tienda", 3, 5)
+	_row(Vector2(79, 7), Vector2(105, 7), north, 9, "tienda", 2, 4)
+	_row(Vector2(-53, -59), Vector2(-30, -59), north, 9, "casa", 2, 4)
+	_row(Vector2(-8, -59), Vector2(50, -59), north, 9, "casa", 2, 5)
+	_row(Vector2(-105, 7), Vector2(-105, 73), west, 9, "casa", 2, 4)
+	_row(Vector2(-105, -58), Vector2(-105, -8), west, 5, "casa", 2, 3)
+	_row(Vector2(-67, 7), Vector2(-67, 73), east, 9, "casa", 2, 4)
+	_row(Vector2(-53, 7), Vector2(-53, 73), west, 9, "casa", 2, 4)
+	_row(Vector2(-53, -58), Vector2(-53, -8), west, 9, "casa", 3, 5)
+	_row(Vector2(49, -58), Vector2(49, -8), east, 9, "tienda", 3, 5)
+	_row(Vector2(79, 7), Vector2(79, 73), west, 9, "casa", 2, 4)
+	_row(Vector2(105, 7), Vector2(105, 73), east, 9, "casa", 2, 4)
+	_row(Vector2(-52, -35), Vector2(-20, -35), south, 7, "casa", 2, 3)
+	_row(Vector2(4, -35), Vector2(40, -35), south, 8, "casa", 2, 4)
+	_row(Vector2(4, -29), Vector2(40, -29), north, 8, "casa", 2, 3)
+	_row(Vector2(-118, -73), Vector2(118, -73), south, 9, "casa", 2, 4)
+	_row(Vector2(-119, -72), Vector2(-119, 90), east, 9, "casa", 2, 5)
+	_row(Vector2(119, -72), Vector2(119, 90), west, 9, "casa", 2, 5)
+
+
+func _row(a: Vector2, b: Vector2, facing: Vector2, depth: float, kind: String, low: int, high: int) -> void:
+	var along := (b - a).normalized()
+	var length := a.distance_to(b)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([SEED, a, b, facing])
+	var at := 0.0
+	while at < length - 5.0:
+		var width := minf(snappedf(rng.randf_range(6.5, 10.5), 0.5), length - at)
+		if kind == "galpon":
+			width = minf(12.5, length - at)
+		if width >= 5.0 and _lot(a + along * (at + width * 0.5), facing, width - 0.25, depth, rng.randi_range(low, high), kind):
+			at += width
+			if rng.randf() < 0.12:
+				at += 1.6
+		else:
+			at += 1.0
+
+
+func _canal_row(side: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([SEED, "canal", side])
+	var z := -58.0
+	while z < 71.0:
+		var width := snappedf(rng.randf_range(6.5, 9.5), 0.5)
+		var mid := z + width * 0.5
+		var kind := "tienda" if rng.randf() < 0.4 else "casa"
+		if _lot(canal_offset(mid, side * (PROMENADE + 0.6)), -canal_normal(mid) * side, width - 0.3, 8.5, rng.randi_range(2, 4), kind):
+			z += width
+		else:
+			z += 0.75
+
+
+func _lot(front: Vector2, facing: Vector2, width: float, depth: float, floors: int, kind: String) -> bool:
+	var lot := Lot.new()
+	lot.id = lots.size()
+	lot.front = front
+	lot.facing = facing
+	lot.width = width
+	lot.depth = depth
+	lot.floors = floors
+	lot.kind = kind
+	var shape := lot.corners(-0.05)
+	var special := kind in ["taller", "bazar", "boutique", "clinica", "ramen"]
+	if not special:
+		for p in shape:
+			if p.y > CANAL_START - 6.0 and absf(canal_distance(p)) < PROMENADE + 0.2:
+				return false
+			if in_road(p, 2.0) or QUAY.grow(2.0).has_point(p) or p.distance_to(Vector2(STADIUM.x, STADIUM.z)) < STADIUM_R + 3.0:
+				return false
+		var blocked: Array[Rect2] = [PLAZA.grow(-0.1), PARK, LANE.grow(0.5), STATION, Rect2(-30, 26, 60, 8), Rect2(STAIR_X - 6, -110, 12, 40)]
+		blocked.append_array(ARCADES)
+		for r in blocked:
+			var g := r.grow(-0.1)
+			if _overlap(shape, PackedVector2Array([g.position, Vector2(g.end.x, g.position.y), g.end, Vector2(g.position.x, g.end.y)])):
+				return false
+		for c in CABLE:
+			if Vector2(c.x, c.z).distance_to(lot.center()) < maxf(width, depth) * 0.5 + 1.8:
+				return false
+	for other in lots:
+		if other.center().distance_squared_to(lot.center()) < 400.0 and _overlap(shape, other.corners(-0.05)):
+			return false
+	lots.append(lot)
+	return true
+
+
+## Separating axis test for two convex quads.
+static func _overlap(a: PackedVector2Array, b: PackedVector2Array) -> bool:
+	for poly: PackedVector2Array in [a, b]:
+		for i in 2:
+			var axis := (poly[i + 1] - poly[i]).orthogonal()
+			var a0 := INF
+			var a1 := -INF
+			var b0 := INF
+			var b1 := -INF
+			for k in 4:
+				a0 = minf(a0, axis.dot(a[k])); a1 = maxf(a1, axis.dot(a[k]))
+				b0 = minf(b0, axis.dot(b[k])); b1 = maxf(b1, axis.dot(b[k]))
+			if a1 <= b0 or b1 <= a0:
+				return false
+	return true
+
+
+func _point(id: String, p: Vector2, facing: Vector2) -> void:
+	points[id] = Transform3D(Basis(Vector3.UP, atan2(-facing.x, -facing.y)), Vector3(p.x, ground_y(p), p.y))
+
+
+func _place_points() -> void:
+	for id: String in ["taller", "bazar", "boutique", "clinica", "ramen"]:
+		var lot := lot_of(id)
+		_point(id, lot.front + lot.facing * (3.4 if id == "ramen" else 2.6), lot.facing)
+	_point("spawn", Vector2(26, 33), Vector2(LIGHTHOUSE.x - 26, LIGHTHOUSE.z - 33).normalized())
+	_point("plaza", Vector2(38, 51.5), Vector2(0, -1))
+	_point("estadio", Vector2(STADIUM.x, -7), Vector2(0, 1))
+	_point("muelle", Vector2(-50, 86), Vector2(0, 1))
+	_point("santuario", Vector2(STAIR_X, -105), Vector2(0, 1))
+	_point("faro", Vector2(LIGHTHOUSE.x, 97), Vector2(0, -1))
+	_point("teleferico", Vector2(92, 54), Vector2(0, -1))
+	var npcs: Array[Vector4] = [
+		Vector4(30, 38, 1, 1), Vector4(47, 37, -1, 1), Vector4(28, 53, 1, -1), Vector4(50, 53, -1, -1),
+		Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(-32, 31.6, 0, -1), Vector4(-82, 28.4, 0, 1),
+		Vector4(-83, -30, 0, 1), Vector4(-73, 85, 0, 1), Vector4(22, 88, 0, 1), Vector4(28, -108, -1, 0.3),
+		Vector4(73, -8, 1, 0.6), Vector4(86, 53, 0, -1), Vector4(94, 99, 0, -1), Vector4(-40, -32, 1, 0),
+	]
+	for i in npcs.size():
+		var n := npcs[i]
+		var p := Vector2(n.x, n.y)
+		var look := Vector2(n.z, n.w).normalized()
+		if i == 4:
+			p = canal_offset(14, 8.95)
+			look = -canal_normal(14)
+		elif i == 5:
+			p = canal_offset(-16, -8.95)
+			look = canal_normal(-16)
+		_point("npc_%02d" % (i + 1), p, look)
+
+
+func _walk(corners: PackedVector2Array) -> void:
+	# Resample so the path follows bridges and never cuts through an arch.
+	var out := PackedVector3Array()
+	for i in corners.size():
+		var a := corners[i]
+		var b := corners[(i + 1) % corners.size()]
+		var steps := maxi(1, ceili(a.distance_to(b) / 3.0))
+		for s in steps:
+			var p := a.lerp(b, float(s) / steps)
+			out.append(Vector3(p.x, ground_y(p), p.y))
+	walks.append(out)
+
+
+func _place_walks() -> void:
+	_walk(PackedVector2Array([Vector2(21, 30.5), Vector2(55, 30.5), Vector2(55, 57), Vector2(21, 57)]))
+	var loop := PackedVector2Array()
+	for z in range(-56, 80, 4):
+		loop.append(canal_offset(z, 10.75))
+	loop.append_array([Vector2(16, 84), Vector2(-9, 84)])
+	for z in range(76, -60, -4):
+		loop.append(canal_offset(z, -10.75))
+	loop.append_array([Vector2(-32, -66), Vector2(-7, -66)])
+	_walk(loop)
+	_walk(PackedVector2Array([Vector2(-104, 29), Vector2(-10, 29), Vector2(-10, 31), Vector2(-104, 31)]))
+	_walk(PackedVector2Array([Vector2(62, -5.7), Vector2(106.3, -5.7), Vector2(106.3, -60.3), Vector2(61.7, -60.3)]))
+	_walk(PackedVector2Array([Vector2(77.7, 5.7), Vector2(106.3, 5.7), Vector2(106.3, 78), Vector2(77.7, 78)]))
+	_walk(PackedVector2Array([Vector2(-106, 80), Vector2(-22, 80), Vector2(-22, 88), Vector2(-106, 88)]))
+	_walk(PackedVector2Array([Vector2(-106.3, -5.7), Vector2(-65.7, -5.7), Vector2(-65.7, -60.3), Vector2(-106.3, -60.3)]))
