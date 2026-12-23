@@ -1,6 +1,6 @@
 extends SceneTree
 ## Drives the real game scenes and saves screenshots. Parts can run in parallel:
-## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides [es]
+## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield [es]
 
 var _errors := 0
 var _tag := ""
@@ -50,6 +50,72 @@ func _walk(_game: Node, _main: Node, city: Node) -> void:
 		city.companion.snap()
 		await _shot(point, 20)
 		_expect(city.player.global_position.distance_to(spot.origin) < 1.5, "the player does not stand at " + point)
+
+
+## Riders and strollers brake for the player in their way, never carry them along, and go on once the way is free.
+func _yield(_game: Node, _main: Node, city: Node) -> void:
+	while not city.street_full:
+		await process_frame
+	var rider: Cyclist
+	var walkers: Array[Npc] = []
+	for node in city.get_children():
+		if node is Cyclist and rider == null:
+			rider = node
+		elif node is Npc and node._route.size() > 1 and (walkers.is_empty() or (walkers.size() == 1 and (node.partner != null) != (walkers[0].partner != null))):
+			walkers.append(node)
+	_expect(rider != null and walkers.size() == 2, "nobody rides or strolls")
+	var length := rider._path.get_baked_length()
+	var spot := rider._path.sample_baked(fposmod(rider._along + 9.0, length))
+	city.player.place(Transform3D(Basis(), spot + Vector3(0, 0.1, 0)))
+	city.companion.snap()
+	await create_timer(0.4).timeout
+	var stood: Vector3 = city.player.global_position
+	await create_timer(4.0).timeout
+	await _shot("yield_rider", 2)
+	print("rider pace=%.2f gap=%.2f drift=%.3f" % [rider._pace, rider.global_position.distance_to(stood), city.player.global_position.distance_to(stood)])
+	_expect(city.player.global_position.distance_to(stood) < 0.05, "a rider pushes the player")
+	_expect(rider._pace < 0.05 and rider.global_position.distance_to(stood) > 1.2, "a rider does not stop for the player")
+	# Long enough for whoever shares the loop to come round: they queue behind, never ride through.
+	var behind: Cyclist
+	for node in city.get_children():
+		if node is Cyclist and node != rider and node._path.get_baked_length() == length and node._path.get_point_position(0) == rider._path.get_point_position(0):
+			behind = node
+	_expect(behind != null, "nobody else rides that loop")
+	var waited := 0.0
+	while behind and behind._pace > 0.05 and waited < 110.0:
+		await create_timer(0.5).timeout
+		waited += 0.5
+	if behind:
+		await _shot("yield_queue", 2)
+		print("queue pace=%.2f gap=%.2f waited=%.0f" % [behind._pace, behind.global_position.distance_to(rider.global_position), waited])
+		_expect(behind._pace < 0.05 and behind.global_position.distance_to(rider.global_position) > 1.7, "riders pile up behind a stopped one")
+	_expect(city.player.global_position.distance_to(stood) < 0.05, "a rider pushes the player")
+	city.player.place(Transform3D(Basis(), spot + Vector3(0, 0.1, 6.0)))
+	await create_timer(2.5).timeout
+	_expect(rider._pace > 1.5, "a rider does not set off again")
+	for walker in walkers:
+		city.player.place(Transform3D(Basis(), walker.position + Vector3(6, 0.1, 6)))
+		var to := Vector3.ZERO
+		while to.length() < 1.0: # mid-stretch, so the heading is the way they go
+			await process_frame
+			to = walker._route[walker._next] - walker.position
+		to.y = 0.0
+		var started := walker.position
+		city.player.place(Transform3D(Basis(), walker.position + to.normalized() * 2.4 + Vector3(0, 0.1, 0)))
+		city.companion.snap()
+		await create_timer(0.4).timeout
+		stood = city.player.global_position
+		await create_timer(1.5).timeout
+		await _shot("yield_walker_%d" % int(walker.partner != null), 2)
+		print("walker go=%.2f gap=%.2f drift=%.3f robot=%.2f" % [walker._go, walker.global_position.distance_to(stood), city.player.global_position.distance_to(stood), city.companion.global_position.distance_to(walker.global_position)])
+		var way: Vector3 = walker._route[walker._next] - walker.position
+		way.y = 0.0
+		# Either they wait, or the turn of their route already takes them clear of the player.
+		_expect(walker.global_position.distance_to(stood) > 0.8 and (walker._go < 0.3 or walker._way(way.normalized()) >= Npc.REACH), "a stroller does not stop for the player")
+		await create_timer(6.0).timeout
+		print("walker went=%.2f drift=%.3f" % [walker.position.distance_to(started), city.player.global_position.distance_to(stood)])
+		_expect(city.player.global_position.distance_to(stood) < 0.05, "a stroller pushes the player")
+		_expect(walker.position.distance_to(started) > 2.0, "a stroller never walks round the player") # they stop about 1.3 m on
 
 
 func _shops(game: Node, _main: Node, city: Node) -> void:
@@ -459,7 +525,8 @@ func _perf(_game: Node, _main: Node, city: Node) -> void:
 	await _until_full(city)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
-	for point in ["spawn", "plaza", "stadium", "ramen", "shrine"]:
+	var asked := OS.get_cmdline_user_args().slice(1)
+	for point: String in asked if not asked.is_empty() else ["spawn", "plaza", "stadium", "ramen", "shrine"]:
 		city.player.place(city.city.point(point))
 		await create_timer(0.8).timeout
 		var start := Time.get_ticks_usec()

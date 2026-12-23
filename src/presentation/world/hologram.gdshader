@@ -7,8 +7,8 @@ void vertex() {
 }
 
 void fragment() {
-	float scan = 0.75 + 0.25 * step(0.5, fract(FRAGCOORD.y * 0.25 - TIME * 3.0));
-	ALBEDO = COLOR.rgb * scan;
-	ALPHA = 0.8;
+	float scan = 0.78 + 0.22 * step(0.5, fract(FRAGCOORD.y * 0.25 - TIME * 3.0));
+	ALBEDO = COLOR.rgb * scan * 1.35;
+	ALPHA = 0.86;
 	FOG = vec4(0.0);
 }

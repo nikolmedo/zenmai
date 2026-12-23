@@ -4,6 +4,8 @@ extends MultiMeshInstance3D
 
 const COUNT := 10
 const SPEED := 3.2
+## Length of the half circle round a terminal wheel.
+const TURN := PI * CityLandmarks.CABLE_SIDE
 
 var _spans := PackedFloat32Array()
 var _total := 0.0
@@ -25,14 +27,23 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	var loop := (_total + TURN) * 2.0
 	for i in COUNT:
-		var at := fposmod(_time * SPEED + i * _total * 2.0 / COUNT, _total * 2.0)
-		var going := at < _total
-		var along := at if going else _total * 2.0 - at
-		var s := 0
-		while s < _spans.size() - 1 and along > _spans[s]:
-			along -= _spans[s]
-			s += 1
-		var p := CityLandmarks.cable_at(s, clampf(along / _spans[s], 0, 1), 2.5 if going else -2.5)
+		var p := _place(fposmod(_time * SPEED + i * loop / COUNT, loop))
 		var swing := sin(_time * 1.1 + i * 2.0) * 0.05
 		multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, swing), p))
+
+
+## Up one cable, round the upper wheel, down the other and round the lower wheel.
+func _place(at: float) -> Vector3:
+	var going := at < _total + TURN
+	if not going:
+		at -= _total + TURN
+	if at > _total:
+		return CityLandmarks.cable_turn(going, (at - _total) / TURN)
+	var along := at if going else _total - at
+	var s := 0
+	while s < _spans.size() - 1 and along > _spans[s]:
+		along -= _spans[s]
+		s += 1
+	return CityLandmarks.cable_at(s, clampf(along / _spans[s], 0, 1), CityLandmarks.CABLE_SIDE if going else -CityLandmarks.CABLE_SIDE)

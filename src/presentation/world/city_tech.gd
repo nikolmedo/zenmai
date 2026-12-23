@@ -11,23 +11,43 @@ const GLOW := Color("7ff0f0")
 static func charger() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
-	k.box(t, 0, 0, 0, 0.7, 0.12, 0.6, INK)
-	k.box(t, 0, 0.12, 0.05, 0.46, 1.5, 0.3, SHELL)
-	k.beam(Transform3D(Basis(Vector3.RIGHT, -0.35), Vector3(0, 1.68, 0.02)), Vector3(0.5, 0.36, 0.26), Color("2f8f98"))
+	var teal := Color("2f8f98")
+	k.box(t, 0, 0, 0, 0.7, 0.07, 0.6, INK)
+	k.box(t, 0, 0.07, 0.05, 0.56, 0.1, 0.4, STEEL)
+	k.kind = CityMesh.METAL
+	k.box(t, 0, 0.17, 0.05, 0.46, 1.42, 0.3, SHELL)
+	k.beam(Transform3D(Basis(Vector3.RIGHT, -0.35), Vector3(0, 1.68, 0.02)), Vector3(0.52, 0.34, 0.28), teal)
+	k.kind = CityMesh.PAINT
+	# Coloured flanks, service hatch, and the bolt mark over it.
+	for s: float in [-1.0, 1.0]:
+		k.box(t, s * 0.225, 0.17, 0.05, 0.045, 1.42, 0.32, teal)
+	k.box(t, 0, 0.24, -0.105, 0.34, 0.34, 0.02, Color("cfd6d8"))
+	for i in 3:
+		k.box(t, 0, 0.3 + i * 0.07, -0.12, 0.22, 0.025, 0.015, STEEL)
+	k.strut(Vector3(0.04, 0.85, -0.11), Vector3(-0.045, 0.74, -0.11), 0.045, 0.02, Color("ffb83d"), Vector3.BACK)
+	k.strut(Vector3(-0.045, 0.74, -0.11), Vector3(0.045, 0.74, -0.11), 0.035, 0.02, Color("ffb83d"), Vector3.BACK)
+	k.strut(Vector3(0.045, 0.74, -0.11), Vector3(-0.04, 0.63, -0.11), 0.045, 0.02, Color("ffb83d"), Vector3.BACK)
 	k.box(t, 0, 0.95, -0.12, 0.34, 0.42, 0.04, INK)
+	k.kind = CityMesh.NEON
 	for i in 4:
-		k.box(t, 0, 1.0 + i * 0.09, -0.15, 0.24, 0.05, 0.02, GLOW if i < 3 else STEEL)
+		k.box(t, 0, 1.0 + i * 0.09, -0.15, 0.24, 0.05, 0.02, Color("37b6c4") if i < 3 else Color("33434c"))
+	k.kind = CityMesh.PAINT
 	k.box(t, 0.29, 0.75, 0, 0.12, 0.26, 0.16, Color("f28a3c"))
+	k.box(t, 0.29, 0.98, -0.02, 0.07, 0.12, 0.08, INK)
 	var last := Vector3(0.32, 0.75, 0)
-	for i in range(1, 7):
-		var u := i / 6.0
-		var p := Vector3(0.32 + sin(u * PI) * 0.16, 0.75 - sin(u * PI) * 0.5 + u * 0.35, -0.05)
+	for i in range(1, 9):
+		var u := i / 8.0
+		var p := Vector3(0.32 + sin(u * PI) * 0.16, 0.75 - sin(u * PI) * 0.5 - u * 0.4, -0.05)
 		k.strut(last, p, 0.04, 0.04, INK)
 		last = p
 	# Floor pad where a robot stands to recharge.
 	k.cylinder(t.translated(Vector3(0, 0, -0.95)), 0.62, 0.56, 0.07, 6, INK)
-	k.cylinder(t.translated(Vector3(0, 0.07, -0.95)), 0.44, 0.44, 0.02, 6, GLOW)
-	k.cylinder(t.translated(Vector3(0, 0.09, -0.95)), 0.34, 0.34, 0.015, 6, STEEL)
+	k.kind = CityMesh.NEON
+	k.cylinder(t.translated(Vector3(0, 0.07, -0.95)), 0.46, 0.46, 0.015, 6, Color("37b6c4"))
+	k.kind = CityMesh.PAINT
+	k.cylinder(t.translated(Vector3(0, 0.085, -0.95)), 0.38, 0.38, 0.012, 6, STEEL)
+	for s: float in [-1.0, 1.0]:
+		k.box(t, s * 0.12, 0.097, -0.95, 0.11, 0.008, 0.26, Color("ffb83d"))
 	return k
 
 
@@ -94,33 +114,91 @@ static func hologram(icon: int) -> CityMesh:
 	return k
 
 
-## Generic armour spares: 0 forearm, 1 visor helm, 2 shin and boot, 3 chest plate.
+## Loose robot parts on small stands: 0 arm, 1 head, 2 leg, 3 torso. They are the real families, so shop windows
+## sell what walks in the street; `col` paints the stand.
 static func spare(k: CityMesh, t: Transform3D, kind: int, col: Color, s := 1.0) -> void:
 	var f := t * Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3.ZERO)
+	var pick := posmod(roundi(t.origin.x * 7.0 + t.origin.y * 5.0 + t.origin.z * 3.0), KarakuriParts.FAMILIES.size())
 	match kind:
 		0:
-			k.box(f, 0, 0.42, 0, 0.12, 0.22, 0.12, INK)
-			k.box(f, 0, 0.12, 0, 0.26, 0.34, 0.24, col)
-			k.box(f, 0, 0.2, -0.14, 0.12, 0.2, 0.05, SHELL)
-			for i in 3:
-				k.box(f, -0.08 + i * 0.08, 0, 0, 0.06, 0.13, 0.1, STEEL)
+			k.cylinder(f, 0.13, 0.11, 0.05, 6, col)
+			k.box(f, 0, 0.05, 0.1, 0.03, 0.62, 0.03, INK)
+			k.box(f, 0, 0.62, 0.05, 0.03, 0.03, 0.12, STEEL)
+			k.add(part(pick, "arm_r"), f.translated_local(Vector3(0, 0.08, 0)))
 		1:
-			k.box(f, 0, 0, 0, 0.18, 0.08, 0.18, INK)
-			k.box(f, 0, 0.08, 0, 0.36, 0.34, 0.34, col)
-			k.box(f, 0, 0.2, -0.18, 0.3, 0.09, 0.03, GLOW)
-			k.box(f, 0, 0.08, -0.19, 0.18, 0.08, 0.06, SHELL)
-			for q: float in [-1.0, 1.0]:
-				k.box(f, q * 0.2, 0.14, 0.02, 0.06, 0.2, 0.18, STEEL)
+			k.cylinder(f, 0.14, 0.12, 0.05, 6, col)
+			k.cylinder(f.translated_local(Vector3(0, 0.05, 0)), 0.05, 0.04, 0.1, 6, STEEL)
+			k.add(part(pick, "head"), f * Transform3D(Basis.from_scale(Vector3.ONE * 1.25), Vector3(0, 0.12, 0)))
 		2:
-			k.box(f, 0, 0, -0.05, 0.26, 0.14, 0.4, col)
-			k.box(f, 0, 0.14, 0.03, 0.2, 0.32, 0.2, SHELL)
-			k.box(f, 0, 0.46, 0.03, 0.12, 0.12, 0.12, INK)
+			k.box(f, 0, 0, 0, 0.24, 0.04, 0.36, col)
+			k.add(part(pick, "legs"), f.translated_local(Vector3(0, 0.04, 0)))
 		3:
-			k.box(f, 0, 0, 0, 0.24, 0.14, 0.2, INK)
-			k.box(f, 0, 0.12, 0, 0.48, 0.34, 0.3, col)
-			k.cylinder(f * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.3, -0.14)), 0.12, 0.1, 0.05, 6, GLOW)
-			for q: float in [-1.0, 1.0]:
-				k.box(f, q * 0.3, 0.3, 0, 0.14, 0.16, 0.24, SHELL)
+			k.cylinder(f, 0.15, 0.13, 0.05, 6, col)
+			k.cylinder(f.translated_local(Vector3(0, 0.05, 0)), 0.04, 0.04, 0.08, 6, STEEL)
+			k.add(part(pick, "torso"), f.translated_local(Vector3(0, 0.1, 0)))
+
+
+static var _parts := {}
+
+
+## One part of a family as painted sheet, resting on y = 0 with its front towards -Z.
+static func part(family: int, slot: String) -> CityMesh:
+	var key := "%d/%s" % [family, slot]
+	if _parts.has(key):
+		return _parts[key]
+	var made := KarakuriParts.part(KarakuriParts.FAMILIES[family], slot, true)
+	var out := CityMesh.new()
+	match slot:
+		"head":
+			_plates(out, made.head, Transform3D.IDENTITY, Color.WHITE)
+			_plates(out, made.eyes, Transform3D.IDENTITY, GLOW)
+		"torso":
+			_plates(out, made.torso, Transform3D.IDENTITY, Color.WHITE)
+			_plates(out, KarakuriParts.kokoro(true), Transform3D(Basis.from_scale(Vector3.ONE * float(made.kokoro_r)), made.kokoro_at + Vector3(0, 0, -0.008)), GLOW)
+		"legs":
+			_plates(out, made.shin_r, Transform3D.IDENTITY, Color.WHITE)
+			_plates(out, made.foot_r, Transform3D(Basis(), Vector3(0, -KarakuriParts.ANKLE, 0)), Color.WHITE)
+		_:
+			_plates(out, made.upper, Transform3D.IDENTITY, Color.WHITE)
+			_plates(out, made.fore, Transform3D(Basis(), Vector3(0, -0.13, 0)), Color.WHITE)
+	if not out.is_empty():
+		var low := out.bounds().position.y
+		out.verts = Transform3D(Basis(), Vector3(0, -low, 0)) * out.verts
+	_parts[key] = out
+	return out
+
+
+## Copies a robot mesh into the quad buffer: pairs of triangles that share a side become one inked plate.
+static func _plates(k: CityMesh, mesh: ArrayMesh, t: Transform3D, tint: Color) -> void:
+	var data := mesh.surface_get_arrays(0) if mesh.get_surface_count() > 0 else []
+	if data.is_empty() or data[Mesh.ARRAY_INDEX] == null: # The headless renderer keeps no copies.
+		return
+	var v: PackedVector3Array = t * (data[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var c: PackedColorArray = data[Mesh.ARRAY_COLOR]
+	var ids: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	var i := 0
+	while i < ids.size():
+		var a := v[ids[i]]
+		var b := v[ids[i + 1]]
+		var d := v[ids[i + 2]]
+		var n := (d - a).cross(b - a).normalized()
+		var paint := c[ids[i]] * tint.srgb_to_linear()
+		paint.a = CityMesh.METAL / 255.0
+		var corners: Array[Vector3] = [a, d, b, b]
+		var size := Vector2.ZERO
+		if i + 5 < ids.size() and v[ids[i + 3]].is_equal_approx(a) and v[ids[i + 4]].is_equal_approx(d):
+			var e := v[ids[i + 5]]
+			if absf((e - a).dot(n)) < 0.002:
+				corners = [a, e, d, b]
+				size = Vector2(a.distance_to(e), a.distance_to(b))
+				i += 3
+		k.verts.append_array(corners)
+		for q in 4:
+			k.normals.append(n)
+			k.colors.append(paint)
+			k.uvs.append(CityMesh.FACE[q] if size != Vector2.ZERO else Vector2(0.5, 0.5))
+			k.sizes.append(size if size != Vector2.ZERO else Vector2(0.2, 0.2))
+		i += 3
 
 
 ## Jointed service arm from a base to a target, tool pointing down.
@@ -138,8 +216,19 @@ static func repair_arm(k: CityMesh, t: Transform3D, reach: Vector3, col: Color, 
 	k.box(t, reach.x, reach.y - 0.6 * s, reach.z, 0.07 * s, 0.12 * s, 0.07 * s, GLOW)
 
 
-static func solar(k: CityMesh, t: Transform3D, w: float, d: float) -> void:
+## Panel of cells. With the height of a flat `deck` it stands on its own frame; without one it lies on a slope.
+static func solar(k: CityMesh, t: Transform3D, w: float, d: float, deck := INF) -> void:
 	k.beam(t, Vector3(w, 0.07, d), Color("dfe6ee"))
+	if deck != INF:
+		var f := k.fine()
+		for x: float in [-w / 2 + 0.2, w / 2 - 0.2] if w < 3.6 else [-w / 2 + 0.2, 0.0, w / 2 - 0.2]:
+			var feet: Array[Vector3] = []
+			for z: float in [-d / 2 + 0.12, d / 2 - 0.12]:
+				var top := t * Vector3(x, -0.02, z)
+				feet.append(Vector3(top.x, deck + 0.03, top.z))
+				if top.y > deck + 0.08:
+					f.strut(feet[-1], top, 0.06, 0.06, INK, t.basis.x)
+			f.strut(feet[0], feet[1], 0.09, 0.06, STEEL)
 	var nx := maxi(1, roundi(w / 0.8))
 	var nz := maxi(1, roundi(d / 0.8))
 	for i in nx:

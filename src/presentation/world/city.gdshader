@@ -13,6 +13,7 @@ uniform float ink_range = 60.0;
 varying vec3 world;
 varying vec3 facing;
 varying flat int kind;
+varying flat float style; // one number for each wall, so neighbours are built from different modules
 
 const int PLASTER = 1;
 const int BRICK = 2;
@@ -30,16 +31,17 @@ const int SLAB = 13;
 const int METAL = 14; // painted sheet: props and machines, drawn from the face itself so copies may move
 const int CLAD = 15; // large facade plates
 
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
-	kind = int(COLOR.a * 255.0 + 0.5);
-}
-
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
 	q += dot(q, q.yzx + 33.33);
 	return fract((q.x + q.y) * q.z);
+}
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	kind = int(COLOR.a * 255.0 + 0.5);
+	style = hash(UV2 * 7.0);
 }
 
 // Coverage of a line of `width` metres at distance d from its centre.
@@ -59,13 +61,24 @@ vec2 bond(vec2 p, float w, float h) {
 	return vec2(min(e.x, e.y), hash(floor(q)));
 }
 
+// Upright grid of w x h metres. Returns joint distance and a tile hash.
+vec2 grid(vec2 p, float w, float h) {
+	vec2 q = p / vec2(w, h);
+	vec2 e = min(fract(q), 1.0 - fract(q)) * vec2(w, h);
+	return vec2(min(e.x, e.y), hash(floor(q)));
+}
+
 vec3 glass_colour(vec4 tag, vec2 at, vec2 size, vec3 eye, vec3 n, float px) {
 	vec3 bounce = reflect(eye, n);
 	vec2 room = at + vec2(dot(eye.xz, vec2(-n.z, n.x)), eye.y) * 0.55;
 	// Moving panes bring their own number instead of one from their place.
 	float cell = tag.r < 0.5 ? tag.g : hash(floor(world.xz * 0.31) + floor(world.y * 0.33));
-	vec3 inside = mix(vec3(0.035, 0.065, 0.095), vec3(0.075, 0.13, 0.17), step(size.y * 0.5, at.y));
-	inside += vec3(0.30, 0.19, 0.08) * step(length((room - size * vec2(0.5, 0.75)) * vec2(0.7, 1.6)), 0.5) * step(0.5, cell) * step(size.x, 2.5) * step(size.y, 2.2);
+	vec3 inside = mix(vec3(0.045, 0.085, 0.13), vec3(0.10, 0.18, 0.25), step(size.y * 0.5, at.y));
+	inside += vec3(0.36, 0.24, 0.10) * step(length((room - size * vec2(0.5, 0.75)) * vec2(0.7, 1.6)), 0.5) * step(0.45, cell) * step(size.x, 2.5) * step(size.y, 2.2);
+	// Ground-floor shopfronts catch a subtle warm/cyan interior glow.
+	if (world.y < 3.6 && size.y > 1.8) {
+		inside += mix(vec3(0.06, 0.14, 0.18), vec3(0.18, 0.14, 0.07), step(0.5, cell)) * smoothstep(0.0, 0.85, 1.0 - at.y / max(size.y, 0.01));
+	}
 	// The street across the road, sliding as the pane or the eye moves and bent a little by old glass.
 	vec2 round_about = vec2(atan(bounce.x, -bounce.z) / TAU + 0.5, 0.5 - asin(clamp(bounce.y, -1.0, 1.0)) / PI);
 	round_about += vec2(dot(world.xz, vec2(0.0031, 0.0043)), (6.0 - world.y) * 0.004);
@@ -73,11 +86,13 @@ vec3 glass_colour(vec4 tag, vec2 at, vec2 size, vec3 eye, vec3 n, float px) {
 	vec3 seen = textureLod(street, round_about, 1.0 + px * 26.0).rgb;
 	float tone = max(dot(seen, vec3(0.3, 0.59, 0.11)), 0.001);
 	float steps = floor(sqrt(tone) * 8.0 + 0.5) / 8.0;
-	seen = mix(vec3(dot(seen, vec3(0.3, 0.59, 0.11))), seen, 0.6);
-	seen *= mix(1.0, steps * steps / tone, 0.6);
-	vec3 col = mix(inside, seen * vec3(0.86, 0.95, 1.0), 0.30 + 0.55 * pow(1.0 - abs(dot(eye, n)), 2.5));
-	float slope = fract((at.x + at.y * 0.55) / 2.3 + cell);
-	col += vec3(0.07, 0.10, 0.12) * (step(0.20, slope) - step(0.36, slope) + step(0.41, slope) - step(0.45, slope));
+	seen = mix(vec3(dot(seen, vec3(0.3, 0.59, 0.11))), seen, 0.65);
+	seen *= mix(1.0, steps * steps / tone, 0.55);
+	vec3 sky_refl = mix(vec3(0.32, 0.62, 0.86), vec3(0.68, 0.88, 0.98), smoothstep(-0.1, 0.55, bounce.y));
+	seen = mix(seen, sky_refl, 0.34);
+	vec3 col = mix(inside, seen * vec3(0.90, 0.97, 1.04), 0.36 + 0.54 * pow(1.0 - abs(dot(eye, n)), 2.2));
+	float slope = fract((at.x + at.y * 0.58) / 2.2 + cell);
+	col += vec3(0.12, 0.16, 0.19) * (step(0.20, slope) - step(0.35, slope) + step(0.40, slope) - step(0.45, slope));
 	// Ribbon windows carry their own frames.
 	if (size.x > 2.5) {
 		float n_bars = floor(size.x / 1.25);
@@ -99,8 +114,8 @@ void fragment() {
 	vec3 glow = vec3(0.0);
 
 	if (kind == NEON) {
-		glow = col * 1.3;
-		col *= 0.2;
+		glow = col * 1.55;
+		col *= 0.25;
 #ifndef NO_GLASS
 	} else if (kind == GLASS) {
 		col = glass_colour(COLOR, at, UV2, normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), facing, px);
@@ -118,25 +133,53 @@ void fragment() {
 #endif
 #ifndef NO_PAVE
 	} else if (kind == PAVE) {
-		vec2 b = bond(p.yx, 0.62, 0.31);
-		col *= 1.0 + (floor(b.y * 4.0) / 3.0 - 0.5) * 0.20 * near;
-		col = mix(col, col * vec3(0.92, 0.80, 0.74), step(0.82, b.y) * near);
-		col *= 1.0 - 0.42 * line(b.x, 0.022, px);
+		// Small cool pavers, some fired warmer or darker, over broad worn areas in two flat tones.
+		vec2 b = bond(p.yx, 0.42, 0.21);
+		float worn = texture(grain, p * 0.021 + 0.6).r;
+		col *= mix(vec3(0.92, 0.935, 0.965), vec3(1.03, 1.02, 1.0), smoothstep(0.485, 0.515, worn));
+		col *= 1.0 + (floor(b.y * 4.0) / 3.0 - 0.5) * 0.15 * near;
+		col *= mix(vec3(1.0), vec3(1.0, 0.88, 0.80), step(0.86, b.y) * near);
+		col *= mix(vec3(1.0), vec3(0.82, 0.86, 0.92), step(b.y, 0.09) * near);
+		col *= 1.0 - 0.40 * line(b.x, 0.014, px);
+#ifndef NO_GROUND
+		if (UV2.x > 50.0) {
+			// Guide strip for the blind: UV2 holds the metres from its axis (plus 100) and along it.
+			float off = abs(UV2.x - 100.0);
+			float strip = 1.0 - smoothstep(0.2, 0.2 + px, off);
+			float step_along = abs(fract(UV2.y / 0.4) - 0.5) * 0.4;
+			float bar = (1.0 - smoothstep(0.028, 0.028 + px, abs(fract(off / 0.1) - 0.5) * 0.1)) * (1.0 - smoothstep(0.16, 0.16 + px, step_along));
+			vec3 yellow = vec3(0.47, 0.325, 0.105) * (0.93 + 0.14 * hash(vec2(floor(UV2.y / 0.4), 3.0)));
+			yellow *= 1.0 + 0.26 * (bar - 0.4) * near;
+			yellow *= 1.0 - 0.35 * line(0.2 - step_along, 0.014, px);
+			col = mix(col, yellow, strip);
+			col *= 1.0 - 0.45 * line(abs(off - 0.21), 0.022, px);
+		}
+#endif
 #endif
 #ifndef NO_GROUND
 	} else if (kind == SLAB) {
-		vec2 b = bond(p, 1.2, 1.2);
-		col *= 1.0 + (floor(b.y * 4.0) / 3.0 - 0.5) * 0.10;
-		col *= 1.0 - 0.40 * line(b.x, 0.026, px);
+		vec2 b = bond(p, 0.9, 0.6);
+		float worn = texture(grain, p * 0.017 + 0.2).r;
+		vec3 plate = col * (1.0 + (floor(b.y * 5.0) * 0.25 - 0.5) * 0.11);
+		plate *= mix(vec3(1.0), vec3(0.86, 0.88, 0.92), step(0.94, b.y));
+		plate *= 1.0 - 0.42 * line(b.x, 0.015, px);
+		if (UV2.y > 7.0) {
+			// Squares: courses of small warm pavers frame the slabs every eight metres.
+			vec2 lane = abs(fract(p / 8.0 + 0.5) - 0.5) * 8.0;
+			float course = min(lane.x, lane.y);
+			vec2 c = grid(p, 0.21, 0.21);
+			vec3 paver = col * mix(vec3(0.80, 0.68, 0.60), vec3(0.66, 0.60, 0.58), step(0.55, c.y)) * (1.0 - 0.38 * line(c.x, 0.014, px));
+			plate = mix(plate, paver, 1.0 - smoothstep(0.42, 0.42 + px, course));
+			plate *= 1.0 - 0.45 * line(abs(course - 0.42), 0.02, px);
+		}
+		col = plate * mix(vec3(0.925, 0.94, 0.965), vec3(1.03, 1.02, 1.0), smoothstep(0.485, 0.515, worn));
 #endif
 #ifndef NO_GROUND
 	} else if (kind == ASPHALT) {
 		// Brushed washes in two flat steps, long strokes over broad pools.
 		float pool = texture(grain, p * 0.013 + 0.3).r;
-		float stroke = texture(grain, vec2(p.x * 0.024 + p.y * 0.01, p.y * 0.12)).r;
 		float soft = 0.012 + px * 0.05;
 		col *= mix(vec3(0.93, 0.945, 0.985), vec3(1.035, 1.02, 0.99), smoothstep(0.5 - soft, 0.5 + soft, pool));
-		col *= 1.0 + 0.045 * (smoothstep(0.56 - soft, 0.56 + soft, stroke) - smoothstep(0.44 + soft, 0.44 - soft, stroke)) * (1.0 - smoothstep(35.0, 70.0, dist));
 		// UV2 holds the lane: metres from the axis (plus 200) and along it. Crossings carry none.
 		if (UV2.x > 150.0 && dist < 90.0) {
 			vec2 lane = vec2(UV2.x - 200.0, UV2.y);
@@ -146,7 +189,15 @@ void fragment() {
 			col *= 1.0 - 0.13 * (1.0 - smoothstep(0.16, 0.44, wheel + (worn - 0.5) * 0.5)) * far;
 			// Oil gathers between the wheels, dust along the kerb.
 			col *= 1.0 - 0.05 * (1.0 - smoothstep(0.1, 0.35, abs(abs(lane.x) - 1.9) + (worn - 0.5) * 0.8)) * far;
-			col = mix(col, col * vec3(0.86, 0.84, 0.82), smoothstep(3.1, 3.9, abs(lane.x) + (worn - 0.5) * 1.4) * far);
+			// Concrete gutter along the kerb, cast in lengths, with a slotted drain now and then.
+			float gutter = smoothstep(3.66 - px, 3.66 + px, abs(lane.x));
+			float cast = abs(fract(lane.y / 2.0) - 0.5) * 2.0;
+			vec3 channel = vec3(0.27, 0.27, 0.265) * (1.0 - 0.35 * line(1.0 - cast, 0.025, px));
+			vec2 mouth = vec2(abs(lane.x) - 3.60, (fract(lane.y / 17.0 + 0.3 * step(0.0, lane.x)) - 0.5) * 17.0);
+			float drain = step(abs(mouth.x), 0.2) * step(abs(mouth.y), 0.42);
+			channel = mix(channel, vec3(0.045, 0.047, 0.055) + vec3(0.13) * (smoothstep(0.022, 0.022 + px, abs(fract(mouth.y / 0.12) - 0.5) * 0.12) * near + 0.4 * (1.0 - near)), drain);
+			col = mix(col, channel, max(gutter, drain));
+			col *= 1.0 - 0.40 * line(abs(abs(lane.x) - 3.66), 0.025, px) * (1.0 - drain);
 			// Trench repairs: a darker rectangle inside a tar seam.
 			vec2 slot = vec2(floor((lane.x + 8.0) / 4.0), floor(lane.y / 9.0));
 			float luck = hash(slot + 3.0);
@@ -174,65 +225,87 @@ void fragment() {
 	} else if (kind == STONE) {
 		col = muted(col, 0.12) * 0.90;
 		if (!floor_like) {
-			// Waterline and moss in flat steps.
-			float g = texture(grain, p * vec2(0.11, 0.05)).r;
-			col = mix(col, col * vec3(0.72, 0.78, 0.62), step(world.y, -0.85 + (g - 0.5) * 1.6));
-			// Formwork joints and tie holes instead of stains.
-			vec2 cell = fract(p / vec2(2.4, 1.2));
-			vec2 e = min(cell, 1.0 - cell) * vec2(2.4, 1.2);
-			col *= 1.0 - 0.16 * line(min(e.x, e.y), 0.02, px) * near;
-			vec2 tie = (abs(cell - 0.5) - vec2(0.25, 0.22)) * vec2(2.4, 1.2);
-			col *= 1.0 - 0.22 * step(length(tie), 0.035) * near;
+#ifndef NO_GROUND
+			if (world.y < -0.06) {
+				// Embankment: coursed blocks, moss that climbs in flat steps and a wet band over the water.
+				vec2 b = bond(p, 1.0, 0.4);
+				float g = texture(grain, p * vec2(0.11, 0.05)).r;
+				col *= 1.0 + (floor(b.y * 4.0) / 3.0 - 0.5) * 0.16 * near;
+				col *= 1.0 - 0.36 * line(b.x, 0.024, px);
+				col = mix(col, col * vec3(0.72, 0.80, 0.60), smoothstep(-px, px, -0.80 + (g - 0.5) * 1.5 - world.y));
+				float wet = -1.24 + (g - 0.5) * 0.30;
+				col = mix(col, col * vec3(0.46, 0.55, 0.54), smoothstep(-px, px, wet - world.y));
+				col *= 1.0 - 0.40 * line(abs(world.y - wet), 0.03, px);
+			} else
+#endif
+			{
+				col *= 1.0 - 0.18 * line(grid(p, 1.2, 1.2).x, 0.018, px) * near;
+			}
 		}
 #ifndef NO_WALLS
 	} else if (kind == PLASTER || kind == BRICK || kind == PANEL) {
 		col = muted(col, kind == BRICK ? 0.80 : 0.58) * 0.93;
 		col *= mix(vec3(0.91, 0.93, 0.98), vec3(1.0), smoothstep(0.0, 6.0, world.y));
-		if (dist < 60.0) {
-			float storey = fract((world.y - 3.38) / 3.05);
-			float drip = textureLod(grain, vec2(p.x * 0.42, p.y * 0.03), max(0.0, log2(px * 110.0))).r;
-			// Repainted patches: broad, two-step and slightly warmer or cooler.
-			float calm = 1.0 - smoothstep(38.0, 60.0, dist);
+		// Whole walls know their foot and their top; gables and offcuts only take the module.
+		bool whole = UV2.y > 2.8;
+		float rise = whole ? at.y : 9.0;
+		if (dist < 80.0) {
+			float calm = 1.0 - smoothstep(50.0, 80.0, dist);
+			float across = whole ? at.x - UV2.x * 0.5 : p.x;
+			float level = world.y - 3.38;
 			float wash = texture(grain, p * vec2(0.030, 0.041) + facing.x * 0.3).r;
-			float brush = texture(grain, vec2(p.x * 0.16, p.y * 0.035) + 0.5).r;
-			col *= mix(vec3(0.945, 0.955, 0.985), vec3(1.025, 1.01, 0.985), smoothstep(0.485, 0.515, wash));
-			col *= 1.0 + 0.035 * smoothstep(0.55, 0.575, brush) * near;
-			col *= 1.0 - 0.115 * smoothstep(0.585, 0.62, drip) * smoothstep(0.25, 0.75, storey) * calm;
-			// Every storey darkens a little under its band, and rain leaves broad pale tongues.
-			col *= 1.0 - 0.07 * smoothstep(0.72, 1.0, storey) * calm;
-			// Splash zone: cool grime with a brushed upper border.
-			if (world.y < 1.8) {
-				float splash = world.y - 0.55 - (textureLod(grain, vec2(p.x * 0.09, 0.4), max(0.0, log2(px * 24.0))).r - 0.5) * 2.2;
-				col = mix(col, col * vec3(0.80, 0.82, 0.86), (1.0 - smoothstep(-0.03, 0.05 + px, splash)) * step(0.0, world.y) * calm);
-			}
-			col *= mix(0.86, 1.0, smoothstep(0.0, 0.45, world.y + step(world.y, -0.1) * 9.0));
+			col *= mix(vec3(1.0), mix(vec3(0.93, 0.945, 0.98), vec3(1.03, 1.015, 0.99), smoothstep(0.485, 0.515, wash)), calm);
+			// Joints fitted to the wall: tiles, cast panels or boards.
 			if (kind == PLASTER) {
-				// Cast joints and repainted squares keep blank side walls from reading as one fill.
-				vec2 cell = vec2(p.x / 3.7, (world.y - 3.38) / 3.05);
-				vec2 e = min(fract(cell), 1.0 - fract(cell)) * vec2(3.7, 3.05);
-				float luck = hash(floor(cell) + floor(facing.xz * 3.0) + 7.0);
-				col *= 1.0 + (floor(luck * 5.0) * 0.25 - 0.5) * 0.10 * calm;
-				col *= 1.0 - 0.34 * line(min(e.x, e.y), 0.026, px) * calm;
-				if (luck > 0.70) {
-					vec2 c = (fract(cell) - vec2(0.3 + 0.4 * fract(luck * 13.0), 0.45)) * vec2(3.7, 3.05);
-					vec2 gap = vec2(0.45 + 0.6 * fract(luck * 29.0), 0.5 + 0.4 * fract(luck * 41.0)) - abs(c) + (brush - 0.5) * 0.5;
-					col = mix(col, col * (luck > 0.86 ? vec3(0.86, 0.88, 0.92) : vec3(1.10, 1.07, 1.02)), smoothstep(-0.02 - px, 0.02 + px, min(gap.x, gap.y)) * calm);
+				float tiles = step(style, 0.42);
+				float boards = step(0.76, style);
+				float wide = mix(1.9, 0.95, tiles);
+				wide = whole ? UV2.x / max(1.0, floor(UV2.x / wide + 0.5)) : wide;
+				vec2 b = grid(vec2(whole ? at.x : p.x, level), boards > 0.5 ? 400.0 : wide, boards > 0.5 ? 0.3389 : mix(1.01667, 0.50833, tiles));
+				col *= 1.0 + (floor(b.y * 5.0) * 0.25 - 0.5) * 0.085 * calm;
+				col *= mix(vec3(1.0), vec3(0.90, 0.92, 0.96), step(0.93, b.y) * calm);
+				col *= 1.0 - 0.36 * line(b.x, 0.02, px) * calm;
+				// A thin lit lip under every joint gives the plates some thickness.
+				col *= 1.0 + 0.09 * line(abs(b.x - 0.032), 0.02, px) * near;
+			} else if (kind == BRICK) {
+				if (near > 0.0) {
+					vec2 b = bond(p, 0.46, 0.155);
+					col *= 1.0 + (floor(b.y * 4.0) / 3.0 - 0.5) * 0.24 * near;
+					col *= 1.0 - 0.34 * line(b.x, 0.018, px) * near;
 				}
-				if (near > 0.0 && hash(floor(p / 3.3)) > 0.80) {
-					float vein = textureLod(grain, p * 0.045 + 0.2, max(0.0, log2(px * 11.5))).r;
-					col *= 1.0 - 0.26 * (1.0 - smoothstep(0.0, 0.005 + px * 0.06, abs(vein - 0.5))) * near;
+			} else {
+				vec2 b = grid(vec2(across, level), 1.6, 1.01667);
+				col *= 1.0 + (b.y - 0.5) * 0.08;
+				col *= 1.0 - 0.36 * line(b.x, 0.02, px);
+			}
+			if (whole) {
+				// Each floor line throws a short shade and lets rain down in tapering tongues.
+				float hang = (1.0 - fract(level / 3.05)) * 3.05;
+				if (level < 0.0) {
+					hang = -level;
+				}
+				hang = min(hang, UV2.y - at.y);
+				col *= 1.0 - (0.10 * (1.0 - smoothstep(0.16, 0.16 + px, hang)) + 0.06 * (1.0 - smoothstep(0.34, 0.34 + px, hang))) * calm;
+				if (hang < 1.6 && px < 0.12) {
+					vec2 run = vec2(at.x / 0.17, floor(level / 3.05) + style * 31.0);
+					float soak = step(0.55, hash(vec2(floor(run.x / 6.0), run.y)));
+					float reach = max(hash(vec2(floor(run.x), run.y)) - 0.25, 0.0) * 2.1 * soak + 0.001;
+					float tongue = 0.5 * sqrt(max(1.0 - hang / reach, 0.0)) - abs(fract(run.x) - 0.5);
+					col *= mix(vec3(1.0), vec3(0.86, 0.875, 0.90), smoothstep(0.0, 0.04 + px * 6.0, tongue) * (1.0 - smoothstep(0.05, 0.12, px)));
 				}
 			}
-		}
-		if (kind == BRICK) {
-			vec2 b = bond(p, 0.46, 0.155);
-			col *= 1.0 + (floor(b.y * 4.0) / 3.0 - 0.5) * 0.24 * near;
-			col *= 1.0 - 0.34 * line(b.x, 0.018, px) * near;
-		} else if (kind == PANEL) {
-			vec2 q = p / vec2(1.6, 1.0167) + vec2(0.0, -0.32);
-			vec2 e = min(fract(q), 1.0 - fract(q)) * vec2(1.6, 1.0167);
-			col *= 1.0 + (hash(floor(q)) - 0.5) * 0.05;
-			col *= 1.0 - 0.36 * line(min(e.x, e.y), 0.02, px);
+			if (rise < 0.72) {
+				// Stone course at the foot: darker blocks under a pale lip.
+				vec2 b = bond(vec2(at.x, rise), 0.62, 0.31);
+				vec3 foot = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 0.4) * vec3(0.60, 0.61, 0.65);
+				foot *= (1.0 + (b.y - 0.5) * 0.16 * near) * (1.0 - 0.38 * line(b.x, 0.02, px));
+				foot *= mix(0.72, 1.0, smoothstep(0.0, 0.34, rise));
+				float lip = smoothstep(0.62 - px, 0.62 + px, rise);
+				col = mix(foot, col * 1.10, lip);
+				col *= 1.0 - 0.5 * line(abs(rise - 0.62), 0.03, px);
+			} else {
+				col *= mix(vec3(0.88, 0.90, 0.94), vec3(1.0), smoothstep(0.72, 1.9, rise));
+			}
 		}
 #endif
 #ifndef NO_CLAD
@@ -299,6 +372,10 @@ void fragment() {
 	}
 #endif
 
+	// Weight: whatever stands on the street darkens at its foot.
+	if (!floor_like && world.y > 0.0 && world.y < 0.5 && kind != NEON) {
+		col *= mix(vec3(0.70, 0.72, 0.79), vec3(1.0), smoothstep(0.03, 0.42, world.y));
+	}
 	// Faces that look down keep the cool of the street.
 	if (kind != NEON && kind != GLASS) {
 		col *= mix(vec3(1.0), vec3(0.80, 0.83, 0.90), smoothstep(0.2, 1.0, -facing.y));
@@ -334,16 +411,22 @@ void fragment() {
 
 void light() {
 	float turn = dot(NORMAL, LIGHT);
-	float open = smoothstep(0.28, 0.72, ATTENUATION);
+	float open = smoothstep(0.26, 0.72, ATTENUATION);
 	float w = max(fwidth(turn), 0.002);
 	float lit = smoothstep(0.04 - w, 0.04 + w, turn) * open;
-	float mid = smoothstep(-0.45 - w, -0.45 + w, turn);
-	DIFFUSE_LIGHT += (lit * (0.285 + 0.03 * turn) + mid * 0.03) * LIGHT_COLOR;
-	// Enamel and plates answer the sun with one soft-edged glint.
+	float mid = smoothstep(-0.40 - w, -0.40 + w, turn);
+	vec3 cool_shadow = vec3(0.86, 0.92, 1.06) * (0.02 + 0.03 * mid);
+	// Shade takes the sky from above and a little sunlit pavement from below.
+	float low = (1.0 - smoothstep(0.3, 4.5, world.y)) * (1.0 - abs(facing.y));
+	cool_shadow += mix(vec3(0.0), vec3(0.034, 0.024, 0.012), low);
+	cool_shadow += vec3(0.016, 0.018, 0.022) * max(facing.y, 0.0);
+	DIFFUSE_LIGHT += (lit * (0.345 + 0.04 * turn) + cool_shadow * (1.0 - lit)) * LIGHT_COLOR;
+	// Enamel, cladding and glass answer the afternoon sun with crisp anime glints.
 #ifndef NO_METAL
 	if (kind == METAL || kind == CLAD || kind == GLASS) {
 		float spec = dot(NORMAL, normalize(LIGHT + VIEW));
-		SPECULAR_LIGHT += (smoothstep(0.93, 0.95, spec) * 0.05 + smoothstep(0.975, 0.985, spec) * 0.09) * lit * LIGHT_COLOR;
+		float boost = kind == GLASS ? 1.5 : 1.15;
+		SPECULAR_LIGHT += (smoothstep(0.92, 0.945, spec) * 0.07 + smoothstep(0.97, 0.982, spec) * 0.14) * boost * lit * LIGHT_COLOR;
 	}
 #endif
 }
