@@ -349,7 +349,10 @@ func _set_busy(value: bool) -> void:
 	hud.set_talking(value)
 	if value:
 		hud.set_prompt("")
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value or DisplayServer.is_touchscreen_available() else Input.MOUSE_MODE_CAPTURED
+	# Check scripts replace the main loop: they must never take the mouse from whoever is using the computer.
+	var scripted := Engine.get_main_loop().get_script() != null
+	var free := value or scripted or DisplayServer.is_touchscreen_available()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if free else Input.MOUSE_MODE_CAPTURED
 	# The key that closed a menu must not also trigger something in the street.
 	set_process(false)
 	await get_tree().create_timer(0.12).timeout
