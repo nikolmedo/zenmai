@@ -4,6 +4,9 @@ extends RefCounted
 
 const VERSION := 1
 
+## Whether the game saves by itself after each duel. The player decides once per game.
+enum Autosave { ASK, ON, OFF }
+
 var trainer := {"name": "", "level": 1, "xp": 0}
 var look := {}
 var ryo := 300
@@ -15,6 +18,8 @@ var next_uid := 1
 var clothes: Array = [] ## owned clothing ids
 var quests := {} ## quest id -> {step, done}
 var tracked := ""
+var goal := "" ## world point chosen on the map; empty follows the tracked quest
+var autosave := Autosave.ASK
 var wins := {} ## rival id -> times beaten
 var gears: Array = [] ## numbers of the loose gears already found
 var stops: Array = [] ## rickshaw stops already visited
@@ -58,7 +63,7 @@ func equipped_part(slot: String) -> Dictionary:
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "trainer": trainer, "look": look, "ryo": ryo, "parts": parts, "kokoros": kokoros,
 		"equipped": equipped, "kokoro_uid": kokoro_uid, "next_uid": next_uid, "clothes": clothes, "quests": quests,
-		"tracked": tracked, "wins": wins, "gears": gears, "stops": stops, "position": position, "has_position": has_position,
+		"tracked": tracked, "goal": goal, "autosave": autosave, "wins": wins, "gears": gears, "stops": stops, "position": position, "has_position": has_position,
 		"play_seconds": play_seconds}.duplicate(true)
 
 

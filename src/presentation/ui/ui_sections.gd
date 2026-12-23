@@ -2,7 +2,7 @@ class_name UiSections
 extends RefCounted
 ## Blocks shared by the title and pause screens: save slots, options and the controls table.
 
-const CONTROLS := [["move_forward", "Caminar"], ["run", "Correr"], ["jump", "Saltar"], ["interact", "Hablar / usar"], ["journal", "Cuaderno"],
+const CONTROLS := [["move_forward", "Caminar"], ["run", "Correr"], ["jump", "Saltar"], ["interact", "Hablar / usar"], ["map", "Mapa"], ["journal", "Cuaderno"],
 	["workshop", "Mesa de trabajo"], ["pause", "Pausa"], ["tab_left", "Pestaña anterior"], ["tab_right", "Pestaña siguiente"], ["ui_accept", "Aceptar"], ["ui_cancel", "Volver"]]
 
 
@@ -63,9 +63,13 @@ static func options() -> VBoxContainer:
 	column.add_child(language())
 	if not OS.has_feature("mobile"):
 		column.add_child(_option("fullscreen", "Pantalla", [{"value": false, "label": "Ventana"}, {"value": true, "label": "Completa"}]))
+	column.add_child(_option("sharp", "Imagen", [{"value": false, "label": "Más fluida"}, {"value": true, "label": "Más nítida"}]))
 	column.add_child(_option("camera_speed", "Velocidad de cámara", range(40, 201, 20).map(func(v: int) -> Dictionary: return {"value": v, "label": "%d %%" % v})))
 	column.add_child(_option("invert_y", "Cámara vertical", [{"value": false, "label": "Normal"}, {"value": true, "label": "Invertida"}]))
 	column.add_child(_option("text_speed", "Texto", [{"value": 0, "label": "Tranquilo"}, {"value": 1, "label": "Normal"}, {"value": 2, "label": "Rápido"}, {"value": 3, "label": "Al instante"}]))
+	if Game.session:
+		column.add_child(UiCycler.make("Guardado automático", [{"value": GameState.Autosave.OFF, "label": "No"}, {"value": GameState.Autosave.ON, "label": "Después de cada duelo"}],
+			Game.session.state.autosave, func(v: Variant) -> void: Game.session.state.autosave = v))
 	return column
 
 

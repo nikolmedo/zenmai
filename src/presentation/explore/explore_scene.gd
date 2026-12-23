@@ -17,6 +17,10 @@ var companion := Companion.new()
 var city := CityBuilder.new()
 var hud := Hud.new()
 var gears := GearHunt.new()
+var guide := StreetGuide.new()
+var _badge := UiSaveBadge.new()
+var _route_from := Vector2.INF
+var _route_to := Vector2.INF
 var _stops := {} ## point id -> RickshawStop
 var _veil := ColorRect.new()
 var _layer := CanvasLayer.new()
@@ -52,7 +56,10 @@ func _ready() -> void:
 	add_child(companion)
 	_layer.add_child(hud)
 	_layer.add_child(_dialogue)
+	_layer.add_child(_badge)
+	Game.autosaved.connect(_badge.run)
 	hud.setup(city.map_shapes())
+	guide.setup(city.map_shapes())
 	_populate()
 	var state: GameState = Game.session.state
 	add_child(gears)
@@ -268,6 +275,8 @@ func _process(delta: float) -> void:
 		_open_pause()
 	elif Input.is_action_just_pressed("journal"):
 		_open(JournalScreen.new())
+	elif Input.is_action_just_pressed("map"):
+		_open_map()
 	elif Input.is_action_just_pressed("workshop"):
 		_open(WorkshopScreen.new())
 
@@ -279,9 +288,19 @@ func _update_guides() -> void:
 		markers.append({"position": city.point(id).origin, "kind": id})
 	for id in quests.active():
 		markers.append({"position": city.point(quests.place(id)).origin, "kind": "main" if Game.catalog.quests[id].main else "side"})
+	var goal: String = Game.session.state.goal
+	if goal != "":
+		if player.global_position.distance_to(city.point(goal).origin) < REACH + 2.0:
+			hud.toast(tr("Llegaste: %s") % tr(JournalScreen.PLACES[goal]))
+			Game.session.head_for("")
+			goal = ""
+		else:
+			markers.append({"position": city.point(goal).origin, "kind": "goal"})
 	hud.set_markers(markers)
 	var tracked: String = Game.session.state.tracked
-	if quests.is_active(tracked):
+	if goal != "":
+		hud.set_objective(tr("Destino"), tr(JournalScreen.PLACES[goal]), player.global_position.distance_to(city.point(goal).origin))
+	elif quests.is_active(tracked):
 		var step := quests.step(tracked)
 		var text := tr(step.objective)
 		if not quests.level_met(tracked):
@@ -296,7 +315,68 @@ func _update_guides() -> void:
 	else:
 		hud.set_objective("Shiokaze", tr("Recorré la ciudad a tu ritmo"), 0.0)
 	var target := _nearest()
-	hud.set_prompt(target.get("prompt", ""))
+	hud.set_prompt(target.get("prompt", ""), _story_of(target.get("point", "")))
+	_update_route(goal if goal != "" else quests.place(tracked) if quests.is_active(tracked) else "")
+	_update_pointers(target)
+
+
+## "main", "side" or "" for the most important story waiting at a point.
+func _story_of(point: String) -> String:
+	var waiting: Array = Game.session.quests.at_point(point) if point != "" else []
+	return "" if waiting.is_empty() else "main" if Game.catalog.quests[waiting[0]].main else "side"
+
+
+## Looks for the way again only after some steps or when the destination changes.
+func _update_route(point: String) -> void:
+	if point == "":
+		_route_to = Vector2.INF
+		hud.set_route(PackedVector2Array())
+		return
+	var from := Vector2(player.global_position.x, player.global_position.z)
+	var to := Vector2(city.point(point).origin.x, city.point(point).origin.z)
+	if to == _route_to and from.distance_to(_route_from) < 3.0:
+		return
+	_route_from = from
+	_route_to = to
+	hud.set_route(guide.path(from, to))
+
+
+## Signs over heads: stories from anywhere, everybody else only from close and in plain sight.
+func _update_pointers(target: Dictionary) -> void:
+	var quests: QuestLog = Game.session.quests
+	var goal: String = Game.session.state.goal
+	var signs: Array[Dictionary] = []
+	var taken := {}
+	for npc in _people:
+		var point: Variant = _hosts.find_key(npc)
+		if point != null and _story_of(point) != "":
+			continue
+		var head := npc.global_position + Vector3.UP * 1.95
+		if player.global_position.distance_to(npc.global_position) < 12.0 and _in_sight(head):
+			signs.append({"position": head, "kind": "duel" if npc.rival_id != "" else point if point in Cast.SHOPS else "talk", "chosen": target.get("npc") == npc})
+	for id in quests.active():
+		var point := quests.place(id)
+		if taken.has(point):
+			continue
+		taken[point] = true
+		var first: String = quests.at_point(point)[0]
+		var followed: bool = goal == "" and Game.session.state.tracked in quests.at_point(point)
+		if not followed and player.global_position.distance_to(city.point(point).origin) > 45.0:
+			continue
+		signs.append({"position": _sign_place(point), "kind": _story_of(point) if quests.level_met(first) else "locked", "tracked": followed, "chosen": target.get("point", "") == point})
+	if goal != "" and not taken.has(goal):
+		signs.append({"position": _sign_place(goal), "kind": "goal", "tracked": true})
+	hud.set_pointers(signs)
+
+
+func _sign_place(point: String) -> Vector3:
+	return _hosts[point].global_position + Vector3.UP * 1.95 if _hosts.has(point) else city.point(point).origin + Vector3.UP * 2.1
+
+
+func _in_sight(head: Vector3) -> bool:
+	var camera := get_viewport().get_camera_3d()
+	var ray := PhysicsRayQueryParameters3D.create(camera.global_position, head, 1)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 ## Closest thing to interact with: {point} for places and hosts, {npc} for street people.
@@ -349,7 +429,9 @@ func _interact() -> void:
 func _visit(point: String, npc: Npc) -> void:
 	var options: Array[String] = []
 	var actions: Array[Callable] = []
+	var kinds: Array[String] = []
 	for id in Game.session.quests.at_point(point):
+		kinds.append("main" if Game.catalog.quests[id].main else "side")
 		options.append(tr(Game.catalog.quests[id].name))
 		actions.append(_play_quest.bind(id))
 	match point:
@@ -371,7 +453,7 @@ func _visit(point: String, npc: Npc) -> void:
 	elif actions.size() > 1:
 		options.append(tr("Nada, gracias"))
 		_set_busy(true)
-		var choice: int = await _dialogue.ask(tr("%s te escucha.") % (tr(npc.npc_name) if npc else "Shiokaze"), options)
+		var choice: int = await _dialogue.ask(tr("%s te escucha.") % (tr(npc.npc_name) if npc else "Shiokaze"), options, kinds)
 		_set_busy(false)
 		if choice >= 0 and choice < actions.size():
 			actions[choice].call()
@@ -410,7 +492,7 @@ func _on_gear(number: int) -> void:
 	if prize.part != "":
 		hud.toast(tr("Premio por juntarlos: %s") % tr(Game.catalog.parts[prize.part].name))
 	remember_position()
-	Game.save_slot("auto")
+	Game.autosave()
 	Game.changed.emit()
 
 
@@ -458,13 +540,17 @@ func _ride(from: String) -> void:
 	_set_busy(true)
 	var choice: int = await _dialogue.ask(tr("¿A dónde te llevo?"), options)
 	if choice >= 0 and choice < known.size():
-		await create_tween().tween_property(_veil, "modulate:a", 1.0, 0.25).finished
-		var goal: Node3D = _stops[known[choice]]
-		player.place(goal.global_transform.translated_local(Vector3(1.5, 0.05, -1.2)))
-		companion.snap()
-		await get_tree().create_timer(0.25).timeout
-		create_tween().tween_property(_veil, "modulate:a", 0.0, 0.35)
+		await _travel(known[choice])
 	_set_busy(false)
+
+
+func _travel(stop: String) -> void:
+	await create_tween().tween_property(_veil, "modulate:a", 1.0, 0.25).finished
+	var goal: Node3D = _stops[stop]
+	player.place(goal.global_transform.translated_local(Vector3(1.5, 0.05, -1.2)))
+	companion.snap()
+	await get_tree().create_timer(0.25).timeout
+	create_tween().tween_property(_veil, "modulate:a", 0.0, 0.35)
 
 
 func complete_step(id: String) -> void:
@@ -474,7 +560,7 @@ func complete_step(id: String) -> void:
 		Audio.play("level_up")
 		hud.toast(tr("Capítulo completo: %s  +%d ryo") % [tr(quest.name), result.reward.get("ryo", 0)])
 	remember_position()
-	Game.save_slot("auto")
+	Game.autosave()
 	Game.changed.emit()
 
 
@@ -504,6 +590,40 @@ func _open_shop(kind: String) -> void:
 	shop.open(kind)
 
 
+func _open_map() -> void:
+	var screen := MapScreen.new()
+	screen.shapes = city.map_shapes()
+	screen.guide = guide
+	screen.player = Vector2(player.global_position.x, player.global_position.z)
+	screen.yaw = player.yaw
+	for id: String in JournalScreen.PLACES:
+		screen.points[id] = city.point(id).origin
+	for id: String in _stops:
+		screen.stops[id] = _stops[id].global_position
+	screen.travel.connect(func(stop: String):
+		await screen.closed
+		_set_busy(true)
+		await _travel(stop)
+		_set_busy(false))
+	_open(screen)
+
+
+## After the first duel of a game: may it save by itself from now on?
+func offer_autosave() -> void:
+	var state: GameState = Game.session.state
+	if state.autosave != GameState.Autosave.ASK:
+		return
+	var text := tr("¿Querés que la partida se guarde automáticamente después de cada duelo? Podés cambiarlo en Pausa, Opciones.")
+	var other: Dictionary = Game.saves.summary("auto")
+	if not other.is_empty() and other.name != state.trainer.name:
+		text += " " + tr("Reemplaza la partida automática de %s, nivel %d.") % [other.name, other.level]
+	_set_busy(true)
+	var choice: int = await _dialogue.ask(text, [tr("Sí, guardado automático"), tr("No, guardo yo")] as Array[String])
+	_set_busy(false)
+	state.autosave = GameState.Autosave.ON if choice == 0 else GameState.Autosave.OFF
+	Game.autosave()
+
+
 func _open_pause() -> void:
 	remember_position()
 	var pause := PauseScreen.new()
@@ -522,8 +642,8 @@ func _on_pause_action(id: String) -> void:
 
 
 func _open(screen: Control) -> void:
-	_set_busy(true)
 	_screen = screen
+	_set_busy(true)
 	_layer.add_child(screen)
 	screen.connect("closed", func():
 		screen.queue_free()

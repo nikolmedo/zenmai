@@ -1,6 +1,6 @@
 extends SceneTree
 ## Drives the real game scenes and saves screenshots. Parts can run in parallel:
-## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel [en]
+## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides [en]
 
 var _errors := 0
 var _tag := ""
@@ -64,6 +64,81 @@ func _shops(game: Node, _main: Node, city: Node) -> void:
 		_expect(city.player.enabled, "el jugador queda trabado tras " + entry[0])
 	var saves := SaveRepository.new("user://test_play")
 	_expect(saves.save("3", game.session.state) == OK and saves.load_state("3").trainer.name == "Noa", "no guarda y carga")
+
+
+## Signs over people, the city map, the story answer and the automatic save, each used as a player would.
+func _guides(game: Node, main: Node, city: Node) -> void:
+	await create_timer(0.4).timeout
+	await _shot("guide_start")
+	for id: String in ["taller", "bazar", "plaza", "estadio", "faro", "santuario", "muelle", "teleferico", "ramen", "clinica", "boutique"]:
+		var from: Vector3 = city.city.point("spawn").origin
+		var to: Vector3 = city.city.point(id).origin
+		var way: PackedVector2Array = city.guide.path(Vector2(from.x, from.z), Vector2(to.x, to.z))
+		var blocked := 0
+		for i in maxi(way.size() - 3, 0):
+			var a := Vector3(way[i].x, 1.6, way[i].y)
+			var b := Vector3(way[i + 1].x, 1.6, way[i + 1].y)
+			var hit: Dictionary = city.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1))
+			if not hit.is_empty():
+				blocked += 1
+		var short: float = Vector2(to.x, to.z).distance_to(way[-2]) if way.size() > 2 else 0.0
+		print("camino ", id, " puntos=", way.size(), " cortes=", blocked, " falta=%.1f" % short)
+		_expect(way.size() > 1 and short < 6.0, "el mapa no encuentra el camino a " + id)
+	var point: String = game.session.quests.place(game.session.state.tracked)
+	var spot: Transform3D = city.city.point(point)
+	spot.origin -= spot.basis.z * 2.4
+	spot.basis = spot.basis.rotated(Vector3.UP, PI + 0.2)
+	city.player.place(spot)
+	city.companion.snap()
+	await create_timer(0.8).timeout
+	await _shot("guide_person")
+	city._interact()
+	await create_timer(0.5).timeout
+	_expect(city._dialogue._options.has_node("story"), "la respuesta de la historia no se destaca")
+	await _shot("guide_answer")
+	await _press("ui_cancel")
+	await create_timer(0.4).timeout
+	game.session.state.stops = ["plaza", "faro"]
+	await _press("map")
+	await create_timer(0.6).timeout
+	var map: Node = city._screen
+	_expect(map != null, "la tecla del mapa no lo abre")
+	if map == null:
+		return
+	await _shot("guide_map")
+	map._rows["place:faro"].grab_focus()
+	map.choose("place:faro")
+	await create_timer(0.7).timeout
+	_expect(game.session.state.goal == "faro" and map.map.route.size() > 5, "no marca el destino")
+	await _shot("guide_map_goal")
+	map.map.toggle_zoom()
+	await _shot("guide_map_all")
+	map.close()
+	await create_timer(0.6).timeout
+	await _shot("guide_goal")
+	await _press("map")
+	await create_timer(0.4).timeout
+	city._screen.look_at_place("place:faro")
+	city._screen.ride()
+	await create_timer(1.6).timeout
+	_expect(city.player.global_position.distance_to(city.city.point("faro").origin) < 9.0, "el rickshaw del mapa no lleva")
+	city.player.place(city.city.point("faro"))
+	await create_timer(0.6).timeout
+	_expect(game.session.state.goal == "", "al llegar no se borra el destino")
+	game.saves = SaveRepository.new("user://test_play_guides%s_%d" % [_tag, Time.get_ticks_msec() % 100000])
+	game.autosave()
+	_expect(game.saves.summary("auto").is_empty() and city._badge.stage == "", "guarda sin permiso")
+	city.offer_autosave()
+	await create_timer(0.4).timeout
+	await _shot("guide_ask")
+	await _press("ui_accept")
+	await create_timer(0.3).timeout
+	_expect(city._badge.stage == "saving", "no avisa que está guardando")
+	await _shot("guide_saving", 5)
+	await create_timer(1.0).timeout
+	_expect(city._badge.stage == "done", "no avisa que guardó bien")
+	await _shot("guide_saved", 5)
+	_expect(game.saves.summary("auto").get("name", "") == "Noa", "no hay partida automática")
 
 
 func _duel(_game: Node, main: Node, _city: Node) -> void:
@@ -334,5 +409,5 @@ func _perf(_game: Node, _main: Node, city: Node) -> void:
 			await process_frame
 			worst = maxi(worst, Time.get_ticks_usec() - before)
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
-		print("perf ", point, " frame_ms=%.1f gpu_ms=%.1f" % [(Time.get_ticks_usec() - start) / 120000.0, gpu / 120.0],
+		print("perf ", point, " scale=%.2f" % root.scaling_3d_scale, " frame_ms=%.1f gpu_ms=%.1f" % [(Time.get_ticks_usec() - start) / 120000.0, gpu / 120.0],
 			" worst_ms=%.1f" % (worst / 1000.0), " process_ms=%.1f physics_ms=%.1f" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000])

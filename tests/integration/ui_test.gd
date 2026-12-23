@@ -233,3 +233,31 @@ func test_cards_compare_with_the_equipped_part() -> void:
 	var gap: int = Game.session.part_max_hp(other) - Game.session.part_max_hp(used)
 	equal(bench.deltas_for(other)[0], ["shield", gap, false])
 	bench.free()
+
+
+func test_map_chooses_and_clears_a_destination() -> void:
+	var game := _start()
+	var screen := MapScreen.new()
+	screen.shapes = [{"kind": "park", "rect": Rect2(-50, -50, 100, 100)}]
+	screen.guide = StreetGuide.new()
+	screen.guide.setup(screen.shapes)
+	for id: String in JournalScreen.PLACES:
+		screen.points[id] = Vector3(screen.points.size() * 6.0, 0, 20)
+	screen.prepare()
+	equal(screen.goal_key(), "quest:" + game.state.tracked)
+	screen.choose("place:faro")
+	equal(game.state.goal, "faro")
+	check(screen.map.route.size() > 1, "no traza el camino")
+	screen.choose("place:faro")
+	equal(game.state.goal, "", "elegirlo de nuevo lo quita")
+	screen.free()
+
+
+func test_story_answer_stands_out() -> void:
+	_start()
+	var box := DialogueBox.new()
+	box.prepare()
+	box.ask("Hola", ["Historia", "Encargo", "Nada"], ["main", "side"])
+	var marked := box._options.get_children().filter(func(b: Node) -> bool: return b.has_theme_stylebox_override("normal"))
+	equal(marked.size(), 2)
+	box.free()

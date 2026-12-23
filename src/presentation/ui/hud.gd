@@ -16,6 +16,8 @@ var _condition: UiCondition
 var _prompt: PanelContainer
 var _prompt_text: Label
 var _toasts: VBoxContainer
+var _prompt_mark: UiIcon
+var _pointers: UiPointers
 var _built := false
 
 
@@ -31,9 +33,14 @@ func prepare() -> void:
 	theme = UiTheme.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pointers = UiPointers.new()
+	add_child(_pointers)
 	_build_objective()
 	_map = UiMiniMap.new()
 	_corner(_map, Control.PRESET_TOP_RIGHT, Vector2(170, 170))
+	var key := UiGlyph.make("map")
+	key.position = Vector2(0, 142)
+	_map.add_child(key)
 	_build_purse()
 	_condition = UiCondition.new()
 	_corner(_condition, Control.PRESET_BOTTOM_LEFT, Vector2(250, 134))
@@ -117,6 +124,8 @@ func _build_prompt() -> void:
 	_prompt.offset_top = -54
 	var row := UiTheme.box(false, 12)
 	_prompt.add_child(row)
+	_prompt_mark = UiIcon.make("bang", 24, UiTheme.AMBER)
+	row.add_child(_prompt_mark)
 	row.add_child(UiGlyph.make("interact"))
 	_prompt_text = UiTheme.label("", 20, UiTheme.TEXT, "bold")
 	row.add_child(_prompt_text)
@@ -150,8 +159,24 @@ func set_markers(markers: Array) -> void:
 	_map.overlay.queue_redraw()
 
 
-## Empty text hides the line.
-func set_prompt(source: String) -> void:
+## Way to the destination, in metres (x, z).
+func set_route(route: PackedVector2Array) -> void:
+	_map.route = route
+	_map.overlay.queue_redraw()
+
+
+## Signs over people and places; see UiPointers.
+func set_pointers(pointers: Array) -> void:
+	_pointers.pointers = pointers
+
+
+## Empty text hides the line. story: "main" or "side" when it moves a story on.
+func set_prompt(source: String, story := "") -> void:
+	if _prompt_mark.visible != (story != "") or _prompt_mark.color != UiPointers.STORY.get(story, UiTheme.AMBER):
+		_prompt_mark.visible = story != ""
+		_prompt_mark.color = UiPointers.STORY.get(story, UiTheme.AMBER)
+		_prompt_mark.queue_redraw()
+		_prompt.add_theme_stylebox_override("panel", UiNotch.make({"fill": UiTheme.GLASS, "line": _prompt_mark.color if story != "" else UiTheme.LINE, "width": 2.5 if story != "" else 1.5, "notch": 9.0, "pad": Vector2(16, 6)}))
 	var text := UiTheme.t(source)
 	if _prompt_text.text == text and _prompt.visible == (text != ""):
 		return
@@ -167,6 +192,7 @@ func set_prompt(source: String) -> void:
 ## The dialogue box covers the bottom of the screen.
 func set_talking(value: bool) -> void:
 	_condition.visible = not value
+	_pointers.visible = not value
 
 
 ## Zero or less hides the distance; an empty title hides the card.

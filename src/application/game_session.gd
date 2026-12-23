@@ -294,4 +294,10 @@ func track_quest(id: String) -> bool:
 	if not quests.is_active(id):
 		return false
 	state.tracked = id
+	state.goal = ""
 	return true
+
+
+## Picks a place of the city as the destination. An empty point goes back to the followed quest.
+func head_for(point: String) -> void:
+	state.goal = point

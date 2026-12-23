@@ -111,3 +111,33 @@ func test_late_delivery_goes_back_to_the_pickup() -> void:
 	check(not game.quests.tick(25.0), "todavía a tiempo")
 	check(game.quests.tick(2.0), "se acabó el tiempo")
 	equal(game.quests.place("ramen_volador"), "ramen")
+
+
+func test_map_destination_and_autosave_are_kept() -> void:
+	var game := GameSession.start_new(catalog, "Noa", {}, "vendaval", "tsubame")
+	equal(game.state.autosave, GameState.Autosave.ASK, "nadie eligió todavía")
+	game.head_for("faro")
+	game.state.autosave = GameState.Autosave.ON
+	var copy := GameState.from_dict(JSON.parse_string(JSON.stringify(game.state.to_dict())))
+	equal(copy.goal, "faro")
+	equal(copy.autosave, GameState.Autosave.ON)
+	game.track_quest(game.state.tracked)
+	equal(game.state.goal, "", "seguir una historia reemplaza el destino")
+	var old: Dictionary = game.state.to_dict()
+	old.erase("autosave")
+	old.erase("goal")
+	equal(GameState.from_dict(old).autosave, GameState.Autosave.ASK, "una partida vieja vuelve a preguntar")
+
+
+func test_street_guide_goes_around_and_over_the_bridge() -> void:
+	var guide := StreetGuide.new()
+	guide.setup([{"kind": "road", "rect": Rect2(-40, -40, 80, 80)}, {"kind": "park", "rect": Rect2(-40, -40, 80, 80)},
+		{"kind": "building", "rect": Rect2(-20, -4, 40, 8)}])
+	var way := guide.path(Vector2(0, -20), Vector2(0, 20))
+	check(way.size() > 2, "no hay camino")
+	for point in way:
+		check(not Rect2(-19, -3, 38, 6).has_point(point), "atraviesa el edificio")
+	guide = StreetGuide.new()
+	guide.setup([{"kind": "park", "rect": Rect2(-40, -40, 80, 80)}, {"kind": "water", "rect": Rect2(-4, -40, 8, 80)}, {"kind": "road", "rect": Rect2(-6, 20, 12, 6)}])
+	way = guide.path(Vector2(-20, -20), Vector2(20, -20))
+	check(Array(way).any(func(p: Vector2) -> bool: return absf(p.x) < 3.0 and p.y > 19.0 and p.y < 27.0), "no usa el puente")

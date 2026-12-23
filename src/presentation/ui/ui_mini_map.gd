@@ -5,11 +5,13 @@ extends Control
 const REACH := 62.0 ## metres from the centre to the rim
 const COLORS := {"road": Color("4a6379"), "water": Color("1f7f9c"), "building": Color("0f1b28"), "park": Color("2f6d57")}
 const MARKS := {"main": ["flag", UiTheme.AMBER], "side": ["flag", UiTheme.CYAN], "bazar": ["ryo", Color("ffe08a")], "boutique": ["top", Color("ff9ac0")],
-	"clinica": ["wrench", UiTheme.GOOD], "taller": ["gear", Color("9cc4ff")], "duel": ["key", Color("ff8a6b")], "friend": ["kokoro", UiTheme.TEXT]}
+	"clinica": ["wrench", UiTheme.GOOD], "taller": ["gear", Color("9cc4ff")], "duel": ["key", Color("ff8a6b")], "friend": ["kokoro", UiTheme.TEXT],
+	"talk": ["talk", UiTheme.TEXT], "goal": ["flag", Color("ff9ac0")], "place": ["kokoro", Color("c9d8e4")], "stop": ["speed", Color("ffb83d")]}
 
 var shapes: Array = []
 var markers: Array = []
 var overlay: Control
+var route := PackedVector2Array() ## way to the destination, in metres
 var _at := Vector2.ZERO
 var _yaw := 0.0
 
@@ -80,15 +82,16 @@ static func _area(piece: PackedVector2Array) -> float:
 func _draw_overlay() -> void:
 	var center := size * 0.5
 	var radius := _radius()
+	_draw_route(center, radius)
 	for marker in markers:
 		var place: Vector3 = marker.position
 		var offset := (Vector2(place.x, place.z) - _at) * (radius / REACH)
 		var look: Array = MARKS.get(marker.kind, ["", UiTheme.SOFT])
 		var far := offset.length() > radius - 12.0
-		if far and marker.kind != "main":
+		if far and marker.kind not in ["main", "goal"]:
 			continue
 		var at := center + (offset.normalized() * (radius - 6.0) if far else offset)
-		var side := 10.5 if marker.kind == "main" else 8.5
+		var side := 10.5 if marker.kind in ["main", "goal"] else 8.5
 		if far:
 			var way := offset.normalized()
 			overlay.draw_colored_polygon(PackedVector2Array([at + way * 19, at + way.rotated(1.0) * 12, at + way.rotated(-1.0) * 12]), look[1])
@@ -106,3 +109,16 @@ func _draw_overlay() -> void:
 	var north := center - Vector2(0, radius)
 	overlay.draw_circle(north, 9, UiTheme.TEXT)
 	overlay.draw_string(UiTheme.heading_font(), north + Vector2(-8, 4.5), "N", HORIZONTAL_ALIGNMENT_CENTER, 16, 13, UiTheme.DEEP)
+
+
+## The way to go, up to the rim.
+func _draw_route(center: Vector2, radius: float) -> void:
+	var line := PackedVector2Array()
+	for point in route:
+		var at := (point - _at) * (radius / REACH)
+		if at.length() > radius:
+			line.append(center + at.normalized() * radius)
+			break
+		line.append(center + at)
+	if line.size() > 1:
+		overlay.draw_polyline(line, Color(UiTheme.AMBER, 0.9), 3.5, true)

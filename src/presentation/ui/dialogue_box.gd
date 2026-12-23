@@ -73,8 +73,8 @@ func play(lines: Array) -> void:
 	UiFx.appear(_sheet)
 
 
-## Shows a question and returns the chosen index.
-func ask(text: String, options: Array) -> int:
+## Shows a question and returns the chosen index. kinds marks the options that move a story on: "main", "side" or "".
+func ask(text: String, options: Array, kinds: Array = []) -> int:
 	prepare()
 	_clear_options()
 	_asking = true
@@ -86,6 +86,8 @@ func ask(text: String, options: Array) -> int:
 	for i in options.size():
 		var button := UiButton.make(str(options[i]), _answer.bind(i))
 		button.custom_minimum_size = Vector2(330, 56)
+		if i < kinds.size() and kinds[i] != "":
+			_mark_story(button, kinds[i])
 		_options.add_child(button)
 	_place()
 	UiFx.appear(_sheet)
@@ -95,6 +97,32 @@ func ask(text: String, options: Array) -> int:
 		UiFx.quiet = false
 	var choice: int = await _answered
 	return choice
+
+
+## The answer that opens a scene of the story: bright face, its sign and a caption over the title.
+func _mark_story(button: UiButton, kind: String) -> void:
+	var tint: Color = UiPointers.STORY[kind]
+	button.name = "story"
+	button.custom_minimum_size = Vector2(400, 78)
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for state in {"normal": tint, "hover": tint.lightened(0.2), "pressed": tint.darkened(0.2)}:
+		var face := UiNotch.make({"fill": {"normal": tint, "hover": tint.lightened(0.2), "pressed": tint.darkened(0.2)}[state], "line": Color.WHITE, "sheen": 0.25, "glow": 8.0})
+		face.content_margin_left = 74
+		face.content_margin_right = 26
+		face.content_margin_top = 30
+		face.content_margin_bottom = 9
+		button.add_theme_stylebox_override(state, face)
+	button.add_theme_stylebox_override("focus", UiNotch.make({"fill": Color.TRANSPARENT, "line": Color.WHITE, "width": 3.0, "grow": 6.0, "glow": 10.0}))
+	for ink in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		button.add_theme_color_override(ink, UiTheme.DEEP)
+	button.add_theme_font_override("font", UiTheme.heading_font())
+	button.add_theme_font_size_override("font_size", 23)
+	var mark := UiIcon.make("bang", 42, UiTheme.DEEP)
+	mark.position = Vector2(18, 18)
+	button.add_child(mark)
+	var caption := UiTheme.label("HISTORIA PRINCIPAL" if kind == "main" else "HISTORIA SECUNDARIA", 14, UiTheme.DEEP, "bold")
+	caption.position = Vector2(74, 10)
+	button.add_child(caption)
 
 
 func is_busy() -> bool:

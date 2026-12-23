@@ -52,8 +52,10 @@ cambia después de publicar). Cada diez, una pieza. El rickshaw a cuerda une las
 Pasos de misión: `talk`, `battle`, `find` (engranajes) y `deliver` (entrega contra reloj; si se acaba, se vuelve a buscar).
 
 ## Guardado
-Desde el menú de pausa en cualquier momento de la exploración, 3 ranuras más autoguardado tras cada combate.
-Durante un combate no se guarda.
+Desde el menú de pausa en cualquier momento de la exploración, 3 ranuras más la ranura automática.
+`GameState.autosave` empieza en `ASK`: nada se guarda solo hasta que la persona acepta, y se le pregunta tras el primer
+duelo. Todo guardado automático pasa por `Game.autosave()`, que relee el archivo y emite `autosaved(ok)`; `UiSaveBadge`
+muestra el engranaje mientras guarda y luego la tilde o la cruz. Durante un combate no se guarda.
 
 ## Dirección de arte
 Guía pedida por el usuario. Fija **cómo se dibuja**, no qué se dibuja: robots, personajes, ciudad, tiendas, carteles,
@@ -117,6 +119,14 @@ joystick), mouse opcional, `ui_cancel` para volver y señal `closed`. Carpeta `s
 - `DialogueBox`: `play(lines: Array)`, líneas `[orador, texto]`, reemplaza `{nombre}`; señal `finished`; `ask(text, options) -> int` con await.
 - `Hud`: `setup(map_shapes)`, `update_player(position, yaw)`, `set_markers(Array[{position, kind}])`, `set_prompt(text)`, `set_objective(title, text, distance)`, `toast(text)`.
 - `ResultsScreen`: `open(report)`.
+- `MapScreen`: mapa (`UiCityMap`) con historias y lugares; elegir marca el destino, señal `travel(stop)` para el rickshaw.
+- `UiPointers`: carteles sobre las personas: `main`, `side`, `locked`, `goal` (rombos) y `duel`, `shop`, `talk` (chicos). Fuera de
+  cuadro, el que se sigue queda como flecha en el borde.
+- `StreetGuide` (`explore/`): `path(from, to)`, camino a pie con A* en celdas de 2 m sobre `map_shapes()`.
+- `DialogueBox.ask(text, options, kinds)`: una opción de historia va a color pleno, con icono y rótulo.
+- `UiSettings.fit_detail()`: tope de 1,75 millones de puntos para el mundo 3D; textos y menús usan toda la resolución.
+
+Destino: `GameSession.head_for(point)` fija `GameState.goal`; se borra al llegar o al seguir una historia.
 
 `BattleScene` (Node3D, `src/presentation/battle/battle_scene.gd`): `start(rival_id: String, seed: int)`, señal `finished(report: Dictionary)`.
 

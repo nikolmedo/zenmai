@@ -75,7 +75,8 @@ func _battle_done(report: Dictionary, rival_id: String, quest_id: String) -> voi
 	if report.won and quest_id != "":
 		_explore.complete_step(quest_id)
 	else:
-		Game.save_slot("auto")
+		Game.autosave()
+	await _explore.offer_autosave()
 
 
 func _loading_card() -> Control:

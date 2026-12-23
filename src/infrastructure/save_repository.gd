@@ -41,6 +41,11 @@ func load_state(slot: String) -> GameState:
 	return null
 
 
+## The main file itself can be loaded, without help from the backup.
+func is_readable(slot: String) -> bool:
+	return GameState.from_dict(_read(_path(slot))) != null
+
+
 ## {} for an empty slot, else what the menu needs to describe it.
 func summary(slot: String) -> Dictionary:
 	var state := load_state(slot)

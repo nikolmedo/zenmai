@@ -38,3 +38,8 @@ func test_damaged_file_uses_backup() -> void:
 func test_rejects_foreign_data() -> void:
 	check(GameState.from_dict({}) == null, "acepta vacío")
 	check(GameState.from_dict({"version": 99}) == null, "acepta versión futura")
+
+
+func test_readable_ignores_the_backup() -> void:
+	var saves := SaveRepository.new("user://test_saves_readable")
+	check(not saves.is_readable("3"), "una ranura vacía no está guardada")

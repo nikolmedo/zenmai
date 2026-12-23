@@ -52,5 +52,11 @@
  "Parada nueva: %s": "New stop: %s",
  "El rickshaw solo va a paradas que ya conocés. Buscá otra en la ciudad.": "The rickshaw only goes to stops you already know. Find another one in the city.",
  "Con un encargo encima, el rickshaw no te lleva: se enfría en el camino.": "The rickshaw won't take you with a delivery: it would go cold on the way.",
- "¿A dónde te llevo?": "Where to?"
+ "¿A dónde te llevo?": "Where to?",
+ "Llegaste: %s": "You have arrived: %s",
+ "Destino": "Destination",
+ "¿Querés que la partida se guarde automáticamente después de cada duelo? Podés cambiarlo en Pausa, Opciones.": "Do you want the game to save automatically after every duel? You can change this in Pause, Options.",
+ "Reemplaza la partida automática de %s, nivel %d.": "It replaces the automatic save of %s, level %d.",
+ "Sí, guardado automático": "Yes, save automatically",
+ "No, guardo yo": "No, I will save myself"
 }

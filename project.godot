@@ -76,6 +76,10 @@ pause={
 "deadzone": 0.35,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":6)]
 }
+map={
+"deadzone": 0.35,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":77), Object(InputEventJoypadButton,"device":-1,"button_index":11)]
+}
 journal={
 "deadzone": 0.35,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":74), Object(InputEventJoypadButton,"device":-1,"button_index":4)]

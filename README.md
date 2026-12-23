@@ -13,12 +13,19 @@ a las 11:11. Armá tu karakuri, elegí el carácter de su kokoro y ganá la Copa
 | Hablar, desafiar, confirmar | E, Enter | A |
 | Volver | Esc | B |
 | Banco de trabajo / misiones | T / J | Y / Back |
+| Mapa de la ciudad | M | Cruz ↑ |
 | Ficha técnica (dentro del banco) | T | Y |
 | Cambiar pestaña | Q / E | LB / RB |
 | Pausa y guardado | Esc | Start |
 
-Se puede guardar en cualquier momento de la exploración desde la pausa (3 ranuras). Además hay autoguardado
-después de cada duelo y de cada paso de misión. Durante un duelo no se guarda.
+Se puede guardar en cualquier momento de la exploración desde la pausa (3 ranuras). Tras el primer duelo el juego
+pregunta si querés guardado automático; con él activo guarda después de cada duelo y de cada paso de misión, y un
+engranaje abajo a la derecha avisa cuándo guarda y cuándo terminó. Se cambia en Pausa, Opciones. Durante un duelo no se guarda.
+
+En el mapa se ven las historias y los lugares. Al elegir uno, el camino queda marcado en el minimapa y una flecha en pantalla indica hacia dónde ir.
+El rombo con `!` señala a quien hace avanzar la historia: ámbar para la principal, cian para las secundarias.
+
+En pantallas grandes el mundo se dibuja con menos puntos para mantener la fluidez. Se cambia en Pausa, Opciones, Imagen.
 
 ## Desarrollo
 

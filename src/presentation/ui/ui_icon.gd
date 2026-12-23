@@ -121,6 +121,11 @@ static func paint(ci: CanvasItem, icon: String, rect: Rect2, c: Color) -> void:
 			ci.draw_colored_polygon(_pts([0.72, 0.14, 0.72, 0.86, 0.22, 0.5]), c)
 		"right":
 			ci.draw_colored_polygon(_pts([0.28, 0.14, 0.28, 0.86, 0.78, 0.5]), c)
+		"bang":
+			ci.draw_colored_polygon(_pts([0.36, 0.06, 0.64, 0.06, 0.58, 0.64, 0.42, 0.64]), c)
+			ci.draw_circle(Vector2(0.5, 0.84), 0.11, c)
+		"talk":
+			ci.draw_colored_polygon(_pts([0.06, 0.14, 0.94, 0.14, 0.94, 0.7, 0.46, 0.7, 0.24, 0.94, 0.26, 0.7, 0.06, 0.7]), c)
 		"flag":
 			ci.draw_line(Vector2(0.24, 0.06), Vector2(0.24, 0.96), c, w * 1.4)
 			ci.draw_colored_polygon(_pts([0.24, 0.1, 0.86, 0.14, 0.68, 0.34, 0.86, 0.56, 0.24, 0.56]), c)
