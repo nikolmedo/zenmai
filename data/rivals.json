@@ -34,7 +34,7 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.75
+  "vigor": 0.55
  },
  "calle_02": {
   "name": "Goro",
@@ -108,7 +108,7 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.75
+  "vigor": 0.65
  },
  "calle_04": {
   "name": "Kenta",
@@ -145,7 +145,7 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.75
+  "vigor": 0.65
  },
  "calle_05": {
   "name": "Mika",
@@ -182,7 +182,7 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.75
+  "vigor": 0.65
  },
  "calle_06": {
   "name": "Daichi",
@@ -219,7 +219,7 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.75
+  "vigor": 0.6
  },
  "calle_07": {
   "name": "Hana",
@@ -256,7 +256,7 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.75
+  "vigor": 0.7
  },
  "calle_08": {
   "name": "Ryo",
@@ -293,7 +293,7 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.75
+  "vigor": 0.55
  },
  "calle_09": {
   "name": "Señora Ume",
@@ -330,7 +330,7 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.75
+  "vigor": 0.7
  },
  "calle_10": {
   "name": "Leo",
@@ -367,7 +367,7 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.75
+  "vigor": 0.65
  },
  "calle_11": {
   "name": "Kaede",
@@ -404,7 +404,7 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.75
+  "vigor": 0.5
  },
  "calle_12": {
   "name": "Tetsu",
@@ -441,7 +441,7 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.75
+  "vigor": 0.55
  },
  "tutorial": {
   "name": "Abuela Hisa",

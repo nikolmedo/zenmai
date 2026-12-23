@@ -1,0 +1,366 @@
+class_name BattleUi
+extends CanvasLayer
+## Command flow and read-outs of a duel. It never changes the battle: `choose` returns what the player wants.
+
+signal looked(target: Battler, slot: String) ## the player is considering this target (null: none)
+signal _picked(value: Variant)
+
+const BACK := "__back"
+const EDGE := 30.0
+
+var overlay := BattleOverlay.new()
+var choosing := false
+var _root := Control.new()
+var _ribbon := TurnRibbon.new()
+var _cards := {} ## fighter id -> StatusCard
+var _sheet: Control
+var _banner: Control
+var _hint: HBoxContainer
+
+
+func _init() -> void:
+	layer = 1
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.theme = UiTheme.theme()
+	add_child(_root)
+	_root.add_child(overlay)
+	_root.add_child(_ribbon)
+	_ribbon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE)
+
+
+func setup(battlers: Array[Battler], view: Camera3D) -> void:
+	overlay.view = view
+	for team in 2:
+		var mine := battlers.filter(func(b: Battler) -> bool: return b.fighter.team == team)
+		for i in mine.size():
+			var card := StatusCard.make(mine[i])
+			_root.add_child(card)
+			_cards[mine[i].fighter.id] = card
+			card.set_anchors_preset(Control.PRESET_TOP_RIGHT if team == 1 else Control.PRESET_BOTTOM_RIGHT)
+			var step := StatusCard.SIZE.y + 8.0
+			var down := EDGE + i * step if team == 1 else -EDGE - 40.0 - (mine.size() - i) * step
+			card.offset_left = -EDGE - StatusCard.SIZE.x
+			card.offset_right = -EDGE
+			card.offset_top = down
+			card.offset_bottom = down + StatusCard.SIZE.y
+	_hint = UiTheme.box(false, 8)
+	_root.add_child(_hint)
+	set_fast(false)
+	show_hud(false)
+
+
+func show_hud(on: bool) -> void:
+	_ribbon.visible = on
+	_hint.visible = on
+	for id: int in _cards:
+		_cards[id].visible = on
+
+
+func set_fast(on: bool) -> void:
+	for child in _hint.get_children():
+		_hint.remove_child(child)
+		child.queue_free()
+	var plate := UiTheme.panel({"pad": Vector2(10, 3), "bolts": false, "notch": 4.0, "drop": Vector2.ZERO})
+	var row := UiTheme.box(false, 8)
+	row.add_child(UiGlyph.make("tab_right"))
+	row.add_child(UiTheme.label(I18n.text("Ritmo rápido" if on else "Ritmo normal"), 16, UiTheme.SEAL_TEXT if on else UiTheme.INK, "bold"))
+	plate.add_child(row)
+	_hint.add_child(plate)
+	_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+
+
+func show_order(order: Array[Fighter]) -> void:
+	_ribbon.show_order(order)
+
+
+func refresh(battler: Battler, hurt := false) -> void:
+	_cards[battler.fighter.id].refresh(hurt)
+
+
+# --- Banners ---
+
+func announce(who: Fighter, action: Dictionary) -> void:
+	var plate := UiTheme.panel({"pad": Vector2(22, 9), "bolts": false, "notch": 6.0})
+	var row := UiTheme.box(false, 14)
+	plate.add_child(row)
+	var mark := Control.new()
+	mark.custom_minimum_size = Vector2(44, 44)
+	mark.draw.connect(func() -> void: BattleInk.element(mark, Vector2(22, 22), 21, action.get("element", "")))
+	row.add_child(mark)
+	var words := UiTheme.box(true, -4)
+	words.add_child(UiTheme.label(I18n.text(who.label), 16, BattleInk.TEAM[who.team], "bold"))
+	words.add_child(UiTheme.label(I18n.text(action.name), 27, UiTheme.INK, "heading"))
+	row.add_child(words)
+	_show_banner(plate, Control.PRESET_CENTER_BOTTOM)
+
+
+func _show_banner(node: Control, preset: Control.LayoutPreset, margin := 34) -> void:
+	drop_banner()
+	_banner = node
+	_root.add_child(node)
+	node.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	node.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	node.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, margin)
+	node.modulate.a = 0.0
+	node.create_tween().tween_property(node, "modulate:a", 1.0, 0.12)
+
+
+func drop_banner() -> void:
+	if _banner:
+		_banner.queue_free()
+		_banner = null
+
+
+## Rival's card with the line they say before the duel.
+func introduce(rival: Dictionary) -> void:
+	var plate := UiTheme.panel({"pad": Vector2(38, 24)})
+	var column := UiTheme.box(true, 6)
+	plate.add_child(column)
+	var row := UiTheme.box(false, 16)
+	row.add_child(UiTheme.label(I18n.text(rival.name), 38, UiTheme.INK, "heading"))
+	var role := UiTheme.label(I18n.text(rival.title), 20, UiTheme.SEAL_TEXT, "bold")
+	role.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(role)
+	column.add_child(row)
+	column.add_child(UiTheme.rule())
+	var line := UiTheme.paragraph("«%s»" % I18n.text(rival.intro), 25)
+	line.custom_minimum_size = Vector2(780, 72)
+	column.add_child(line)
+	_show_banner(plate, Control.PRESET_CENTER_BOTTOM, 60)
+
+
+## Big vermilion stamp that lands on the page.
+func stamp(words: String, tone := UiTheme.SEAL) -> void:
+	var seal := Control.new()
+	var font := UiTheme.heading_font()
+	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 84).x + 90.0
+	seal.custom_minimum_size = Vector2(wide, 150)
+	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seal.draw.connect(func() -> void:
+		var box := Rect2(0, 0, wide, 150)
+		seal.draw_colored_polygon(UiNotch.outline(box, 14.0), Color(UiTheme.SHEET, 0.94))
+		for line: Array in [[-7.0, 7.0], [-18.0, 2.0]]:
+			var edge := UiNotch.outline(box.grow(line[0]), 14.0)
+			edge.append(edge[0])
+			seal.draw_polyline(edge, tone, line[1], true)
+		BattleInk.text(seal, box.get_center(), words, 84, tone, HORIZONTAL_ALIGNMENT_CENTER, font))
+	_show_banner(seal, Control.PRESET_CENTER_BOTTOM, 90)
+	seal.pivot_offset = Vector2(wide * 0.5, 75)
+	seal.rotation = -0.05
+	seal.scale = Vector2.ONE * 1.7
+	seal.create_tween().tween_property(seal, "scale", Vector2.ONE, 0.16).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+
+
+# --- Choice ---
+
+## Returns {action, target, slot}, or {surrender: true}.
+func choose(battle: Battle, actor: Fighter, foes: Array[Battler], can_surrender: bool) -> Dictionary:
+	choosing = true
+	var result := {}
+	var last := ""
+	while result.is_empty():
+		overlay.aim = Callable()
+		looked.emit(null, "")
+		_open_actions(battle, actor, can_surrender, last)
+		var id: String = await _picked
+		if id == BACK:
+			continue
+		last = id
+		if id == "surrender":
+			if await _confirm_surrender():
+				result = {"surrender": true}
+			continue
+		var action: Dictionary = battle.actions(actor).filter(func(a: Dictionary) -> bool: return a.id == id)[0]
+		if action.kind in Battle.NEEDS_TARGET:
+			result = await _choose_target(battle, actor, foes, action)
+		else:
+			result = {"action": id, "target": null, "slot": "torso"}
+	_close_sheet()
+	overlay.aim = Callable()
+	looked.emit(null, "")
+	choosing = false
+	return result
+
+
+## Empty when the player goes back to the action list.
+func _choose_target(battle: Battle, actor: Fighter, foes: Array[Battler], action: Dictionary) -> Dictionary:
+	# Marks and kokoro drains affect the whole robot, so they have no part to choose.
+	var needs_part: bool = action.kind in ["attack", "strike"] or (action.kind == "drain" and action.has("slot"))
+	var target := foes[0]
+	while true:
+		if foes.size() > 1:
+			_open_targets(foes, action, target)
+			var pick: Variant = await _picked
+			if pick is String:
+				return {}
+			target = pick
+		if not needs_part:
+			return {"action": action.id, "target": target.fighter, "slot": "torso"}
+		var diagram := PartDiagram.new()
+		diagram.open(battle, actor, target, action)
+		diagram.chosen.connect(func(part: String) -> void:
+			Audio.play("accept")
+			_picked.emit(part))
+		diagram.focused.connect(_aim_at.bind(target))
+		_set_sheet(diagram)
+		diagram.focus_part()
+		var slot: String = await _picked
+		if slot != BACK:
+			return {"action": action.id, "target": target.fighter, "slot": slot}
+		if foes.size() == 1:
+			return {}
+	return {}
+
+
+func _aim_at(slot: String, target: Battler) -> void:
+	overlay.aim = target.spot.bind(slot)
+	looked.emit(target, slot)
+
+
+func _open_actions(battle: Battle, actor: Fighter, can_surrender: bool, last: String) -> void:
+	var plate := UiTheme.panel({"pad": Vector2(24, 18)})
+	var column := UiTheme.box(true, 0)
+	plate.add_child(column)
+	var head := UiTheme.box(false, 12)
+	var title := UiTheme.label(I18n.text("Orden de trabajo"), 28, UiTheme.INK, "heading")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var stock := Control.new()
+	stock.custom_minimum_size = Vector2(150, 44)
+	stock.draw.connect(func() -> void: BattleInk.coils(stock, Vector2(14, 20), 30, actor.cuerda, Fighter.MAX_CUERDA, 25))
+	head.add_child(stock)
+	column.add_child(head)
+	column.add_child(UiTheme.rule(UiTheme.INK))
+	var detail := UiTheme.paragraph("", 17, UiTheme.INK)
+	detail.custom_minimum_size = Vector2(440, 74)
+	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var rows: Array[ActionRow] = []
+	for action in battle.actions(actor):
+		rows.append(ActionRow.make(action, _origin(actor, action), func() -> void:
+			Audio.play("accept")
+			_picked.emit(action.id)))
+	if can_surrender:
+		rows.append(ActionRow.make({"id": "surrender", "name": "Rendirse", "usable": true, "desc": "Abandona el duelo. Cuenta como derrota y el pecho queda roto."},
+			I18n.text("Solo en duelos callejeros"), func() -> void: _picked.emit("surrender")))
+	var focus: ActionRow
+	for row in rows:
+		row.focus_entered.connect(func() -> void: detail.text = _describe(row.action))
+		column.add_child(row)
+		if row.action.usable and (focus == null or row.action.id == last):
+			focus = row
+	column.add_child(detail)
+	_set_sheet(plate)
+	for i in rows.size():
+		rows[i].focus_neighbor_top = rows[i].get_path_to(rows[i - 1])
+		rows[i].focus_neighbor_bottom = rows[i].get_path_to(rows[(i + 1) % rows.size()])
+		rows[i].focus_neighbor_left = NodePath(".")
+		rows[i].focus_neighbor_right = NodePath(".")
+	focus.grab_focus()
+
+
+func _open_targets(foes: Array[Battler], action: Dictionary, last: Battler) -> void:
+	var plate := UiTheme.panel({"pad": Vector2(24, 18)})
+	var column := UiTheme.box(true, 8)
+	plate.add_child(column)
+	column.add_child(UiTheme.label(I18n.text("Blanco: %s") % I18n.text(action.name), 25, UiTheme.INK, "heading"))
+	column.add_child(UiTheme.rule(UiTheme.INK))
+	var focus: Button
+	for foe in foes:
+		var row := UiButton.make(I18n.text(foe.fighter.label), func() -> void: _picked.emit(foe))
+		row.custom_minimum_size = Vector2(440, 56)
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.focus_entered.connect(_aim_at.bind("torso", foe))
+		row.draw.connect(func() -> void:
+			var ratio: float = float(foe.hp.torso) / foe.fighter.parts.torso.max_hp
+			var bar := Rect2(row.size.x - 176, row.size.y * 0.5 - 8, 150, 16)
+			row.draw_rect(bar, UiTheme.AGED)
+			row.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), BattleInk.health(ratio))
+			row.draw_rect(bar, UiTheme.INK, false, 1.8))
+		column.add_child(row)
+		if focus == null or foe == last:
+			focus = row
+	_set_sheet(plate)
+	focus.grab_focus()
+
+
+func _confirm_surrender() -> bool:
+	var plate := UiTheme.panel({"pad": Vector2(28, 22)})
+	var column := UiTheme.box(true, 12)
+	plate.add_child(column)
+	column.add_child(UiTheme.label(I18n.text("¿Rendirse?"), 28, UiTheme.INK, "heading"))
+	var words := UiTheme.paragraph(I18n.text("El duelo termina en derrota y tu robot vuelve con el pecho roto."), 19)
+	words.custom_minimum_size = Vector2(420, 60)
+	column.add_child(words)
+	var stay := UiButton.make(I18n.text("Seguir peleando"), func() -> void: _picked.emit(BACK), true)
+	column.add_child(stay)
+	column.add_child(UiButton.make(I18n.text("Rendirse"), func() -> void: _picked.emit("yes")))
+	_set_sheet(plate)
+	stay.grab_focus()
+	return await _picked == "yes"
+
+
+func _set_sheet(node: Control) -> void:
+	_close_sheet()
+	_sheet = node
+	_root.add_child(node)
+	node.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	node.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	node.modulate.a = 0.0
+	node.create_tween().tween_property(node, "modulate:a", 1.0, 0.1)
+
+
+func _close_sheet() -> void:
+	if _sheet:
+		_root.remove_child(_sheet)
+		_sheet.queue_free()
+		_sheet = null
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if choosing and event.is_action_pressed("ui_cancel"):
+		Audio.play("cancel")
+		get_viewport().set_input_as_handled()
+		_picked.emit(BACK)
+
+
+# --- Words ---
+
+static func _origin(actor: Fighter, action: Dictionary) -> String:
+	if action.id == "wind":
+		return I18n.text("Siempre disponible")
+	var words := ""
+	if action.has("slot"):
+		words = I18n.text(UiTheme.SLOT_NAMES[action.slot]) + " · "
+		if not actor.works(action.slot):
+			return words + I18n.text("pieza rota")
+		words += I18n.text(UiTheme.ELEMENT_NAMES.get(action.get("element", ""), "Apoyo"))
+	else:
+		words = I18n.text("Kokoro %s") % I18n.text(actor.kokoro.name)
+	return words if action.usable else words + " · " + I18n.text("falta cuerda")
+
+
+static func _describe(action: Dictionary) -> String:
+	if action.has("desc"):
+		return I18n.text(action.desc)
+	match action.kind:
+		"attack", "drain":
+			var hits: int = action.get("hits", 1)
+			var words := I18n.text("Potencia %d, precisión %d.") % [action.power, action.accuracy]
+			if hits > 1:
+				words = I18n.text("Potencia %d en %d golpes, precisión %d.") % [action.power, hits, action.accuracy]
+			var beaten: String = Battle.BEATS.get(action.element, "")
+			if beaten != "":
+				words += " " + I18n.text("Fuerte contra %s.") % I18n.text(UiTheme.ELEMENT_NAMES[beaten])
+			if action.kind == "drain":
+				words += " " + I18n.text("Además roba 2 de cuerda.")
+			return words
+		"guard":
+			return I18n.text("Reduce %d %% del daño recibido hasta tu próximo turno.") % action.power
+		"focus":
+			return I18n.text("Suma %d de precisión a tu próximo ataque.") % action.power
+		"repair":
+			return I18n.text("Repara %d puntos de tu pieza más dañada.") % action.power
+	return ""

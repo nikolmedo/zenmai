@@ -1,0 +1,592 @@
+class_name BattleScene
+extends Node3D
+## Plays a duel: asks for choices, plays back the events of the domain and hands the result to the session.
+
+signal finished(report: Dictionary)
+signal moment(id: String) ## hooks for tools and tests: intro, command, parts, impact, break, fall, support, victory, defeat
+signal _ticked
+
+const HUMAN := "res://src/presentation/actors/human_model.gd"
+const FAST := 2.6
+const RIVAL_SKILL := 0.55
+const ALLY_SKILL := 0.75
+const BREAK_WORDS := {"head": "¡Cabeza rota!", "arm_r": "¡Brazo roto!", "arm_l": "¡Brazo roto!", "legs": "¡Piernas rotas!", "torso": "¡Pecho roto!"}
+## Armour colours for the debris of each family.
+const FAMILY_TONES := {"tsubame": ["2f57c9", "f2f4fa"], "kamado": ["cf3d33", "474b5c"], "hanabi": ["2c9c94", "f28a3c"], "shirasagi": ["f2f4fa", "7cc4ea"],
+	"komainu": ["7c8a4a", "9aa3b2"], "kitsune": ["7a55b8", "d5d6e2"], "namazu": ["1f6d7e", "b5d943"], "silente": ["f2f4fa", "23263a"]}
+
+var battle: Battle
+var battlers: Array[Battler] = []
+var ui: BattleUi
+var fx := BattleFx.new()
+var camera := BattleCamera.new()
+var arena := BattleArena.new()
+var pace := 1.0 ## base speed; previews raise it
+var fast := false
+var autopilot := false ## fighter 0 is played by the AI as well
+
+var _rival_id := ""
+var _rival := {}
+var _people: Array[Node3D] = []
+var _rng := RandomNumberGenerator.new()
+var _clock := 0.0
+var _freeze := 0.0
+var _skip := false
+var _closed := false
+
+
+func start(rival_id: String, seed: int) -> void:
+	begin(rival_id, Game.session.create_battle(rival_id, seed), seed)
+
+
+## Entry point for a battle that was already built.
+func begin(rival_id: String, prepared: Battle, seed := 1) -> void:
+	battle = prepared
+	_rng.seed = seed
+	build_stage(rival_id)
+	Audio.music(_theme())
+	await _intro()
+	while not battle.is_over():
+		await _turn(battle.next_actor())
+	await _outro()
+	if not _closed:
+		_closed = true
+		finished.emit(Game.session.finish_battle(_rival_id, battle))
+
+
+func _theme() -> String:
+	if _rival_id == "copa_5":
+		return "final"
+	return "boss" if _rival_id in ["copa_4", "faro", "silentes_santuario"] else "battle"
+
+
+# --- Stage ---
+
+func build_stage(rival_id: String) -> void:
+	_rival_id = rival_id
+	_rival = Game.catalog.rivals[rival_id]
+	add_child(arena)
+	arena.build(BattleArena.kind_for(rival_id))
+	add_child(camera)
+	camera.current = true
+	add_child(fx)
+	fx.view = camera
+	for team in 2:
+		var side := 1.0 if team == 0 else -1.0
+		var members := battle.fighters.filter(func(f: Fighter) -> bool: return f.team == team)
+		for i in members.size():
+			var x: float = [0.0, -1.75, 1.75][i]
+			var battler := Battler.make(members[i], Vector3(x * side, 0, side * 1.75 + absf(x) * -0.3), Vector3(0, 0, -side))
+			add_child(battler)
+			battlers.append(battler)
+	_add_person(Game.session.state.look, Vector3(-2.3, 0, 4.3), Vector3.FORWARD)
+	_add_person(_rival.look, Vector3(1.5, 0, -4.4), Vector3.BACK)
+	if _rival.team:
+		var x := 2.5
+		for id: String in Game.catalog.allies:
+			_add_person(Game.catalog.allies[id].look, Vector3(x, 0, 4.6), Vector3.FORWARD)
+			x += 1.0
+	ui = BattleUi.new()
+	add_child(ui)
+	ui.setup(battlers, camera)
+	ui.looked.connect(_on_looked)
+	_update_score()
+
+
+func _add_person(look: Dictionary, at: Vector3, facing: Vector3) -> void:
+	var person := Battler.load_actor(HUMAN)
+	add_child(person)
+	person.position += at
+	person.rotation.y = atan2(-facing.x, -facing.z)
+	if person.has_method("build"):
+		person.call("build", look)
+	_people.append(person)
+
+
+func _pose_person(index: int, anim: String) -> void:
+	if _people[index].has_method("play"):
+		_people[index].call("play", anim)
+
+
+func _update_score(message := "") -> void:
+	var names := ["", ""]
+	var ratios := [0.0, 0.0]
+	for team in 2:
+		var group := battlers.filter(func(b: Battler) -> bool: return b.fighter.team == team)
+		names[team] = I18n.text(group[0].fighter.label)
+		for b: Battler in group:
+			ratios[team] += b.ratio() / group.size()
+	arena.set_score(names, ratios, message if message != "" else I18n.text(_rival.title))
+
+
+# --- Time ---
+
+func _process(delta: float) -> void:
+	var speed := pace * (FAST if fast else 1.0)
+	var frozen := _freeze > 0.0
+	_freeze -= delta * speed
+	var step := 0.0 if frozen else delta * speed
+	_clock += step
+	for battler in battlers:
+		battler.set_pace(speed, frozen)
+	fx.tick(step)
+	arena.tick(step)
+	camera.tick(delta * speed)
+	if ui:
+		ui.overlay.tick(step)
+	_ticked.emit()
+
+
+func _wait(seconds: float) -> void:
+	var goal := _clock + seconds
+	while _clock < goal:
+		await _ticked
+
+
+## Moves a fighter along a small arc.
+func _travel(who: Battler, to: Vector3, seconds: float, hop := 0.0) -> void:
+	var from := who.position
+	var began := _clock
+	while _clock < began + seconds:
+		await _ticked
+		var t := smoothstep(0.0, 1.0, minf((_clock - began) / seconds, 1.0))
+		who.position = from.lerp(to, t) + Vector3.UP * sin(t * PI) * hop
+	who.position = to
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("tab_right"):
+		fast = not fast
+		ui.set_fast(fast)
+		Audio.play("move")
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_accept"):
+		_skip = true
+
+
+# --- Flow ---
+
+func _intro() -> void:
+	var foe := battlers.filter(func(b: Battler) -> bool: return b.fighter.team == 1)[0] as Battler
+	# Establishing sweep over the stage, then the rival framed beside their robot.
+	camera.frame(Vector3(5.6, 3.6, 8.2), Vector3(0, 3.0, -3.0), 54, true)
+	camera.frame(Vector3(3.4, 2.6, 7.4), Vector3(0, 2.2, -3.0), 50, false, 1.2)
+	await _wait(1.5)
+	camera.frame(Vector3(2.3, 1.3, 1.5), Vector3(0.55, 0.3, -3.0), 48, true)
+	camera.frame(Vector3(2.1, 1.2, 1.2), Vector3(0.55, 0.3, -3.0), 46, false, 0.8)
+	_pose_person(1, "talk")
+	Audio.play("talk")
+	ui.introduce(_rival)
+	moment.emit("intro")
+	_skip = false
+	var limit := _clock + 4.5
+	while _clock < limit and not _skip:
+		await _ticked
+	_pose_person(1, "idle")
+	ui.stamp(I18n.text("¡A TODA CUERDA!"))
+	Audio.play("heavy_hit")
+	camera.frame(Vector3(4.6, 1.5, 0.6), Vector3(0, 0.45, 0), 40, true)
+	camera.frame(Vector3(4.2, 1.3, -0.4), Vector3(0, 0.45, 0), 40, false, 1.0)
+	foe.play("victory")
+	battlers[0].play("victory")
+	await _wait(1.25)
+	foe.play("idle")
+	battlers[0].play("idle")
+	ui.drop_banner()
+	ui.show_hud(true)
+
+
+func _turn(actor: Fighter) -> void:
+	for battler in battlers:
+		battler.sync()
+		ui.refresh(battler)
+		fx.set_dome(battler, battler.fighter.alive() and "guard" in battler.marks)
+	var who := battlers[actor.id]
+	who.play("idle")
+	ui.show_order(battle.forecast(TurnRibbon.COUNT))
+	var choice := {}
+	if actor.id == 0 and not autopilot:
+		_frame_command(who)
+		await _wait(0.2)
+		moment.emit("command")
+		choice = await ui.choose(battle, actor, _foes_of(actor), _rival.street)
+		if choice.has("surrender"):
+			# The domain has no surrender: giving up the torso ends the duel by its own rules.
+			actor.parts.torso.hp = 0
+			await _fall(who)
+			return
+	else:
+		await _wait(0.12)
+		choice = BattleAI.choose(battle, actor, _rng, ALLY_SKILL if actor.team == 0 else RIVAL_SKILL)
+	var events := battle.perform(actor, choice.action, choice.target, choice.slot)
+	if events.is_empty():
+		# An illegal choice does not spend the turn; winding is always legal.
+		events = battle.perform(actor, "wind")
+	await play_events(events)
+	_update_score()
+
+
+func _foes_of(actor: Fighter) -> Array[Battler]:
+	return battlers.filter(func(b: Battler) -> bool: return b.fighter.team != actor.team and b.fighter.alive())
+
+
+func _outro() -> void:
+	var won := battle.winner() == 0
+	ui.show_hud(false)
+	ui.drop_banner()
+	var heroes := battlers.filter(func(b: Battler) -> bool: return b.fighter.team == battle.winner() and b.fighter.alive())
+	var star := heroes[0] as Battler
+	for battler: Battler in heroes:
+		fx.set_dome(battler, false)
+		battler.play("victory")
+	_pose_person(0 if won else 1, "cheer")
+	Audio.music("")
+	Audio.play("victory" if won else "defeat")
+	_update_score(I18n.text("GANA %s") % I18n.text(star.fighter.label).to_upper())
+	var front := star.global_position + star.forward() * 2.7
+	camera.frame(front + Vector3(0.9, 0.55, 0), star.global_position + Vector3(0, 0.6, 0), 42, true)
+	camera.frame(front + Vector3(0.3, 0.75, 0) - star.forward() * 0.3, star.global_position + Vector3(0, 0.5, 0), 42, false, 0.9)
+	await _wait(0.35)
+	ui.stamp(I18n.text("VICTORIA" if won else "DERROTA"), UiTheme.SEAL if won else UiTheme.INDIGO)
+	if won:
+		for i in 3:
+			fx.confetti(star.global_position + Vector3((i - 1) * 1.1, 2.4, 0), i * 0.15)
+	await _wait(0.4)
+	moment.emit("victory" if won else "defeat")
+	await _wait(1.7)
+	ui.drop_banner()
+
+
+# --- Camera ---
+
+func _frame_command(who: Battler) -> void:
+	camera.frame(who.home + Vector3(0.75, 1.5, 3.1), who.home + Vector3(0.15, 0.55, -2.4), 44, false, 5.0)
+
+
+func _on_looked(target: Battler, slot: String) -> void:
+	if target == null:
+		_frame_command(battlers[0])
+		return
+	moment.emit("parts")
+	# The sheet covers the left side, so the target sits right of centre.
+	var side := target.forward().cross(Vector3.UP)
+	camera.frame(target.home + target.forward() * 2.9 + Vector3.UP * 0.95 + side * 0.5, target.home + Vector3.UP * 0.58 + side * 0.42, 36, false, 6.0)
+
+
+## Side of the axis with fewer robots in the way.
+func _side_of(who: Battler) -> Vector3:
+	return Vector3.LEFT if who.home.x < -0.5 else Vector3.RIGHT
+
+
+func _frame_actor(who: Battler) -> void:
+	var side := _side_of(who)
+	camera.frame(who.home + who.forward() * 1.75 + side * 1.05 + Vector3.UP * 0.95, who.home + Vector3.UP * 0.55, 44, true)
+	camera.frame(who.home + who.forward() * 1.6 + side * 0.8 + Vector3.UP * 0.85, who.home + Vector3.UP * 0.58, 42, false, 1.6)
+
+
+func _frame_impact(target: Battler, from: Vector3) -> void:
+	var way := (from - target.home).normalized()
+	var side := _side_of(target)
+	# With six status cards on the right the target moves to the centre.
+	var middle := target.home + way * (0.45 if battlers.size() == 2 else 0.05) + Vector3.UP * 0.55
+	camera.frame(middle + side * 2.5 + way * 0.9 + Vector3.UP * 0.35, middle, 40, true)
+	camera.frame(middle + side * 2.2 + way * 0.8 + Vector3.UP * 0.25, middle, 38, false, 1.5)
+
+
+func _frame_shot(actor: Battler, target: Battler) -> void:
+	var way := (target.home - actor.home).normalized()
+	camera.frame(actor.home - way * 1.5 + _side_of(actor) * 0.95 + Vector3.UP * 1.15, target.home + Vector3.UP * 0.55, 44, true)
+
+
+# --- Playback ---
+
+func play_events(events: Array[Dictionary]) -> void:
+	var action: Dictionary = events[0].action
+	var actor := battlers[events[0].actor]
+	actor.cuerda -= action.cost
+	ui.refresh(actor)
+	ui.announce(actor.fighter, action)
+	_frame_actor(actor)
+	if action.id.begins_with("skill"):
+		Audio.play("skill")
+		fx.coil(actor, actor.tint, 0.7)
+		await _wait(0.6)
+	else:
+		await _wait(0.35)
+	var rest := events.slice(1)
+	if rest.any(func(e: Dictionary) -> bool: return e.type in ["damage", "miss"]):
+		await _attack(actor, action, rest)
+	else:
+		await _support(actor, action, rest)
+	ui.drop_banner()
+
+
+## Groups the events of one blow: the hit plus its breaks and the damage that spills into the torso.
+static func beats_of(events: Array) -> Array[Array]:
+	var beats: Array[Array] = []
+	var broke := -1
+	for event: Dictionary in events:
+		var spill: bool = event.type == "damage" and event.slot == "torso" and event.target == broke
+		if beats.is_empty() or (event.type in ["damage", "miss"] and not spill):
+			beats.append([])
+		beats[-1].append(event)
+		broke = event.target if event.type == "break" and event.slot != "torso" else -1
+	return beats
+
+
+func _attack(actor: Battler, action: Dictionary, events: Array) -> void:
+	var element: String = action.get("element", "")
+	var beats := beats_of(events)
+	var arm: String = action.get("slot", "arm_r")
+	actor.use_arm(arm)
+	if action.kind == "strike_all":
+		await _sweep(actor, element, beats)
+		return
+	var target := battlers[beats[0][0].target]
+	var way := (target.home - actor.home).normalized()
+	var melee := element in ["golpe", "corte"]
+	if melee:
+		_frame_impact(target, actor.home)
+		actor.play("walk")
+		fx.dust(actor.position + Vector3.UP * 0.1)
+		await _travel(actor, target.home - way * 0.92, 0.3, 0.12)
+	else:
+		_frame_shot(actor, target)
+	for i in beats.size():
+		if melee:
+			actor.play("melee")
+			await _wait(0.27)
+			Audio.play("slash" if element == "corte" else "miss")
+			await _wait(0.1)
+		else:
+			actor.play("ranged")
+			await _wait(0.4)
+			var hit: Dictionary = beats[i][0]
+			var goal := target.spot(hit.get("slot", "torso")) + (Vector3.RIGHT * 0.7 if hit.type == "miss" else Vector3.ZERO)
+			await _shoot(actor, target, actor.spot(arm) + way * 0.12, goal, element)
+		await _land(actor, target, element, beats[i], way)
+		await _wait(0.34 if i < beats.size() - 1 else 0.5)
+	if melee:
+		actor.play("walk")
+		await _travel(actor, actor.home, 0.3, 0.1)
+	actor.play("idle")
+
+
+func _shoot(actor: Battler, target: Battler, muzzle: Vector3, goal: Vector3, element: String) -> void:
+	if element == "chispa":
+		Audio.play("spark")
+		_frame_impact(target, actor.home)
+		for k in 3:
+			fx.bolt(muzzle, goal, 0.42, 0.022, k * 0.05)
+		await _wait(0.16)
+		return
+	Audio.play("shot")
+	fx.tracers(muzzle, goal, 0.34)
+	await _wait(0.12)
+	_frame_impact(target, actor.home)
+	await _wait(0.22)
+
+
+## Kokoro finisher that reaches the whole rival team.
+func _sweep(actor: Battler, element: String, beats: Array[Array]) -> void:
+	var way := actor.forward()
+	var line := battlers[beats[0][0].target].home.z
+	var centre := Vector3(0, 0, line) - way * 1.7
+	camera.frame(centre - way * 2.6 + Vector3(2.4, 2.1, 0), Vector3(0, 0.4, line), 48, true)
+	camera.frame(centre - way * 2.2 + Vector3(2.0, 1.8, 0), Vector3(0, 0.4, line), 46, false, 1.4)
+	actor.play("walk")
+	await _travel(actor, centre, 0.42, 1.0)
+	actor.play("melee")
+	await _wait(0.36)
+	fx.stroke(0, centre + Vector3.UP * 0.04, 3.2, Color("ffb648"), 0.7, true)
+	fx.dust(centre + Vector3.UP * 0.1, 16, 3.0)
+	camera.shake(0.06)
+	for beat in beats:
+		var target := battlers[beat[0].target]
+		if element == "chispa":
+			fx.bolt(centre + Vector3.UP * 0.6, target.spot("torso"), 0.5, 0.022)
+			Audio.play("spark")
+		await _land(actor, target, element, beat, way)
+		await _wait(0.1)
+	await _wait(0.6)
+	actor.play("walk")
+	await _travel(actor, actor.home, 0.4, 0.4)
+	actor.play("idle")
+
+
+func _land(actor: Battler, target: Battler, element: String, beat: Array, way: Vector3) -> void:
+	for event: Dictionary in beat:
+		match event.type:
+			"miss":
+				Audio.play("miss")
+				ui.overlay.say(target.spot("head"), I18n.text("Falla"), 38, Color("cfe3ef"), 0.9)
+				_dodge(target)
+			"damage":
+				_hurt(target, element, event, way)
+			"break":
+				await _break(target, event.slot, way)
+			"defeat":
+				await _fall(target)
+			"cuerda":
+				if event.amount < 0:
+					fx.siphon(target.spot("torso"), actor.spot("torso"), 0.6)
+				_show_cuerda(event)
+
+
+func _hurt(target: Battler, element: String, event: Dictionary, way: Vector3) -> void:
+	var strong: bool = event.factor > 1.0 or event.amount >= target.fighter.parts[event.slot].max_hp * 0.34
+	target.hp[event.slot] -= event.amount
+	ui.refresh(target, true)
+	var at := target.spot(event.slot)
+	# A part about to break gets the small impact; the debris does the rest.
+	fx.impact(element, at, strong and target.hp[event.slot] > 0, way)
+	Audio.play("heavy_hit" if strong else "hit")
+	var tone := Color("ffd36b") if event.factor > 1.0 else (Color("c3c9da") if event.factor < 1.0 else Color("fff6dc"))
+	ui.overlay.say(at, str(event.amount), 66 if strong else 52, tone)
+	if event.factor != 1.0:
+		ui.overlay.say(at, I18n.text("¡Eficaz!" if event.factor > 1.0 else "Resiste"), 26, tone, 0.9, 0.05)
+	if "guard" not in target.marks:
+		target.play("hit")
+	camera.shake(0.05 if strong else 0.022)
+	_freeze = 0.1 if strong else 0.055
+	_update_score()
+	moment.emit("impact")
+	_recoil(target, way)
+
+
+func _break(target: Battler, slot: String, way: Vector3) -> void:
+	target.set_broken(slot, true)
+	var tones: Array = FAMILY_TONES.get(target.fighter.families[slot], ["8d93a8", "c4c9d6"]).map(func(hex: String) -> Color: return Color(hex))
+	fx.shatter(target.spot(slot), tones, way)
+	Audio.play("break")
+	ui.overlay.say(target.spot(slot), I18n.text(BREAK_WORDS[slot]), 40, Color("ff7a5c"), 1.3, 0.08)
+	camera.shake(0.09)
+	_freeze = 0.16
+	await _wait(0.12)
+	moment.emit("break")
+
+
+func _recoil(target: Battler, way: Vector3) -> void:
+	await _travel(target, target.home + way * 0.14, 0.07)
+	await _travel(target, target.home, 0.2)
+
+
+func _dodge(target: Battler) -> void:
+	fx.dust(target.home + Vector3.UP * 0.08, 5, 0.9)
+	await _travel(target, target.home + Vector3.RIGHT * (-0.55 if target.home.x > 0.5 else 0.55), 0.12, 0.06)
+	await _travel(target, target.home, 0.2)
+
+
+func _fall(target: Battler) -> void:
+	fx.set_dome(target, false)
+	target.hp.torso = 0
+	target.set_broken("torso", true)
+	target.play("defeat")
+	target.fallen = true
+	var side := _side_of(target)
+	camera.frame(target.home + side * 3.3 + target.forward() * 1.5 + Vector3.UP * 1.5, target.home + Vector3.UP * 0.4, 42, false, 5.0)
+	ui.refresh(target, true)
+	await _wait(0.35)
+	fx.dust(target.global_position + Vector3.UP * 0.12, 12, 1.5)
+	moment.emit("fall")
+	await _wait(0.7)
+
+
+func _show_cuerda(event: Dictionary) -> void:
+	var who := battlers[event.target]
+	who.cuerda = clampi(who.cuerda + int(event.amount), 0, Fighter.MAX_CUERDA)
+	ui.refresh(who)
+	if event.amount != 0:
+		ui.overlay.say(who.spot("head") + Vector3.UP * 0.15, I18n.text("%+d cuerda") % event.amount, 34, Color("ffc65c") if event.amount > 0 else Color("b8c4f2"))
+
+
+func _support(actor: Battler, action: Dictionary, events: Array) -> void:
+	_frame_support(actor, action, events)
+	if action.id == "wind":
+		actor.play("wind")
+		Audio.play("wind")
+		fx.winding(actor, 1.15)
+		await _wait(0.75)
+	if events.is_empty():
+		ui.overlay.say(actor.spot("head"), I18n.text("Sin efecto"), 32, Color("cfe3ef"))
+	for event: Dictionary in events:
+		if not event.has("target"):
+			continue
+		var who := battlers[event.target]
+		match event.type:
+			"cuerda":
+				if event.amount < 0:
+					Audio.play("spark")
+					fx.siphon(who.spot("torso"), actor.spot("torso"), 0.8)
+					await _wait(0.3)
+				elif action.id != "wind":
+					Audio.play("wind")
+					fx.coil(who, Toon.BRASS, 0.8)
+				_show_cuerda(event)
+			"repair":
+				# A repaired part works again even if it was at zero.
+				if who.hp[event.slot] <= 0 and event.amount > 0:
+					who.set_broken(event.slot, false)
+				who.hp[event.slot] += event.amount
+				Audio.play("repair")
+				fx.mend(who.spot(event.slot))
+				ui.overlay.say(who.spot(event.slot), "+%d %s" % [event.amount, I18n.text(UiTheme.SLOT_NAMES[event.slot])], 38, Color("a9e08c"))
+				ui.refresh(who)
+				_update_score()
+			"status":
+				_show_status(who, event.status)
+		await _wait(0.16)
+	moment.emit("support")
+	await _wait(0.75)
+	if action.kind not in ["guard", "guard_self", "guard_team"]:
+		actor.play("idle")
+
+
+## Looks at whoever receives the action when that is not only the actor.
+func _frame_support(actor: Battler, action: Dictionary, events: Array) -> void:
+	if action.id == "wind":
+		# Three-quarter back view, where the winding port is.
+		camera.frame(actor.home - actor.forward() * 1.5 + _side_of(actor) * 1.35 + Vector3.UP * 0.95, actor.home + Vector3.UP * 0.55, 42, true)
+		return
+	var others: Array[Battler] = []
+	for event: Dictionary in events:
+		if event.has("target") and event.target != actor.fighter.id and battlers[event.target] not in others:
+			others.append(battlers[event.target])
+	if others.is_empty():
+		return
+	var spread := others.size() > 1
+	var middle := Vector3(0.0 if spread else others[0].home.x, 0.5, others[0].home.z)
+	camera.frame(middle + others[0].forward() * (4.4 if spread else 2.6) + Vector3(0.9, 1.0 if spread else 0.5, 0), middle, 44, true)
+
+
+func _show_status(who: Battler, status: String) -> void:
+	if status in StatusCard.NOTES and status not in who.marks:
+		who.marks.append(status)
+	ui.refresh(who)
+	var head := who.spot("head")
+	match status:
+		"guard":
+			Audio.play("guard")
+			who.play("guard")
+			fx.set_dome(who, true)
+			ui.overlay.say(head, I18n.text("Guardia"), 34, Color("bfeefa"))
+		"mark":
+			Audio.play("spark")
+			fx.seal(who)
+			ui.overlay.say(head + Vector3.UP * 0.3, I18n.text("Marcado"), 34, Color("ff9b7a"), 1.0, 0.1)
+		"boost":
+			Audio.play("skill")
+			fx.coil(who, Toon.VERMILION)
+			fx.sparks(who.spot("torso"), 12, Vector3.UP, 3.0)
+			ui.overlay.say(head, I18n.text("Potencia"), 34, Color("ffb09a"))
+		"focus":
+			Audio.play("skill")
+			fx.stroke(0, head, 0.42, Color("63e0f2"), 0.5)
+			fx.coil(who, Color("63e0f2"))
+			ui.overlay.say(head, I18n.text("Puntería"), 34, Color("bfeefa"))
+		"haste":
+			Audio.play("skill")
+			for i in 3:
+				fx.stroke(0, who.global_position + Vector3.UP * (0.1 + i * 0.3), 0.9, Color("b5e36a"), 0.45, true, 0.0, i * 0.08)
+			fx.dust(who.global_position + Vector3.UP * 0.1, 8, 2.0)
+			ui.overlay.say(head, I18n.text("Aceleración"), 34, Color("d6f2a4"))

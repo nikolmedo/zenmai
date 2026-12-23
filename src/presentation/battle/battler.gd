@@ -1,0 +1,100 @@
+class_name Battler
+extends Node3D
+## A fighter on stage. Keeps the values already shown, which lag behind the domain while events play.
+
+const MODEL := "res://src/presentation/actors/karakuri_model.gd"
+
+var fighter: Fighter
+var model: Node3D
+var home := Vector3.ZERO
+var hp := {}
+var cuerda := 0
+var marks: Array[String] = [] ## guard, boost, focus, mark
+var tint := Color.WHITE ## kokoro color
+var fallen := false
+
+
+static func make(from: Fighter, at: Vector3, facing: Vector3) -> Battler:
+	var node := Battler.new()
+	node.fighter = from
+	node.home = at
+	node.position = at
+	node.rotation.y = atan2(-facing.x, -facing.z)
+	node.tint = Color(from.kokoro.color)
+	node.model = load_actor(MODEL)
+	node.add_child(node.model)
+	if node.model.has_method("build"):
+		node.model.call("build", from.families, node.tint)
+	node.sync()
+	for slot in Catalog.SLOTS:
+		if not from.works(slot):
+			node.set_broken(slot, true)
+	if not from.alive():
+		node.fallen = true
+		node.play("defeat")
+	return node
+
+
+## Actors belong to another module; a plain capsule stands in when one is missing.
+static func load_actor(path: String) -> Node3D:
+	if ResourceLoader.exists(path):
+		var script := load(path) as GDScript
+		if script and script.can_instantiate():
+			return script.new()
+	var stand_in := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.height = 1.1
+	capsule.radius = 0.25
+	capsule.material = Toon.material(Toon.CREAM)
+	stand_in.mesh = capsule
+	stand_in.position.y = 0.55
+	return stand_in
+
+
+func sync() -> void:
+	cuerda = fighter.cuerda
+	for slot in Catalog.SLOTS:
+		hp[slot] = fighter.parts[slot].hp
+	marks.clear()
+	for status in ["guard", "boost", "focus", "mark"]:
+		if fighter.get(status) > 0.0:
+			marks.append(status)
+
+
+func play(anim: String) -> void:
+	if model.has_method("play") and (not fallen or anim == "defeat"):
+		model.call("play", anim)
+
+
+func use_arm(slot: String) -> void:
+	if slot in ["arm_r", "arm_l"]:
+		model.set("lead_arm", slot)
+
+
+func set_broken(slot: String, broken: bool) -> void:
+	if model.has_method("set_broken"):
+		model.call("set_broken", slot, broken)
+
+
+func spot(slot: String) -> Vector3:
+	if model.has_method("slot_position"):
+		return model.call("slot_position", slot)
+	return global_position + Vector3.UP * 0.6
+
+
+func forward() -> Vector3:
+	return -global_basis.z
+
+
+func set_pace(value: float, frozen: bool) -> void:
+	model.set("tempo", value)
+	model.set_process(not frozen)
+
+
+func ratio() -> float:
+	var now := 0.0
+	var full := 0.0
+	for slot in Catalog.SLOTS:
+		now += hp[slot]
+		full += fighter.parts[slot].max_hp
+	return now / full

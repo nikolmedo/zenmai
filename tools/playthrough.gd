@@ -16,6 +16,7 @@ func _initialize() -> void:
 	else:
 		TranslationServer.set_locale("es")
 	var game := root.get_node("Game")
+	game.saves = SaveRepository.new("user://test_play_%s%s" % ["_".join(args), _tag]) # never the player's own saves
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	if part == "menus":
@@ -91,6 +92,132 @@ func _expect(ok: bool, message: String) -> void:
 ## Loaded at run time: naming UI classes here would compile them before the autoloads exist.
 func _screen(id: String) -> Control:
 	return load("res://src/presentation/ui/%s_screen.gd" % id).new()
+
+
+## A whole duel from start to results and back to the street, with the AI playing both sides.
+func _fight(game: Node, main: Node, city: Node) -> void:
+	var before: Dictionary = game.session.state.to_dict()
+	main.start_battle("tutorial", "")
+	var battle: Node = main._current
+	battle.autopilot = true
+	battle.pace = 4.0
+	var reports: Array = []
+	battle.finished.connect(func(report): reports.append(report))
+	var limit := Time.get_ticks_msec() + 35000
+	while reports.is_empty() and Time.get_ticks_msec() < limit:
+		await process_frame
+	_expect(reports.size() == 1, "el duelo no termina")
+	if reports.is_empty():
+		return
+	print("duelo won=", reports[0].won)
+	await _shot("results", 40)
+	var results: Array = main.find_children("*", "ResultsScreen", true, false)
+	_expect(results.size() == 1, "no aparecen los resultados")
+	for i in 40:
+		if main._current == city:
+			break
+		var press := InputEventAction.new()
+		press.action = "ui_accept"
+		press.pressed = i % 2 == 0
+		Input.parse_input_event(press)
+		await create_timer(0.15).timeout
+	_expect(main._current == city and city.is_inside_tree(), "no vuelve a la ciudad")
+	_expect(game.session.state.to_dict() != before, "el duelo no deja rastro en la partida")
+	await _shot("after_duel", 30)
+
+
+## Quests played in the running game by walking to each point and pressing buttons.
+## Usage: story <first> <last> as positions in data/quests.json; earlier quests count as done.
+func _story(game: Node, main: Node, _city: Node) -> void:
+	var args := OS.get_cmdline_user_args()
+	var ids: Array = game.catalog.quests.keys()
+	var last := int(args[2])
+	for id in ids.slice(0, int(args[1])):
+		if game.catalog.quests[id].main or int(args[1]) >= 8:
+			while not game.session.quests.is_done(id):
+				game.session.quests.refresh()
+				game.session.advance_quest(id)
+	game.session.quests.refresh()
+	Engine.time_scale = 6.0
+	for id in ids.slice(int(args[1]), last + 1):
+		_expect(game.session.quests.is_active(id), "no se activa " + id)
+		await _quest(game, main, id)
+	Engine.time_scale = 1.0
+	await _shot("story_%s" % args[2])
+
+
+func _quest(game: Node, main: Node, id: String) -> void:
+	var limit := Time.get_ticks_msec() + 30000
+	var fights := 0
+	while not game.session.quests.is_done(id) and Time.get_ticks_msec() < limit:
+		var city: Node = main._explore
+		if main._current != city:
+			if not main._current.autopilot:
+				fights += 1
+				main._current.autopilot = true
+				main._current.pace = 5.0
+			await _press("ui_accept") # results screen
+		elif city._busy:
+			await _press("ui_accept")
+		else:
+			var step: Dictionary = game.session.quests.step(id)
+			if step.is_empty():
+				break
+			_gear_up(game, step)
+			city.player.place(city.city.point(step.point))
+			await create_timer(0.6).timeout
+			await _press("interact")
+	_expect(game.session.quests.is_done(id), "%s no se completa" % id)
+	print("quest ", id, " duelos=", fights)
+
+
+## Stands in for the street duels and shopping a player does between chapters.
+func _gear_up(game: Node, step: Dictionary) -> void:
+	var level := maxi(int(step.get("min_level", 1)), game.session.state.trainer.level)
+	if level > game.session.state.trainer.level:
+		game.session.state.trainer.level = level
+		game.session.state.kokoro().level = mini(15, level)
+		var family: String = {1: "tsubame", 2: "shirasagi", 3: "kitsune"}[Catalog.shop_tier(level)]
+		for slot in Catalog.SLOTS:
+			game.session.equip(game.session.state.add_part("%s_%s" % [family, slot], clampi(level / 2, 1, 8)).uid)
+	for slot in Catalog.SLOTS:
+		game.session.state.equipped_part(slot).damage = 0
+
+
+func _press(action: String) -> void:
+	for down in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = down
+		Input.parse_input_event(event)
+		await process_frame
+		await process_frame
+
+
+## Steady frame times of each battle stage with vsync off. Run this part alone.
+func _stages(game: Node, main: Node, _city: Node) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	main.remove_child(main._explore)
+	var seen := {}
+	for id in game.catalog.rivals:
+		var kind: String = load("res://src/presentation/battle/battle_arena.gd").kind_for(id)
+		if kind in seen:
+			continue
+		seen[kind] = true
+		var battle: Node = load("res://src/presentation/battle/battle_scene.gd").new()
+		root.add_child(battle)
+		battle.autopilot = true
+		battle.start(id, 3)
+		await create_timer(3.0).timeout
+		var start := Time.get_ticks_usec()
+		var gpu := 0.0
+		for i in 150:
+			await process_frame
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+		print("perf ", id, " ", kind, " frame_ms=%.1f gpu_ms=%.1f" % [(Time.get_ticks_usec() - start) / 150000.0, gpu / 150.0])
+		battle.queue_free()
+		await process_frame
 
 
 ## Loading another save from the pause menu must replace the world and the player.

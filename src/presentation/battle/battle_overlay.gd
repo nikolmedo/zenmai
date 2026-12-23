@@ -1,0 +1,65 @@
+class_name BattleOverlay
+extends Control
+## Everything pinned to the 3D stage: damage numbers, part notices and the aiming callipers.
+
+var view: Camera3D
+var aim := Callable() ## returns the global point being targeted; invalid hides the callipers
+var _notes: Array[Dictionary] = []
+var _clock := 0.0
+
+
+func _init() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func say(at: Vector3, words: String, font_size: int, tone: Color, life := 1.0, delay := 0.0) -> void:
+	# Notices born together on the same spot stack upwards.
+	var row := _notes.filter(func(n: Dictionary) -> bool: return n.age < 0.6 and n.at.distance_to(at) < 0.7).size()
+	_notes.append({"row": row, "at": at, "words": words, "size": font_size, "tone": tone, "life": life, "age": -delay, "drift": randf_range(-16.0, 16.0)})
+
+
+func tick(delta: float) -> void:
+	_clock += delta
+	for note in _notes:
+		note.age += delta
+	_notes = _notes.filter(func(n: Dictionary) -> bool: return n.age < n.life)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if view == null:
+		return
+	if aim.is_valid():
+		_callipers(aim.call())
+	var font := UiTheme.heading_font()
+	for note in _notes:
+		if note.age < 0.0 or view.is_position_behind(note.at):
+			continue
+		var t: float = note.age / note.life
+		var pop := 1.0 + 0.7 * maxf(0.0, 1.0 - note.age / 0.12)
+		var fade := 1.0 - smoothstep(0.75, 1.0, t)
+		var lift := 1.0 - pow(1.0 - minf(t * 1.6, 1.0), 3.0)
+		var spot := view.unproject_position(note.at) + Vector2(note.drift * lift, -78.0 * lift - 58.0 * note.row)
+		var wide := font.get_string_size(note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size).x
+		spot.x = clampf(spot.x, wide * 0.5 + 24.0, size.x - wide * 0.5 - 24.0)
+		spot.y = clampf(spot.y, 120.0, size.y - 60.0)
+		draw_set_transform(spot, note.drift * 0.002, Vector2.ONE * pop)
+		var base := Vector2(-wide * 0.5, note.size * 0.35)
+		draw_string_outline(font, base, note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size, 14, Color(UiTheme.INK, fade))
+		draw_string(font, base, note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size, Color(note.tone, fade))
+	draw_set_transform(Vector2.ZERO)
+
+
+## Vernier jaws closing on the selected part.
+func _callipers(point: Vector3) -> void:
+	if view.is_position_behind(point):
+		return
+	var at := view.unproject_position(point)
+	var r := 46.0 + sin(_clock * 5.0) * 4.0
+	for layer: Array in [[9.0, UiTheme.INK], [4.5, Color("ffc65c")]]:
+		for side: float in [-1.0, 1.0]:
+			draw_polyline(PackedVector2Array([at + Vector2(side * r * 0.45, -r), at + Vector2(side * r, -r * 0.55), at + Vector2(side * r, r * 0.55), at + Vector2(side * r * 0.45, r)]), layer[1], layer[0], true)
+			draw_line(at + Vector2(side * r, 0), at + Vector2(side * (r + 22), 0), layer[1], layer[0], true)
+	draw_circle(at, 6.0, UiTheme.INK)
+	draw_circle(at, 3.6, UiTheme.SEAL)

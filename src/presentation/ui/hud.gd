@@ -178,6 +178,11 @@ func set_prompt(source: String) -> void:
 
 
 ## Zero or less hides the distance; an empty title hides the card.
+## The dialogue box covers the bottom of the screen.
+func set_talking(value: bool) -> void:
+	_condition.visible = not value
+
+
 func set_objective(title: String, source: String, distance: float) -> void:
 	var text := UiTheme.t(source)
 	_objective.visible = title != ""

@@ -46,3 +46,16 @@ func test_story_battles_are_fair() -> void:
 			best = maxf(best, rate(rival, GATES[rival], family, 18))
 		print("  %s: %d %%" % [rival, best * 100])
 		check(best >= 0.5, "%s demasiado difícil (%.2f)" % [rival, best])
+
+
+## A duel at the level shown on screen: nobody's first robot is hopeless, and shop gear gives an edge.
+func test_street_duels_are_fair() -> void:
+	for n in range(1, 13):
+		var id := "calle_%02d" % n
+		var level: int = catalog.rivals[id].bots[0].level
+		var tier := Catalog.shop_tier(level)
+		var rates: Array = SHOP_SETS[tier].map(func(family): return rate(id, level, family, 18))
+		print("  %s nivel %d: %s" % [id, level, rates.map(func(r): return "%d %%" % (r * 100))])
+		check(rates.max() >= 0.6, "%s demasiado difícil" % id)
+		if tier == 1:
+			check(rates.min() >= 0.4, "%s castiga a un inicial" % id)

@@ -302,6 +302,7 @@ func _set_busy(value: bool) -> void:
 	_busy = value
 	player.enabled = not value
 	hud.visible = not value or _screen == null
+	hud.set_talking(value)
 	if value:
 		hud.set_prompt("")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value or DisplayServer.is_touchscreen_available() else Input.MOUSE_MODE_CAPTURED
