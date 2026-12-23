@@ -1,0 +1,46 @@
+name: Set up Godot
+description: Installs Godot for Linux, sets the GODOT variable the tools read, and imports the project.
+inputs:
+  version:
+    description: Godot version
+    default: "4.8"
+  templates:
+    description: Also install the Windows and macOS export templates
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/godot
+          ~/.local/share/godot/export_templates
+        key: godot-${{ inputs.version }}-templates-${{ inputs.templates }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        TEMPLATES: ${{ inputs.templates }}
+      run: |
+        base="https://github.com/godotengine/godot/releases/download/$VERSION-stable"
+        editor="Godot_v$VERSION-stable_linux.x86_64"
+        templates="Godot_v$VERSION-stable_export_templates.tpz"
+        work="$(mktemp -d)"; cd "$work"
+        files=("$editor.zip"); [ "$TEMPLATES" = true ] && files+=("$templates")
+        curl -fsSLO --retry 3 "$base/SHA512-SUMS.txt"
+        for file in "${files[@]}"; do
+          curl -fsSLO --retry 3 "$base/$file"
+          grep "  $file\$" SHA512-SUMS.txt | sha512sum --check --strict
+        done
+        mkdir -p ~/godot
+        unzip -q "$editor.zip"; mv "$editor" ~/godot/godot
+        if [ "$TEMPLATES" = true ]; then
+          target="$HOME/.local/share/godot/export_templates/$VERSION.stable"; mkdir -p "$target"
+          unzip -qj "$templates" templates/version.txt templates/windows_release_x86_64.exe \
+            templates/windows_release_arm64.exe templates/macos.zip -d "$target"
+        fi
+    - shell: bash
+      run: |
+        echo "GODOT=$HOME/godot/godot" >> "$GITHUB_ENV"
+        "$HOME/godot/godot" --headless --path . --import

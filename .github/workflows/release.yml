@@ -1,0 +1,109 @@
+name: Release
+
+# Publishing a GitHub release tagged vX.Y.Z builds that version and attaches the downloads to it.
+# Pull requests that touch the packaging build it too, without publishing.
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/actions/setup-godot/**
+      - export_presets.cfg
+      - project.godot
+      - tools/export.sh
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set the version from the tag
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::The tag must look like v1.2.3 or v1.2.3-beta.1"; exit 1; }
+          version="${BASH_REMATCH[1]}"
+          sed -i -E \
+            -e "s|^(application/(file\|product)_version)=.*|\1=\"$version.0\"|" \
+            -e "s|^(application/(short_)?version)=.*|\1=\"$version\"|" export_presets.cfg
+          grep version= export_presets.cfg
+      - uses: ./.github/actions/setup-godot
+        with:
+          templates: "true"
+      - run: tools/test.sh
+      - run: tools/export.sh "Windows x64" "Windows ARM64" "macOS"
+      - name: Package
+        run: |
+          mkdir dist licenses
+          cp LICENSE licenses/LICENSE.txt
+          for file in LICENSE COPYRIGHT; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/4.8-stable/$file.txt" -o "licenses/GODOT_$file.txt"
+          done
+          zip -qj dist/Zenmai-windows-x64.zip build/windows/Zenmai.exe licenses/*
+          zip -qj dist/Zenmai-windows-arm64.zip build/windows-arm64/Zenmai.exe licenses/*
+          cp build/macos/Zenmai.zip dist/Zenmai-macos.zip
+          zip -qj dist/Zenmai-macos.zip licenses/*
+          ls -l dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  # Starts each package on its own system before anyone can download it.
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, package: windows-x64 }
+          - { os: windows-11-arm, package: windows-arm64 }
+          - { os: macos-latest, package: macos }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+      - name: Start the game
+        run: |
+          package="Zenmai-${{ matrix.package }}.zip"
+          if [ "$RUNNER_OS" = macOS ]; then
+            unzip -q "$package" -d game
+            app="$(find game -maxdepth 1 -name '*.app')"; codesign --verify --deep "$app"
+            bin="$(find "$app/Contents/MacOS" -type f | head -1)"
+          else
+            7z x -bso0 -ogame "$package"
+            bin=game/Zenmai.exe
+          fi
+          "$bin" --headless --quit-after 300 > game.log 2>&1 || { cat game.log; exit 1; }
+          cat game.log
+          grep -q "Godot Engine" game.log
+          ! grep -qE "SCRIPT ERROR|Parse Error|Failed to load" game.log
+
+  publish:
+    if: github.event_name == 'release'
+    needs: [build, smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/*.zip --clobber --repo "$GITHUB_REPOSITORY"
