@@ -33,7 +33,7 @@ static func surface(p: Vector2, layout: CityLayout) -> String:
 		return "road"
 	if CityLayout.QUAY.has_point(p):
 		return "quay"
-	if CityLayout.PLAZA.has_point(p):
+	if CityLayout.PLAZA.has_point(p) or CityLayout.FORECOURT.has_point(p):
 		return "plaza"
 	for a in CityLayout.ARCADES:
 		if a.has_point(p):
@@ -49,7 +49,8 @@ static func surface(p: Vector2, layout: CityLayout) -> String:
 		return "pave"
 	if absf(CityLayout.canal_distance(p)) < 13.5 and p.y > CityLayout.CANAL_START:
 		return "pave"
-	return "grass" if (int(p.x * 0.11) + int(p.y * 0.13)) % 3 != 0 else "yard"
+	# Back lots are paved; a few pocket gardens stay green.
+	return "grass" if absi(hash(Vector2i((p / 9.0).floor()))) % 8 == 0 or absf(p.x) > 119.0 else "yard"
 
 
 func build(city: CityBuilder) -> void:
@@ -110,19 +111,36 @@ func _markings(city: CityBuilder) -> void:
 			if _crossing(p, r) or absf(CityLayout.canal_distance(p)) < 11.5:
 				continue
 			city.at(p.x, p.y).box(Transform3D.IDENTITY, p.x, 0.0, p.y, 1.8 if horizontal else 0.14, 0.012, 0.14 if horizontal else 1.8, white)
-		# Zebra stripes at both sides of each junction.
-		for o in CityLayout.ROADS:
-			if o == r or (o.size.x > o.size.y) == horizontal or not r.intersects(o):
-				continue
-			for s: float in [-1.0, 1.0]:
-				for i in 7:
-					var q: Vector2
-					if horizontal:
-						q = Vector2(o.get_center().x + s * (o.size.x / 2 + 1.6), r.position.y + 0.8 + i * 1.07)
-					else:
-						q = Vector2(r.position.x + 0.8 + i * 1.07, o.get_center().y + s * (o.size.y / 2 + 1.6))
-					if r.has_point(q) and absf(CityLayout.canal_distance(q)) > 11.5:
-						city.at(q.x, q.y).box(Transform3D.IDENTITY, q.x, 0.0, q.y, 2.4 if horizontal else 0.55, 0.014, 0.55 if horizontal else 2.4, white)
+	for c in CityLayout.crossings():
+		var axis: Vector2 = c.axis
+		var across := axis.orthogonal()
+		for i in 7:
+			var q: Vector2 = c.at + across * (i - 3) * 1.07
+			var size: Vector2 = axis * c.width + across.abs() * 0.55
+			city.at(q.x, q.y).box(Transform3D.IDENTITY, q.x, 0.0, q.y, size.x, 0.014, size.y, white)
+		# Traffic keeps left: each stop line covers the lane that arrives at the crossing.
+		for s: float in c.from:
+			var ahead := axis * -s
+			var stop: Vector2 = c.at + axis * s * (c.width / 2 + 1.1) + Vector2(ahead.y, -ahead.x) * 1.9
+			_paint(city, stop, axis * 0.4 + across.abs() * 3.2, white, 0.013)
+		for s: float in [-1.0, 1.0]:
+			# At corners the strip starts past the one of the other street.
+			var shift: Vector2 = axis * c.from[0] * 0.4 if c.from.size() == 1 else Vector2.ZERO
+			_tactile(city, c.at + across * s * 4.72 + shift, axis, c.width - (0.8 if c.from.size() == 1 else 0.0))
+
+
+## Raised yellow paving where the pavement meets a crossing.
+func _tactile(city: CityBuilder, p: Vector2, axis: Vector2, width: float) -> void:
+	if CityLayout.in_road(p) or absf(CityLayout.canal_distance(p)) < 11.0:
+		return
+	var k := city.at(p.x, p.y)
+	var t := Transform3D(Basis(Vector3.UP, 0.0 if axis.x > 0.5 else PI / 2), _v(p, 0.05))
+	var n := roundi(width / 0.4)
+	for i in n:
+		var x := (i - (n - 1) * 0.5) * 0.4
+		k.box(t, x, 0, 0, 0.385, 0.022, 0.62, Color("e0b03e") if i % 2 else Color("d6a536"))
+		for r in 3:
+			k.box(t, x, 0.02, (r - 1) * 0.2, 0.3, 0.014, 0.07, Color("f3cb62"))
 
 
 func _paint(city: CityBuilder, p: Vector2, size: Vector2, col: Color, y := 0.012) -> void:
@@ -131,6 +149,8 @@ func _paint(city: CityBuilder, p: Vector2, size: Vector2, col: Color, y := 0.012
 
 
 func _crossing(p: Vector2, own: Rect2) -> bool:
+	if own == CityLayout.ROADS[1] and absf(p.x - CityLayout.GATE_X) < 3.0:
+		return true
 	for r in CityLayout.ROADS:
 		if r != own and r.grow(3.5).has_point(p):
 			return true
@@ -284,11 +304,31 @@ func terrain(k: CityMesh) -> void:
 		x += step
 
 
-## Glass blocks on the slopes around town: they close the street axes and fade into haze.
+## Mid-rise blocks between the last street and the towers: position, size (x, height, z) and heading.
+static func outskirts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = CityLayout.SEED + 33
+	for i in 84:
+		var a := lerpf(-PI - 0.42, 0.42, (i + rng.randf_range(0.2, 0.8)) / 84.0)
+		var dir := Vector2(cos(a), sin(a))
+		var rim := minf(141.0 / maxf(absf(dir.x), 0.01), 101.0 / maxf(absf(dir.y), 0.01))
+		var p := dir * (rim + (i % 3) * 13.0 + rng.randf_range(0.0, 5.0))
+		var size := Vector3(rng.randf_range(12.0, 19.0), rng.randi_range(6, 10) * 3.4, rng.randf_range(10.0, 14.0))
+		var line := Geometry2D.get_closest_point_to_segment(p, Vector2(-34, -72), Vector2(-66, -106))
+		if Rect2(-14, -140, 68, 80).has_point(p) or absf(p.x - 56.0) < 18.0 and p.y < -60.0 or line.distance_to(p) < 17.0 or p.y > 62.0:
+			continue
+		out.append({"at": p, "size": size, "yaw": 0.0 if absf(dir.y) > 0.6 else PI / 2, "tint": rng.randi() % 6})
+	return out
+
+
+## Towers on the slopes and mid-rise blocks before them: they close the street axes and fade into haze.
 func uptown(k: CityMesh) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = CityLayout.SEED + 21
 	var tints: Array[Color] = [Color("bcc4c6"), Color("cdc6ba"), Color("a3b2ba"), Color("c2bab0")]
+	var deep: Array[Color] = [Color("7d95a6"), Color("a98d78"), Color("6f8c9c"), Color("8d8f9c")]
+	var signs: Array[Color] = [Color("ff7a5c"), Color("35c6cf"), Color("ffb83d"), Color("f2f6f4"), Color("d9608f")]
 	for i in 46:
 		var a := lerpf(-PI - 0.32, 0.32, (i + rng.randf_range(0.1, 0.9)) / 46.0)
 		var far := rng.randf_range(185.0, 285.0)
@@ -298,18 +338,68 @@ func uptown(k: CityMesh) -> void:
 			continue
 		var h := rng.randf_range(42.0, 84.0)
 		var w := rng.randf_range(13.0, 22.0)
+		var d := w * 0.8
 		var y := CityLayout.hill_y(p) - 5.0
 		var t := Transform3D(Basis(Vector3.UP, roundf(a / 0.4) * 0.4), Vector3(p.x, y, p.y))
 		var c := tints[i % 4]
-		k.walls(t, 0, 0, 0, w, h, w * 0.8, c, c, CityMesh.TOWER)
+		var dark := deep[(i + i / 4) % 4]
+		k.walls(t, 0, 0, 0, w, h, d, c, c, CityMesh.TOWER)
 		k.kind = CityMesh.PAINT
-		k.box(t, 0, h, 0, w + 0.5, 1.2, w * 0.8 + 0.5, c)
-		k.box(t, w * 0.1, h + 1.2, 0, w * 0.45, 4.0, w * 0.4, CityMesh.shade(c, -0.1))
+		k.box(t, 0, h, 0, w + 0.5, 1.2, d + 0.5, dark)
+		# Second tone: a solid core up one side, or bands every few floors.
+		match i % 3:
+			0:
+				for s: float in [-1.0, 1.0]:
+					k.box(t, w * 0.28 * s, 0, 0, w * 0.2, h + 3.0, d + 1.4, dark)
+			1:
+				k.box(t, 0, 0, 0, w * 0.24, h + 2.4, d + 1.2, dark)
+				k.box(t, 0, 0, 0, w + 1.2, h + 2.4, d * 0.24, dark)
+			2:
+				for n in range(1, int(h / 17.0) + 1):
+					k.box(t, 0, n * 17.0 - 0.6, 0, w + 0.7, 1.9, d + 0.7, dark)
+		# Stepped crown.
+		var top := h + 1.2
+		var steps: int = [1, 3, 0, 2, 1][(i + i / 5) % 5]
+		for n in steps:
+			var f := 0.74 - n * 0.22
+			k.walls(t, 0, top, 0, w * f, 5.2, d * f, c, c, CityMesh.TOWER)
+			k.kind = CityMesh.PAINT
+			k.box(t, 0, top + 5.2, 0, w * f + 0.4, 0.7, d * f + 0.4, dark)
+			top += 5.9
+		if i % 4 != 2:
+			k.box(t, 0, top, 0, 0.7, 9.0, 0.7, Color("8c9296"))
+			k.box(t, 0, top + 9.0, 0, 0.35, 6.0, 0.35, Color("e2543b"))
+			if i % 4 == 0:
+				k.box(t, w * 0.14, top, 0, 0.4, 7.0, 0.4, Color("8c9296"))
 		if i % 3 == 0:
-			k.walls(t, w * 0.62, 0, 0, w * 0.5, h * 0.66, w * 0.7, c, c, CityMesh.TOWER)
+			k.walls(t, w * 0.62, 0, 0, w * 0.5, h * 0.66, w * 0.7, dark, dark, CityMesh.TOWER)
 			k.box(t, w * 0.62, h * 0.66, 0, w * 0.5, 0.8, w * 0.7, c)
+		if i % 3 == 1:
+			k.kind = CityMesh.NEON
+			var tone: Color = signs[(i / 3) % 5] * 0.62
+			k.box(t, 0, h - 5.4, 0, w + 0.9, 2.8, d + 0.9, tone)
+			k.kind = CityMesh.PAINT
+	var walls: Array[Color] = [Color("d8cfbf"), Color("b98a72"), Color("c3cbd0"), Color("cbb897"), Color("a7746a"), Color("b5bfae")]
+	var blocks := outskirts()
+	for i in blocks.size():
+		var b := blocks[i]
+		var s: Vector3 = b.size
+		var t := Transform3D(Basis(Vector3.UP, b.yaw), Vector3(b.at.x, CityLayout.hill_y(b.at) - 4.0, b.at.y))
+		var c := walls[b.tint]
+		var h := s.y + 4.0
+		k.walls(t, 0, 0, 0, s.x, h, s.z, c, c, CityMesh.TOWER)
+		k.kind = CityMesh.PAINT
+		k.box(t, 0, h, 0, s.x + 0.4, 0.9, s.z + 0.4, CityMesh.shade(c, -0.25))
+		k.box(t, s.x * 0.2, h + 0.9, 0, s.x * 0.32, 2.8, s.z * 0.5, CityMesh.shade(c, -0.08))
+		k.box(t, -s.x * 0.36, 0, 0, s.x * 0.12, h + 2.0, s.z + 0.8, CityMesh.shade(c, -0.18))
+		if i % 3 == 0:
+			k.cylinder(t.translated_local(Vector3(-s.x * 0.12, h + 0.9, 0)), 1.5, 1.5, 2.6, 8, Color("8fb0b4"))
 		if i % 4 == 1:
-			k.box(t, 0, h + 5.0, 0, 0.5, 11, 0.5, Color("8c9296"))
+			k.kind = CityMesh.NEON
+			k.box(t, s.x * 0.12, h + 1.0, 0, s.x * 0.62, 3.0, 0.5, signs[i % 5] * 0.62)
+			k.kind = CityMesh.PAINT
+		if i % 5 == 2:
+			k.box(t, s.x * 0.3, h + 3.7, 0, 0.25, 5.0, 0.25, Color("8c9296"))
 
 
 ## Unlit backdrop within the game camera's 700 m: hazy ridges.

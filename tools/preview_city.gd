@@ -21,6 +21,12 @@ const VIEWS := {
 	"canal_wall": [Vector3(-1.6, 2.6, 60), Vector3(15, -0.8, 47)],
 	"arcade": [Vector3(-55, 2.2, 31.8), Vector3(-20, 3.2, 29.5)],
 	"street": [Vector3(-108, 2.4, 3), Vector3(-60, 4, -2)],
+	"forecourt": [Vector3(80.5, 5.5, 35.5), Vector3(90, 8, -8)],
+	"crossing": [Vector3(-70, 1.9, 5.2), Vector3(-56, 1.6, -4)],
+	"gate": [Vector3(66, 9, 8), Vector3(84, 9, -30)],
+	"back_lot": [Vector3(-85, 9, 44), Vector3(-86, 0, 56)],
+	"skyline": [Vector3(-60, 26, 40), Vector3(60, 24, -80)],
+	"props": [Vector3(84.2, 1.8, 24.2), Vector3(78.6, 1.2, 23.6)],
 	"aerial": [Vector3(-105, 78, 150), Vector3(15, 0, 0)],
 }
 
@@ -171,9 +177,40 @@ func _check(city: CityBuilder) -> void:
 			_ground(space, "route %d %s" % [r, p], p)
 			if _blocked(space, p, 0.35, 0.8):
 				_fail("route %d blocked at %s" % [r, p])
+	if DisplayServer.get_name() != "headless": # The dummy renderer keeps no copies.
+		_loose_props(city)
 	_flood(space, city, ids)
 	await _camera_arm(space, city, ids)
 	print("checked points=%d routes=%d shapes=%d solids=%d fails=%d" % [ids.size(), walks.size(), city.map_shapes().size(), city.body.get_child_count(), _fails])
+
+
+## Bikes have no body, so the walks and roads are tested against the drawn copies.
+func _loose_props(city: CityBuilder) -> void:
+	var count := 0
+	var near := {Vector2(-1, 45): 99.0, Vector2(-70, 3): 99.0} # Spots of two old mistakes.
+	for n in city.get_children():
+		if not String(n.name).begins_with("bike_"):
+			continue
+		var many := (n as MultiMeshInstance3D).multimesh
+		for i in many.instance_count:
+			var t := (n as Node3D).transform * many.get_instance_transform(i)
+			count += 1
+			for spot: Vector2 in near:
+				near[spot] = minf(near[spot], spot.distance_to(Vector2(t.origin.x, t.origin.z)))
+			for end: float in [-0.8, 0.0, 0.8]:
+				var p := t * Vector3(0, 0, end)
+				var q := Vector2(p.x, p.z)
+				var lane := absf(absf(CityLayout.canal_distance(q)) - 9.2)
+				if CityLayout.in_road(q) or city._layout.near_walk(q, 0.6) or lane < 1.4 and q.y > -70.0:
+					_fail("bike in the way at %s" % p)
+					break
+	for i in 72:
+		var a := TAU * i / 72
+		var rim := Vector2(CityLayout.STADIUM.x + cos(a) * 24.4, CityLayout.STADIUM.z + sin(a) * 24.4)
+		if CityRail.covers(rim, 0.0):
+			_fail("stadium cornice in the train gauge at %s" % rim)
+	print("nearest_bikes=", near)
+	print("bikes=%d meetings=%d seats=%d rings=%d" % [count, city.meetings.size(), city.seats.size(), city.rings.size()])
 
 
 ## Third-person arm at every point: 8 headings, 5 pitches up to both player limits. The drawn meshes are the

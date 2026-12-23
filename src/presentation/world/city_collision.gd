@@ -61,17 +61,25 @@ func _match_drawn(drawn: Array[CityMesh]) -> void:
 
 
 func _landmarks() -> void:
-	# Projector plinths of the duel ring; the gaps on the north and south sides stay open.
-	for i in 8:
+	# Projector plinths of the duel rings; the gaps on the north and south sides stay open.
+	for i in 16:
 		if i % 4 == 1:
 			continue
+		var c := CityLayout.RINGS[i / 8]
 		var a := TAU * (i + 1) / 8
 		var r := 9.0 * cos(PI / 8)
-		_city.solid_box(Vector3(CityLayout.RING.x + cos(a) * r, 0.28, CityLayout.RING.y + sin(a) * r), Vector3(5.7, 0.46, 0.6), Basis(Vector3.UP, PI / 2 - a))
+		_city.solid_box(Vector3(c.x + cos(a) * r, 0.28, c.y + sin(a) * r), Vector3(5.7, 0.46, 0.6), Basis(Vector3.UP, PI / 2 - a))
 	var s := CityLayout.STADIUM
 	for i in 8:
 		var b := Basis(Vector3.UP, TAU * i / 8)
-		_city.solid_box(s + b * Vector3(0, 5, -CityLayout.STADIUM_R / 2), Vector3(17.2, 10, CityLayout.STADIUM_R + 0.4), b)
+		_city.solid_box(s + b * Vector3(0, 8, -CityLayout.STADIUM_R / 2), Vector3(17.2, 16, CityLayout.STADIUM_R + 0.4), b)
+	# Feet of the buttresses, piers of the gate and the banner mast stand outside the octagon.
+	for i in range(1, 7):
+		var a := TAU * (i + 0.5) / 8
+		_city.solid_box(s + Vector3(sin(a) * 20.4, 5, cos(a) * 20.4), Vector3(3.4, 10, 3.6), Basis(Vector3.UP, a))
+	for x: float in [-9.6, 9.6]:
+		_city.solid_box(s + Vector3(x, 5, 20.0), Vector3(2.6, 10, 6.6))
+	_city.solid_box(s + Vector3(19.2, 2, 22.8), Vector3(0.6, 4, 0.6))
 	var l := CityLayout.LIGHTHOUSE
 	for i in 4:
 		_city.solid_box(l + Vector3(0, 6, 0), Vector3(8.6, 12, 20.4), Basis(Vector3.UP, TAU * i / 8))

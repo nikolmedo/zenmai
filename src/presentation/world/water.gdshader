@@ -41,11 +41,15 @@ void fragment() {
 	}
 	float aa = 0.05 + dist * 0.0022;
 	float crest = (1.0 - smoothstep(aa, aa * 2.0, abs(s - 1.15))) * smoothstep(0.1, 0.25, n) * step(0.35, m);
-	col = mix(col, vec3(0.62, 0.86, 0.88), crest * 0.5 * fade);
-	if (dist < 60.0) {
+	// The canal carries only its mirror bands: crests and glints read as litter up close.
+	bool canal = COLOR.g > 0.5;
+	col = mix(col, vec3(0.62, 0.86, 0.88), crest * (canal ? 0.0 : 0.5) * fade);
+	if (dist < 60.0 && !canal) {
 		float g1 = texture(grain, world.xz * vec2(0.10, 0.27) + vec2(t * 0.035, 0.0)).r;
 		float g2 = texture(grain, world.xz * vec2(0.13, 0.33) - vec2(0.0, t * 0.03)).r;
-		col = mix(col, vec3(0.95, 1.0, 0.98), smoothstep(1.335, 1.35, g1 + g2) * step(0.0, m) * (1.0 - smoothstep(10.0, 30.0, dist)));
+		// Calm glints: broad pale strokes, never pure white.
+		float glint = smoothstep(1.30, 1.32, g1 + g2) * step(0.0, m);
+		col = mix(col, vec3(0.55, 0.80, 0.84), glint * 0.6 * (1.0 - smoothstep(10.0, 30.0, dist)));
 	}
 	float bank = COLOR.r + 0.09 * sin(world.x * 1.7 + world.z * 1.3 + TIME * 1.4) * COLOR.r;
 	float edge = smoothstep(0.86, 0.89, bank) + smoothstep(0.62, 0.64, bank) * (1.0 - smoothstep(0.67, 0.69, bank)) * 0.5;

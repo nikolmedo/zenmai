@@ -9,6 +9,7 @@ var water := CityMesh.new()
 var body: StaticBody3D
 var seats: Array[Dictionary] = [] ## {at: Transform3D, pose: String}
 var meetings: Array[Vector3] = [] ## open ground where a group can stand
+var rings: Array[Vector3] = [] ## centres of the duel rings, the plaza one first
 var _layout := CityLayout.new()
 var _chunks := {}
 var _built := false
@@ -40,7 +41,9 @@ func build() -> void:
 	var coral := CityMesh.new()
 	CityLandmarks.stadium(at(CityLayout.STADIUM.x, CityLayout.STADIUM.z), teal, coral)
 	CityLandmarks.shrine(at(20, -110))
-	CityLandmarks.duel_ring(at(CityLayout.RING.x, CityLayout.RING.y), houses.holo)
+	for c in CityLayout.RINGS:
+		CityLandmarks.duel_ring(at(c.x, c.y), houses.holo, c)
+		rings.append(Vector3(c.x, 0.05, c.y))
 	var viaduct := CityMesh.new()
 	CityRail.build(self, _layout, viaduct)
 	var line := CityMesh.new()
@@ -167,7 +170,7 @@ func map_shapes() -> Array[Dictionary]:
 	out.append({"kind": "park", "rect": Rect2(6, -127, 28, 51)})
 	for r in CityLayout.ROADS:
 		out.append({"kind": "road", "rect": r})
-	for r: Rect2 in [CityLayout.QUAY, CityLayout.PLAZA, CityLayout.LANE]:
+	for r: Rect2 in [CityLayout.QUAY, CityLayout.PLAZA, CityLayout.FORECOURT, CityLayout.LANE]:
 		out.append({"kind": "road", "rect": r})
 	for r in CityLayout.ARCADES:
 		out.append({"kind": "road", "rect": r})

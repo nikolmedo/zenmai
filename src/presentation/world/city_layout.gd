@@ -18,6 +18,11 @@ const STAIR_Z1 := -100.0
 const TOWN := Rect2(-119, -73, 238, 165)
 const PLAZA := Rect2(14, 26, 44, 34)
 const RING := Vector2(38, 43)
+## Open square across the street from the stadium gate, with its own ring.
+const FORECOURT := Rect2(78, 4, 28, 32)
+const GATE_X := 83.0 ## crossing on the axis of the stadium doors
+const RING_2 := Vector2(92, 19)
+const RINGS: Array[Vector2] = [RING, RING_2]
 const PARK := Rect2(-100, -60, 34, 40)
 const LANE := Rect2(-56, -34, 108, 4)
 const ARCADES: Array[Rect2] = [Rect2(-106, 26, 42, 8), Rect2(-56, 26, 44, 8)]
@@ -116,6 +121,22 @@ static func in_road(p: Vector2, grow := 0.0) -> bool:
 		if r.grow(grow).has_point(p):
 			return true
 	return false
+
+
+## Zebra crossings: centre, road axis, width along the road, and the sides traffic arrives from.
+static func crossings() -> Array[Dictionary]:
+	var out: Array[Dictionary] = [{"at": Vector2(GATE_X, 0), "axis": Vector2.RIGHT, "width": 4.0, "from": [1.0, -1.0], "road": 1}]
+	for i in ROADS.size():
+		var r := ROADS[i]
+		var axis := Vector2.RIGHT if r.size.x > r.size.y else Vector2.DOWN
+		for o in ROADS:
+			if o == r or (o.size.x > o.size.y) == (axis == Vector2.RIGHT) or not r.intersects(o):
+				continue
+			for s: float in [-1.0, 1.0]:
+				var q := r.get_center() * axis.orthogonal().abs() + o.get_center() * axis + axis * s * 5.6
+				if r.has_point(q) and absf(canal_distance(q)) > 11.5 and q.distance_to(Vector2(GATE_X, 0)) > 8.0:
+					out.append({"at": q, "axis": axis, "width": 2.4, "from": [s], "road": i})
+	return out
 
 
 static func hill_y(p: Vector2) -> float:
@@ -249,7 +270,16 @@ func _place_lots() -> void:
 	_row(Vector2(-118, -73), Vector2(118, -73), south, 9, "casa", 4, 7)
 	_row(Vector2(-119, -72), Vector2(-119, 90), east, 9, "casa", 5, 8)
 	_row(Vector2(119, -72), Vector2(119, 90), west, 9, "casa", 5, 8)
+	# Lots leave the forecourt after the rows are laid, so every other building keeps its place.
+	lots = lots.filter(func(lot: Lot) -> bool: return not FORECOURT.grow(0.4).intersects(_bounds(lot)))
 	_open_sightlines()
+
+
+static func _bounds(lot: Lot) -> Rect2:
+	var box := Rect2(lot.center(), Vector2.ZERO)
+	for p in lot.corners():
+		box = box.expand(p)
+	return box
 
 
 ## Keeps the stadium, the shrine hill and the lighthouse in sight, and roofs under the deck low.

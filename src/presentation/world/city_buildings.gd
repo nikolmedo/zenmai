@@ -384,13 +384,7 @@ func storefront(k: CityMesh, t: Transform3D, w: float, accent: Color, trim: Colo
 			k.box(t, x, 2.5, -0.14, pane - 0.2, 0.12, 0.08, Color("9ff4f0"))
 		else:
 			k.box(t, x, 0.12, -0.1, pane - 0.1, 0.6, 0.1, Color.from_hsv(accent.h, accent.s * 0.5, accent.v * 0.6))
-			# Goods on display just behind the glass line.
-			for n in 4:
-				var c := ACCENTS[rng.randi() % ACCENTS.size()].lerp(Color.WHITE, 0.2)
-				if word in ["PIEZAS", "MOTORES", "DRONES", "CIRCUITOS", "SOLDADURA", "BATERÍAS"]:
-					CityTech.spare(k, t.translated_local(Vector3(x - pane * 0.33 + n * pane * 0.22, 0.76, -0.22)), (n + i) % 4, c, 1.1)
-					continue
-				k.box(t, x - pane * 0.33 + n * pane * 0.22, 0.78, -0.12, pane * 0.17, rng.randf_range(0.2, 0.55), 0.08, c)
+			_goods(k, t.translated_local(Vector3(x, 0.76, -0.1)), pane - 0.3, word, i, rng)
 	_face_dim(k, t, 0, inner, 1.5, 2.85, -0.2, 0.0, 0.8)
 	awning(k, t.translated_local(Vector3(0, 2.95, -0.05)), w - 0.3, 1.35, accent, Color("fff8e8"))
 	var board := accent if rng.randf() < 0.5 else Color("fdf3dc")
@@ -403,6 +397,72 @@ func storefront(k: CityMesh, t: Transform3D, w: float, accent: Color, trim: Colo
 		for i in 3:
 			var x := -w / 2 + 0.7 + i * 0.62
 			produce(k, t.translated_local(Vector3(x, 0, -0.75)), 0.56, 0.42, 0.5, i + rng.randi() % 5, rng)
+
+
+## Window display on the glass line, matched to the trade on the board. `w` is the clear width.
+func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng: RandomNumberGenerator) -> void:
+	var tone := func() -> Color: return ACCENTS[rng.randi() % ACCENTS.size()].lerp(Color.WHITE, 0.2)
+	if word in ["PIEZAS", "MOTORES", "DRONES", "CIRCUITOS", "SOLDADURA", "BATERÍAS"]:
+		if slot % 2:
+			_shelf(k, t, w, 0.95)
+			for n in 3:
+				CityTech.spare(k, t.translated_local(Vector3((n - 1) * w * 0.3, 0.99, -0.12)), (n + 1) % 4, tone.call(), 0.8)
+		for n in 4:
+			CityTech.spare(k, t.translated_local(Vector3((n - 1.5) * w * 0.25, 0, -0.12)), (n + slot) % 4, tone.call(), 1.1)
+	elif word in ["TELAS", "PAPEL"]:
+		# Hanging lengths of cloth over folded stacks.
+		k.box(t, 0, 1.72, -0.06, w, 0.05, 0.05, Color("48403f"))
+		for n in 4:
+			var h := rng.randf_range(0.55, 1.0)
+			k.box(t, (n - 1.5) * w * 0.24, 1.72 - h, -0.06, w * 0.2, h, 0.03, tone.call())
+		for n in 6:
+			k.box(t, (n / 3 - 0.5) * w * 0.55, (n % 3) * 0.13, -0.05, w * 0.36, 0.12, 0.1, tone.call())
+	elif word in ["LIBROS", "ÓPTICA", "RADIO", "RELOJES"]:
+		for row in 2:
+			_shelf(k, t, w, 0.62 + row * 0.62)
+		for row in 3:
+			var x := -w * 0.46
+			while x < w * 0.4:
+				var step := rng.randf_range(0.07, 0.15) if word == "LIBROS" else rng.randf_range(0.26, 0.4)
+				var h := rng.randf_range(0.26, 0.42)
+				if word == "RELOJES":
+					var dial := t * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(x + step * 0.5, row * 0.62 + 0.2, -0.02))
+					k.cylinder(dial, 0.13, 0.13, 0.06, 10, tone.call(), true, Color("fdf6e4"))
+				else:
+					k.box(t, x + step * 0.5, row * 0.62 + 0.03, -0.05, step * 0.86, h if word == "LIBROS" else h * 0.75, 0.1, tone.call())
+				x += step + 0.02
+	elif word in ["FLORES", "FRUTA", "TÉ"]:
+		for n in 3:
+			_pot(k, t.translated_local(Vector3((n - 1) * w * 0.31, 0.0, -0.14)), 1.25, rng)
+		_shelf(k, t, w, 1.0)
+		for n in 5:
+			k.cylinder(t.translated_local(Vector3((n - 2) * w * 0.19, 1.04, -0.08)), 0.08, 0.06, rng.randf_range(0.2, 0.34), 7, tone.call())
+	elif word in ["PAN", "DULCES", "CAFÉ", "HIELO"]:
+		_shelf(k, t, w, 0.55)
+		for row in 2:
+			for n in 5:
+				var at := t.translated_local(Vector3((n - 2) * w * 0.2, row * 0.59, -0.08))
+				if word == "PAN":
+					k.box(at, 0, 0.02, 0, w * 0.17, 0.14, 0.14, Color("d99a55") if n % 2 else Color("c17f3e"))
+				else:
+					k.cylinder(at, 0.1, 0.08, 0.16, 8, tone.call())
+					k.cylinder(at.translated_local(Vector3(0, 0.16, 0)), 0.09, 0.03, 0.1, 8, Color("fff3e2"))
+		# Painted menu card at eye level.
+		k.box(t, 0, 1.24, -0.04, w * 0.6, 0.5, 0.03, Color("3f474e"))
+		for n in 3:
+			k.box(t, 0, 1.6 - n * 0.13, -0.06, w * (0.44 - n * 0.08), 0.04, 0.02, Color("fdf3dc"))
+	else:
+		# One large item on a stand, with boxes beside it.
+		k.box(t, 0, 0, -0.08, w * 0.4, 0.3, 0.12, Color("fdf3dc"))
+		k.box(t, 0, 0.3, -0.08, w * 0.28, 0.75, 0.12, tone.call())
+		k.box(t, 0, 0.55, -0.15, w * 0.28, 0.16, 0.02, Color("fdf3dc"))
+		for s: float in [-1.0, 1.0]:
+			k.box(t, s * w * 0.36, 0, -0.06, w * 0.2, rng.randf_range(0.3, 0.6), 0.1, tone.call())
+			k.box(t, s * w * 0.36, 0.62, -0.06, w * 0.15, 0.2, 0.1, tone.call())
+
+
+func _shelf(k: CityMesh, t: Transform3D, w: float, y: float) -> void:
+	k.box(t, 0, y, -0.06, w, 0.04, 0.14, Color("d8cbb4"))
 
 
 ## Slatted crate heaped with round fruit or leafy greens.

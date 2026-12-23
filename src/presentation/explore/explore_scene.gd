@@ -8,6 +8,9 @@ signal reload_requested ## another save was loaded: the world must be rebuilt
 
 const WALKERS := 32
 const REACH := 3.0
+## Blocks the cyclists go around, by the middle of their streets.
+const RIDES: Array[Rect2] = [Rect2(72, 0, 40, 81), Rect2(51.7, -66, 60.3, 66), Rect2(-112, 0, 52, 81), Rect2(-112, -66, 52, 66)]
+const LANE := 2.3
 
 var player := Player.new()
 var companion := Companion.new()
@@ -112,15 +115,9 @@ func _populate() -> void:
 
 ## The street fills up while the player already walks: groups and onlookers first, then pedestrians.
 func _fill_streets() -> void:
-	await _start_sparring()
-	for i in 16:
-		var a := TAU * (i + 0.5) / 16
-		# The north and south sides of the ring stay open for whoever duels.
-		if absf(cos(a)) < 0.4:
-			continue
-		var out := Vector3(cos(a), 0, sin(a))
-		var at := Vector3(CityLayout.RING.x, 0.05, CityLayout.RING.y) + out * _rng.randf_range(9.7, 10.4)
-		await _extra(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), at), ["idle", "cheer", "talk", "idle"][i % 4], i % 4 == 0)
+	for ring: Vector3 in city.rings:
+		await _gather_around(ring)
+	await _start_rides()
 	for seat in city.seats:
 		if _rng.randf() < 0.55:
 			await _extra(seat.at, seat.pose, false)
@@ -136,6 +133,36 @@ func _fill_streets() -> void:
 		if walker == null:
 			return
 	street_full = true
+
+
+## Two robots training and people watching them.
+func _gather_around(ring: Vector3) -> void:
+	await _start_sparring(ring)
+	for i in 16:
+		var a := TAU * (i + 0.5) / 16
+		# The north and south sides of the ring stay open for whoever duels.
+		if absf(cos(a)) < 0.4:
+			continue
+		var out := Vector3(cos(a), 0, sin(a))
+		var at := ring + out * _rng.randf_range(9.7, 10.4)
+		await _extra(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), at), ["idle", "cheer", "talk", "idle"][i % 4], i % 4 == 0)
+
+
+func _start_rides() -> void:
+	for i in RIDES.size() * 2:
+		var block := RIDES[i % RIDES.size()].grow(-LANE)
+		var a := block.position
+		var b := block.end
+		var loop := PackedVector3Array([Vector3(a.x, 0.02, a.y), Vector3(b.x, 0.02, a.y), Vector3(b.x, 0.02, b.y), Vector3(a.x, 0.02, b.y)])
+		var look := Cast.random_look(_rng)
+		var paint: Color = [Color("2f9fa8"), Color("e2543b"), Color("f6ead2"), Color("34508c")][_rng.randi() % 4]
+		await _aside(Cyclist.prepare.bind(look, paint))
+		if not is_inside_tree():
+			return
+		var rider := Cyclist.new()
+		add_child(rider)
+		rider.setup(look, loop, paint)
+		rider.start_at(_rng.randf() * 180.0)
 
 
 func _extra(at: Transform3D, pose: String, with_robot: bool) -> void:
@@ -165,7 +192,7 @@ func _newcomer(with_robot: bool, route := PackedVector3Array()) -> Npc:
 	return person if is_inside_tree() else null
 
 
-func _start_sparring() -> void:
+func _start_sparring(ring: Vector3) -> void:
 	var families: Array[Dictionary] = [Cast.random_robot(_rng, Game.catalog), Cast.random_robot(_rng, Game.catalog)]
 	for one in families:
 		await _prepare_aside(HumanModel.DEFAULT_LOOK, one)
@@ -173,7 +200,7 @@ func _start_sparring() -> void:
 		return
 	var match_ := Sparring.new()
 	add_child(match_)
-	match_.position = Vector3(CityLayout.RING.x, 0.1, CityLayout.RING.y)
+	match_.position = ring + Vector3.UP * 0.05
 	match_.setup(families, [_any_tint(), _any_tint()])
 
 
@@ -183,7 +210,12 @@ func _any_tint() -> Color:
 
 
 func _prepare_aside(look: Dictionary, families: Dictionary) -> void:
-	var task := WorkerThreadPool.add_task(_prepare.bind([look, families]))
+	await _aside(_prepare.bind([look, families]))
+
+
+## Runs slow work on another thread while the game goes on.
+func _aside(work: Callable) -> void:
+	var task := WorkerThreadPool.add_task(work)
 	while not WorkerThreadPool.is_task_completed(task):
 		await Engine.get_main_loop().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)

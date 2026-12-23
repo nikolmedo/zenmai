@@ -59,7 +59,7 @@ vec3 glass_colour(vec2 at, vec2 size, vec3 eye, vec3 n, float px) {
 	vec2 room = at + vec2(dot(eye.xz, vec2(-n.z, n.x)), eye.y) * 0.55;
 	float cell = hash(floor(world.xz * 0.31) + floor(world.y * 0.33));
 	vec3 inside = mix(vec3(0.035, 0.065, 0.095), vec3(0.075, 0.13, 0.17), step(size.y * 0.5, at.y));
-	inside += vec3(0.30, 0.19, 0.08) * step(length((room - size * vec2(0.5, 0.75)) * vec2(0.7, 1.6)), 0.5) * step(0.5, cell);
+	inside += vec3(0.30, 0.19, 0.08) * step(length((room - size * vec2(0.5, 0.75)) * vec2(0.7, 1.6)), 0.5) * step(0.5, cell) * step(size.x, 2.5);
 	vec3 sky = mix(vec3(0.42, 0.62, 0.72), vec3(0.12, 0.34, 0.52), step(0.35, bounce.y));
 	float cloud = texture(grain, bounce.xz / (abs(bounce.y) + 0.45) * 0.16 + at * 0.03).r;
 	sky = mix(sky, vec3(0.74, 0.84, 0.90), step(0.55, cloud) * 0.7);
@@ -112,6 +112,12 @@ void fragment() {
 	} else if (kind == ASPHALT) {
 		float mend = step(0.88, hash(floor(p / vec2(3.1, 2.3))));
 		col *= 1.0 - 0.07 * mend;
+		// Brushed washes in two flat steps, long strokes over broad pools.
+		float pool = texture(grain, p * 0.013 + 0.3).r;
+		float stroke = texture(grain, vec2(p.x * 0.024 + p.y * 0.01, p.y * 0.12)).r;
+		float soft = 0.012 + px * 0.05;
+		col *= mix(vec3(0.93, 0.945, 0.985), vec3(1.035, 1.02, 0.99), smoothstep(0.5 - soft, 0.5 + soft, pool));
+		col *= 1.0 + 0.045 * (smoothstep(0.56 - soft, 0.56 + soft, stroke) - smoothstep(0.44 + soft, 0.44 - soft, stroke)) * (1.0 - smoothstep(35.0, 70.0, dist));
 		if (dist < 30.0) {
 			float vein = texture(grain, p * 0.05).r;
 			float crack = 1.0 - smoothstep(0.0, 0.003 + px * 0.05, abs(vein - 0.5));
@@ -139,6 +145,11 @@ void fragment() {
 		if (dist < 60.0) {
 			float storey = fract((world.y - 3.38) / 3.05);
 			float drip = textureLod(grain, vec2(p.x * 0.42, p.y * 0.03), max(0.0, log2(px * 110.0))).r;
+			// Repainted patches: broad, two-step and slightly warmer or cooler.
+			float wash = texture(grain, p * vec2(0.030, 0.041) + facing.x * 0.3).r;
+			float brush = texture(grain, vec2(p.x * 0.16, p.y * 0.035) + 0.5).r;
+			col *= mix(vec3(0.945, 0.955, 0.985), vec3(1.025, 1.01, 0.985), smoothstep(0.485, 0.515, wash));
+			col *= 1.0 + 0.035 * smoothstep(0.55, 0.575, brush) * near;
 			col *= 1.0 - 0.055 * smoothstep(0.60, 0.62, drip) * step(0.45, storey) * (1.0 - smoothstep(40.0, 60.0, dist));
 		}
 		if (kind == BRICK) {
@@ -163,11 +174,15 @@ void fragment() {
 	float bend = fwidth(side) + 1e-4;
 	if (dist < ink_range && (kind < ASPHALT || kind == STONE || kind == GLASS || kind == PANEL)) {
 		vec2 away = min(UV, 1.0 - UV) * UV2 / pa;
+		// The brush presses harder on what stands close.
+		float w = ink_width + 1.4 * (1.0 - smoothstep(4.0, 22.0, dist));
 		vec2 room = smoothstep(vec2(3.0), vec2(9.0), UV2 / pa);
-		vec2 stroke = (1.0 - smoothstep(vec2(ink_width - 0.6), vec2(ink_width + 0.5), away)) * room;
+		vec2 stroke = (1.0 - smoothstep(vec2(w - 0.6), vec2(w + 0.5), away)) * room;
 		float mark = max(stroke.x, stroke.y);
 		if (UV2.x < 0.001) {
-			mark = max(mark, 1.0 - smoothstep(0.7, 1.7, side / bend));
+			mark = max(mark, 1.0 - smoothstep(w - 0.1, w + 0.9, side / bend));
+			// Poles have few sides, so their outline starts before the normal turns fully away.
+			mark = max(mark, (1.0 - smoothstep(0.36, 0.43, side)) * step(0.005, bend));
 		}
 		mark *= 1.0 - smoothstep(ink_range * 0.2, ink_range, dist);
 		col = mix(col, mix(col * 0.25, ink, 0.6), mark * 0.85);

@@ -65,6 +65,11 @@ func _init() -> void:
 	_kind("kiosk", _kiosk(), _toon, 110, true, Vector3(1.25, 1.35, 0.85))
 	_kind("bins", _bins(), _toon, 60, false, Vector3(0.6, 0.5, 0.3))
 	_kind("hoop", _hoop(), _toon, 55, false, Vector3(0.8, 0.4, 0.06))
+	_kind("signal", _signal(), _toon, 110, true, Vector3(0.13, 2.5, 0.13))
+	_kind("walk_light", _walk_light(), _toon, 80, true, Vector3(0.12, 1.4, 0.12))
+	_kind("shed", _shed(), _toon, 70, true, Vector3(1.05, 1.0, 0.7))
+	_kind("laundry", _laundry(), _toon, 60, true)
+	_kind("bed", _bed(), _toon, 60, false, Vector3(1.0, 0.25, 0.55))
 	var spot := CityMesh.new()
 	spot.contact(Vector3.ZERO, 1.0, 0.8)
 	_kind("contact", spot.shadow, CityMaterials.shade(), 50, false)
@@ -300,6 +305,104 @@ func _pole() -> CityMesh:
 	k.strut(Vector3(0.12, 4.05, -0.25), Vector3(0.12, 5.4, -0.17), 0.05, 0.05, Color("b5613f"))
 	for i in 3:
 		k.cylinder(t.translated(Vector3(0, 1.0 + i * 0.3, 0)), 0.205, 0.203, 0.15, 8, Color("e0a23c"), false)
+	return k
+
+
+## Mast with a lamp bar over the road (-X), traffic side towards -Z.
+func _signal() -> CityMesh:
+	var k := CityMesh.new()
+	var t := Transform3D.IDENTITY
+	var grey := Color("8f959a")
+	k.cylinder(t, 0.2, 0.18, 0.4, 8, INK)
+	k.cylinder(t, 0.11, 0.09, 5.4, 8, grey)
+	k.strut(Vector3(0, 5.1, 0), Vector3(-2.9, 5.25, 0), 0.1, 0.1, grey)
+	k.strut(Vector3(0, 4.4, 0), Vector3(-1.1, 5.12, 0), 0.06, 0.06, grey)
+	k.box(t, -2.35, 4.86, -0.12, 1.5, 0.5, 0.24, Color("4d5458"))
+	for i in 3:
+		var x := -1.88 - i * 0.47
+		k.box(t, x, 5.26, -0.34, 0.4, 0.05, 0.24, INK)
+		k.kind = CityMesh.NEON
+		_disc(k, Vector3(x, 5.11, -0.25), 0.16, [Color("59251f"), Color("5b4720"), Color("3fe6b0")][i])
+		k.kind = CityMesh.PAINT
+	_walk_head(k)
+	return k
+
+
+func _walk_light() -> CityMesh:
+	var k := CityMesh.new()
+	k.cylinder(Transform3D.IDENTITY, 0.18, 0.16, 0.35, 8, INK)
+	k.cylinder(Transform3D.IDENTITY, 0.09, 0.08, 3.1, 8, Color("8f959a"))
+	_walk_head(k)
+	return k
+
+
+## Pedestrian lamp facing the road (-X) with its push button.
+func _walk_head(k: CityMesh) -> void:
+	var t := Transform3D(Basis(Vector3.UP, PI / 2), Vector3.ZERO)
+	k.box(t, 0, 2.2, -0.24, 0.42, 0.84, 0.26, Color("4d5458"))
+	k.kind = CityMesh.NEON
+	for i in 2:
+		var y := 2.27 + (1 - i) * 0.39
+		var c := Color("5a2520") if i == 0 else Color("3fe6b0")
+		# A small figure: head, body and legs.
+		_disc(k, t * Vector3(0, y + 0.27, -0.385), 0.045, c, PI / 2)
+		k.box(t, 0, y + 0.11, -0.385, 0.1, 0.11, 0.02, c)
+		for s: float in [-1.0, 1.0]:
+			k.box(t, s * (0.03 if i == 0 else 0.06), y, -0.385, 0.045, 0.11, 0.02, c)
+	k.kind = CityMesh.PAINT
+	k.box(t, 0, 0.95, -0.15, 0.2, 0.3, 0.14, Color("e0a23c"))
+	k.box(t, 0, 1.03, -0.23, 0.1, 0.1, 0.04, Color("fff6e2"))
+
+
+## Eight-sided lamp glass facing -Z before the turn.
+func _disc(k: CityMesh, at: Vector3, r: float, col: Color, yaw := 0.0) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	for i in 8:
+		var p := Vector3(cos(TAU * i / 8), sin(TAU * i / 8), 0) * r
+		var q := Vector3(cos(TAU * (i + 1) / 8), sin(TAU * (i + 1) / 8), 0) * r
+		k.tri(at, at + b * q, at + b * p, col)
+
+
+func _shed() -> CityMesh:
+	var k := CityMesh.new()
+	var t := Transform3D.IDENTITY
+	k.kind = CityMesh.WOOD
+	k.box(t, 0, 0.08, 0, 2.0, 1.75, 1.3, Color("a98a68"))
+	k.kind = CityMesh.PAINT
+	k.box(t, 0, 0, 0, 2.06, 0.12, 1.36, INK)
+	for x: float in [-0.48, 0.48]:
+		k.box(t, x, 0.16, -0.67, 0.92, 1.56, 0.06, Color("7f9a98"))
+		k.box(t, x * 0.2, 0.85, -0.72, 0.05, 0.26, 0.05, INK)
+	k.beam(Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0, 1.93, 0)), Vector3(2.3, 0.1, 1.65), Color("5a6b74"))
+	return k
+
+
+func _laundry() -> CityMesh:
+	var k := CityMesh.new()
+	var t := Transform3D.IDENTITY
+	for s: float in [-1.0, 1.0]:
+		k.box(t, s * 1.3, 0, 0, 0.09, 1.95, 0.09, Color("8f959a"))
+		k.box(t, s * 1.3, 0, 0, 0.4, 0.12, 0.4, Color("b9b3a9"))
+	k.box(t, 0, 1.84, 0, 2.7, 0.04, 0.04, INK)
+	var x := -1.05
+	for i in 4:
+		var w: float = [0.62, 0.4, 0.5, 0.36][i]
+		var h: float = [1.05, 0.62, 0.8, 0.55][i]
+		k.box(t, x + w * 0.5, 1.84 - h, 0, w, h, 0.03, [Color("f4efe4"), Color("e58a72"), Color("8fc3cb"), Color("f0cf78")][i])
+		x += w + 0.08
+	return k
+
+
+## Raised vegetable bed.
+func _bed() -> CityMesh:
+	var k := CityMesh.new()
+	var t := Transform3D.IDENTITY
+	k.kind = CityMesh.WOOD
+	k.box(t, 0, 0, 0, 2.0, 0.4, 1.1, Color("9c7350"))
+	k.kind = CityMesh.PAINT
+	k.box(t, 0, 0.36, 0, 1.86, 0.07, 0.96, Color("5a4038"))
+	for i in 10:
+		CityBuildings.greens(k, Transform3D(Basis(Vector3.UP, i), Vector3(-0.76 + (i % 5) * 0.38, 0.42, -0.22 + int(i / 5) * 0.46)), 0.2, 9, 5 if i % 3 else 0)
 	return k
 
 
