@@ -6,17 +6,22 @@ extends Node3D
 const HOT: Array[Color] = [Color("ffd36b"), Color("ff9a4d"), Color("fff6dc")]
 const STEEL: Array[Color] = [Color("8d93a8"), Color("c4c9d6"), Color("565c74")]
 const _STROKES := preload("res://src/presentation/battle/strokes.gdshader")
+const _LINES := preload("res://src/presentation/battle/speed_lines.gdshader")
 const _DOME := preload("res://src/presentation/battle/dome.gdshader")
 
 var view: Camera3D
 var _live: Array[Dictionary] = []
 var _domes := {} ## Battler -> MeshInstance3D
 var _quad := QuadMesh.new()
-var _puff: Mesh
-var _shard: Mesh
+var _shards: Array[Mesh] = [] ## broken armour, no two outlines alike
+var _paper: Mesh
 var _bolt: Mesh
 var _streak: Mesh
 var _gear: Mesh
+var _sheet := CanvasLayer.new() ## speed lines, under the interface
+var _burst := ColorRect.new()
+var _burst_left := 0.0
+var _burst_life := 1.0
 var _hot := StandardMaterial3D.new() ## glowing metal: flat colour, no shadow
 
 
@@ -24,18 +29,30 @@ func _init() -> void:
 	_quad.size = Vector2(2, 2)
 	_hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_hot.vertex_color_use_as_albedo = true
+	_sheet.layer = 0
+	_burst.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_burst.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_burst.material = ShaderMaterial.new()
+	_burst.material.shader = _LINES
+	_burst.visible = false
+	_sheet.add_child(_burst)
+	add_child(_sheet)
 	var kit := MeshKit.new()
-	kit.ball(Vector3.ZERO, Vector3.ONE, Color.WHITE, Vector3.ZERO, 12)
-	_puff = kit.to_mesh()
+	for outline: Array in [[Vector2(-1, -0.45), Vector2(0.1, -0.7), Vector2(1.0, -0.25), Vector2(0.55, 0.5), Vector2(-0.6, 0.35)],
+			[Vector2(-0.8, -0.6), Vector2(0.5, -0.8), Vector2(0.9, 0.2), Vector2(0.3, 0.8), Vector2(-0.6, 0.55)],
+			[Vector2(-0.45, -1.0), Vector2(0.4, -0.6), Vector2(0.5, 0.95), Vector2(-0.25, 0.4)]]:
+		kit = MeshKit.new()
+		kit.plate(outline, 0.16, Color.WHITE, Transform3D.IDENTITY, 1, 0.05)
+		_shards.append(kit.to_mesh())
 	kit = MeshKit.new()
-	kit.plate([Vector2(-1, -0.5), Vector2(-0.6, -0.8), Vector2(0.7, -0.7), Vector2(1, 0.1), Vector2(0.4, 0.8), Vector2(-0.8, 0.6)], 0.22, Color.WHITE, Transform3D.IDENTITY, 1, 0.06)
-	_shard = kit.to_mesh()
+	kit.plate([Vector2(-1, -0.5), Vector2(1, -0.5), Vector2(1, 0.5), Vector2(-1, 0.5)], 0.05, Color.WHITE)
+	_paper = kit.to_mesh()
 	kit = MeshKit.new()
 	kit.plate(hexagon(0.62), 0.5, Color.WHITE, MeshKit.at(Vector3(0, 0, 0.75)), 1, 0.06)
 	kit.tube([Vector3(0, 0, 0.6), Vector3(0, 0, -0.9)], [0.3, 0.3], Color.WHITE, 1.0, Vector3.UP, 8, 1)
 	_bolt = kit.to_mesh()
 	kit = MeshKit.new()
-	kit.ball(Vector3.ZERO, Vector3(0.13, 0.13, 1.0), Color.WHITE, Vector3.ZERO, 8)
+	kit.ball(Vector3.ZERO, Vector3(0.05, 0.05, 1.0), Color.WHITE, Vector3.ZERO, 6)
 	_streak = kit.to_mesh()
 	kit = MeshKit.new()
 	kit.plate(gear_outline(9), 0.4, Color.WHITE, Transform3D.IDENTITY, 1, 0.05)
@@ -58,6 +75,10 @@ static func gear_outline(teeth: int, depth := 0.22) -> PackedVector2Array:
 
 
 func tick(delta: float) -> void:
+	if _burst_left > 0.0:
+		_burst_left -= delta
+		_burst.visible = _burst_left > 0.0
+		_burst.material.set_shader_parameter("t", 1.0 - _burst_left / _burst_life)
 	for item in _live.duplicate():
 		item.age += delta
 		if item.age < 0.0:
@@ -72,13 +93,15 @@ func tick(delta: float) -> void:
 
 func _run(node: Node3D, life: float, update: Callable, delay := 0.0) -> void:
 	add_child(node)
-	node.visible = false
+	node.visible = delay <= 0.0
+	if node.visible:
+		update.call(0.0) # hit-stop may hold this very frame
 	_live.append({"node": node, "life": life, "age": -delay, "update": update})
 
 
 # --- Building blocks ---
 
-func stroke(kind: int, at: Vector3, size: float, color: Color, life: float, flat := false, roll := 0.0, delay := 0.0, core := Color.WHITE) -> void:
+func stroke(kind: int, at: Vector3, size: float, color: Color, life: float, flat := false, roll := 0.0, delay := 0.0, core := Color.WHITE, drift := Vector3.ZERO) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = _quad
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -93,7 +116,28 @@ func stroke(kind: int, at: Vector3, size: float, color: Color, life: float, flat
 	_run(node, life, func(t: float) -> void:
 		mat.set_shader_parameter("t", t)
 		var basis := Basis.from_euler(Vector3(-PI / 2, 0, 0)) if flat else view.global_basis * Basis(Vector3.BACK, roll)
-		node.global_transform = Transform3D(basis.scaled(Vector3.ONE * size), at), delay)
+		node.global_transform = Transform3D(basis.scaled(Vector3.ONE * size), at + drift * (1.0 - pow(1.0 - t, 3.0))), delay)
+
+
+## Radial lines that rush towards a point of the scene.
+func speed_lines(at: Vector3, power: float, life: float) -> void:
+	var screen := view.get_viewport().get_visible_rect().size
+	_burst.material.set_shader_parameter("centre", view.unproject_position(at) / screen)
+	_burst.material.set_shader_parameter("aspect", screen.x / screen.y)
+	_burst.material.set_shader_parameter("power", power)
+	_burst.material.set_shader_parameter("roll", randf() * 50.0)
+	_burst.material.set_shader_parameter("t", 0.0)
+	_burst_life = life
+	_burst_left = life
+	_burst.visible = true
+
+
+## Drawn billows pushed outwards from a point.
+func smoke(at: Vector3, count: int, size: float, power: float, life: float, tone := Color("c9ced8"), delay := 0.0, aim := Vector3.ZERO) -> void:
+	for i in count:
+		var a := TAU * (i + randf() * 0.6) / count
+		var way := aim * randf_range(0.7, 1.3) if aim != Vector3.ZERO else Vector3(cos(a), randf_range(0.15, 0.55), sin(a))
+		stroke(4, at + way * 0.06, size * randf_range(0.75, 1.2), tone, life * randf_range(0.8, 1.15), false, 0.0, delay + i * 0.012, tone.lightened(0.55), way * power)
 
 
 ## Many equal pieces with ballistic motion that shrink away. `pull` is gravity, `spread` the launch cone (1 = sphere).
@@ -141,54 +185,55 @@ func swarm(mesh: Mesh, count: int, at: Vector3, colors: Array, options := {}) ->
 
 
 func confetti(at: Vector3, delay: float) -> void:
-	swarm(_shard, 26, at, [Toon.VERMILION, Toon.SEA, Color("ffc65c"), Color.WHITE],
-		{"size": 0.045, "speed": 1.8, "pull": 1.4, "drag": 2.5, "life": 2.6, "outline": 0.0, "delay": delay})
+	swarm(_paper, 26, at, [Toon.VERMILION, Toon.SEA, Color("ffc65c"), Color.WHITE],
+		{"size": 0.04, "speed": 1.8, "pull": 1.4, "drag": 2.5, "life": 2.6, "outline": 0.0, "delay": delay})
 
 
 func dust(at: Vector3, amount := 9, power := 1.4) -> void:
-	swarm(_puff, amount, at, [Color("eef0f4"), Color("cfd4e0")],
-		{"size": 0.13, "speed": power, "pull": -0.4, "drag": 3.5, "aim": Vector3.UP * 0.35, "spread": 0.85, "life": 0.65})
+	smoke(at, ceili(amount * 0.6), 0.19 + power * 0.035, power * 0.34, 0.5)
 
 
 func sparks(at: Vector3, count: int, way: Vector3, force := 4.5) -> void:
-	swarm(_streak, count, at, HOT, {"size": 0.12, "speed": force, "pull": 9.0, "drag": 1.2, "aim": way + Vector3.UP * 0.4,
-		"spread": 0.6, "life": 0.55, "along": true, "hot": true})
+	swarm(_streak, count, at, HOT, {"size": 0.17, "speed": force * 1.2, "pull": 7.0, "drag": 1.6, "aim": way + Vector3.UP * 0.4,
+		"spread": 0.6, "life": 0.42, "along": true, "hot": true})
 
 
 # --- Attacks ---
 
 func impact(element: String, at: Vector3, strong: bool, way: Vector3) -> void:
-	var big := 1.35 if strong else 1.0
+	var big := 1.3 if strong else 1.0
+	if strong:
+		stroke(5, at, 1.5, Color("fff6dc"), 0.22, false, randf_range(-0.5, 0.5))
 	match element:
 		"corte":
 			for i in (3 if strong else 2):
-				stroke(1, at, 0.58 * big, Color("4fd0ea"), 0.42, false, [-0.6, 2.5, 0.9][i], i * 0.07, Color("f2ffff"))
-			sparks(at, 14, way)
+				stroke(1, at, 0.74 * big, Color("35b9d8"), 0.34, false, [-0.6, PI + 0.65, 0.1][i], i * 0.06, Color("f4ffff"))
+			sparks(at, 10, way)
 		"disparo":
-			stroke(2, at, 0.45 * big, Color("ff9a4d"), 0.24, false, 0.0, 0.0, Color("fff6dc"))
-			sparks(at, 12, -way, 3.4)
-			swarm(_puff, 4, at, [Color("b9bccb")], {"size": 0.11, "speed": 0.8, "pull": -0.9, "life": 0.7, "delay": 0.05})
+			stroke(2, at, 0.42 * big, Color("ff8a3d"), 0.24, false, 0.0, 0.0, Color("fff3c9"))
+			sparks(at, 10, -way, 3.4)
+			smoke(at, 3, 0.2, 0.35, 0.5, Color("aeb4c2"), 0.08)
 			if strong:
-				stroke(0, at, 0.8, Color("ffd36b"), 0.35)
+				stroke(0, at, 0.8, Color("ffb83d"), 0.3)
 		"chispa":
-			stroke(2, at, 0.5 * big, Color("8fb8ff"), 0.3)
+			stroke(2, at, 0.48 * big, Color("4f8dff"), 0.28, false, 0.0, 0.0, Color("f1faff"))
 			for i in 5:
 				var out := Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)).normalized() * 0.6 * big
-				bolt(at, at + out, 0.35, 0.014)
+				bolt(at, at + out, 0.32, 0.014)
 		_:
-			stroke(2, at, 0.52 * big, Color("ffb648"), 0.26)
-			stroke(0, Vector3(at.x, 0.03, at.z), 1.5 * big, Color("eef0f4"), 0.5, true)
-			sparks(at, 16, way)
+			stroke(2, at, 0.56 * big, Color("ffa62e"), 0.26, false, 0.0, 0.0, Color("fff9e6"))
+			stroke(0, at, 0.75 * big, Color("fff0c4"), 0.3, false, 0.0, 0.04)
+			sparks(at, 12, way)
 			# Piston exhaust escapes to both sides of the blow.
 			var side := way.cross(Vector3.UP).normalized()
 			for s: float in [-1.0, 1.0]:
-				swarm(_puff, 5, at, [Color("eef0f4")], {"size": 0.065, "speed": 2.6 * big, "pull": -0.5, "drag": 4.0, "aim": side * s, "spread": 0.18, "life": 0.5})
+				smoke(at, 3, 0.13 * big, 0.55 * big, 0.42, Color("c9ced8"), 0.03, side * s)
 
 
 func flare(at: Vector3, way: Vector3) -> void:
 	stroke(2, at, 0.32, Color("ffc65c"), 0.16, false, 0.0, 0.0, Color.WHITE)
 	swarm(_streak, 5, at, HOT, {"size": 0.07, "speed": 3.0, "aim": way, "spread": 0.25, "life": 0.2, "along": true, "hot": true})
-	swarm(_shard, 1, at, [Toon.BRASS], {"size": 0.035, "speed": 2.2, "pull": 9.0, "aim": Vector3.UP + way.cross(Vector3.UP), "spread": 0.2, "life": 0.7})
+	swarm(_bolt, 1, at, [Toon.BRASS], {"size": 0.035, "speed": 2.2, "pull": 9.0, "aim": Vector3.UP + way.cross(Vector3.UP), "spread": 0.2, "life": 0.7})
 
 
 ## Short burst of tracers. The last one lands at `life`, when the caller plays the impact.
@@ -249,12 +294,16 @@ func bolt(from: Vector3, to: Vector3, life: float, width := 0.02, delay := 0.0) 
 			mesh.surface_end(), delay)
 
 
+## A part gives way: plates keep the paint of the piece they came from.
 func shatter(at: Vector3, colors: Array, way: Vector3) -> void:
-	stroke(2, at, 0.42, Color("ff7a3c"), 0.24, false, 0.0, 0.0, Color("fff6dc"))
-	sparks(at, 24, way, 5.5)
-	swarm(_shard, 11, at, colors, {"size": 0.095, "speed": 3.8, "pull": 9.0, "drag": 0.6, "aim": way + Vector3.UP, "spread": 0.65, "life": 1.3, "outline": 2.0})
-	swarm(_bolt, 8, at, STEEL, {"size": 0.055, "speed": 3.6, "pull": 9.0, "drag": 0.5, "aim": Vector3.UP, "spread": 0.7, "life": 1.5})
-	swarm(_puff, 6, at, [Color("8d93a8"), Color("b4b9c9")], {"size": 0.05, "speed": 1.9, "pull": -1.4, "life": 0.7, "delay": 0.1})
+	stroke(2, at, 0.62, Color("ffb02e"), 0.26, false, 0.0, 0.0, Color("fff3c9"))
+	stroke(0, at, 0.62, Color("fff0c4"), 0.3, false, 0.0, 0.05)
+	sparks(at, 18, way, 5.5)
+	for i in _shards.size():
+		var mix: Array = [colors[0], colors[0], colors[(i + 1) % colors.size()]]
+		swarm(_shards[i], 5, at, mix, {"size": [0.135, 0.105, 0.09][i], "speed": 3.4 + i * 0.5, "pull": 8.0, "drag": 0.7, "aim": way * 0.5 + Vector3.UP, "spread": 0.7, "life": 1.25, "outline": 2.2})
+	swarm(_bolt, 5, at, STEEL, {"size": 0.032, "speed": 3.6, "pull": 9.0, "drag": 0.5, "aim": Vector3.UP, "spread": 0.7, "life": 1.3})
+	smoke(at, 5, 0.24, 0.5, 0.7, Color("8f94a6"), 0.12)
 
 
 # --- Support ---

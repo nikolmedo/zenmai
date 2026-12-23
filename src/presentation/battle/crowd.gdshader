@@ -1,0 +1,53 @@
+shader_type spatial;
+render_mode unshaded, shadows_disabled;
+// Spectators drawn in two flat tones. One mesh: UV2.x picks the layer, UV.x marks an arm and its side,
+// UV.y > 0 hair that hangs in long styles, < 0 tufts of short ones. INSTANCE_CUSTOM = skin, hair colour, phase, temper.
+uniform vec3 ink : source_color = vec3(0.169, 0.141, 0.188);
+uniform vec3 haze : source_color = vec3(0.706, 0.878, 0.949);
+uniform float air = 0.0;
+varying flat vec3 paint;
+varying vec3 world_normal;
+
+const vec3 SKIN[4] = { vec3(0.96, 0.76, 0.60), vec3(0.87, 0.62, 0.45), vec3(0.62, 0.39, 0.26), vec3(0.42, 0.25, 0.17) };
+const vec3 HAIR[6] = { vec3(0.10, 0.09, 0.14), vec3(0.21, 0.12, 0.08), vec3(0.36, 0.19, 0.09), vec3(0.62, 0.38, 0.15), vec3(0.13, 0.17, 0.33), vec3(0.55, 0.56, 0.62) };
+
+void vertex() {
+	vec4 who = INSTANCE_CUSTOM;
+	vec3 seat = MODEL_MATRIX[3].xyz;
+	float beat = TIME * (4.2 + who.z * 1.6) + who.z * 40.0;
+	// A wave runs around the stands; a few people cheer all the time.
+	float wave = smoothstep(0.80, 0.97, sin(atan(seat.x, -seat.z) * 2.0 - TIME * 0.9));
+	float fan = step(0.72, who.w) * smoothstep(-0.4, 0.5, sin(TIME * 0.7 + who.z * 20.0));
+	float up = max(wave, fan);
+	if (abs(UV.x) > 0.5) {
+		float side = sign(UV.x);
+		float turn = side * (0.12 + up * (2.45 + 0.25 * sin(beat)));
+		vec2 joint = vec2(side * 0.19, 0.90);
+		vec2 d = VERTEX.xy - joint;
+		VERTEX.xy = joint + mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * d;
+		VERTEX.z += up * 0.05;
+	}
+	float style = fract(who.w * 7.0);
+	VERTEX.y -= max(UV.y, 0.0) * step(0.55, style) * 0.30;
+	if (UV.y < -0.5 && style >= 0.55) VERTEX = vec3(0.0, 1.16, 0.0);
+	VERTEX.y += up * abs(sin(beat)) * 0.10;
+	VERTEX.x += sin(beat * 0.3) * 0.012 * VERTEX.y;
+	int layer = int(UV2.x + 0.5);
+	paint = COLOR.rgb;
+	if (layer == 1) paint = SKIN[int(who.x * 3.99)];
+	if (layer == 2) paint = HAIR[int(who.y * 5.99)];
+	if (layer == 3) paint = ink;
+	if (layer == 4) paint = mix(vec3(0.17, 0.21, 0.32), vec3(0.55, 0.49, 0.40), step(0.6, who.z));
+	if (layer == 5) paint = vec3(0.93, 0.92, 0.88);
+	if (layer != 0 && layer != 3) paint = pow(paint, vec3(2.2));
+	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+}
+
+void fragment() {
+	float turn = dot(normalize(world_normal), normalize(vec3(0.41, 0.74, 0.53)));
+	vec3 col = paint * mix(vec3(0.42, 0.44, 0.62), vec3(1.0), smoothstep(0.22, 0.27, turn));
+	float edge = dot(NORMAL, VIEW);
+	col = mix(mix(col * 0.3, ink, 0.5), col, smoothstep(0.16, 0.30, edge));
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))), 0.22); // robots keep the strongest colours
+	ALBEDO = mix(col, haze * 0.92, air);
+}

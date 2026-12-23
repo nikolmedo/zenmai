@@ -11,9 +11,6 @@ const FAST := 2.6
 const RIVAL_SKILL := 0.55
 const ALLY_SKILL := 0.75
 const BREAK_WORDS := {"head": "¡Cabeza rota!", "arm_r": "¡Brazo roto!", "arm_l": "¡Brazo roto!", "legs": "¡Piernas rotas!", "torso": "¡Pecho roto!"}
-## Armour colours for the debris of each family.
-const FAMILY_TONES := {"tsubame": ["2f57c9", "f2f4fa"], "kamado": ["cf3d33", "474b5c"], "hanabi": ["2c9c94", "f28a3c"], "shirasagi": ["f2f4fa", "7cc4ea"],
-	"komainu": ["7c8a4a", "9aa3b2"], "kitsune": ["7a55b8", "d5d6e2"], "namazu": ["1f6d7e", "b5d943"], "silente": ["f2f4fa", "23263a"]}
 
 var battle: Battle
 var battlers: Array[Battler] = []
@@ -353,6 +350,7 @@ func _attack(actor: Battler, action: Dictionary, events: Array) -> void:
 		_frame_impact(target, actor.home)
 		actor.play("walk")
 		fx.dust(actor.position + Vector3.UP * 0.1)
+		fx.speed_lines(target.spot("torso"), 0.55, 0.28)
 		await _travel(actor, target.home - way * 0.92, 0.3, 0.12)
 	else:
 		_frame_shot(actor, target)
@@ -444,6 +442,8 @@ func _hurt(target: Battler, element: String, event: Dictionary, way: Vector3) ->
 	var at := target.spot(event.slot)
 	# A part about to break gets the small impact; the debris does the rest.
 	fx.impact(element, at, strong and target.hp[event.slot] > 0, way)
+	if strong:
+		fx.speed_lines(at, 1.0, 0.3)
 	Audio.play("heavy_hit" if strong else "hit")
 	var tone := Color("ffd36b") if event.factor > 1.0 else (Color("c3c9da") if event.factor < 1.0 else Color("fff6dc"))
 	ui.overlay.say(at, str(event.amount), 66 if strong else 52, tone)
@@ -460,7 +460,7 @@ func _hurt(target: Battler, element: String, event: Dictionary, way: Vector3) ->
 
 func _break(target: Battler, slot: String, way: Vector3) -> void:
 	target.set_broken(slot, true)
-	var tones: Array = FAMILY_TONES.get(target.fighter.families[slot], ["8d93a8", "c4c9d6"]).map(func(hex: String) -> Color: return Color(hex))
+	var tones: Array = KarakuriParts.PAINT.get(target.fighter.families[slot], BattleFx.STEEL)
 	fx.shatter(target.spot(slot), tones, way)
 	Audio.play("break")
 	ui.overlay.say(target.spot(slot), I18n.text(BREAK_WORDS[slot]), 40, Color("ff7a5c"), 1.3, 0.08)

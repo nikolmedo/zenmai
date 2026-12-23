@@ -3,6 +3,8 @@ extends SceneTree
 ##   tools/shot.sh res://tools/preview_battle.gd            1v1 cup fight and a 3v3
 ##   tools/shot.sh res://tools/preview_battle.gd -- edges   every skill, lost allies, lost player, broken arms, surrender
 ##   tools/shot.sh res://tools/preview_battle.gd -- arenas  one still of each stage
+##   tools/shot.sh res://tools/preview_battle.gd -- shrine  a team duel on the hardest background for red robots
+##   tools/shot.sh res://tools/preview_battle.gd -- motion  one strong cut and the crowd, frame by frame
 ##   tools/shot.sh res://tools/preview_battle.gd -- fx      one still of each element
 ##   tools/shot.sh res://tools/preview_battle.gd -- english command menu and part choice in English
 
@@ -40,6 +42,10 @@ func _run() -> void:
 			await _elements()
 		"english":
 			await _english()
+		"shrine":
+			await _duel("silentes_santuario", "shrine", 5, "kamado", 8.0)
+		"motion":
+			await _motion()
 		_:
 			await _duel("copa_1", "cup", 7, "tsubame")
 			await _duel("silentes_muelle", "team", 5, "tsubame")
@@ -59,7 +65,7 @@ func _make_scene(pace: float) -> Node3D:
 	return _scene
 
 
-func _duel(rival: String, tag: String, seed_value: int, starter: String) -> void:
+func _duel(rival: String, tag: String, seed_value: int, starter: String, pace := 3.4) -> void:
 	_phase = rival
 	_tag = tag
 	_taken.clear()
@@ -68,7 +74,7 @@ func _duel(rival: String, tag: String, seed_value: int, starter: String) -> void
 	for slot in Catalog.SLOTS:
 		_game.session.state.equipped_part(slot).level = 10
 	_game.session.state.kokoro().level = 14
-	var scene := _make_scene(3.4)
+	var scene := _make_scene(pace)
 	var reports := []
 	scene.finished.connect(func(report: Dictionary) -> void: reports.append(report))
 	scene.start(rival, seed_value)
@@ -115,7 +121,11 @@ func _drive(turn: int) -> void:
 		await _press("ui_left")
 		await create_timer(0.35).timeout
 		await _save("parts")
+	var tries := 0
 	while is_instance_valid(_scene) and _scene.ui.choosing:
+		tries += 1
+		if tries % 4 == 0:
+			await _press("ui_down") # that order costs more cuerda than there is
 		await _press("ui_accept")
 		await create_timer(0.2).timeout
 
@@ -372,3 +382,30 @@ func _elements() -> void:
 	scene.fx.winding(me, 1.15)
 	await create_timer(0.55).timeout
 	await _save("wind")
+	# Command view with our own guard up: the dome sits right against the lens.
+	me.play("guard")
+	scene.fx.set_dome(me, true)
+	scene.camera.frame(me.home + Vector3(0.75, 1.15, 1.75), foe.home + Vector3(0, 0.5, 0), 46, true)
+	await create_timer(0.8).timeout
+	await _save("guard_near")
+
+
+func _motion() -> void:
+	_tag = "motion"
+	_shots = false
+	var scene := _stage("copa_1", [_bot("campana", "tsubame")], [_bot("roca", "kamado")])
+	scene.pace = 1.0
+	var me: Node3D = scene.battlers[0]
+	var foe: Node3D = scene.battlers[1]
+	scene._frame_impact(foe, me.home)
+	me.position = foe.home + Vector3(0, 0, 0.92)
+	await create_timer(0.5).timeout
+	scene.fx.impact("corte", foe.spot("torso"), true, Vector3.FORWARD)
+	scene.fx.speed_lines(foe.spot("torso"), 1.0, 0.3)
+	# Saving is slow, so the clock is stepped by hand between stills.
+	scene.set_process(false)
+	for i in 6:
+		await _save(str(i))
+		scene.fx.tick(0.05)
+		scene.arena.tick(0.05)
+	scene.set_process(true)

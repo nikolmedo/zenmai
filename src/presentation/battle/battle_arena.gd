@@ -1,16 +1,27 @@
 class_name BattleArena
 extends Node3D
-## Stages built in code. Fighters stand near the origin along Z; the camera mostly looks towards -Z.
+## Stages built with the town's own kit, so a duel looks like it happens there.
+## Fighters stand near the origin along Z; +Z and -Z stay free of barriers for the cameras.
 
-const PALE := Color("efe3cc")
-const STONE := Color("c9c3cf")
-const ROOF := Color("3f6f8f")
-const SKY := "res://src/presentation/world/sky/"
+const CYAN := Color("5fe0e6")
+const CORAL := Color("ff7a5c")
+const INK := Color("2f2730")
+const CREAM := Color("f3ead8")
+const BRASS := Color("d9a854")
+const VERMILION := Color("e2543b")
+const STEEL := Color("dfe3e8")
+const CONCRETE := Color("c3beb6")
+## Top of the duel ring in the kit; the ring sinks this much so fighters stand on it at y = 0.
+const RING_TOP := 0.078
+
+static var _props: CityProps ## prop meshes are slow to build and never change
 
 var _movers: Array[Callable] = [] ## called with the scene clock
 var _clock := 0.0
 var _boards: Array[Dictionary] = [] ## score screens of the stadium
 var _rng := RandomNumberGenerator.new()
+var _houses := CityBuildings.new()
+var _body := StaticBody3D.new() ## props bring colliders; a duel has no use for them
 
 
 static func kind_for(rival_id: String) -> String:
@@ -21,21 +32,25 @@ static func kind_for(rival_id: String) -> String:
 
 func build(kind: String) -> void:
 	_rng.seed = 1111
+	if _props == null:
+		_props = CityProps.new()
+	Toon.add_daylight(self)
+	for child in get_children():
+		if child is WorldEnvironment:
+			CityBuilder.apply_sky(child.environment)
+		elif child is DirectionalLight3D:
+			child.directional_shadow_max_distance = 48.0
 	match kind:
-		"stadium":
-			_open_air()
-			_stadium()
-		"dock":
-			_open_air()
-			_dock()
-		"shrine":
-			_open_air()
-			_shrine()
-		"lighthouse":
-			_lighthouse()
-		_:
-			_open_air()
-			_plaza()
+		"stadium": _stadium()
+		"dock": _dock()
+		"shrine": _shrine()
+		"lighthouse": _lighthouse()
+		_: _plaza()
+	_props.flush(self, _body)
+	for id: String in _props.kinds:
+		_props.kinds[id].cells.clear()
+	_add(_houses.holo, CityMaterials.barrier())
+	_body.free()
 
 
 func tick(delta: float) -> void:
@@ -46,241 +61,616 @@ func tick(delta: float) -> void:
 
 # --- Helpers ---
 
-func _open_air() -> void:
-	Toon.add_daylight(self)
-	if not ResourceLoader.exists(SKY + "sky.gdshader") or not ResourceLoader.exists(SKY + "clouds.png"):
-		return
-	for child in get_children():
-		if child is WorldEnvironment:
-			var mat := ShaderMaterial.new()
-			mat.shader = load(SKY + "sky.gdshader")
-			mat.set_shader_parameter("clouds", load(SKY + "clouds.png"))
-			var sky := Sky.new()
-			sky.sky_material = mat
-			sky.process_mode = Sky.PROCESS_MODE_QUALITY
-			sky.radiance_size = Sky.RADIANCE_SIZE_32
-			child.environment.sky = sky
-			child.environment.background_mode = Environment.BG_SKY
+func _add(k: CityMesh, material: Material = null, shadows := false) -> Node3D:
+	var holder := Node3D.new()
+	add_child(holder)
+	if material == null:
+		material = CityMaterials.surface()
+	for part: Array in [[k, material, shadows], [k.fine_mesh, material, false], [k.shadow, CityMaterials.shade(), false]]:
+		if part[0] == null or part[0].is_empty():
+			continue
+		var node := MeshInstance3D.new()
+		node.mesh = part[0].to_mesh(part[1])
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(node)
+	return holder
 
 
-func _place(mesh: Mesh, outline := 2.0, at := Vector3.ZERO, options := {}) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.position = at
-	var look := {"outline": outline, "rim": 0.0}
-	look.merge(options, true)
-	node.material_override = Toon.material(Color.WHITE, look)
-	add_child(node)
-	return node
-
-
-func _plane(color: Color, size: Vector2, y := 0.0) -> void:
-	var mesh := PlaneMesh.new()
-	mesh.size = size
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.position.y = y
-	node.material_override = Toon.material(color, {"rim": 0.0})
-	add_child(node)
-
-
-func _sea(y: float) -> void:
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(400, 400)
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.position.y = y
-	node.material_override = ShaderMaterial.new()
-	node.material_override.shader = preload("res://src/presentation/battle/sea.gdshader")
-	add_child(node)
-
-
-static func _drum_shape(kit: MeshKit, at: Vector3, radius: float, height: float, color: Color, top := -1.0, segs := 40) -> void:
-	var r2 := radius if top < 0.0 else top
-	kit.lathe([Vector2(0, 0), Vector2(radius, 0), Vector2(radius, 0.001), Vector2(r2, height - 0.001), Vector2(r2, height), Vector2(0, height)],
-		color, MeshKit.at(at), 1.0, 1.0, 1, [], segs)
-
-
-static func _annulus(kit: MeshKit, y: float, inner: float, outer: float, height: float, color: Color, segs := 48) -> void:
-	kit.lathe([Vector2(outer, y - height), Vector2(outer, y - 0.02), Vector2(outer - 0.02, y), Vector2(inner + 0.02, y), Vector2(inner, y - 0.02), Vector2(inner, y - height)],
-		color, Transform3D.IDENTITY, 1.0, 1.0, 1, [], segs)
+static func _at(x: float, y: float, z: float, yaw := 0.0) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, yaw), Vector3(x, y, z))
 
 
 static func _around(angle: float, radius: float, y := 0.0) -> Vector3:
 	return Vector3(sin(angle) * radius, y, -cos(angle) * radius)
 
 
-## Rounded tree crown made of overlapping balls.
-func _tree(kit: MeshKit, at: Vector3, size: float, leaf := Toon.LEAF) -> void:
-	kit.tube([at, at + Vector3(0.1, 1.0, 0) * size, at + Vector3(0, 2.0, 0.1) * size], [0.18 * size, 0.13 * size, 0.1 * size], Toon.WOOD)
-	for i in 7:
-		var a := TAU * i / 6.0
-		var out := Vector3(cos(a) * 0.75, 2.2 + 0.25 * sin(i * 2.4), sin(a) * 0.75) if i < 6 else Vector3(0, 2.95, 0)
-		kit.ball(at + out * size, Vector3(0.8, 0.62, 0.8) * size, leaf.lightened(0.14) if i == 6 else leaf.darkened(0.06 * (i % 3)), Vector3.ZERO, 14)
+static func _floor(k: CityMesh, area: Rect2, y: float, skin: int, col: Color) -> void:
+	k.kind = skin
+	var a := area.position
+	var b := area.end
+	k.quad(Vector3(a.x, y, b.y), Vector3(b.x, y, b.y), Vector3(b.x, y, a.y), Vector3(a.x, y, a.y), col)
+	k.kind = CityMesh.PAINT
 
 
-## String of light bulbs or pennants hanging between two points.
-func _garland(kit: MeshKit, from: Vector3, to: Vector3, count: int, bulbs: bool) -> void:
-	var points := PackedVector3Array()
-	for i in 9:
-		var t := i / 8.0
-		points.append(from.lerp(to, t) + Vector3.DOWN * sin(t * PI) * from.distance_to(to) * 0.09)
-	var radii := PackedFloat32Array()
-	radii.resize(9)
-	radii.fill(0.02)
-	kit.tube(points, radii, Toon.INK, 1.0, Vector3.UP, 5, 1)
-	var tones: Array[Color] = [Toon.VERMILION, Toon.CREAM, Toon.SEA, Color("ffc65c")]
+## The plaza's holographic ring.
+func _ring() -> void:
+	var k := CityMesh.new()
+	var veil := CityMesh.new()
+	CityLandmarks.duel_ring(k, veil)
+	var offset := Vector3(-CityLayout.RING.x, -RING_TOP, -CityLayout.RING.y)
+	_add(k).position = offset
+	_add(veil, CityMaterials.barrier()).position = offset
+
+
+func _building(k: CityMesh, kind: String, x: float, z: float, facing: Vector2, width: float, depth: float, floors: int) -> void:
+	var lot := CityLayout.Lot.new()
+	lot.front = Vector2(x, z)
+	lot.facing = facing
+	lot.width = width
+	lot.depth = depth
+	lot.floors = floors
+	lot.kind = kind
+	lot.id = absi(int(x * 7.0 + z * 13.0)) # seeds colours and details
+	if kind in ["taller", "bazar", "boutique", "clinica", "ramen"]:
+		CityShops.new(_houses).build(k, lot)
+	else:
+		_houses.build(k, lot)
+
+
+## Hazy towers between two angles (0 is -Z, growing clockwise seen from above).
+func _skyline(from: float, to: float, count: int, near := 115.0, far := 200.0, base := -4.0) -> void:
+	var k := CityMesh.new()
+	var tints: Array[Color] = [Color("bcc4c6"), Color("cdc6ba"), Color("a3b2ba"), Color("c2bab0")]
 	for i in count:
-		var t := (i + 0.5) / count
-		var p := from.lerp(to, t) + Vector3.DOWN * sin(t * PI) * from.distance_to(to) * 0.09
-		if bulbs:
-			kit.rbox(p + Vector3.DOWN * 0.08, Vector3(0.09, 0.14, 0.09), 0.02, Toon.INK)
-			kit.ball(p + Vector3.DOWN * 0.24, Vector3(0.13, 0.15, 0.13), Color("ffe6a0"), Vector3.ZERO, 10)
+		var a := lerpf(from, to, (i + _rng.randf_range(0.15, 0.85)) / count)
+		var t := Transform3D(Basis(Vector3.UP, -roundf(a / 0.4) * 0.4), _around(a, _rng.randf_range(near, far), base))
+		var h := _rng.randf_range(24.0, 52.0)
+		var w := _rng.randf_range(9.0, 15.0)
+		var c := tints[i % 4].lerp(CityMaterials.HAZE, 0.42)
+		k.walls(t, 0, 0, 0, w, h, w * 0.8, c, c, CityMesh.TOWER)
+		k.kind = CityMesh.PAINT
+		k.box(t, 0, h, 0, w + 0.5, 1.0, w * 0.8 + 0.5, c)
+		k.box(t, w * 0.1, h + 1.0, 0, w * 0.45, 3.0, w * 0.4, CityMesh.shade(c, -0.1))
+		if i % 3 == 0:
+			k.walls(t, w * 0.62, 0, 0, w * 0.5, h * 0.66, w * 0.7, c, c, CityMesh.TOWER)
+			k.kind = CityMesh.PAINT
+			k.box(t, w * 0.62, h * 0.66, 0, w * 0.5, 0.8, w * 0.7, c)
+		if i % 4 == 1:
+			k.box(t, 0, h + 4.0, 0, 0.4, 8, 0.4, Color("8c9296"))
+	_add(k, CityMaterials.far_surface())
+
+
+## Two layers of ridges that melt into the horizon.
+func _ridges(base: float, land := 1.0) -> void:
+	var k := CityMesh.new()
+	for layer in 2:
+		var far := 330.0 - layer * 50.0
+		var tone: Color = [Color("8fc4e2"), Color("7fb8cf")][layer]
+		for i in 72:
+			var h: Array[float] = []
+			for a: float in [TAU * i / 72, TAU * (i + 1) / 72]:
+				h.append(base + (34.0 - layer * 12.0) * land * maxf(0.12, 0.55 + 0.28 * sin(a * 6.0 + layer * 2.1) + 0.16 * sin(a * 15.0 + layer)))
+			var p := _around(TAU * i / 72, far)
+			var q := _around(TAU * (i + 1) / 72, far)
+			k.quad2(p + Vector3.UP * (base - 8.0), q + Vector3.UP * (base - 8.0), q + Vector3.UP * h[1], p + Vector3.UP * h[0], CityMaterials.HAZE, tone)
+	_add(k, CityMaterials.backdrop())
+
+
+func _sea(area: Rect2, y: float) -> void:
+	var k := CityMesh.new()
+	var a := area.position
+	var b := area.end
+	var p: Array[Vector3] = [Vector3(a.x, y, b.y), Vector3(b.x, y, b.y), Vector3(b.x, y, a.y), Vector3(a.x, y, a.y)]
+	k.foam_quad(p, [0.0, 0.0, 0.0, 0.0])
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/presentation/world/water.gdshader")
+	mat.set_shader_parameter("grain", CityMaterials.grain())
+	_add(k, mat)
+
+
+func _wire(k: CityMesh, a: Vector3, b: Vector3, sag: float, pendants := 0) -> void:
+	var last := a
+	for i in range(1, 9):
+		var p := a.lerp(b, i / 8.0) + Vector3.DOWN * sin(i / 8.0 * PI) * sag
+		k.strut(last, p, 0.04, 0.04, INK)
+		last = p
+	for i in pendants:
+		var u := (i + 0.5) / pendants
+		_props.put("pendant", a.lerp(b, u) + Vector3.DOWN * (sin(u * PI) * sag + 0.6))
+
+
+## People who stopped to watch, just outside the barriers.
+func _onlookers(angles: Array[float], radius := 9.9) -> void:
+	var seats: Array[Transform3D] = []
+	for a in angles:
+		var at := _around(a, radius + _rng.randf_range(-0.2, 0.6), -RING_TOP)
+		seats.append(Transform3D(Basis(Vector3.UP, atan2(-at.x, -at.z) + _rng.randf_range(-0.2, 0.2)).scaled(Vector3.ONE * _rng.randf_range(1.05, 1.28)), at))
+		_props.put("contact", at + Vector3.UP * 0.045, 0.0, 0.42)
+	add_child(BattleCrowd.make(seats, _rng, 0.0))
+
+
+# --- Plaza ---
+
+func _plaza() -> void:
+	_ring()
+	var k := CityMesh.new()
+	_floor(k, Rect2(-60, -60, 120, 120), -RING_TOP, CityMesh.PAVE, Color("c3b3a2"))
+	var south := Vector2(0, 1)
+	_building(k, "tienda", -18.6, -17.5, south, 8.0, 8.0, 4)
+	_building(k, "bazar", -9.2, -17.5, south, 10.0, 8.0, 2)
+	_building(k, "tienda", 0.2, -17.5, south, 7.6, 8.0, 3)
+	_building(k, "ramen", 9.0, -17.0, south, 8.0, 7.0, 1)
+	_building(k, "tienda", 18.4, -17.5, south, 9.0, 8.0, 5)
+	for row: Array in [[-1.0, [["casa", -8.5, 8.0, 3], ["tienda", 0.5, 8.0, 2], ["tienda", 10.0, 9.0, 4]]], [1.0, [["tienda", -7.5, 8.6, 3], ["casa", 1.8, 8.0, 2], ["tienda", 11.2, 9.0, 3]]]]:
+		for item: Array in row[1]:
+			_building(k, item[0], row[0] * 20.5, item[1], Vector2(-row[0], 0), item[2], 8.0, item[3])
+	for item: Array in [["tienda", -16.0, 9.0, 3], ["clinica", -5.0, 11.0, 2], ["tienda", 5.6, 8.6, 4], ["casa", 15.6, 9.0, 3]]:
+		_building(k, item[0], item[1], 21.0, Vector2(0, -1), item[2], 8.0, item[3])
+	for x: float in [-13.4, 13.8]:
+		_props.put("pole", Vector3(x, 0, -15.0))
+	for y: float in [7.5, 7.1, 6.6]:
+		_wire(k, Vector3(-13.4, y, -15.0), Vector3(13.8, y, -15.0), 0.7)
+		_wire(k, Vector3(13.8, y, -15.0), Vector3(34, y + 0.5, -14.0), 0.7)
+		_wire(k, Vector3(-13.4, y, -15.0), Vector3(-34, y + 0.5, -14.0), 0.7)
+	_add(k, null, true)
+	_viaduct(-34.0, 9.5)
+	_skyline(-1.5, 1.5, 17)
+	_skyline(2.2, 4.1, 8)
+	for spot: Vector3 in [Vector3(-12.6, 0, -9.4), Vector3(12.8, 0, -8.6), Vector3(-13.6, 0, 9.6), Vector3(13.4, 0, 10.4)]:
+		_props.tree("tree_%d" % (_rng.randi() % 3), spot, _rng.randf() * TAU, 0.95)
+	_props.tree("blossom", Vector3(-14.6, 0, 0.8), 0.4, 0.9)
+	for item: Array in [["hedge_box", -5.0, -13.0, 0.0], ["hedge_box", 4.4, -13.0, 0.0], ["bench", -1.6, -12.6, PI], ["lamp", -7.4, -11.6, 0.0], ["lamp", 8.0, -11.4, 0.0], ["vending", 4.6, -16.6, 0.0],
+			["planter", 14.0, -3.4, 0.0], ["planter", 14.0, 3.6, 0.0], ["hedge_box", -13.8, -4.4, PI / 2], ["bike", -4.6, -16.0, 0.4], ["charger", 12.4, -13.0, 0.0], ["bins", 15.6, 6.0, PI / 2],
+			["hedge_box", 5.2, 13.6, 0.0], ["hedge_box", -5.4, 13.6, 0.0], ["lamp", 8.4, 12.4, 0.0], ["lamp", -8.6, 12.4, 0.0], ["bench", 0.0, 13.4, 0.0], ["kiosk", -15.4, 14.6, 2.4]]:
+		_props.put(item[0], Vector3(item[1], -RING_TOP, item[2]), item[3])
+	_onlookers([-1.95, -1.72, -1.2, -1.02, -0.72, 0.62, 0.8, 1.18, 1.36, 1.9, 2.2, -2.3])
+
+
+## Elevated line with a train that comes by now and then.
+func _viaduct(z: float, y: float) -> void:
+	var k := CityMesh.new()
+	var grey := Color("bdb8b0")
+	for i in 9:
+		var x := -80.0 + i * 20.0
+		k.kind = CityMesh.STONE
+		k.box(Transform3D.IDENTITY, x, 0, z, 1.6, y - 1.0, 1.6, grey)
+		k.kind = CityMesh.PAINT
+		k.box(Transform3D.IDENTITY, x, y - 1.6, z, 2.2, 0.9, 4.4, CityMesh.shade(grey, -0.12))
+	k.box(Transform3D.IDENTITY, 0, y - 0.8, z, 190, 0.9, 3.6, grey)
+	k.box(Transform3D.IDENTITY, 0, y + 0.1, z + 1.7, 190, 0.5, 0.2, STEEL)
+	k.kind = CityMesh.NEON
+	k.box(Transform3D.IDENTITY, 0, y - 0.35, z + 1.83, 190, 0.08, 0.04, CYAN)
+	_add(k)
+	var train := Node3D.new()
+	add_child(train)
+	for i in 4:
+		var car := MeshInstance3D.new()
+		car.mesh = CityRail.car(i in [0, 3]).to_mesh(CityMaterials.surface())
+		car.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		car.position.x = i * 10.6
+		car.rotation.y = PI / 2 if i == 0 else -PI / 2
+		train.add_child(car)
+	_movers.append(func(clock: float) -> void: train.position = Vector3(96.0 - fmod(clock * 15.0 + 78.0, 260.0), y + 0.2, z))
+
+
+# --- Dock ---
+
+func _dock() -> void:
+	_ring()
+	var k := CityMesh.new()
+	_floor(k, Rect2(-70, -12.5, 140, 80), -RING_TOP, CityMesh.SLAB, Color("bdb7ae"))
+	k.kind = CityMesh.STONE
+	k.box(Transform3D.IDENTITY, 0, -3.0, -12.8, 140, 3.05, 0.8, Color("c9c5bd"))
+	k.kind = CityMesh.PAINT
+	# Timber jetty and the freight that Perpetua keeps out of sight.
+	for i in 22:
+		k.kind = CityMesh.WOOD
+		k.box(Transform3D.IDENTITY, -9.5, -0.32, -14.0 - i * 0.62, 4.2, 0.16, 0.58, Color("a9825c") if i % 2 else Color("9a7552"))
+		k.kind = CityMesh.PAINT
+	for i in 5:
+		for s: float in [-1.0, 1.0]:
+			k.cylinder(_at(-9.5 + s * 2.2, -3, -14.4 - i * 3.0), 0.17, 0.15, 3.7, 8, Color("6d4c39"))
+	for item: Array in [[12.4, 0.0, -9.6, 0.12, Color("6f97a6")], [12.0, 2.5, -9.4, -0.05, Color("d8d4cb")], [15.8, 0.0, -4.0, 1.5, Color("b9654e")], [-13.8, 0.0, -9.0, -0.2, Color("d8d4cb")], [-16.8, 0.0, -3.4, 1.62, Color("6f97a6")], [16.4, 0.0, 5.2, 1.6, Color("d8d4cb")]]:
+		_container(k, _at(item[0], item[1] - RING_TOP, item[2], item[3]), item[4])
+	CityLandmarks.crane(k, Vector3(21.5, -RING_TOP, -7.4), 0.5, Color("c9614c"))
+	CityLandmarks.crane(k, Vector3(-27.0, -RING_TOP, -7.0), -0.35, Color("3f8f98"))
+	for i in 5:
+		_building(k, "galpon", -28.0 + i * 14.0, 21.0, Vector2(0, -1), 13.4, 11.0, 1)
+	_wire(k, Vector3(-11.0, 4.3, 11.6), Vector3(11.0, 4.3, 11.6), 0.8, 7)
+	for x: float in [-11.0, 11.0]:
+		k.cylinder(_at(x, -RING_TOP, 11.6), 0.12, 0.09, 4.5, 8, Color("5c6370"))
+	_add(k, null, true)
+	var tower := CityMesh.new()
+	var dials := CityMesh.new()
+	CityLandmarks.lighthouse(tower, dials)
+	var shift := Vector3(33, -1.2, -92) - CityLayout.LIGHTHOUSE
+	_add(tower).position = shift
+	_add(dials, Toon.material(Color("fff3d4"), {"glow": 0.5, "rim": 0.0})).position = shift
+	var bridge := CityMesh.new()
+	for i in 12:
+		bridge.box(Transform3D.IDENTITY, -190.0 + i * 24.0, -2, -128, 2.4, 11, 2.4, Color("b8b4ac"))
+	bridge.box(Transform3D.IDENTITY, -60, 9, -128, 290, 1.4, 4.0, Color("cfcac1"))
+	_add(bridge)
+	_sea(Rect2(-330, -330, 660, 317.5), -1.5)
+	_ridges(-2.0, 0.7)
+	_skyline(-1.5, -0.62, 9, 180.0, 250.0)
+	_skyline(1.05, 1.5, 4, 170.0, 240.0)
+	_skyline(1.8, 4.5, 12)
+	for item: Array in [[Vector3(-3.0, -1.5, -20), 1.75], [Vector3(6.5, -1.5, -27), 1.3], [Vector3(-22, -1.5, -26), 1.9], [Vector3(20, -1.5, -40), 1.45], [Vector3(-34, -1.5, -52), 1.6]]:
+		_props.put("boat", item[0], item[1])
+	for x: float in [-5.6, -1.6, 2.4, 6.4]:
+		_props.put("bollard", Vector3(x, 0, -11.9))
+	for item: Array in [["crate", -11.4, -5.6, 0.2], ["crate", -12.5, -5.2, 0.7], ["barrel", 11.0, -6.2, 0.0], ["barrel", 11.6, -5.4, 0.0], ["crate", 13.0, 8.6, 0.3], ["lamp", 9.2, -11.4, 0.0], ["lamp", -12.0, 12.6, 0.0], ["crate", -13.4, 7.4, 0.5], ["barrel", -12.4, 8.4, 0.0]]:
+		_props.put(item[0], Vector3(item[1], -RING_TOP, item[2]), item[3])
+	_onlookers([-1.05, 0.95, 1.12])
+
+
+## Freight box marked with the open ring of Perpetua.
+func _container(k: CityMesh, t: Transform3D, col: Color) -> void:
+	k.box(t, 0, 0, 0, 5.6, 2.5, 2.3, col)
+	for s: float in [-1.0, 1.0]:
+		for i in 13:
+			k.box(t, -2.55 + i * 0.425, 0.2, s * 1.16, 0.13, 2.1, 0.05, CityMesh.shade(col, -0.12))
+		k.box(t, 0, 0.55, s * 1.2, 1.7, 1.5, 0.05, CREAM)
+		for i in 14:
+			var a := TAU * i / 16.0 + 0.6
+			var b := a + TAU / 16.0
+			k.strut(t * Vector3(cos(a) * 0.5, 1.3 + sin(a) * 0.5, s * 1.24), t * Vector3(cos(b) * 0.5, 1.3 + sin(b) * 0.5, s * 1.24), 0.14, 0.05, Color("3fa376"), t.basis.z)
+	for x: float in [-2.75, 2.75]:
+		k.box(t, x, 0, 0, 0.16, 2.56, 2.42, CityMesh.shade(col, -0.25))
+
+
+# --- Shrine ---
+
+func _shrine() -> void:
+	_ring()
+	var k := CityMesh.new()
+	for ix in range(-7, 8):
+		for iz in range(-7, 8):
+			var c := CityMesh.shade(Color("bfb9ab"), -0.09 if (ix + iz) % 2 else 0.04)
+			k.box(Transform3D.IDENTITY, ix * 2.0, -RING_TOP - 0.3, iz * 2.0, 1.97, 0.3, 1.97, c)
+	_hall(k, _at(0, -RING_TOP, -17.5, PI))
+	CityLandmarks._gate(k, Vector3(0, -RING_TOP, 15.8), 4.6, 6.4)
+	for x: float in [-13.4, 13.4]:
+		CityLandmarks._gate(k, Vector3(x, -RING_TOP, -13.4), 2.0, 4.2)
+	k.kind = CityMesh.GRASS
+	# Hillside around the court, rising towards the back.
+	for i in 40:
+		for ring in 5:
+			var p: Array[Vector3] = []
+			for c: Vector2i in [Vector2i(i, ring), Vector2i(i, ring + 1), Vector2i(i + 1, ring + 1), Vector2i(i + 1, ring)]:
+				var a := TAU * c.x / 40.0
+				var r: float = [15.2, 21.0, 30.0, 46.0, 74.0, 120.0][c.y]
+				var lift: float = [-0.12, 0.5, 3.2, 7.5, 12.5, 14.0][c.y]
+				p.append(_around(a, r * (1.0 + 0.05 * sin(a * 5.0)), lift * (0.55 + 0.45 * cos(a)) * (0.85 + 0.25 * sin(a * 3.0 + 1.0)) - 0.02))
+			k.quad(p[3], p[2], p[1], p[0], Color("93b377"))
+	k.kind = CityMesh.PAINT
+	_add(k, null, true)
+	for i in 34:
+		var a := TAU * i / 34.0 + _rng.randf_range(-0.05, 0.05)
+		if absf(sin(a)) < 0.42 and cos(a) < 0.0:
+			continue
+		var r := _rng.randf_range(20.0, 27.0) if absf(sin(a)) > 0.5 else _rng.randf_range(29.0, 36.0)
+		var kinds: Array[String] = ["tree_0", "tree_1", "tall_0", "pine_0", "tree_2", "pine_1", "blossom"]
+		_props.tree(kinds[_rng.randi() % 7], _around(a, r, 0.4 + maxf(0.0, cos(a)) * (r - 18.0) * 0.32), _rng.randf() * TAU, _rng.randf_range(1.0, 1.5))
+	for item: Array in [["blossom", -11.8, -8.8, 1.1], ["blossom", 12.4, -7.6, 1.0], ["pine_0", -13.4, 6.6, 1.0], ["blossom", 13.0, 9.0, 1.0]]:
+		_props.tree(item[0], Vector3(item[1], -RING_TOP, item[2]), item[3], item[3])
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-10.4, 11.6]:
+			_props.put("stone_lamp", Vector3(s * 4.6, -RING_TOP, z))
+		_props.put("stone_lamp", Vector3(s * 11.2, -RING_TOP, 1.0))
+	for i in 26:
+		_props.put("bush", _around(TAU * i / 26.0, _rng.randf_range(15.6, 17.6), 0.0), _rng.randf() * TAU, _rng.randf_range(0.8, 1.3))
+	_ridges(4.0)
+	_skyline(-1.25, -0.35, 7, 110.0, 170.0, 4.0)
+	_skyline(0.45, 1.3, 7, 110.0, 170.0, 4.0)
+	_skyline(2.3, 4.0, 9, 95.0, 160.0, -14.0)
+	_petals()
+
+
+## Hall of the winding key: stilted platform, red posts and a deep curved roof.
+func _hall(k: CityMesh, t: Transform3D) -> void:
+	k.box(t, 0, 0, 4, 13, 0.9, 10, Color("bab6b2"))
+	for i in 3:
+		k.box(t, 0, 0, -1.2 - i * 0.45, 5.0, 0.9 - (i + 1) * 0.22, 0.5, Color("c6c3c0"))
+	k.walls(t, 0, 0.9, 4.6, 9.6, 4.2, 6.6, Color("d9c4a2"), CREAM)
+	k.kind = CityMesh.PAINT
+	for x: float in [-5.6, -2.6, 2.6, 5.6]:
+		k.cylinder(t.translated_local(Vector3(x, 0.9, -0.4)), 0.24, 0.22, 4.4, 8, VERMILION)
+		k.box(t, x, 5.0, -0.4, 0.8, 0.35, 0.9, Color("7a4f38"))
+	k.box(t, 0, 5.2, -0.4, 12.4, 0.35, 0.4, VERMILION)
+	for x: float in [-3.4, 3.4]:
+		for i in 8:
+			k.box(t, x - 0.95 + i * 0.27, 1.2, 1.22, 0.09, 3.2, 0.08, Color("7a4f38"))
+	k.box(t, 0, 0.95, 1.22, 2.8, 3.6, 0.1, Color("3f5a78"))
+	k.wind_key(t.translated_local(Vector3(0, 1.4, 1.1)), 2.5, BRASS)
+	_houses.hip_roof(k, t.translated_local(Vector3(0, 0, -1.4)), 12.4, 11.0, 5.5, 3.6, 1.6, Color("3f7f86"))
+	k.box(t, 0, 9.3, 4.1, 3.6, 0.5, 0.7, BRASS)
+	for s: float in [-1.0, 1.0]:
+		k.beam(t * Transform3D(Basis(Vector3.BACK, s * 0.9), Vector3(s * 1.9, 9.9, 4.1)), Vector3(1.8, 0.24, 0.3), BRASS)
+
+
+## Blossom petals drifting over the court.
+func _petals() -> void:
+	const COUNT := 46
+	var petal := CityMesh.new()
+	petal.quad(Vector3(-0.05, -0.03, 0), Vector3(0.05, -0.03, 0), Vector3(0.05, 0.03, 0), Vector3(-0.05, 0.03, 0), Color.WHITE)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color("f7c3d2")
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = petal.to_mesh(mat)
+	multi.instance_count = COUNT
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = multi
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = AABB(Vector3(-14, 0, -14), Vector3(28, 8, 28))
+	add_child(node)
+	var seeds := PackedVector3Array()
+	for i in COUNT:
+		seeds.append(Vector3(_rng.randf_range(-13, 13), _rng.randf() * 7.0, _rng.randf_range(-13, 13)))
+	_movers.append(func(clock: float) -> void:
+		for i in COUNT:
+			var p := seeds[i]
+			p.y = fposmod(p.y - clock * 0.55, 7.0)
+			p.x = wrapf(p.x + clock * 0.5 + sin(clock * 1.3 + i) * 0.4, -13.0, 13.0)
+			multi.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(clock * 2.0 + i, clock * 1.4 + i * 2.0, 0)), p)))
+
+
+# --- Lighthouse ---
+
+func _lighthouse() -> void:
+	_ring()
+	const SIDES := 16
+	const RADIUS := 12.4
+	var k := CityMesh.new()
+	k.kind = CityMesh.WOOD
+	for i in 22:
+		var x := -13.0 + i * 1.2
+		var half := sqrt(maxf(0.0, 13.4 * 13.4 - x * x))
+		k.quad(Vector3(x, -RING_TOP, half), Vector3(x + 1.17, -RING_TOP, half), Vector3(x + 1.17, -RING_TOP, -half), Vector3(x, -RING_TOP, -half), CityMesh.shade(Color("a88a6c"), [-0.06, 0.02, -0.02, 0.05][i % 4]))
+	k.kind = CityMesh.PAINT
+	# Wall staves with tall windows over the bay between them.
+	var wide := 2.0 * RADIUS * tan(PI / SIDES)
+	for i in SIDES:
+		var a := TAU * i / SIDES
+		var t := Transform3D(Basis(Vector3.UP, -a), _around(a, RADIUS, -RING_TOP))
+		k.kind = CityMesh.PANEL
+		var wall := Color("c9c2b4") if i % 2 else Color("d3ccbd")
+		if i % 2 and i != 0:
+			k.box(t, 0, 0, 0, wide, 1.5, 0.5, wall)
+			k.box(t, 0, 7.0, 0, wide, 7.0, 0.5, wall)
+			k.kind = CityMesh.PAINT
+			k.box(t, 0, 1.5, 0.1, wide, 0.18, 0.9, BRASS)
+			for x: float in [-wide * 0.47, 0.0, wide * 0.47]:
+				k.box(t, x, 1.6, 0, 0.16, 5.4, 0.2, Color("3f5a78"))
+			for y: float in [4.3, 6.8]:
+				k.box(t, 0, y, 0, wide, 0.16, 0.2, Color("3f5a78"))
 		else:
-			var side := (to - from).normalized()
-			kit.plate([Vector2(-0.2, 0), Vector2(0.2, 0), Vector2(0, -0.48)], 0.02, tones[i % 4],
-				Transform3D(Basis(side, Vector3.UP, side.cross(Vector3.UP)), p), 1)
+			k.box(t, 0, 0, 0, wide + 0.05, 14.0, 0.5, wall)
+			k.kind = CityMesh.PAINT
+			k.box(t, 0, 0, 0.3, 0.5, 14.0, 0.3, Color("5a6f86"))
+			k.box(t, 0, 0, 0.35, 0.9, 0.9, 0.5, INK)
+			k.kind = CityMesh.NEON
+			k.box(t, 0, 1.4, 0.47, 0.12, 2.4, 0.04, CYAN)
+		k.kind = CityMesh.PAINT
+		k.box(t, 0, 0, 0.3, wide, 0.45, 0.2, Color("6d4c39"))
+		k.box(t, 0, 7.5, 0.35, wide + 0.1, 0.35, 0.5, BRASS)
+	# Copper pipes and a drive shaft tie the gears together.
+	for s: float in [-1.0, 1.0]:
+		k.strut(Vector3(s * 4.6, 0, -11.2), Vector3(s * 4.6, 12, -11.2), 0.22, 0.22, Color("b5764f"))
+		k.strut(Vector3(s * 5.0, 0, -11.0), Vector3(s * 5.0, 12, -11.0), 0.14, 0.14, Color("b5764f"))
+		k.strut(Vector3(s * 4.6, 9.2, -11.0), Vector3(s * 9.0, 9.2, -8.0), 0.2, 0.2, Color("8a8f98"))
+	_add(k)
+	_clock_face()
+	for item: Array in [[-5.6, 3.7, -9.9, 1.7, 14, 0.35, BRASS], [-4.3, 6.9, -10.4, 1.2, 10, -0.52, Color("b5764f")], [5.8, 3.3, -9.8, 1.5, 12, -0.4, Color("b5764f")],
+			[4.6, 6.8, -10.3, 1.7, 15, 0.32, BRASS], [8.6, 8.0, -7.6, 1.6, 13, -0.4, BRASS], [-8.8, 7.8, -7.4, 1.6, 13, 0.4, Color("8a97a8")],
+			[-10.6, 8.6, 3.0, 1.9, 16, 0.3, BRASS], [10.8, 8.4, 2.6, 1.8, 15, -0.3, Color("b5764f")], [4.0, 8.6, 10.4, 1.9, 16, 0.3, BRASS], [-4.4, 8.2, 10.4, 1.5, 12, -0.38, Color("8a97a8")]]:
+		_gear(Vector3(item[0], item[1], item[2]), item[3], item[4], item[5], item[6])
+	_sea(Rect2(-330, -330, 660, 660), -26.0)
+	_ridges(-27.0, 0.9)
+	_skyline(2.0, 4.4, 16, 90.0, 160.0, -27.0)
+	_skyline(-1.6, -0.9, 5, 120.0, 170.0, -27.0)
+
+
+func _gear(at: Vector3, radius: float, teeth: int, speed: float, color: Color) -> void:
+	var k := CityMesh.new()
+	k.gear(Transform3D.IDENTITY, radius, teeth, 0.3, color, CityMesh.shade(color, -0.3))
+	var node := _add(k, null, true)
+	node.position = at
+	var yaw := atan2(at.x, at.z)
+	_movers.append(func(clock: float) -> void: node.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, clock * speed))
+
+
+## The Great Clock seen from inside, stopped at 11:11.
+func _clock_face() -> void:
+	var centre := Vector3(0, 5.3, -11.7)
+	var dial := CityMesh.new()
+	var k := CityMesh.new()
+	for i in 40:
+		var a := TAU * i / 40.0
+		var b := TAU * (i + 1) / 40.0
+		var p := Vector3(cos(a), sin(a), 0)
+		var q := Vector3(cos(b), sin(b), 0)
+		dial.quad(centre, centre + p * 3.1, centre + q * 3.1, centre, Color.WHITE)
+		k.quad(centre + p * 3.05 + Vector3(0, 0, 0.35), centre + p * 3.5 + Vector3(0, 0, 0.35), centre + q * 3.5 + Vector3(0, 0, 0.35), centre + q * 3.05 + Vector3(0, 0, 0.35), BRASS)
+		k.quad(centre + p * 3.05, centre + p * 3.05 + Vector3(0, 0, 0.35), centre + q * 3.05 + Vector3(0, 0, 0.35), centre + q * 3.05, CityMesh.shade(BRASS, -0.3))
+	_add(dial, Toon.material(Color("fff1cf"), {"glow": 0.3, "rim": 0.0}))
+	for i in 12:
+		var a := TAU * i / 12.0
+		k.box(Transform3D(Basis(Vector3.BACK, -a), centre + Vector3(sin(a), cos(a), 0) * 2.35 + Vector3(0, 0, 0.12)), 0, 0, 0, 0.14, 0.5, 0.06, INK)
+	for hand: Array in [[(11.0 + 11.0 / 60.0) / 12.0, 1.5, 0.22], [11.0 / 60.0, 2.3, 0.13]]:
+		k.box(Transform3D(Basis(Vector3.BACK, -TAU * hand[0]), centre + Vector3(0, 0, 0.2)), 0, -0.3, 0, hand[2], hand[1] + 0.3, 0.07, INK)
+	k.bead(centre + Vector3(0, 0, 0.25), 0.22, VERMILION)
+	_add(k)
 
 
 # --- Stadium ---
 
-## Shape between two regular hexagons of apothem `inner` and `outer`, flat side towards the camera.
-func _hex_band(kit: MeshKit, y: float, inner: float, outer: float, thick: float, color: Color, inset := 0.0) -> void:
+## Strip of the hexagon between two apothems and heights; walking outwards or upwards it faces the ring.
+func _hex(k: CityMesh, r0: float, y0: float, r1: float, y1: float, panels: int, a: Color, b: Color, gap := 0.0) -> void:
 	for i in 6:
-		var a := TAU * i / 6.0
-		var near := inner * tan(PI / 6.0) - inset
-		var far := outer * tan(PI / 6.0) - inset
-		kit.plate([Vector2(-near, inner), Vector2(near, inner), Vector2(far, outer), Vector2(-far, outer)], thick, color,
-			Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.RIGHT, -PI / 2), Vector3(0, y - thick * 0.5, 0)), 1, 0.012)
-
-
-## Triangular steel truss with zigzag bracing.
-func _truss(kit: MeshKit, from: Vector3, to: Vector3, gauge: float, color: Color) -> void:
-	var way := (to - from).normalized()
-	var side := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
-	var up := side.cross(way)
-	var rails: Array[Vector3] = [side * gauge * 0.5, -side * gauge * 0.5, up * gauge * 0.85]
-	var radii: PackedFloat32Array = [gauge * 0.1, gauge * 0.1]
-	for rail in rails:
-		kit.tube([from + rail, to + rail], radii, color, 1.0, up, 6, 1)
-	var bays := maxi(int(from.distance_to(to) / (gauge * 1.5)), 2)
-	radii = [gauge * 0.055, gauge * 0.055]
-	for i in bays:
-		var a := from.lerp(to, float(i) / bays)
-		var b := from.lerp(to, float(i + 1) / bays)
-		for k in 3:
-			kit.tube([a + rails[k], b + rails[(k + 1) % 3]], radii, color, 1.0, up, 4, 1)
+		for n in panels:
+			var p: Array[Vector3] = []
+			for c: Vector3 in [Vector3(n + 1, r0, y0), Vector3(n + 1, r1, y1), Vector3(n, r1, y1), Vector3(n, r0, y0)]:
+				var u := lerpf(-1.0, 1.0, c.x / panels) * tan(PI / 6.0) * c.y
+				u += gap if c.x == n else -gap
+				p.append(Vector3(u, c.z, -c.y).rotated(Vector3.UP, -TAU * i / 6.0))
+			k.quad(p[0], p[1], p[2], p[3], a if (i + n) % 2 == 0 else b)
 
 
 func _stadium() -> void:
-	const STEEL := Color("dfe5ee")
-	const FRAME := Color("4b5876")
-	_plane(Color("8d9ab8"), Vector2(140, 140), -0.75)
-	# Raised hexagonal ring of armoured floor plates.
-	var kit := MeshKit.new()
-	_hex_band(kit, -0.02, 0.0, 6.4, 0.5, FRAME)
-	_hex_band(kit, -0.3, 6.3, 7.1, 0.4, STEEL)
-	_place(kit.to_mesh())
-	kit = MeshKit.new()
-	_hex_band(kit, 0.0, 0.0, 1.25, 0.06, Color("f3f1ea"), 0.012)
-	for ring: Array in [[1.3, 2.9, Color("dcdfe6")], [2.95, 4.55, Color("eeece6")], [4.6, 5.55, Color("dcdfe6")]]:
-		_hex_band(kit, 0.0, ring[0], ring[1], 0.06, ring[2], 0.02)
+	const LOW := -0.35
+	var k := CityMesh.new()
+	# Ring: armoured plates around a dark core.
+	_hex(k, 0.02, 0, 1.5, 0, 1, Color("3f4850"), Color("465058"))
+	_hex(k, 1.62, 0, 3.3, 0, 2, Color("b9b5ae"), Color("c4c0b8"), 0.012)
+	_hex(k, 3.34, 0, 5.0, 0, 3, Color("a9a7a3"), Color("b3b0aa"), 0.012)
+	_hex(k, 5.12, 0, 6.3, 0, 4, Color("4a535b"), Color("525c64"), 0.012)
+	_hex(k, 6.3, 0, 6.5, 0, 1, CREAM, CREAM)
+	_hex(k, 6.5, 0, 6.5, LOW, 1, INK, INK)
+	_hex(k, 6.5, LOW, 9.4, LOW, 5, Color("8f959b"), Color("878d94"))
+	k.kind = CityMesh.NEON
+	_hex(k, 1.55, 0.002, 1.62, 0.002, 1, CYAN, CYAN)
+	_hex(k, 5.05, 0.002, 5.12, 0.002, 1, CYAN, CYAN)
+	_hex(k, 6.505, -0.14, 6.505, -0.2, 1, CYAN, CYAN)
+	k.kind = CityMesh.PAINT
+	# Team halves are read from the floor marks.
+	for s: float in [-1.0, 1.0]:
+		for i in 3:
+			k.box(Transform3D.IDENTITY, 0, 0.0, s * (4.0 + i * 0.28), 1.5 - i * 0.45, 0.012, 0.12, Color("4fa3d8") if s > 0.0 else Color("e0694f"))
 	for i in 6:
-		var a := TAU * i / 6.0
-		var turn := Basis(Vector3.UP, -a)
-		for x: float in [-1.0, 1.0]:
-			for r: float in [3.1, 4.4]:
-				kit.ball(turn * Vector3(x * r * 0.5, 0.0, -r), Vector3(0.05, 0.015, 0.05), FRAME, Vector3.ZERO, 8)
-	_place(kit.to_mesh(), 1.0)
-	kit = MeshKit.new()
-	_hex_band(kit, 0.012, 1.02, 1.14, 0.02, Toon.VERMILION)
-	_hex_band(kit, 0.012, 4.52, 4.63, 0.02, Toon.INDIGO)
+		var a := TAU * (i + 0.5) / 6.0
+		var post := Transform3D(Basis(Vector3.UP, -a), _around(a, 8.3, LOW))
+		k.cylinder(post, 0.42, 0.34, 0.6, 8, INK)
+		k.cylinder(post.translated(Vector3(0, 0.6, 0)), 0.2, 0.17, 1.0, 8, STEEL)
+		k.kind = CityMesh.NEON
+		k.cylinder(post.translated(Vector3(0, 1.6, 0)), 0.21, 0.21, 0.12, 8, CYAN)
+		k.kind = CityMesh.PAINT
+		if i % 3 == 2:
+			continue
+		var b := TAU * (i + 1) / 6.0
+		var face := Transform3D(Basis(Vector3.UP, -b), _around(b, 7.3, LOW))
+		k.box(face, 0, 0, 0, 7.0, 0.34, 0.6, Color("5a5f66"))
+		k.kind = CityMesh.NEON
+		k.box(face, 0, 0.34, 0, 6.6, 0.05, 0.14, CYAN)
+		k.kind = CityMesh.PAINT
+		for x: float in [-1.7, 1.7]:
+			CityBuildings.holo_panel(k, _houses.holo, face.translated_local(Vector3(x, 1.2, 0)), Vector2(3.3, 1.55), CYAN, (i + int(x > 0.0)) % 4)
+	# Wall with light panels, terraces and the upper bowl.
+	_hex(k, 9.4, LOW, 9.4, 1.05, 5, Color("d5d2cb"), Color("cdc9c1"))
+	_hex(k, 9.4, 1.05, 9.7, 1.05, 1, STEEL, STEEL)
+	k.kind = CityMesh.NEON
+	_hex(k, 9.385, 0.86, 9.385, 0.92, 1, CYAN, CYAN)
+	k.kind = CityMesh.PAINT
 	for i in 6:
-		# Hazard chevrons on the lip.
-		var turn := Basis(Vector3.UP, -TAU * i / 6.0)
-		for n in 13:
-			kit.plate([Vector2(-0.19, 5.68), Vector2(0.05, 5.68), Vector2(0.26, 6.28), Vector2(0.02, 6.28)], 0.02, Color("f2b632") if n % 2 == 0 else Toon.INK,
-				Transform3D(turn * Basis(Vector3.RIGHT, -PI / 2), turn * Vector3((n - 6) * 0.47, 0.0, 0.0)), 1, 0.004)
-	_place(kit.to_mesh(), 0.0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Glowing edge of the ring and corner pylons.
-	kit = MeshKit.new()
-	_hex_band(kit, -0.13, 6.38, 6.46, 0.08, Color.WHITE)
-	for i in 6:
-		kit.rbox(_around(TAU * (i + 0.5) / 6.0, 7.35, 0.62), Vector3(0.34, 0.5, 0.34), 0.03, Color.WHITE, Vector3(0, -60.0 * (i + 0.5), 0))
-	_place(kit.to_mesh(), 0.0).material_override = Toon.material(Color("3fc4dc"), {"glow": 0.35, "rim": 0.0})
-	kit = MeshKit.new()
-	for i in 6:
-		var turn := Vector3(0, -60.0 * (i + 0.5), 0)
-		var foot := _around(TAU * (i + 0.5) / 6.0, 7.35)
-		kit.rbox(foot + Vector3.UP * -0.1, Vector3(0.8, 0.9, 0.8), 0.08, STEEL, turn, Vector2(0.7, 0.7))
-		kit.rbox(foot + Vector3.UP * 0.98, Vector3(0.62, 0.22, 0.62), 0.05, FRAME, turn)
-	_place(kit.to_mesh())
-
-	# Stands: hexagonal terraces behind a wall of light panels.
-	kit = MeshKit.new()
-	for step in 5:
-		_hex_band(kit, 1.0 + step * 0.8, 9.6 + step * 1.35, 11.0 + step * 1.35, 0.8 + step * 0.8, Color("c3cbdc") if step % 2 else Color("d5dbe7"))
-	_hex_band(kit, 1.35, 9.35, 9.62, 2.2, STEEL)
-	_hex_band(kit, 6.0, 16.4, 17.0, 6.8, FRAME)
-	_place(kit.to_mesh())
-	kit = MeshKit.new()
-	var tones: Array[Color] = [Toon.VERMILION, Toon.INDIGO, Toon.SEA]
-	for i in 6:
-		var turn := Basis(Vector3.UP, -TAU * i / 6.0)
 		for n in 5:
-			var at := turn * Vector3((n - 2) * 2.05, 0.4, -9.3)
-			kit.plate([Vector2(-0.95, -0.42), Vector2(0.8, -0.42), Vector2(0.95, -0.27), Vector2(0.95, 0.42), Vector2(-0.8, 0.42), Vector2(-0.95, 0.27)],
-				0.06, tones[(i + n) % 3], Transform3D(turn, at), 1)
-	_place(kit.to_mesh(), 1.5)
-
-	# Light rig: hexagonal truss hung from six masts, with floodlights aimed at the ring.
-	var white := Color("eef2f7")
-	kit = MeshKit.new()
-	var corners := PackedVector3Array()
+			var t := Transform3D(Basis(Vector3.UP, -TAU * i / 6.0), Vector3.ZERO).translated_local(Vector3((n - 2) * 2.05, LOW + 0.3, -9.36))
+			k.box(t, 0, 0, 0, 1.72, 0.72, 0.05, [Color("3a5f7e"), Color("b85a48"), Color("3c8288")][(i + n) % 3])
+			_mark(k, t.translated_local(Vector3(0, 0.36, 0.05)), (i * 2 + n) % 4, 0.24, CREAM)
+	for row in 5:
+		var r := 9.7 + row * 1.3
+		var y := 1.05 + row * 0.75
+		_hex(k, r, y, r + 1.3, y, 6, Color("a7a49f"), Color("aeaba5"))
+		_hex(k, r + 1.3, y, r + 1.3, y + 0.75, 6, Color("bdb9b2"), Color("b7b3ac"))
+	_hex(k, 16.2, 4.8, 17.0, 7.6, 6, Color("8f9aa6"), Color("99a4af"))
+	# Roof: open crown with a lit lip; sky and skyline show under and over it.
+	_hex(k, 19.5, 11.6, 13.4, 10.4, 4, Color("c9ced4"), Color("bcc2c9"))
+	_hex(k, 13.4, 10.4, 13.4, 11.3, 2, STEEL, STEEL)
+	k.kind = CityMesh.NEON
+	_hex(k, 13.38, 10.6, 13.38, 10.78, 1, CYAN, CYAN)
+	k.kind = CityMesh.PAINT
 	for i in 6:
-		corners.append(_around(TAU * (i + 0.5) / 6.0, 10.6, 9.2))
+		for u: float in [-0.94, -0.33, 0.33, 0.94]:
+			var turn := Basis(Vector3.UP, -TAU * i / 6.0)
+			k.strut(turn * Vector3(u * 9.6, 7.0, -16.9), turn * Vector3(u * 10.4, 11.4, -18.6), 0.3, 0.3, STEEL)
+			k.strut(turn * Vector3(u * 9.6, 7.0, -16.9), turn * Vector3(u * 8.0, 10.5, -14.0), 0.2, 0.2, STEEL)
+		for x: float in [-4.2, -1.4, 1.4, 4.2]:
+			var lamp := Transform3D(Basis(Vector3.UP, -TAU * i / 6.0), Vector3.ZERO) * Transform3D(Basis(Vector3.RIGHT, 0.7), Vector3(x, 10.0, -13.5))
+			k.box(lamp, 0, 0, 0, 1.5, 0.6, 0.3, INK)
+			k.kind = CityMesh.NEON
+			k.box(lamp, 0, 0.08, 0.17, 1.3, 0.44, 0.04, Color("fff4d2"))
+			k.kind = CityMesh.PAINT
+		for s: float in [-1.0, 1.0]:
+			_banner(k, Transform3D(Basis(Vector3.UP, -TAU * i / 6.0), Vector3.ZERO).translated_local(Vector3(s * 6.4, 7.3, -15.6)), (i + int(s > 0.0) * 2) % 4)
+	_add(k)
 	for i in 6:
-		_truss(kit, corners[i], corners[(i + 1) % 6], 0.62, white)
-		var mast := _around(TAU * (i + 0.5) / 6.0, 18.6, -0.7)
-		_truss(kit, mast, mast + Vector3.UP * 13.0, 0.9, white)
-		kit.tube([mast + Vector3.UP * 12.6, corners[i] + Vector3.UP * 0.4], [0.05, 0.05], FRAME, 1.0, Vector3.UP, 5, 1)
-	_place(kit.to_mesh(), 1.2)
-	kit = MeshKit.new()
-	var lamps := MeshKit.new()
-	for i in 6:
-		for n in 4:
-			var at := corners[i].lerp(corners[(i + 1) % 6], (n + 0.5) / 4.0) + Vector3.DOWN * 0.55
-			var aim := Transform3D(Basis.looking_at(Vector3(0, 0.5, 0) - at), at)
-			kit.plate([Vector2(-0.32, -0.24), Vector2(0.32, -0.24), Vector2(0.4, -0.16), Vector2(0.4, 0.16), Vector2(0.32, 0.24), Vector2(-0.32, 0.24), Vector2(-0.4, 0.16), Vector2(-0.4, -0.16)], 0.34, FRAME, aim, 1, 0.02)
-			lamps.plate([Vector2(-0.3, -0.16), Vector2(0.3, -0.16), Vector2(0.3, 0.16), Vector2(-0.3, 0.16)], 0.04, Color("fff7da"), aim * MeshKit.at(Vector3(0, 0, -0.19)), 1, 0.005)
-	_place(kit.to_mesh(), 1.2)
-	_place(lamps.to_mesh(), 0.0, Vector3.ZERO, {"glow": 0.8})
-	for i: int in [0, 1, 5]:
 		_screen(i)
-	_crowd()
+	_skyline(0.0, TAU, 24, 120.0, 200.0)
+	var seats: Array[Transform3D] = []
+	for row in 5:
+		var r := 10.25 + row * 1.3
+		var count := int(r * 1.1 / 0.66)
+		for side in 6:
+			for i in count:
+				var x := (i - (count - 1) * 0.5) * 0.66 + _rng.randf_range(-0.08, 0.08)
+				if _rng.randf() < 0.07 or (row > 1 and absf(x) < 4.3):
+					continue
+				var turn := Basis(Vector3.UP, -TAU * side / 6.0)
+				seats.append(Transform3D(turn.scaled(Vector3.ONE * _rng.randf_range(0.92, 1.1)), turn * Vector3(x, 1.05 + row * 0.75, -r)))
+	add_child(BattleCrowd.make(seats, _rng, 0.16))
 
 
+## Our four emblems: gear, wave, spring and winding key. Drawn flat, facing +Z.
+func _mark(k: CityMesh, t: Transform3D, which: int, size: float, col: Color) -> void:
+	var lines: Array[PackedVector2Array] = []
+	match which:
+		0:
+			var ring := PackedVector2Array()
+			for i in 13:
+				ring.append(Vector2.from_angle(TAU * i / 12.0) * 0.62)
+			lines.append(ring)
+			for i in 6:
+				var way := Vector2.from_angle(TAU * i / 6.0)
+				lines.append(PackedVector2Array([way * 0.62, way]))
+		1:
+			for y: float in [-0.45, 0.25]:
+				lines.append(PackedVector2Array([Vector2(-1, y), Vector2(-0.5, y + 0.45), Vector2(0, y), Vector2(0.5, y + 0.45), Vector2(1, y)]))
+		2:
+			lines.append(PackedVector2Array([Vector2(-0.55, -0.9), Vector2(0.55, -0.55), Vector2(-0.55, -0.2), Vector2(0.55, 0.15), Vector2(-0.55, 0.5), Vector2(0.55, 0.85)]))
+		3:
+			lines.append(PackedVector2Array([Vector2(0, -0.95), Vector2(0, 0.1)]))
+			for s: float in [-1.0, 1.0]:
+				lines.append(PackedVector2Array([Vector2(0, 0.1), Vector2(s * 0.45, 0.05), Vector2(s * 0.85, 0.4), Vector2(s * 0.45, 0.8), Vector2(0, 0.4)]))
+	for line in lines:
+		for i in line.size() - 1:
+			k.strut(t * Vector3(line[i].x * size, line[i].y * size, 0), t * Vector3(line[i + 1].x * size, line[i + 1].y * size, 0), size * 0.2, 0.04, col, t.basis.z)
+
+
+func _banner(k: CityMesh, t: Transform3D, which: int) -> void:
+	var cloth: Color = [Color("3b6f97"), Color("c65f49"), Color("3c8d92"), Color("d09a45")][which]
+	k.box(t, 0, 0.05, 0, 2.5, 0.12, 0.12, INK)
+	k.box(t, 0, -2.6, 0, 2.2, 2.6, 0.05, cloth)
+	k.box(t, 0, -2.6, 0.02, 2.2, 0.26, 0.05, CREAM)
+	k.tri(t * Vector3(-1.1, -2.6, 0.02), t * Vector3(0, -3.2, 0.02), t * Vector3(1.1, -2.6, 0.02), cloth)
+	_mark(k, t.translated_local(Vector3(0, -1.2, 0.05)), which, 0.72, CREAM)
 
 
 func _screen(side: int) -> void:
-	var turn := Basis(Vector3.UP, -TAU * side / 6.0)
 	var holder := Node3D.new()
-	holder.transform = Transform3D(turn, turn * Vector3(0, 7.2, -16.2)) * Transform3D(Basis(Vector3.RIGHT, 0.14), Vector3.ZERO)
+	holder.transform = Transform3D(Basis(Vector3.UP, -TAU * side / 6.0), Vector3.ZERO).translated_local(Vector3(0, 4.45, -13.2)).rotated_local(Vector3.RIGHT, 0.1)
 	add_child(holder)
-	var kit := MeshKit.new()
-	kit.plate([Vector2(-4.6, -1.7), Vector2(4.2, -1.7), Vector2(4.6, -1.3), Vector2(4.6, 1.7), Vector2(-4.2, 1.7), Vector2(-4.6, 1.3)], 0.5, Color("4b5876"), MeshKit.at(Vector3(0, 0, -0.3)), 1, 0.05)
-	var frame := _place(kit.to_mesh())
-	frame.reparent(holder, false)
-	kit = MeshKit.new()
-	kit.plate([Vector2(-4.3, -1.45), Vector2(4.05, -1.45), Vector2(4.3, -1.2), Vector2(4.3, 1.45), Vector2(-4.05, 1.45), Vector2(-4.3, 1.2)], 0.1, Color("1c2a52"), MeshKit.at(Vector3.ZERO), 1, 0.01)
-	var panel := _place(kit.to_mesh(), 0.0, Vector3.ZERO, {"rim": 0.0})
-	panel.reparent(holder, false)
+	var k := CityMesh.new()
+	k.box(Transform3D.IDENTITY, 0, -1.65, -0.25, 8.3, 3.3, 0.4, INK)
+	k.box(Transform3D.IDENTITY, 0, -1.5, -0.02, 8.0, 3.0, 0.06, Color("17283c"))
+	for s: float in [-1.0, 1.0]:
+		k.box(Transform3D.IDENTITY, s * 3.4, -2.6, -0.3, 0.3, 1.1, 0.3, STEEL)
+	k.kind = CityMesh.NEON
+	for y: float in [-1.52, 1.46]:
+		k.box(Transform3D.IDENTITY, 0, y, 0.03, 8.0, 0.05, 0.04, CYAN)
+	for s: float in [-1.0, 1.0]:
+		k.box(Transform3D.IDENTITY, s * 3.98, -1.5, 0.03, 0.05, 3.0, 0.04, CYAN)
+	k.kind = CityMesh.PAINT
+	_mark(k, _at(0, 0.62, 0.05), side % 4, 0.42, BRASS)
+	_add(k).reparent(holder, false)
 	var board := {}
-	for item: Array in [["left", Vector3(-3.95, 0.85, 0.1), 80, Color("8fd8ff")], ["right", Vector3(3.95, 0.85, 0.1), 80, Color("ff9b7a")], ["middle", Vector3(0, -1.0, 0.1), 60, Color("fff3cf")]]:
+	for item: Array in [["left", Vector3(-3.7, 0.85, 0.1), 76, Color("8fe3ff")], ["right", Vector3(3.7, 0.85, 0.1), 76, Color("ffa389")], ["middle", Vector3(0, -0.95, 0.1), 58, Color("fff3cf")]]:
 		var text := Label3D.new()
 		text.font = UiTheme.heading_font()
 		text.font_size = item[2]
-		text.pixel_size = 0.0085
+		text.pixel_size = 0.0078
 		text.modulate = item[3]
 		text.outline_size = 0
 		text.position = item[1]
@@ -291,10 +681,11 @@ func _screen(side: int) -> void:
 	for team in 2:
 		var bar := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(3.8, 0.42, 0.06)
+		box.size = Vector3(3.6, 0.4, 0.06)
 		bar.mesh = box
-		bar.material_override = Toon.material([Color("4fb6ff"), Color("ff6a45")][team], {"glow": 0.5, "rim": 0.0})
-		bar.set_meta("pivot", Vector3(-3.95 if team == 0 else 3.95, 0.1, 0.1))
+		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bar.material_override = Toon.material([Color("35b6e8"), Color("ff6b4a")][team], {"glow": 0.5, "rim": 0.0})
+		bar.set_meta("pivot", Vector3(-3.7 if team == 0 else 3.7, 0.0, 0.1))
 		holder.add_child(bar)
 		board[team] = bar
 	_boards.append(board)
@@ -309,328 +700,4 @@ func set_score(names: Array, ratios: Array, message: String) -> void:
 			var bar: MeshInstance3D = board[team]
 			var k := maxf(ratios[team], 0.01)
 			bar.scale.x = k
-			bar.position = bar.get_meta("pivot") + Vector3((1.9 if team == 0 else -1.9) * k, 0, 0)
-
-
-func _crowd() -> void:
-	var body := MeshKit.new()
-	body.lathe([Vector2(0, 0), Vector2(0.27, 0.02), Vector2(0.25, 0.35), Vector2(0.12, 0.58), Vector2(0, 0.6)], Color.WHITE, Transform3D.IDENTITY, 1.0, 0.8, 2, [], 10)
-	var head := MeshKit.new()
-	head.ball(Vector3(0, 0.76, 0), Vector3.ONE * 0.19, Color.WHITE, Vector3.ZERO, 10)
-	var hair := MeshKit.new()
-	hair.ball(Vector3(0, 0.83, -0.05), Vector3(0.21, 0.17, 0.2), Color.WHITE, Vector3.ZERO, 10)
-	var palettes := [
-		[Toon.VERMILION, Toon.CREAM, Toon.SEA, Color("ffc65c"), Toon.INDIGO, Toon.CORAL, Color("9cc5dd")],
-		[Color("f3cfa8"), Color("e2b088"), Color("b57d57"), Color("8d5a3c")],
-		[Color("2c2a3a"), Color("4a3328"), Color("7a4a2c"), Color("c9c3cf"), Toon.CREAM]]
-	# Four groups cheer out of step, which reads as a wave for the price of a few nodes.
-	var groups: Array[Array] = [[], [], [], []]
-	for step in 5:
-		var row := 10.35 + step * 1.35
-		for side in 6:
-			var turn := Basis(Vector3.UP, -TAU * side / 6.0)
-			var seats := int(row * 1.15 / 0.78)
-			for i in seats:
-				if _rng.randf() < 0.13:
-					continue
-				var at := turn * Vector3((i - (seats - 1) * 0.5) * 0.78 + _rng.randf_range(-0.1, 0.1), 1.0 + step * 0.8, -row)
-				groups[_rng.randi() % 4].append(Transform3D(turn.scaled(Vector3.ONE * _rng.randf_range(0.9, 1.15)), at))
-	for g in 4:
-		var holder := Node3D.new()
-		add_child(holder)
-		var kits := [body, head, hair]
-		for layer in 3:
-			var multi := MultiMesh.new()
-			multi.transform_format = MultiMesh.TRANSFORM_3D
-			multi.use_colors = true
-			multi.mesh = kits[layer].to_mesh()
-			multi.instance_count = groups[g].size()
-			for i in groups[g].size():
-				multi.set_instance_transform(i, groups[g][i])
-				var tones: Array = palettes[layer]
-				# Hazed so the public stays behind the duel.
-				multi.set_instance_color(i, (tones[_rng.randi() % tones.size()] as Color).lerp(Color("c5cbe6"), 0.5).srgb_to_linear())
-			var node := MultiMeshInstance3D.new()
-			node.multimesh = multi
-			node.material_override = Toon.material(Color.WHITE, {"outline": 0.0, "rim": 0.0})
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			holder.add_child(node)
-		_movers.append(func(clock: float) -> void: holder.position.y = absf(sin(clock * 3.1 + g * 0.8)) * 0.1)
-
-
-# --- Dock ---
-
-func _dock() -> void:
-	_sea(-1.1)
-	var kit := MeshKit.new()
-	for i in 23:
-		kit.rbox(Vector3(0, -0.08, -7.7 + i * 0.7), Vector3(13.0, 0.16, 0.66), 0.03, [Color("b98a5e"), Color("a97b52"), Color("c39a6c")][_rng.randi() % 3])
-	for x: float in [-6.3, 6.3]:
-		for i in 5:
-			var foot := Vector3(x, -2.0, -7.4 + i * 3.7)
-			_drum_shape(kit, foot, 0.22, 2.9, Toon.WOOD, 0.2, 12)
-			_drum_shape(kit, foot + Vector3.UP * 2.6, 0.25, 0.14, Toon.CREAM, -1.0, 12)
-	_place(kit.to_mesh())
-	kit = MeshKit.new()
-	# Perpetua crates: cold porcelain grey with a closed ring, against the warm wood of the port.
-	for box: Array in [[-4.8, -5.6, 1.5, 12], [-3.2, -6.3, 1.2, -8], [-4.6, -5.8, 1.0, 30, 1.5], [4.7, -6.1, 1.6, -14], [5.2, -3.6, 1.1, 20], [-5.4, 1.6, 1.2, 9]]:
-		var size: float = box[2]
-		var at := Vector3(box[0], (box[4] if box.size() > 4 else 0.0) + size * 0.5, box[1])
-		kit.rbox(at, Vector3.ONE * size, 0.06, Color("dfe3ea"), Vector3(0, box[3], 0))
-		kit.rbox(at, Vector3(size * 1.03, size * 0.16, size * 1.03), 0.03, Color("8f93b0"), Vector3(0, box[3], 0))
-		kit.torus(MeshKit.at(at, Vector3(0, box[3], 0)) * MeshKit.at(Vector3(0, size * 0.27, size * 0.5), Vector3(90, 0, 0)), size * 0.13, size * 0.03, Color("63c98a"))
-	for i in 3:
-		_drum_shape(kit, Vector3(3.3 + i * 0.75, 0, -6.6 + (i % 2) * 0.6), 0.36, 0.95, Color("a5623a"), 0.34, 16)
-		_annulus_at(kit, Vector3(3.3 + i * 0.75, 0.62, -6.6 + (i % 2) * 0.6), 0.37, Toon.BRASS)
-	for x: float in [-6.3, 6.3]:
-		kit.tube([Vector3(x, 0.4, -7.4), Vector3(x, 3.6, -7.4), Vector3(x, 4.4, -7.4)], [0.12, 0.1, 0.08], Toon.WOOD, 1.0, Vector3.BACK, 8, 1)
-	_garland(kit, Vector3(-6.3, 4.2, -7.4), Vector3(6.3, 4.2, -7.4), 9, true)
-	_place(kit.to_mesh())
-	for item: Array in [[-10.0, -13.0, 1.3, Toon.VERMILION], [11.5, -17.0, -1.2, Toon.INDIGO], [1.5, -24.0, 1.8, Color("ffc65c")]]:
-		_boat(Vector3(item[0], -1.05, item[1]), item[2], item[3])
-	_hills(-1.4)
-
-
-func _annulus_at(kit: MeshKit, at: Vector3, radius: float, color: Color) -> void:
-	kit.torus(MeshKit.at(at), radius, 0.03, color)
-
-
-func _boat(at: Vector3, yaw: float, sail: Color) -> void:
-	var kit := MeshKit.new()
-	kit.tube([Vector3(0, 0.55, -2.4), Vector3(0, 0.3, -1.2), Vector3(0, 0.25, 0.6), Vector3(0, 0.6, 2.1)], [0.05, 0.62, 0.66, 0.3], Color("9a6a45"), 0.7, Vector3.UP, 12)
-	kit.tube([Vector3(0, 0.4, 0), Vector3(0, 2.6, 0), Vector3(0, 4.8, 0)], [0.09, 0.08, 0.05], Toon.WOOD, 1.0, Vector3.BACK, 8, 1)
-	kit.plate([Vector2(0.12, 1.0), Vector2(1.9, 1.15), Vector2(1.5, 2.8), Vector2(0.12, 4.5)], 0.05, Toon.CREAM, MeshKit.at(Vector3.ZERO, Vector3(0, 90, 0)), 2)
-	kit.plate([Vector2(0.12, 2.3), Vector2(1.68, 2.05), Vector2(1.5, 2.8), Vector2(0.12, 3.1)], 0.08, sail, MeshKit.at(Vector3.ZERO, Vector3(0, 90, 0)), 1)
-	var node := _place(kit.to_mesh(), 2.0, at)
-	node.rotation.y = yaw
-	_movers.append(func(clock: float) -> void:
-		node.position.y = at.y + sin(clock * 0.9 + at.x) * 0.08
-		node.rotation.z = sin(clock * 0.8 + at.x) * 0.04)
-
-
-func _hills(y: float) -> void:
-	var kit := MeshKit.new()
-	for i in 16:
-		var a := TAU * i / 16.0
-		kit.ball(_around(a, 95.0 + 12.0 * (i % 3), y), Vector3(17, 5.0 + 3.0 * ((i * 7) % 5), 9), Color("7fb6a4").lerp(Color("9ccbd6"), (i % 3) * 0.35), Vector3(0, -rad_to_deg(a), 0), 16)
-	_place(kit.to_mesh(), 0.0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-# --- Shrine ---
-
-func _shrine() -> void:
-	_plane(Color("8dbb6a"), Vector2(160, 160), -0.05)
-	var kit := MeshKit.new()
-	for x in 9:
-		for z in 14:
-			var size := Vector3(1.1, 0.1, 1.1)
-			kit.rbox(Vector3((x - 4) * 1.16 + (0.3 if z % 2 else 0.0), -0.05, (z - 8) * 1.16), size, 0.04, STONE.lerp(PALE, _rng.randf_range(0.2, 0.75)))
-	_place(kit.to_mesh(), 1.2)
-	kit = MeshKit.new()
-	for step in 3:
-		kit.rbox(Vector3(0, 0.14 + step * 0.26, -10.6 - step * 0.45), Vector3(8.6, 0.3, 1.2), 0.04, STONE)
-	kit.rbox(Vector3(0, 0.45, -13.6), Vector3(12, 0.9, 5.4), 0.06, STONE)
-	kit.rbox(Vector3(0, 2.2, -14.0), Vector3(7.6, 2.7, 3.4), 0.05, Toon.CREAM)
-	for x in 5:
-		_drum_shape(kit, Vector3(-3.9 + x * 1.95, 0.9, -11.9), 0.17, 2.75, Toon.VERMILION, 0.16, 12)
-	kit.rbox(Vector3(0, 1.9, -12.25), Vector3(2.6, 2.1, 0.12), 0.03, Toon.WOOD)
-	# Layered roof that flares outwards.
-	kit.lathe([Vector2(0, 3.5), Vector2(6.6, 3.62), Vector2(6.8, 3.85), Vector2(4.3, 4.6), Vector2(2.6, 6.0), Vector2(0.4, 6.5), Vector2(0, 6.5)], ROOF, MeshKit.at(Vector3(0, 0, -13.8)), 1.0, 0.62, 4, [Toon.WOOD, Toon.BRASS], 32)
-	kit.rbox(Vector3(0, 6.55, -13.8), Vector3(3.4, 0.35, 0.5), 0.1, Toon.INK.lightened(0.1))
-	# Straw rope with paper folds.
-	kit.tube([Vector3(-2.2, 3.35, -11.7), Vector3(0, 2.85, -11.6), Vector3(2.2, 3.35, -11.7)], [0.1, 0.2, 0.1], Color("d9bd7a"), 1.0, Vector3.BACK, 10)
-	for i in 3:
-		kit.plate([Vector2(-0.13, 0), Vector2(0.13, 0), Vector2(0.26, -0.5), Vector2(0.05, -0.45), Vector2(0.14, -0.9), Vector2(-0.16, -0.4)], 0.02, Color.WHITE, MeshKit.at(Vector3(-1.1 + i * 1.1, 2.95, -11.45)), 1)
-	_place(kit.to_mesh())
-	kit = MeshKit.new()
-	for x: float in [-3.4, 3.4]:
-		kit.tube([Vector3(x * 1.06, 0, -8.4), Vector3(x, 2.4, -8.4), Vector3(x * 0.96, 4.7, -8.4)], [0.26, 0.23, 0.2], Toon.VERMILION, 1.0, Vector3.BACK, 12)
-		_drum_shape(kit, Vector3(x * 1.06, 0, -8.4), 0.38, 0.4, Toon.INK, 0.34, 14)
-	kit.rbox(Vector3(0, 3.7, -8.4), Vector3(7.8, 0.3, 0.26), 0.05, Toon.VERMILION)
-	kit.tube([Vector3(-4.7, 5.05, -8.4), Vector3(0, 4.78, -8.4), Vector3(4.7, 5.05, -8.4)], [0.26, 0.24, 0.26], Toon.INK, 1.0, Vector3.BACK, 10)
-	kit.rbox(Vector3(0, 4.25, -8.4), Vector3(0.7, 0.8, 0.2), 0.05, Toon.BRASS)
-	for item: Array in [[-3.7, -5.0], [3.7, -5.0], [-3.9, -0.6], [3.9, -0.6], [-4.0, 4.2], [4.0, 4.2]]:
-		var foot := Vector3(item[0], 0, item[1])
-		_drum_shape(kit, foot, 0.36, 0.18, STONE, 0.3, 12)
-		_drum_shape(kit, foot + Vector3.UP * 0.18, 0.14, 0.75, STONE, 0.13, 12)
-		kit.rbox(foot + Vector3.UP * 1.12, Vector3.ONE * 0.44, 0.05, Color("ffe6a6"))
-		kit.lathe([Vector2(0, 1.32), Vector2(0.46, 1.36), Vector2(0.3, 1.55), Vector2(0.06, 1.74), Vector2(0, 1.76)], STONE.darkened(0.12), MeshKit.at(foot), 1.0, 1.0, 2, [], 14)
-	_place(kit.to_mesh())
-	kit = MeshKit.new()
-	for item: Array in [[-7.4, -6.0, 1.7], [7.8, -7.4, 1.9], [-8.6, -12.0, 2.3], [9.2, -13.0, 2.1], [-7.6, 0.6, 1.5], [8.0, 0.2, 1.6], [-12.0, -3.5, 2.2], [12.5, -4.0, 2.2], [-3.6, -19.5, 2.4], [4.6, -20.0, 2.6]]:
-		_tree(kit, Vector3(item[0], 0, item[1]), item[2], Color("5c9f58") if int(item[1]) % 2 else Color("79b45e"))
-	_place(kit.to_mesh())
-	_hills(-2.0)
-
-
-# --- Street plaza ---
-
-func _plaza() -> void:
-	_plane(Color("e2cfa8"), Vector2(160, 160), -0.05)
-	var kit := MeshKit.new()
-	for ring in 7:
-		var stones := 8 + ring * 8
-		for i in stones:
-			var a := TAU * (i + 0.5 * (ring % 2)) / stones
-			var r := 0.55 + ring * 0.92
-			kit.rbox(_around(a, r, -0.04), Vector3(TAU * r / stones * 0.93, 0.08, 0.86), 0.03, [PALE, Color("e3d2b4"), Color("d9c7cb")][(_rng.randi() + ring) % 3], Vector3(0, -rad_to_deg(a), 0))
-	_place(kit.to_mesh(), 1.0)
-	# Canal behind the square with its low railing, then a row of houses.
-	kit = MeshKit.new()
-	kit.rbox(Vector3(0, -0.5, -8.3), Vector3(44, 1.0, 0.5), 0.06, STONE)
-	for i in 15:
-		kit.rbox(Vector3(-15.4 + i * 2.2, 0.42, -8.3), Vector3(0.16, 0.9, 0.16), 0.03, Toon.WOOD)
-	for y: float in [0.45, 0.85]:
-		kit.rbox(Vector3(0, y, -8.3), Vector3(32, 0.1, 0.1), 0.03, Toon.WOOD.lightened(0.12))
-	kit.rbox(Vector3(0, -0.2, -13.6), Vector3(60, 1.0, 1.6), 0.06, STONE)
-	_place(kit.to_mesh())
-	var water := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(60, 5.0)
-	water.mesh = plane
-	water.position = Vector3(0, 0.0, -11.0)
-	water.material_override = ShaderMaterial.new()
-	water.material_override.shader = preload("res://src/presentation/battle/sea.gdshader")
-	add_child(water)
-	var walls: Array[Color] = [Toon.CREAM, Color("f3c9a4"), Color("bcdcd4"), Color("f6ead2"), Color("e9b7a0"), Color("cfd6ea")]
-	var x := -17.0
-	var n := 0
-	while x < 17.0:
-		var wide := _rng.randf_range(3.6, 5.0)
-		_house(Vector3(x + wide * 0.5, 0.3, -16.0), wide, _rng.randf_range(3.6, 5.8), walls[n % walls.size()], [Toon.VERMILION, ROOF, Toon.SEA][n % 3])
-		x += wide + 0.15
-		n += 1
-	for side: float in [-1.0, 1.0]:
-		for i in 3:
-			_house(Vector3(side * 11.5, 0.0, -5.0 + i * 5.2), 4.8, 4.0 + i * 0.7, walls[(i + n) % walls.size()], [ROOF, Toon.VERMILION, Toon.SEA][i], -side * 90.0)
-	kit = MeshKit.new()
-	for item: Array in [[-5.9, -6.4], [5.9, -6.4], [-6.6, 3.5], [6.6, 3.5]]:
-		var foot := Vector3(item[0], 0, item[1])
-		kit.tube([foot, foot + Vector3.UP * 2.2, foot + Vector3.UP * 4.3], [0.11, 0.08, 0.06], Toon.INK.lightened(0.12), 1.0, Vector3.BACK, 8, 1)
-		kit.rbox(foot + Vector3(-signf(foot.x) * 0.45, 4.3, 0), Vector3(1.1, 0.12, 0.3), 0.04, Toon.INK.lightened(0.12))
-		kit.rbox(foot + Vector3(-signf(foot.x) * 0.55, 4.23, 0), Vector3(0.7, 0.06, 0.22), 0.02, Color("fff3c8"))
-	_garland(kit, Vector3(-5.9, 4.2, -6.4), Vector3(5.9, 4.2, -6.4), 16, false)
-	_garland(kit, Vector3(-5.9, 4.2, -6.4), Vector3(-6.6, 4.2, 3.5), 14, false)
-	_garland(kit, Vector3(5.9, 4.2, -6.4), Vector3(6.6, 4.2, 3.5), 14, false)
-	_tree(kit, Vector3(-7.6, 0, -4.6), 1.5)
-	_tree(kit, Vector3(8.0, 0, -3.4), 1.3, Color("7dbb62"))
-	for px: float in [-7.0, 7.4]:
-		_drum_shape(kit, Vector3(px, 0, -1.2), 0.42, 0.6, Color("b5653f"), 0.52, 14)
-		kit.ball(Vector3(px, 0.85, -1.2), Vector3(0.55, 0.42, 0.55), Toon.LEAF, Vector3.ZERO, 12)
-	_place(kit.to_mesh())
-	_hills(-2.0)
-
-
-func _house(at: Vector3, wide: float, tall: float, wall: Color, awning: Color, yaw := 0.0) -> void:
-	var kit := MeshKit.new()
-	kit.rbox(Vector3(0, tall * 0.5, -1.6), Vector3(wide, tall, 3.2), 0.05, wall)
-	# Flat roof with parapet, machinery and a mast.
-	kit.rbox(Vector3(0, tall + 0.12, -1.55), Vector3(wide * 1.04, 0.36, 3.4), 0.06, wall.lerp(Toon.INK, 0.35))
-	var side := 1.0 if int(tall * 10.0) % 2 else -1.0
-	kit.rbox(Vector3(side * wide * 0.22, tall + 0.65, -1.4), Vector3(1.1, 0.75, 0.9), 0.08, Color("d5dbe7"))
-	kit.torus(MeshKit.at(Vector3(side * wide * 0.22, tall + 0.65, -0.94), Vector3(90, 0, 0)), 0.24, 0.04, Color("6b7794"))
-	kit.tube([Vector3(-side * wide * 0.3, tall, -1.4), Vector3(-side * wide * 0.3, tall + 1.9, -1.4)], [0.04, 0.03], Color("6b7794"), 1.0, Vector3.BACK, 6, 1)
-	kit.rbox(Vector3(-side * wide * 0.3, tall + 1.45, -1.4), Vector3(0.7, 0.05, 0.05), 0.01, Color("6b7794"))
-	for floor_y: float in [1.3, 3.2]:
-		if floor_y + 0.8 > tall:
-			continue
-		for i in 2:
-			var x := (i - 0.5) * wide * 0.46
-			kit.rbox(Vector3(x, floor_y, 0.02), Vector3(wide * 0.36, 1.1, 0.12), 0.03, Color("46527a"))
-			kit.rbox(Vector3(x, floor_y, 0.07), Vector3(wide * 0.36 - 0.14, 0.96, 0.08), 0.02, Color("a9dbe6") if floor_y > 2.0 else Color("d6f0f2"))
-			kit.rbox(Vector3(x, floor_y, 0.12), Vector3(0.06, 0.96, 0.05), 0.01, Color("46527a"))
-	kit.rbox(Vector3(0, 2.2, 0.45), Vector3(wide * 0.92, 0.1, 1.0), 0.03, awning, Vector3(20, 0, 0))
-	for i in 4:
-		kit.rbox(Vector3((i - 1.5) * wide * 0.23, 2.01, 0.93), Vector3(wide * 0.115, 0.3, 0.05), 0.02, Toon.CREAM)
-	var node := _place(kit.to_mesh(), 2.0, at)
-	node.rotation.y = deg_to_rad(yaw)
-
-
-# --- Inside the lighthouse ---
-
-func _lighthouse() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42, -28, 0)
-	sun.light_color = Color("ffe2b0")
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 40.0
-	add_child(sun)
-	var holder := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("2b3563")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("8f98dc")
-	env.ambient_light_energy = 0.72
-	Toon.grade(env)
-	holder.environment = env
-	add_child(holder)
-	var kit := MeshKit.new()
-	_drum_shape(kit, Vector3(0, -0.2, 0), 9.2, 0.2, Color("a97b58"), -1.0, 48)
-	_place(kit.to_mesh())
-	kit = MeshKit.new()
-	for i in 24:
-		var a := TAU * i / 24.0
-		kit.rbox(_around(a, 5.6, 0.0), Vector3(0.05, 0.02, 6.6), 0.005, Color("7d573c"), Vector3(0, -rad_to_deg(a), 0))
-	_annulus(kit, 0.015, 2.35, 2.55, 0.02, Toon.BRASS)
-	_annulus(kit, 0.015, 6.6, 6.9, 0.02, Toon.BRASS)
-	_place(kit.to_mesh(), 0.0)
-	# Wall as separate staves, so none of them blocks the camera side.
-	kit = MeshKit.new()
-	for i in 22:
-		var a := TAU * i / 22.0
-		var at := _around(a, 9.3, 5.0)
-		if at.z > 5.5:
-			continue
-		var turn := Vector3(0, -rad_to_deg(a), 0)
-		var open := i % 4 == 2
-		if open:
-			kit.rbox(Vector3(at.x, 0.8, at.z), Vector3(2.75, 1.6, 0.4), 0.05, Color("4d5c97"), turn)
-			kit.rbox(Vector3(at.x, 8.6, at.z), Vector3(2.75, 3.6, 0.4), 0.05, Color("4d5c97"), turn)
-			kit.rbox(Vector3(at.x, 1.65, at.z) * Vector3(0.98, 1, 0.98), Vector3(2.8, 0.18, 0.7), 0.04, Toon.BRASS, turn)
-		else:
-			kit.rbox(at, Vector3(2.75, 11, 0.4), 0.05, Color("5767a5") if i % 2 else Color("4d5c97"), turn)
-		kit.rbox(Vector3(at.x, 0.25, at.z) * Vector3(0.98, 1, 0.98), Vector3(2.8, 0.5, 0.3), 0.05, Toon.WOOD, turn)
-	_place(kit.to_mesh())
-	kit = MeshKit.new()
-	for i in 22:
-		if i % 4 == 2:
-			var a := TAU * i / 22.0
-			if cos(a) > -0.6:
-				kit.rbox(_around(a, 9.7, 4.2), Vector3(3.0, 6.0, 0.1), 0.02, Color("8fd3ea"), Vector3(0, -rad_to_deg(a), 0))
-				kit.rbox(_around(a, 9.6, 3.1), Vector3(3.0, 1.2, 0.1), 0.02, Toon.SEA, Vector3(0, -rad_to_deg(a), 0))
-	_place(kit.to_mesh(), 0.0)
-	_clock_face()
-	for item: Array in [[-5.2, 3.6, -6.6, 1.7, 14, 0.35, Toon.BRASS], [-3.2, 6.4, -7.6, 1.15, 10, -0.52, Color("b5653f")], [5.4, 3.2, -6.4, 1.45, 12, -0.4, Color("b5653f")],
-			[4.2, 6.2, -7.3, 1.8, 15, 0.32, Toon.BRASS], [6.8, 6.6, -4.6, 1.2, 10, -0.5, Toon.BRASS], [-7.2, 6.8, -4.0, 1.4, 12, -0.4, Toon.BRASS], [-7.4, 2.2, -2.6, 1.0, 9, 0.6, Color("b5653f")], [7.5, 2.4, -2.2, 1.0, 9, -0.6, Toon.BRASS]]:
-		_big_gear(Vector3(item[0], item[1], item[2]), item[3], item[4], item[5], item[6])
-
-
-func _big_gear(at: Vector3, radius: float, teeth: int, speed: float, color: Color) -> void:
-	var kit := MeshKit.new()
-	kit.plate(BattleFx.gear_outline(teeth, 0.16), 0.22 / radius, color, MeshKit.at(Vector3.ZERO, Vector3.ZERO, Vector3(radius, radius, radius)), 1, 0.02)
-	kit.torus(MeshKit.at(Vector3(0, 0, 0.12), Vector3(90, 0, 0)), radius * 0.62, 0.07, color.darkened(0.25))
-	kit.torus(MeshKit.at(Vector3(0, 0, 0.12), Vector3(90, 0, 0)), radius * 0.24, 0.09, color.lightened(0.2))
-	for i in 5:
-		kit.rbox(Vector3(cos(TAU * i / 5.0), sin(TAU * i / 5.0), 0) * radius * 0.43 + Vector3(0, 0, 0.13), Vector3(radius * 0.34, 0.12, 0.07), 0.03, color.darkened(0.25), Vector3(0, 0, 360.0 * i / 5.0))
-	var node := _place(kit.to_mesh(), 2.0, at, {"gloss": 0.5})
-	var yaw := atan2(-at.x, -at.z)
-	_movers.append(func(clock: float) -> void: node.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, clock * speed))
-
-
-## The Great Clock seen from inside, stopped at 11:11.
-func _clock_face() -> void:
-	var centre := Vector3(0, 5.0, -8.6)
-	var glass := MeshKit.new()
-	glass.lathe([Vector2(0, 0), Vector2(3.0, 0), Vector2(3.0, 0.1), Vector2(0, 0.1)], Color("ffeec2"), MeshKit.at(centre, Vector3(90, 0, 0)), 1.0, 1.0, 1, [], 40)
-	_place(glass.to_mesh(), 0.0, Vector3.ZERO, {"glow": 0.35})
-	var kit := MeshKit.new()
-	kit.torus(MeshKit.at(centre + Vector3(0, 0, 0.1), Vector3(90, 0, 0)), 3.05, 0.2, Toon.BRASS, 1.0, 1.0, 40)
-	for i in 12:
-		var a := TAU * i / 12.0
-		kit.rbox(centre + Vector3(sin(a) * 2.55, cos(a) * 2.55, 0.16), Vector3(0.12, 0.5, 0.06), 0.02, Toon.INK, Vector3(0, 0, -rad_to_deg(a)))
-	for hand: Array in [[(11.0 + 11.0 / 60.0) / 12.0, 1.4, 0.2], [11.0 / 60.0, 2.15, 0.12]]:
-		var a: float = TAU * hand[0]
-		kit.rbox(centre + Vector3(sin(a), cos(a), 0) * hand[1] * 0.45 + Vector3(0, 0, 0.22), Vector3(hand[2], hand[1], 0.07), 0.03, Toon.INK, Vector3(0, 0, -rad_to_deg(a)))
-	kit.ball(centre + Vector3(0, 0, 0.25), Vector3.ONE * 0.22, Toon.VERMILION)
-	_place(kit.to_mesh())
+			bar.position = bar.get_meta("pivot") + Vector3((1.8 if team == 0 else -1.8) * k, 0, 0)
