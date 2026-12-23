@@ -94,9 +94,11 @@ func _look(amount: Vector2) -> void:
 	if UiSettings.value("invert_y"):
 		amount.y = -amount.y
 	yaw = wrapf(yaw - amount.x, -PI, PI)
-	_pitch = clampf(_pitch - amount.y, -1.1, 0.35)
+	_pitch = clampf(_pitch - amount.y, -1.1, 0.25)
 
 
 func _follow(weight: float) -> void:
 	_arm.global_position = _arm.global_position.lerp(global_position + Vector3.UP * 1.55, weight)
 	_arm.rotation = Vector3(_pitch, yaw, 0)
+	# With a wall behind, the lens would end up inside the player's hair.
+	model.visible = _arm.get_hit_length() > 1.3
