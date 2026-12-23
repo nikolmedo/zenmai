@@ -28,7 +28,7 @@ static func lighthouse(k: CityMesh, dials: CityMesh) -> void:
 				var a := PI / 4 + q * PI / 2 + i * 0.4
 				var w := t * Transform3D(Basis(Vector3.UP, a), Vector3(-sin(a), 0, -cos(a)) * (r0 - 0.2) + Vector3(0, y + 2.0, 0))
 				k.box(w, 0, 0, 0, 1.3, 2.3, 0.5, INK)
-				k.quad2(w * Vector3(0.45, 0.2, -0.27), w * Vector3(-0.45, 0.2, -0.27), w * Vector3(-0.45, 2.0, -0.27), w * Vector3(0.45, 2.0, -0.27), CityBuildings.GLASS_LOW, CityBuildings.GLASS_HIGH)
+				k.glass(w * Vector3(0.45, 0.2, -0.27), w * Vector3(-0.45, 0.2, -0.27), w * Vector3(-0.45, 2.0, -0.27), w * Vector3(0.45, 2.0, -0.27))
 	# Entrance porch facing the town (north).
 	var door := t.translated(Vector3(0, 1.0, -6.9))
 	k.box(door, 0, 0, 0, 4.4, 4.6, 2.2, CREAM)
@@ -122,7 +122,7 @@ static func stadium(k: CityMesh, teal: CityMesh, coral: CityMesh) -> void:
 			var f := _hex_frame(t, i, (n + 0.5) / 6.0, 19.45, 1.2)
 			if i != 1 and not (i in [0, 2] and n in [2, 3]):
 				k.box(f, 0, 0, -0.1, 2.3, 1.3, 0.3, steel)
-				k.quad2(f * Vector3(1.0, 0.15, -0.27), f * Vector3(-1.0, 0.15, -0.27), f * Vector3(-1.0, 1.15, -0.27), f * Vector3(1.0, 1.15, -0.27), CityBuildings.GLASS_LOW, CityBuildings.GLASS_HIGH)
+				k.glass(f * Vector3(1.0, 0.15, -0.27), f * Vector3(-1.0, 0.15, -0.27), f * Vector3(-1.0, 1.15, -0.27), f * Vector3(1.0, 1.15, -0.27))
 			if n % 2 == 0:
 				var p := _hex_frame(t, i, (n + 0.5) / 6.0, 21.45, 5.9) * Transform3D(Basis(Vector3.RIGHT, -0.46), Vector3.ZERO)
 				k.beam(p, Vector3(2.7, 3.0, 0.5), steel)
@@ -192,7 +192,7 @@ static func _arena_gate(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transfo
 		teal.box(gate, x, 0.6, -1.95, 0.3, 8.2, 0.1, Color.WHITE)
 	for x: float in [-4.4, 0.0, 4.4]:
 		k.box(gate, x, 0.05, -1.45, 3.7, 4.8, 0.3, dark)
-		k.quad2(gate * Vector3(x + 1.5, 0.2, -1.63), gate * Vector3(x - 1.5, 0.2, -1.63), gate * Vector3(x - 1.5, 4.5, -1.63), gate * Vector3(x + 1.5, 4.5, -1.63), Color("2f6f92"), Color("8fdbe0"))
+		k.glass(gate * Vector3(x + 1.5, 0.2, -1.63), gate * Vector3(x - 1.5, 0.2, -1.63), gate * Vector3(x - 1.5, 4.5, -1.63), gate * Vector3(x + 1.5, 4.5, -1.63))
 		k.box(gate, x, 0.2, -1.7, 0.16, 4.3, 0.1, white)
 	coral.box(gate, 0, 5.1, -1.5, 13.2, 0.22, 0.2, Color.WHITE)
 	k.box(gate, 0, 7.3, -1.7, 13.4, 1.9, 0.5, INDIGO)
@@ -402,7 +402,7 @@ static func bridge(k: CityMesh, b: CityLayout.Bridge) -> void:
 		for s: float in [-1.0, 1.0]:
 			var post := Transform3D(Basis(), points[int(sx * n)] + z * s)
 			k.box(post, 0, -0.1, 0, 0.42, 1.35, 0.42, rail)
-			k.ball(post.translated(Vector3(0, 1.45, 0)), Vector3(0.24, 0.3, 0.24), 8, 5, BRASS)
+			k.ball(post.translated(Vector3(0, 1.45, 0)), Vector3(0.24, 0.3, 0.24), 16, 10, BRASS)
 
 
 ## Ribs and striped canvas over the shopping street, open strips let light in.
@@ -529,10 +529,10 @@ static func _station(k: CityMesh) -> void:
 	k.box(t, 0, 5.4, 0, 16.4, 0.4, 12.6, INDIGO)
 	for x: float in [-5.0, 5.0]:
 		k.box(t, x, 1.2, -5.55, 3.4, 2.8, 0.2, Color.WHITE)
-		k.quad2(t * Vector3(x + 1.5, 1.35, -5.68), t * Vector3(x - 1.5, 1.35, -5.68), t * Vector3(x - 1.5, 3.85, -5.68), t * Vector3(x + 1.5, 3.85, -5.68), CityBuildings.GLASS_LOW, CityBuildings.GLASS_HIGH)
+		k.glass(t * Vector3(x + 1.5, 1.35, -5.68), t * Vector3(x - 1.5, 1.35, -5.68), t * Vector3(x - 1.5, 3.85, -5.68), t * Vector3(x + 1.5, 3.85, -5.68))
 		k.box(t, x, 1.35, -5.7, 0.12, 2.5, 0.1, Color.WHITE)
 	k.box(t, 0, 0.05, -5.55, 3.6, 3.6, 0.3, TEAL)
-	k.quad2(t * Vector3(1.5, 0.2, -5.73), t * Vector3(-1.5, 0.2, -5.73), t * Vector3(-1.5, 3.4, -5.73), t * Vector3(1.5, 3.4, -5.73), CityBuildings.GLASS_LOW, CityBuildings.GLASS_HIGH)
+	k.glass(t * Vector3(1.5, 0.2, -5.73), t * Vector3(-1.5, 0.2, -5.73), t * Vector3(-1.5, 3.4, -5.73), t * Vector3(1.5, 3.4, -5.73))
 	k.box(t, 0, 0.2, -5.78, 0.1, 3.2, 0.1, Color.WHITE)
 	k.box(t, 0, 4.15, -5.8, 11.0, 1.1, 0.3, VERMILION)
 	k.text(t.translated_local(Vector3(0, 4.7, -6.0)), "TELEFÉRICO", 0.75, CREAM, 10.0)
@@ -571,6 +571,7 @@ static func gondola() -> CityMesh:
 static func duel_ring(k: CityMesh) -> void:
 	var t := Transform3D(Basis(), Vector3(CityLayout.RING.x, 0.075, CityLayout.RING.y))
 	var n := 48
+	k.kind = CityMesh.PAVE
 	var bands: Array[Array] = [[0.0, 1.6, BRASS, BRASS], [1.6, 3.4, CREAM, Color("f3dfb8")], [3.4, 5.6, TEAL, Color("3da4a8")], [5.6, 6.0, BRASS, BRASS], [6.0, 7.1, INDIGO, Color("3d5c9c")], [7.1, 7.5, CREAM, CREAM]]
 	for i in n:
 		var a := TAU * i / n
@@ -586,8 +587,9 @@ static func duel_ring(k: CityMesh) -> void:
 				var u := lerpf(3.5, 5.4, s / 5.0)
 				var p := pa.rotated(Vector3.UP, s * 0.07)
 				k.box(t * Transform3D(Basis(Vector3.UP, -a), p * u), 0, 0.005, 0, 0.34, 0.012, 0.5 - s * 0.08, CREAM)
+	k.kind = CityMesh.PAINT
 	for i in 8:
 		var a := TAU * (i + 0.5) / 8
 		var p := t.translated(Vector3(cos(a) * 9.0, 0, sin(a) * 9.0))
 		k.cylinder(p, 0.3, 0.2, 0.7, 8, INDIGO)
-		k.ball(p.translated(Vector3(0, 0.86, 0)), Vector3.ONE * 0.24, 8, 5, Color("7fe9ea"), Color("e8ffff"))
+		k.ball(p.translated(Vector3(0, 0.86, 0)), Vector3.ONE * 0.24, 14, 9, Color("7fe9ea"), Color("e8ffff"))

@@ -40,7 +40,7 @@ func _run() -> void:
 		CityBuilder.apply_sky((n as WorldEnvironment).environment)
 	await physics_frame
 	await physics_frame
-	_check(city)
+	await _check(city)
 	if DisplayServer.get_name() == "headless":
 		quit(_fails)
 		return
@@ -52,6 +52,10 @@ func _run() -> void:
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var only := OS.get_cmdline_user_args()
+	if only.has("prof"):
+		await _prof(city, camera)
+		quit()
+		return
 	for id: String in VIEWS:
 		if only.size() > 0 and not only.has(id):
 			continue
@@ -64,9 +68,75 @@ func _run() -> void:
 		var frame := (Time.get_ticks_usec() - t) / 20000.0
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://artifacts/city_%s.png" % id)
-		print("%s draws=%d prims=%dk frame=%.1fms gpu=%.1fms" % [id, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000, frame, RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())])
+		print("%s draws=%d prims=%dk frame=%.1fms gpu=%sms" % [id, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000, frame, await _gpu()])
+	if only.is_empty() or only.has("shimmer"):
+		await _shimmer(camera)
 	quit(_fails)
+
+
+## Cost of each mesh family: hides it, then removes only its shadow.
+func _prof(city: CityBuilder, camera: Camera3D) -> void:
+	for id: String in ["arcade", "street", "canal"]:
+		camera.look_at_from_position(VIEWS[id][0], VIEWS[id][1])
+		print(id, " base ", await _gpu())
+		var ink: float = 46.0
+		for v: float in [0.0, ink, 0.0, ink]:
+			CityMaterials.surface().set_shader_parameter("ink_range", v)
+			print("  ink_range=%d %s" % [v, await _gpu()])
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+		print("  very low shadow filter ", await _gpu())
+		RenderingServer.directional_soft_shadow_filter_set_quality(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))
+		var plain := Toon.material(Color.WHITE)
+		var painted := city.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and (n as MeshInstance3D).mesh.surface_get_material(0) == CityMaterials.surface())
+		for n: MeshInstance3D in painted:
+			n.material_override = plain
+		print("  flat material ", await _gpu())
+		for n: MeshInstance3D in painted:
+			n.material_override = null
+		for family: String in ["Caster", "Chunk", "Ground", "Fine", "Shade", "holo", "pole", "tree", "tall", "hill", "blossom", "Backdrop", "Water", "contact", "planter", "lamp"]:
+			var nodes := city.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with(family))
+			for n: Node3D in nodes:
+				n.visible = false
+			var hidden := await _gpu()
+			var casts := {}
+			for n: GeometryInstance3D in nodes:
+				n.visible = true
+				casts[n] = n.cast_shadow
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			print("  %s hidden=%s no_shadow=%s" % [family, hidden, await _gpu()])
+			for n: GeometryInstance3D in nodes:
+				n.cast_shadow = casts[n]
+
+
+## Slides the camera 2 cm and counts pixels that jump: high values would crawl in motion.
+func _shimmer(camera: Camera3D) -> void:
+	for id: String in ["street", "canal", "arcade"]:
+		var shots: Array[Image] = []
+		for step in 2:
+			camera.look_at_from_position(VIEWS[id][0] + Vector3(0.02, 0, 0) * step, VIEWS[id][1] + Vector3(0.02, 0, 0) * step)
+			for i in 4:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			shots.append(root.get_texture().get_image())
+		var jumps := 0
+		var total := 0
+		for y in range(0, shots[0].get_height(), 3):
+			for x in range(0, shots[0].get_width(), 3):
+				total += 1
+				if absf(shots[0].get_pixel(x, y).get_luminance() - shots[1].get_pixel(x, y).get_luminance()) > 0.12:
+					jumps += 1
+		print("shimmer %s %.2f%%" % [id, 100.0 * jumps / total])
+
+
+func _gpu() -> String:
+	var sum := 0.0
+	for i in 6:
+		await process_frame
+	for i in 14:
+		await process_frame
+		sum += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+	return "%.1f" % (sum / 14)
 
 
 func _fail(message: String) -> void:
@@ -98,7 +168,66 @@ func _check(city: CityBuilder) -> void:
 			if _blocked(space, p, 0.35, 0.8):
 				_fail("route %d blocked at %s" % [r, p])
 	_flood(space, city, ids)
+	await _camera_arm(space, city, ids)
 	print("checked points=%d routes=%d shapes=%d solids=%d fails=%d" % [ids.size(), walks.size(), city.map_shapes().size(), city.body.get_child_count(), _fails])
+
+
+## Third-person arm at every point: 8 headings, 5 pitches up to both player limits. The drawn meshes are the
+## truth here, on their own layer, so a gap in the game's collision shows up as a failure.
+func _camera_arm(space: PhysicsDirectSpaceState3D, city: CityBuilder, ids: Array[String]) -> void:
+	var truth := StaticBody3D.new()
+	truth.collision_layer = 8
+	truth.collision_mask = 0
+	for n in city.get_children():
+		var id := String(n.name)
+		if n is MeshInstance3D and (id.begins_with("Chunk_") or id.begins_with("Arena") or id.begins_with("Ground_")):
+			var node := CollisionShape3D.new()
+			node.shape = (n as MeshInstance3D).mesh.create_trimesh_shape()
+			(node.shape as ConcavePolygonShape3D).backface_collision = true
+			truth.add_child(node)
+	city.add_child(truth)
+	await physics_frame
+	await physics_frame
+	var ball := SphereShape3D.new()
+	ball.radius = 0.2
+	var tip := SphereShape3D.new()
+	tip.radius = 0.06
+	var bad := 0
+	var low := 0
+	var shortest := 9.0
+	for id in ids:
+		var pivot := city.point(id).origin + Vector3.UP * 1.55
+		for i in 8:
+			for pitch: float in [-1.1, -0.6, -0.22, 0.1, 0.35]:
+				var back := Basis.from_euler(Vector3(pitch, city.point(id).basis.get_euler().y + TAU * i / 8, 0)).z
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = ball
+				q.collision_mask = 1
+				q.margin = 0.25
+				q.transform.origin = pivot
+				q.motion = back * 4.6
+				var length := space.cast_motion(q)[0] * 4.6
+				var eye := pivot + back * length
+				shortest = minf(shortest, length)
+				var inside := PhysicsShapeQueryParameters3D.new()
+				inside.shape = tip
+				inside.collision_mask = 8
+				inside.transform.origin = eye
+				var hidden := not space.intersect_ray(PhysicsRayQueryParameters3D.create(pivot, eye, 8)).is_empty()
+				if hidden or not space.intersect_shape(inside, 1).is_empty():
+					# Below step height the arm rests on kerbs and slabs that must stay walkable.
+					if eye.y < city.point(id).origin.y + 0.35:
+						low += 1
+						continue
+					bad += 1
+					_fail("camera %s at %s heading %d pitch %.2f arm %.1f" % ["behind a wall" if hidden else "inside a mesh", id, i, pitch, length])
+	truth.queue_free()
+	var faces := 0
+	for n in city.body.get_children():
+		if n is CollisionShape3D and n.shape is ConcavePolygonShape3D:
+			faces += (n.shape as ConcavePolygonShape3D).get_faces().size() / 3
+	print("drawn_collision_triangles=%d" % faces)
+	print("camera_arm casts=%d bad=%d ankle_height_grazes=%d shortest=%.2f" % [ids.size() * 40, bad, low, shortest])
 
 
 func _ground(space: PhysicsDirectSpaceState3D, id: String, p: Vector3) -> void:

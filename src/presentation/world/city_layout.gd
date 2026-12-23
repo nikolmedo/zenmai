@@ -349,7 +349,7 @@ func _place_points() -> void:
 	_point("faro", Vector2(LIGHTHOUSE.x, 97), Vector2(0, -1))
 	_point("teleferico", Vector2(92, 54), Vector2(0, -1))
 	var npcs: Array[Vector4] = [
-		Vector4(30, 38, 1, 1), Vector4(47, 37, -1, 1), Vector4(28, 53, 1, -1), Vector4(50, 53, -1, -1),
+		Vector4(28.8, 37, 1, 1), Vector4(47, 37, -1, 1), Vector4(28, 53, 1, -1), Vector4(50, 53, -1, -1),
 		Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(-32, 31.6, 0, -1), Vector4(-82, 28.4, 0, 1),
 		Vector4(-83, -30, 0, 1), Vector4(-73, 85, 0, 1), Vector4(22, 88, 0, 1), Vector4(28, -108, -1, 0.3),
 		Vector4(73, -8, 1, 0.6), Vector4(86, 53, 0, -1), Vector4(94, 99, 0, -1), Vector4(-40, -32, 1, 0),

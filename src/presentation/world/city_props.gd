@@ -19,7 +19,7 @@ var _leaf: Material
 
 
 func _init() -> void:
-	_toon = Toon.material(Color.WHITE)
+	_toon = CityMaterials.surface()
 	_leaf = CityFlora.material()
 	for i in 3:
 		_tree("tree_%d" % i, CityFlora.round_tree(31 + i))
@@ -58,11 +58,16 @@ func _init() -> void:
 	_kind("parasol", _parasol(), _toon, 110, true, Vector3(0.6, 0.4, 0.6))
 	_kind("stone_lamp", _stone_lamp(), _toon, 110, true, Vector3(0.35, 0.9, 0.35))
 	_kind("board", _board(), _toon, 50, false)
+	var spot := CityMesh.new()
+	spot.contact(Vector3.ZERO, 1.0, 0.8)
+	_kind("contact", spot.shadow, CityMaterials.shade(), 50, false)
 
 
 func put(kind: String, at: Vector3, yaw := 0.0, scale := 1.0, tint := Color.WHITE) -> void:
 	var cell := Vector2i(floori(at.x / FIELD), floori(at.z / FIELD))
 	var k: Kind = kinds[kind]
+	if k.solid != Vector3.ZERO:
+		put("contact", at + Vector3(0, 0.045, 0), 0.0, (maxf(k.solid.x, k.solid.z) * 1.25 + 0.25) * scale)
 	if not k.cells.has(cell):
 		k.cells[cell] = [[], []]
 	k.cells[cell][0].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), at))
@@ -133,7 +138,7 @@ func _lamp() -> CityMesh:
 		k.box(t, s * 0.55, 3.55, 0, 0.05, 0.12, 0.05, INK)
 		k.cylinder(t.translated(Vector3(s * 0.55, 3.05, 0)), 0.14, 0.2, 0.42, 8, Color("ffe9a8"), true, Color("fffbe8"))
 		k.cylinder(t.translated(Vector3(s * 0.55, 3.46, 0)), 0.28, 0.06, 0.16, 8, Color("2f8086"))
-	k.ball(t.translated(Vector3(0, 3.7, 0)), Vector3.ONE * 0.11, 6, 4, Color("d9a854"))
+	k.bead(Vector3(0, 3.7, 0), 0.11, Color("d9a854"))
 	return k
 
 
@@ -152,24 +157,20 @@ func _bench() -> CityMesh:
 	return k
 
 
-func _greens(k: CityMesh, at: Vector3, r: float, n: int, flowers: Array[Color]) -> void:
-	for i in n:
-		var a := i * 2.399
-		var q := sqrt((i + 0.5) / n) * r
-		var p := at + Vector3(cos(a) * q, (r - q) * 0.4, sin(a) * q)
-		k.beam(Transform3D(Basis.from_euler(Vector3(i * 0.9, a, i * 0.6)), p), Vector3.ONE * r * 0.55, Color("4f9e50").lerp(Color("a6d862"), fmod(i * 0.37, 1.0)))
-		if flowers.size() > 0 and i % 2 == 0:
-			k.beam(Transform3D(Basis.from_euler(Vector3(i, a, 0.4)), p + Vector3(0, r * 0.42, 0)), Vector3.ONE * r * 0.25, flowers[i % flowers.size()])
-
-
 func _planter() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
-	k.box(t, 0, 0, 0, 1.5, 0.45, 0.65, Color("b8764c"))
-	k.box(t, 0, 0.42, 0, 1.6, 0.1, 0.75, Color("d49a68"))
-	k.box(t, 0, 0.12, 0, 1.54, 0.05, 0.69, Color("8a5238"))
 	for i in 3:
-		_greens(k, Vector3(-0.48 + i * 0.48, 0.6, 0), 0.32, 9, [Color("ffd45c"), Color("f58f6c"), Color("fff6ee"), Color("e86a8a")])
+		k.box(t, 0, 0.04 + i * 0.135, 0, 1.5 - (i % 2) * 0.02, 0.125, 0.65 - (i % 2) * 0.02, [Color("b8764c"), Color("ad6e47"), Color("bf7f54")][i])
+	for x: float in [-0.7, 0.0, 0.7]:
+		k.box(t, x, 0, 0, 0.09, 0.45, 0.7, Color("8a5a3c"))
+	for s: float in [-1.0, 1.0]:
+		k.box(t, 0, 0.44, s * 0.34, 1.62, 0.07, 0.1, Color("d49a68"))
+		k.box(t, s * 0.76, 0.44, 0, 0.1, 0.07, 0.6, Color("d49a68"))
+	k.box(t, 0, 0.36, 0, 1.44, 0.08, 0.6, Color("5a4038"))
+	for i in 9:
+		var at := Vector3(-0.6 + (i % 5) * 0.3 if i < 5 else -0.45 + (i - 5) * 0.3, 0.42, -0.13 if i < 5 else 0.14)
+		CityBuildings.greens(k, t.translated(at) * Transform3D(Basis(Vector3.UP, i * 1.3), Vector3.ZERO), 0.27, 13, i % 5)
 	return k
 
 
@@ -220,8 +221,8 @@ func _pots() -> CityMesh:
 		if s.w != 1:
 			flowers = [Color("ffd45c"), Color("e86a8a")]
 		var c: Color = [Color("c9694a"), Color("3f7f96"), Color("e8dcc4")][int(s.w)]
-		k.cylinder(Transform3D(Basis(), Vector3(s.x, 0, s.y)), s.z * 0.5, s.z * 0.72, s.z * 1.1, 8, c)
-		_greens(k, Vector3(s.x, s.z * 1.35, s.y), s.z * 0.8, 9, flowers)
+		k.cylinder(Transform3D(Basis(), Vector3(s.x, 0, s.y)), s.z * 0.5, s.z * 0.72, s.z * 1.1, 12, c)
+		CityBuildings.greens(k, Transform3D(Basis(), Vector3(s.x, s.z * 1.02, s.y)), s.z * 0.95, 18, 5 if flowers.is_empty() else int(s.w))
 	return k
 
 

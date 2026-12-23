@@ -13,7 +13,7 @@ func _init(layout: CityLayout, city: CityBuilder) -> void:
 	_city = city
 
 
-func build() -> void:
+func build(drawn: Array[CityMesh]) -> void:
 	_city.solid_box(Vector3(0, -1, 6), Vector3(260, 2, 172))
 	var p := CityLayout.PROMONTORY
 	_city.solid_box(Vector3(p.get_center().x, -1, p.get_center().y), Vector3(p.size.x, 2, p.size.y))
@@ -23,10 +23,41 @@ func build() -> void:
 		var c := lot.center()
 		var h := CityBuildings.GROUND_H + (lot.floors - 1) * CityBuildings.FLOOR_H + 2.0
 		_city.solid_box(Vector3(c.x, h / 2, c.y), Vector3(lot.width, h, lot.depth), lot.transform().basis)
+		if lot.kind == "tienda":
+			_city.solid_box(lot.transform() * Vector3(0, 2.68, -0.7), Vector3(lot.width - 0.3, 0.75, 1.4), lot.transform().basis)
 	_landmarks()
 	_bridges()
 	_shrine()
 	_limits()
+	_match_drawn(drawn)
+
+
+## Boxes are coarse, so near each contract point the drawn faces collide as well:
+## the camera arm then stops at portals, awnings and frames instead of entering them.
+func _match_drawn(drawn: Array[CityMesh]) -> void:
+	var boxes: Array[AABB] = []
+	for k in drawn:
+		boxes.append(k.bounds())
+	var taken: Array[Dictionary] = []
+	for k in drawn:
+		taken.append({})
+	for id: String in _layout.points:
+		var p: Vector3 = _layout.points[id].origin
+		var reach := 7.5
+		var zone := AABB(p - Vector3(reach, 2, reach), Vector3(reach * 2, 9, reach * 2))
+		var faces := PackedVector3Array()
+		for i in drawn.size():
+			if boxes[i].intersects(zone):
+				faces.append_array(drawn[i].faces_near(p, reach, p.y + 0.35, p.y + 6.6, taken[i]))
+		if faces.is_empty():
+			continue
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(faces)
+		shape.backface_collision = true
+		var node := CollisionShape3D.new()
+		node.name = "Drawn_" + id
+		node.shape = shape
+		_city.body.add_child(node)
 
 
 func _landmarks() -> void:

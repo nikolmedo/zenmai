@@ -48,11 +48,24 @@ Desde el menú de pausa en cualquier momento de la exploración, 3 ranuras más 
 Durante un combate no se guarda.
 
 ## Dirección de arte
-Mediodía de verano, anime pintado: cielo cian con nubes grandes, sombras azul lavanda, contornos oscuros finos.
-Paleta: tinta `1f2440`, índigo `34508c`, mar `2f9fa8`, crema `f6ead2`, bermellón `e2543b`, coral `f58f6c`,
-hoja `6fae58`, latón `c9984a`, madera `8a5a3c`. Hitos: faro con el Gran Reloj, teleférico, canal, puentes, santuario.
-Interfaz: manual de taller de ingeniería. Papel claro con cuadrícula fina, tinta, líneas de cota, sellos bermellón y esquinas biseladas.
-La ciudad es moderna y convive con tecnología robótica; lo tradicional queda solo en la colina del santuario.
+Guía pedida por el usuario. Fija **cómo se dibuja**, no qué se dibuja: robots, personajes, ciudad, tiendas, carteles,
+marcas e interfaz son propios de Karakuri. No se usan nombres, siluetas ni logotipos de Medabots ni de otros juegos.
+
+- **Render:** anime 3D NPR con cel-shading nítido. Dos o tres bandas duras: base, sombra media y luz de borde afilada.
+  Sin degradés fotorrealistas ni microtexturas PBR ruidosas.
+- **Contornos:** finos, limpios y oscuros, carbón cálido `2b2430`, nunca negro puro. Marcados en personajes y robots;
+  en el fondo se afinan y se funden con la distancia por perspectiva atmosférica.
+- **Luz y color:** mediodía soleado, cielo cian vibrante y nubes pintadas. Entorno algo desaturado (grises cálidos, ladrillo
+  apagado, verdes suaves) para que resalten protagonistas y robots (amarillo, naranja, rojo, azul, blanco metálico).
+  Sombras azul grisáceo, ya no lavanda.
+- **Materiales:** arquitectura y calles pintadas a mano, con poco ruido. Robots lisos, con bandas blancas duras de brillo y
+  líneas de panel finas, como metal pulido o plástico de calidad.
+- **Mundo:** barrio japonés futurista y cotidiano: canales, postes con cables, tiendas chicas, transporte elevado,
+  anillos de duelo holográficos y neón cian/azul discreto. Hitos: faro con el Gran Reloj, teleférico, canal, puentes, santuario.
+- **Interfaz:** vidrio oscuro translúcido, geométrico, con bordes finos cian o blancos y letra sans nítida. En juego, poco y en las
+  esquinas. Menús con el modelo 3D grande, filtros con iconos y barras de datos breves. Ámbar para lo elegido.
+
+Acentos: cian `5fe0e6`, ámbar `ffb83d`, vidrio `101c2b` al 80 %, texto `f2f8fb`, texto suave `9fb6c6`, peligro `ff6b57`, bien `63d98a`.
 Toda ejecución de prueba usa `tools/godot.sh` o `tools/shot.sh`, que renderizan en un escritorio invisible y sin sonido.
 
 ## Arquitectura

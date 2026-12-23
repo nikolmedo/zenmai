@@ -93,7 +93,7 @@ func _taller(k: CityMesh, lot: CityLayout.Lot) -> void:
 		k.cylinder(bell, 0.72 * s, 0.6 * s, 0.3 * s, 14, CityMesh.shade(BRASS, -0.1), false, BRASS)
 		k.cylinder(bell.translated_local(Vector3(0, 0.3 * s, 0)), 0.6 * s, 0.38 * s, 0.75 * s, 14, BRASS, true, CityMesh.shade(BRASS, 0.35))
 		k.box(bell, 0, 1.0 * s, 0, 0.14, 0.35 * s, 0.14, INK)
-		k.ball(bell.translated_local(Vector3(0, -0.04, 0)), Vector3.ONE * 0.17, 8, 5, INK)
+		k.ball(bell.translated_local(Vector3(0, -0.04, 0)), Vector3.ONE * 0.17, 14, 9, INK)
 		k.box(bell, 0.85 * s, 0.3, 0, 0.34, 0.24, 0.24, Color("dfe6ee"))
 	CityTech.solar(k, t * Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(-1.6, h + 0.95, 6.3)), 5.0, 3.2)
 	CityTech.repair_arm(k, t.translated_local(Vector3(3.6, h + 0.3, 3.6)), Vector3(0.4, 1.9, -2.6), Color("f28a3c"), 1.1)
@@ -165,7 +165,7 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 			var bust := t.translated_local(Vector3(x - 0.55 + n * 1.1, 0.75, -0.3))
 			k.cylinder(bust, 0.05, 0.05, 0.6, 6, INK)
 			k.cylinder(bust.translated_local(Vector3(0, 0.5, 0)), 0.34, 0.2, 0.75, 8, c)
-			k.ball(bust.translated_local(Vector3(0, 1.38, 0)), Vector3(0.12, 0.15, 0.12), 8, 5, CREAM)
+			k.ball(bust.translated_local(Vector3(0, 1.38, 0)), Vector3(0.12, 0.15, 0.12), 14, 9, CREAM)
 	k.add(_b._stamp("door", plum, CREAM), t.translated_local(Vector3(0, 0.02, 0)))
 	_b.awning(k, t.translated_local(Vector3(0, 3.3, -0.1)), 2.4, 1.1, plum, CREAM)
 	_board(k, t, 3.75, 7.6, 1.05, plum, CREAM, BRASS, "HILO & VAPOR", 0.68)
@@ -193,7 +193,7 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 	# Steam stack.
 	k.cylinder(t.translated_local(Vector3(w / 2 - 0.8, h, 4)), 0.3, 0.3, 2.2, 8, BRASS)
 	for i in 4:
-		k.ball(t.translated_local(Vector3(w / 2 - 0.8 + i * 0.35, h + 2.6 + i * 0.6, 4)), Vector3.ONE * (0.4 + i * 0.16), 8, 5, Color("d5dcf0"), Color.WHITE)
+		k.ball(t.translated_local(Vector3(w / 2 - 0.8 + i * 0.35, h + 2.6 + i * 0.6, 4)), Vector3.ONE * (0.4 + i * 0.16), 14, 9, Color("d5dcf0"), Color.WHITE)
 
 
 func _arch_window(k: CityMesh, t: Transform3D, w: float, h: float, frame: Color) -> void:
@@ -294,12 +294,12 @@ func _ramen(k: CityMesh, lot: CityLayout.Lot) -> void:
 	k.cylinder(bowl.translated_local(Vector3(0, 2.0, 0)), 2.3, 2.3, 0.12, 16, Color("e8a24a"))
 	for i in 9:
 		var a := i * 0.7
-		k.ball(bowl.translated_local(Vector3(cos(a) * 1.0, 2.1, sin(a) * 1.0)), Vector3(0.75, 0.22, 0.3), 8, 4, Color("ffe29a"))
+		k.ball(bowl.translated_local(Vector3(cos(a) * 1.0, 2.1, sin(a) * 1.0)), Vector3(0.75, 0.22, 0.3), 14, 9, Color("ffe29a"))
 	for s: float in [-1.0, 1.0]:
-		k.ball(bowl.translated_local(Vector3(s * 1.0, 2.2, -1.1)), Vector3(0.5, 0.26, 0.4), 10, 5, Color.WHITE)
-		k.ball(bowl.translated_local(Vector3(s * 1.0, 2.36, -1.16)), Vector3(0.26, 0.18, 0.22), 8, 5, Color("ffb02e"))
+		k.ball(bowl.translated_local(Vector3(s * 1.0, 2.2, -1.1)), Vector3(0.5, 0.26, 0.4), 14, 9, Color.WHITE)
+		k.ball(bowl.translated_local(Vector3(s * 1.0, 2.36, -1.16)), Vector3(0.26, 0.18, 0.22), 14, 9, Color("ffb02e"))
 	k.box(bowl, 0.1, 2.0, 1.0, 1.3, 1.1, 0.1, Color("2f5a4a"))
 	k.strut(bowl * Vector3(-0.4, 2.0, 0), bowl * Vector3(2.9, 4.3, 0.6), 0.16, 0.16, WOOD)
 	k.strut(bowl * Vector3(-0.2, 2.0, 0.5), bowl * Vector3(3.2, 4.0, 1.0), 0.16, 0.16, WOOD)
 	for i in 5:
-		k.ball(bowl.translated_local(Vector3(-0.9 + sin(i * 1.7) * 0.5, 2.9 + i * 0.75, 0.3)), Vector3.ONE * (0.32 + i * 0.13), 8, 5, Color("d5dcf0"), Color.WHITE)
+		k.ball(bowl.translated_local(Vector3(-0.9 + sin(i * 1.7) * 0.5, 2.9 + i * 0.75, 0.3)), Vector3.ONE * (0.32 + i * 0.13), 14, 9, Color("d5dcf0"), Color.WHITE)

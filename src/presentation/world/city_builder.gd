@@ -46,26 +46,52 @@ func build() -> void:
 	var props := CityProps.new()
 	CityDressing.new(_layout, props, self).dress()
 
-	var matte := Toon.material(Color.WHITE)
+	var matte := CityMaterials.surface()
 	for key: Vector2i in _chunks:
-		_add_mesh("Chunk_%d_%d" % [key.x, key.y], _chunks[key], matte, true)
+		_add_mesh("Chunk_%d_%d" % [key.x, key.y], _chunks[key], matte, false)
+		_add_caster(key, _chunks[key])
 	for key: Vector2i in paving:
 		_add_mesh("Ground_%d_%d" % [key.x, key.y], paving[key], matte, false)
+	for group: Dictionary in [_chunks, paving]:
+		for key: Vector2i in group:
+			var k: CityMesh = group[key]
+			if k.fine_mesh:
+				var trim := _add_mesh("Fine_%d_%d" % [key.x, key.y], k.fine_mesh, matte, false)
+				trim.visibility_range_end = 58.0
+			if k.shadow:
+				var node := _add_mesh("Shade_%d_%d" % [key.x, key.y], k.shadow, CityMaterials.shade(), false)
+				node.visibility_range_end = 80.0
 	_add_mesh("CableLine", line, matte, true)
 	_add_mesh("Dials", dials, Toon.material(Color("fff3d4"), {"glow": 0.5, "rim": 0.0}), false)
 	_add_mesh("ArenaTeal", teal, Toon.material(Color("2fc4c4"), {"glow": 0.45, "rim": 0.0}), false)
 	_add_mesh("ArenaCoral", coral, Toon.material(Color("ff7a5c"), {"glow": 0.4, "rim": 0.0}), false)
 	var land := CityMesh.new()
 	CityGround.new(_layout).terrain(land)
-	_add_mesh("Terrain", land, matte, false)
+	_add_mesh("Terrain", land, CityMaterials.far_surface(), false)
+	var far := CityMesh.new()
+	CityGround.new(_layout).backdrop(far)
+	_add_mesh("Backdrop", far, CityMaterials.backdrop(), false)
 	var sea := ShaderMaterial.new()
 	sea.shader = preload("res://src/presentation/world/water.gdshader")
+	sea.set_shader_parameter("grain", CityMaterials.grain())
 	_add_mesh("Water", water, sea, false)
 	props.flush(self, body)
-	CityCollision.new(_layout, self).build()
+	var solid: Array[CityMesh] = [teal, coral]
+	solid.append_array(_chunks.values())
+	CityCollision.new(_layout, self).build(solid)
 	add_child(body)
 	add_child(GondolaLine.new())
 	_chunks.clear()
+
+
+func _add_caster(key: Vector2i, k: CityMesh) -> void:
+	if k.is_empty():
+		return
+	var node := MeshInstance3D.new()
+	node.name = "Caster_%d_%d" % [key.x, key.y]
+	node.mesh = k.caster()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(node)
 
 
 ## Buffer of the chunk that owns a ground position.
@@ -164,11 +190,12 @@ func global_transform_or_local() -> Transform3D:
 	return global_transform if is_inside_tree() else transform
 
 
-func _add_mesh(id: String, k: CityMesh, material: Material, shadows: bool) -> void:
+func _add_mesh(id: String, k: CityMesh, material: Material, shadows: bool) -> MeshInstance3D:
 	if k.is_empty():
-		return
+		return null
 	var node := MeshInstance3D.new()
 	node.name = id
 	node.mesh = k.to_mesh(material)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+	return node
