@@ -59,7 +59,7 @@ func _ready() -> void:
 	_layer.add_child(_badge)
 	Game.autosaved.connect(_badge.run)
 	hud.setup(city.map_shapes())
-	guide.setup(city.map_shapes())
+	guide.setup(city.map_shapes(), city.limits)
 	_populate()
 	var state: GameState = Game.session.state
 	add_child(gears)

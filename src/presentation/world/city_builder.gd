@@ -174,6 +174,10 @@ func routes() -> Array[PackedVector3Array]:
 	return _layout.walks
 
 
+## Invisible walls people cannot cross, as pairs of points (x, z).
+var limits: Array = []
+
+
 func map_shapes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	out.append({"kind": "park", "rect": CityLayout.PARK})

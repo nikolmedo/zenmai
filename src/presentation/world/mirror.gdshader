@@ -25,6 +25,6 @@ void fragment() {
 	// Sun direction of Toon.add_daylight.
 	float lit = smoothstep(0.0, 0.08, dot(facing, vec3(0.369, 0.819, 0.439)));
 	col *= kind == 11 ? vec3(1.2) : mix(vec3(0.46, 0.50, 0.62), vec3(0.98, 0.93, 0.84), lit);
-	float air = (1.0 - exp(-max(length(VERTEX) - 45.0, 0.0) * 0.0032)) * 0.86;
+	float air = (1.0 - exp(-max(length(VERTEX) - 34.0, 0.0) * mix(0.0044, 0.0030, smoothstep(2.0, 45.0, world.y)))) * 0.86;
 	ALBEDO = mix(col, haze, air);
 }

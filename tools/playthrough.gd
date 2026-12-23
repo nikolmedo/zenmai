@@ -81,6 +81,9 @@ func _guides(game: Node, main: Node, city: Node) -> void:
 			var hit: Dictionary = city.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1))
 			if not hit.is_empty():
 				blocked += 1
+				var owner: int = hit.collider.shape_find_owner(hit.shape)
+				var solid: Shape3D = hit.collider.shape_owner_get_shape(owner, 0)
+				print("  corte ", id, " en ", hit.position.round(), " solido=", solid.size.round() if solid is BoxShape3D else solid.radius if "radius" in solid else solid.get_class())
 		var short: float = Vector2(to.x, to.z).distance_to(way[-2]) if way.size() > 2 else 0.0
 		print("camino ", id, " puntos=", way.size(), " cortes=", blocked, " falta=%.1f" % short)
 		_expect(way.size() > 1 and short < 6.0, "el mapa no encuentra el camino a " + id)

@@ -86,17 +86,13 @@ var every := 1
 var _owed := 0.0
 
 
-## How closely a body deserves to be watched from this camera.
+## Bodies behind the camera are posed now and then; whoever is on screen moves every frame.
 static func every_for(camera: Camera3D, at: Vector3) -> int:
 	if camera == null:
 		return 1
 	var away := at - camera.global_position
 	var distance := away.length()
-	if distance < 6.0:
-		return 1
-	if away.dot(-camera.global_basis.z) < distance * 0.45:
-		return 8
-	return 1 if distance < 13.0 else 2 if distance < 26.0 else 3
+	return 8 if distance > 6.0 and away.dot(-camera.global_basis.z) < distance * 0.45 else 1
 
 
 func _process(delta: float) -> void:

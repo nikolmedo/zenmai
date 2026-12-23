@@ -101,7 +101,7 @@ Familias de piezas: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
 - `play(anim)`: idle, walk, run, talk, wave, cheer.
 - `sit` y `perch` apoyan la cadera en la altura de `SEATS` y calculan las piernas según el cuerpo. El aspecto lleva `seated` para que
   abrigos y polleras no atraviesen el asiento. Lo revisa `playthrough -- seated`.
-- `every`: cuadros entre poses; la gente lejana o fuera de cámara se anima con menos frecuencia.
+- `every`: cuadros entre poses; solo la gente fuera de cámara se anima con menos frecuencia.
 
 `CityBuilder` (Node3D, `src/presentation/world/city_builder.gd`)
 - `build()`: geometría con colisiones, mar, cielo y vegetación. `point(id: String) -> Transform3D`, `has_point(id)`.

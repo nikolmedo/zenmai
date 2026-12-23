@@ -164,4 +164,5 @@ func _wall(a: Vector2, b: Vector2, height := WALL_H) -> void:
 	var along := b - a
 	if along.length() < 0.05:
 		return
+	_city.limits.append([a, b])
 	_city.solid_box(Vector3((a.x + b.x) / 2, height / 2, (a.y + b.y) / 2), Vector3(0.3, height, along.length() + 0.2), Basis(Vector3.UP, atan2(along.x, along.y)))

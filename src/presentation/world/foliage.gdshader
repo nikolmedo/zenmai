@@ -28,7 +28,7 @@ void fragment() {
 	}
 	vec3 col = COLOR.rgb;
 	col = tone < 0.40 ? col * vec3(0.66, 0.76, 0.82) : (tone > 0.72 ? col * vec3(1.24, 1.15, 0.92) : col);
-	float air = (1.0 - exp(-max(length(VERTEX) - 45.0, 0.0) * 0.0032)) * 0.86;
+	float air = (1.0 - exp(-max(length(VERTEX) - 34.0, 0.0) * mix(0.0044, 0.0030, smoothstep(2.0, 45.0, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y)))) * 0.86;
 	ALBEDO = col * (1.0 - air);
 	EMISSION = haze * air;
 	ROUGHNESS = 1.0;

@@ -138,6 +138,10 @@ func test_street_guide_goes_around_and_over_the_bridge() -> void:
 	for point in way:
 		check(not Rect2(-19, -3, 38, 6).has_point(point), "atraviesa el edificio")
 	guide = StreetGuide.new()
+	guide.setup([{"kind": "park", "rect": Rect2(-40, -40, 80, 80)}], [[Vector2(-40, 0), Vector2(20, 0)]])
+	way = guide.path(Vector2(-20, -20), Vector2(-20, 20))
+	check(Array(way).any(func(p: Vector2) -> bool: return p.x > 20.0), "el camino cruza un límite invisible")
+	guide = StreetGuide.new()
 	guide.setup([{"kind": "park", "rect": Rect2(-40, -40, 80, 80)}, {"kind": "water", "rect": Rect2(-4, -40, 8, 80)}, {"kind": "road", "rect": Rect2(-6, 20, 12, 6)}])
 	way = guide.path(Vector2(-20, -20), Vector2(20, -20))
 	check(Array(way).any(func(p: Vector2) -> bool: return absf(p.x) < 3.0 and p.y > 19.0 and p.y < 27.0), "no usa el puente")
