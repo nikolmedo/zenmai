@@ -258,8 +258,11 @@ func _perf(_game: Node, _main: Node, city: Node) -> void:
 		await create_timer(0.8).timeout
 		var start := Time.get_ticks_usec()
 		var gpu := 0.0
+		var worst := 0
 		for i in 120:
+			var before := Time.get_ticks_usec()
 			await process_frame
+			worst = maxi(worst, Time.get_ticks_usec() - before)
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
 		print("perf ", point, " frame_ms=%.1f gpu_ms=%.1f" % [(Time.get_ticks_usec() - start) / 120000.0, gpu / 120.0],
-			" process_ms=%.1f physics_ms=%.1f" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000])
+			" worst_ms=%.1f" % (worst / 1000.0), " process_ms=%.1f physics_ms=%.1f" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000])

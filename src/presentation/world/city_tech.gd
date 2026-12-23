@@ -2,8 +2,8 @@ class_name CityTech
 extends RefCounted
 ## Robot-age street furniture: chargers, service bots, holograms, spare parts, repair arms.
 
-const INK := Color("262d4a")
-const STEEL := Color("8b97ad")
+const INK := Color("332b35")
+const STEEL := Color("ada8a2")
 const SHELL := Color("eef2f5")
 const GLOW := Color("7ff0f0")
 

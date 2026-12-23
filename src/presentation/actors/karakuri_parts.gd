@@ -29,15 +29,23 @@ const ANKLE := 0.21
 const SOLE := 0.08
 
 static var _cache := {}
+static var _lock := Mutex.new() ## parts are also built ahead of time on worker threads
 
 
 static func part(family: String, slot: String) -> Dictionary:
 	if family not in FAMILIES:
 		family = "tsubame"
 	var key := family + "/" + slot
-	if not _cache.has(key):
-		_cache[key] = _build(family, slot)
-	return _cache[key]
+	_lock.lock()
+	var known: Dictionary = _cache.get(key, {})
+	_lock.unlock()
+	if not known.is_empty():
+		return known
+	var built := _build(family, slot)
+	_lock.lock()
+	_cache[key] = built
+	_lock.unlock()
+	return built
 
 
 ## Hexagonal power core, unit radius, facing -Z. Facets differ in brightness like cut glass.

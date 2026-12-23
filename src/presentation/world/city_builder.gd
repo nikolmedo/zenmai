@@ -38,7 +38,9 @@ func build() -> void:
 	var coral := CityMesh.new()
 	CityLandmarks.stadium(at(CityLayout.STADIUM.x, CityLayout.STADIUM.z), teal, coral)
 	CityLandmarks.shrine(at(20, -110))
-	CityLandmarks.duel_ring(at(CityLayout.RING.x, CityLayout.RING.y))
+	CityLandmarks.duel_ring(at(CityLayout.RING.x, CityLayout.RING.y), houses.holo)
+	var viaduct := CityMesh.new()
+	CityRail.build(self, _layout, viaduct)
 	var line := CityMesh.new()
 	CityLandmarks.cable_line(line)
 	for b in _layout.bridges:
@@ -62,6 +64,11 @@ func build() -> void:
 				var node := _add_mesh("Shade_%d_%d" % [key.x, key.y], k.shadow, CityMaterials.shade(), false)
 				node.visibility_range_end = 80.0
 	_add_mesh("CableLine", line, matte, true)
+	_add_mesh("Viaduct", viaduct, matte, false)
+	_add_mesh("Holograms", houses.holo, CityMaterials.barrier(), false)
+	var uptown := CityMesh.new()
+	CityGround.new(_layout).uptown(uptown)
+	_add_mesh("Uptown", uptown, CityMaterials.far_surface(), false)
 	_add_mesh("Dials", dials, Toon.material(Color("fff3d4"), {"glow": 0.5, "rim": 0.0}), false)
 	_add_mesh("ArenaTeal", teal, Toon.material(Color("2fc4c4"), {"glow": 0.45, "rim": 0.0}), false)
 	_add_mesh("ArenaCoral", coral, Toon.material(Color("ff7a5c"), {"glow": 0.4, "rim": 0.0}), false)
@@ -81,7 +88,27 @@ func build() -> void:
 	CityCollision.new(_layout, self).build(solid)
 	add_child(body)
 	add_child(GondolaLine.new())
+	add_child(RailTrains.new())
+	_add_occluders()
 	_chunks.clear()
+
+
+func _enter_tree() -> void:
+	get_viewport().use_occlusion_culling = true
+
+
+## Building cores hide whatever stands behind them; this pays for the street density.
+func _add_occluders() -> void:
+	for lot in _layout.lots:
+		if lot.kind == "ramen":
+			continue # Open counter: the box would hide what stands under its roof.
+		var h := CityBuildings.GROUND_H + (lot.floors - 1) * CityBuildings.FLOOR_H - 0.2
+		var node := OccluderInstance3D.new()
+		var core := BoxOccluder3D.new()
+		core.size = Vector3(lot.width - 0.4, h, lot.depth - 0.4)
+		node.occluder = core
+		node.transform = Transform3D(lot.transform().basis, Vector3(lot.center().x, h / 2, lot.center().y))
+		add_child(node)
 
 
 func _add_caster(key: Vector2i, k: CityMesh) -> void:
@@ -180,9 +207,9 @@ static func apply_sky(env: Environment) -> void:
 	env.background_mode = Environment.BG_SKY
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.fog_enabled = true
-	env.fog_light_color = Color("a9dcf0")
+	env.fog_light_color = CityMaterials.HAZE
 	env.fog_light_energy = 1.0
-	env.fog_density = 0.0008
+	env.fog_density = 0.00025
 	env.fog_sky_affect = 0.0
 
 

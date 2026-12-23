@@ -5,7 +5,7 @@ extends RefCounted
 ## Quads are given counter-clockwise as seen from outside.
 
 ## Surface ids understood by city.gdshader, stored in the colour alpha.
-enum { PAINT, PLASTER, BRICK, WOOD, ASPHALT, PAVE, STONE, GLASS, PLAIN, GRASS, PANEL }
+enum { PAINT, PLASTER, BRICK, WOOD, ASPHALT, PAVE, STONE, GLASS, PLAIN, GRASS, PANEL, NEON, TOWER, SLAB }
 
 const FACE: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
 const NO_EDGE: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -30,7 +30,7 @@ var fine_mesh: CityMesh
 
 
 static func shade(c: Color, amount: float) -> Color:
-	return c.lightened(amount) if amount > 0.0 else c.lerp(Color("2b2d5c"), -amount)
+	return c.lightened(amount) if amount > 0.0 else c.lerp(Color("403542"), -amount)
 
 
 ## Untagged brown paint becomes timber, so every plank gets grain.
@@ -401,11 +401,11 @@ static func text_stamp(content: String) -> CityMesh:
 	return out
 
 
-func foam_quad(p: Array[Vector3], foam: Array) -> void:
+func foam_quad(p: Array[Vector3], foam: Array, canal := 0.0) -> void:
 	verts.append_array(p)
 	for i in 4:
 		normals.append(Vector3.UP)
-		colors.append(Color(foam[i], 0, 0))
+		colors.append(Color(foam[i], canal, 0))
 
 
 func is_empty() -> bool:

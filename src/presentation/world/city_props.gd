@@ -3,7 +3,7 @@ extends RefCounted
 ## Repeated props as MultiMeshes, split in cells so culling and ranges work.
 
 const FIELD := 44.0
-const INK := Color("2a3055")
+const INK := Color("3b313d")
 
 class Kind:
 	var mesh: ArrayMesh
@@ -58,6 +58,13 @@ func _init() -> void:
 	_kind("parasol", _parasol(), _toon, 110, true, Vector3(0.6, 0.4, 0.6))
 	_kind("stone_lamp", _stone_lamp(), _toon, 110, true, Vector3(0.35, 0.9, 0.35))
 	_kind("board", _board(), _toon, 50, false)
+	_kind("hedge_box", _hedge_box(), _toon, 90, false, Vector3(1.25, 0.45, 0.48))
+	_kind("hedge", CityFlora.hedge(91), _leaf, 90, true)
+	_kind("ivy", CityFlora.ivy(95), _leaf, 80, false)
+	_kind("tiers", _tiers(), _toon, 90, true, Vector3(1.6, 0.45, 0.85))
+	_kind("kiosk", _kiosk(), _toon, 110, true, Vector3(1.25, 1.35, 0.85))
+	_kind("bins", _bins(), _toon, 60, false, Vector3(0.6, 0.5, 0.3))
+	_kind("hoop", _hoop(), _toon, 55, false, Vector3(0.8, 0.4, 0.06))
 	var spot := CityMesh.new()
 	spot.contact(Vector3.ZERO, 1.0, 0.8)
 	_kind("contact", spot.shadow, CityMaterials.shade(), 50, false)
@@ -181,7 +188,7 @@ func _vending() -> CityMesh:
 	k.box(t, 0, 0.08, 0, 1.05, 1.78, 0.75, Color("f1efe6"))
 	k.box(t, 0, 0, 0, 0.95, 0.1, 0.65, INK)
 	k.box(t, 0, 1.8, 0, 1.12, 0.14, 0.82, Color.WHITE)
-	k.box(t, 0, 0.88, -0.36, 0.86, 0.86, 0.06, Color("2f3a66"))
+	k.box(t, 0, 0.88, -0.36, 0.86, 0.86, 0.06, Color("473b49"))
 	var cans: Array[Color] = [Color("e2543b"), Color("f2b33d"), Color("2f9fa8"), Color("6fae58"), Color("f58f6c"), Color("fff6e2")]
 	for r in 2:
 		k.box(t, 0, 0.95 + r * 0.4, -0.4, 0.82, 0.03, 0.08, Color("cfd6e0"))
@@ -270,13 +277,91 @@ func _mail() -> CityMesh:
 func _pole() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
-	k.cylinder(t, 0.18, 0.12, 8.6, 7, Color("8d8798"), true, Color("a9a4b4"))
-	k.box(t, 0, 7.6, 0, 2.0, 0.12, 0.12, Color("6d6a80"))
-	k.box(t, 0, 6.9, 0, 1.5, 0.1, 0.1, Color("6d6a80"))
+	var grey := Color("a19c95")
+	var dark := Color("4b4c50")
+	k.cylinder(t, 0.2, 0.15, 8.8, 8, grey, true, CityMesh.shade(grey, 0.1))
+	for y: float in [7.62, 6.75]:
+		k.box(t, 0, y, 0, 2.3 if y > 7.0 else 1.6, 0.13, 0.13, dark)
+		k.strut(Vector3(-0.8, y, 0), Vector3(0, y - 0.55, 0), 0.05, 0.05, dark)
+		k.strut(Vector3(0.8, y, 0), Vector3(0, y - 0.55, 0), 0.05, 0.05, dark)
 	for x: float in [-0.9, -0.45, 0.45, 0.9]:
-		k.box(t, x, 7.72, 0, 0.09, 0.18, 0.09, Color("eaf0f0"))
-	k.cylinder(t.translated(Vector3(0.36, 5.8, 0)), 0.25, 0.25, 0.75, 8, Color("9fa9b8"))
-	k.box(t, 0, 2.2, -0.16, 0.36, 0.6, 0.06, Color("f2b33d"))
+		k.cylinder(t.translated(Vector3(x, 7.74, 0)), 0.07, 0.05, 0.2, 6, Color("ded9cf"))
+	# Twin transformers on a bracket, with loops of cable up to the arm.
+	k.box(t, 0, 5.35, 0, 1.5, 0.1, 0.36, dark)
+	for s: float in [-1.0, 1.0]:
+		k.cylinder(t.translated(Vector3(s * 0.52, 5.45, 0)), 0.29, 0.29, 0.82, 10, Color("8b9092"))
+		k.cylinder(t.translated(Vector3(s * 0.52, 6.27, 0)), 0.31, 0.2, 0.12, 10, dark)
+		k.box(t, s * 0.52, 5.6, 0, 0.64, 0.06, 0.16, dark)
+		var last := Vector3(s * 0.52, 6.4, 0)
+		for p: Vector3 in [Vector3(s * 0.75, 6.62, -0.12), Vector3(s * 0.95, 7.1, -0.1), Vector3(s * 0.9, 7.76, 0)]:
+			k.strut(last, p, 0.045, 0.045, INK)
+			last = p
+	k.box(t, 0.02, 3.5, -0.27, 0.36, 0.55, 0.22, Color("c9c5bc"))
+	k.strut(Vector3(0.12, 4.05, -0.25), Vector3(0.12, 5.4, -0.17), 0.05, 0.05, Color("b5613f"))
+	for i in 3:
+		k.cylinder(t.translated(Vector3(0, 1.0 + i * 0.3, 0)), 0.205, 0.203, 0.15, 8, Color("e0a23c"), false)
+	return k
+
+
+func _hedge_box() -> CityMesh:
+	var k := CityMesh.new()
+	k.kind = CityMesh.STONE
+	k.box(Transform3D.IDENTITY, 0, 0, 0, 2.5, 0.5, 0.95, Color("bdb7ad"))
+	k.box(Transform3D.IDENTITY, 0, 0.44, 0, 2.62, 0.1, 1.07, Color("ccc6bb"))
+	k.kind = CityMesh.PAINT
+	k.box(Transform3D.IDENTITY, 0, 0.5, 0, 2.3, 0.07, 0.75, Color("5a4a3e"))
+	return k
+
+
+func _tiers() -> CityMesh:
+	var k := CityMesh.new()
+	for i in 3:
+		k.kind = CityMesh.STONE
+		k.box(Transform3D.IDENTITY, 0, 0, -0.55 + i * 0.55, 3.2, 0.3 * (i + 1), 0.55, Color("b9b3a9"))
+		k.kind = CityMesh.WOOD
+		for n in 2:
+			k.box(Transform3D.IDENTITY, 0, 0.3 * (i + 1), -0.68 + i * 0.55 + n * 0.26, 3.1, 0.05, 0.23, Color("a57f5c"))
+	k.kind = CityMesh.PAINT
+	return k
+
+
+func _kiosk() -> CityMesh:
+	var k := CityMesh.new()
+	var t := Transform3D.IDENTITY
+	k.box(t, 0, 0, 0, 2.3, 1.0, 1.5, Color("5c6d72"))
+	k.box(t, 0, 1.0, -0.1, 2.5, 0.08, 1.7, Color("d5cfc3"))
+	k.box(t, 0, 1.0, 0.6, 2.3, 1.5, 0.3, Color("4c5a60"))
+	for s: float in [-1.0, 1.0]:
+		k.box(t, s * 1.08, 1.0, -0.62, 0.12, 1.5, 0.12, INK)
+	k.box(t, 0, 2.5, 0, 2.7, 0.14, 1.9, Color("d5cfc3"))
+	k.box(t, 0, 2.64, 0, 2.3, 0.3, 1.5, Color("5c6d72"))
+	k.kind = CityMesh.NEON
+	k.box(t, 0, 2.47, -0.93, 2.5, 0.05, 0.05, Color("5fe0e6"))
+	k.kind = CityMesh.PAINT
+	for i in 3:
+		k.box(t, -0.72 + i * 0.72, 1.45, 0.42, 0.6, 0.75, 0.06, [Color("e0a23c"), Color("d8d4cb"), Color("2f9fa0")][i])
+		for n in 3:
+			k.box(t, -0.85 + i * 0.72 + n * 0.16, 1.08, -0.3, 0.12, 0.24, 0.12, [Color("d9573f"), Color("f0c04c"), Color("e9e4d8")][(i + n) % 3])
+	return k
+
+
+func _bins() -> CityMesh:
+	var k := CityMesh.new()
+	for i in 2:
+		var x := -0.33 + i * 0.66
+		k.box(Transform3D.IDENTITY, x, 0.05, 0, 0.58, 0.95, 0.56, Color("9b9c9a") if i else Color("5c7480"))
+		k.box(Transform3D.IDENTITY, x, 1.0, 0, 0.62, 0.12, 0.6, INK)
+		k.box(Transform3D.IDENTITY, x, 0.78, -0.29, 0.34, 0.1, 0.03, INK)
+	return k
+
+
+func _hoop() -> CityMesh:
+	var k := CityMesh.new()
+	var c := Color("e0a23c")
+	for s: float in [-1.0, 1.0]:
+		k.box(Transform3D.IDENTITY, s * 0.75, 0, 0, 0.09, 0.8, 0.09, c)
+	k.box(Transform3D.IDENTITY, 0, 0.75, 0, 1.59, 0.09, 0.09, c)
+	k.box(Transform3D.IDENTITY, 0, 0.42, 0, 1.5, 0.06, 0.06, c)
 	return k
 
 
@@ -361,7 +446,7 @@ func _parasol() -> CityMesh:
 func _stone_lamp() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
-	var stone := Color("b9b8c8")
+	var stone := Color("c8c6c3")
 	k.box(t, 0, 0, 0, 0.7, 0.2, 0.7, stone)
 	k.cylinder(t.translated(Vector3(0, 0.2, 0)), 0.17, 0.14, 0.8, 8, stone)
 	k.box(t, 0, 1.0, 0, 0.6, 0.12, 0.6, stone)

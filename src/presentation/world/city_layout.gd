@@ -35,7 +35,7 @@ const ROADS: Array[Rect2] = [
 const QUAY := Rect2(-118, 76, 236, 16)
 ## Cable car stops and pylons: x, cable height, z.
 const CABLE: Array[Vector3] = [
-	Vector3(92, 9, 66), Vector3(66, 25, 38), Vector3(17.6, 28, -15), Vector3(-34, 31, -72), Vector3(-66, 26, -106),
+	Vector3(92, 9, 66), Vector3(66, 31, 38), Vector3(17.6, 28, -15), Vector3(-34, 31, -72), Vector3(-66, 26, -106),
 ]
 
 class Lot:
@@ -219,19 +219,19 @@ func _place_lots() -> void:
 	_canal_row(1)
 	_canal_row(-1)
 	for a in ARCADES:
-		_row(Vector2(a.position.x, a.position.y), Vector2(a.end.x, a.position.y), south, 8, "tienda", 2, 3)
-		_row(Vector2(a.position.x, a.end.y), Vector2(a.end.x, a.end.y), north, 8, "tienda", 2, 3)
+		_row(Vector2(a.position.x, a.position.y), Vector2(a.end.x, a.position.y), south, 8, "tienda", 3, 5)
+		_row(Vector2(a.position.x, a.end.y), Vector2(a.end.x, a.end.y), north, 8, "tienda", 3, 5)
 	# Quay warehouses, then every block edge clockwise.
 	_row(Vector2(-104, 73), Vector2(-66, 73), south, 11, "galpon", 2, 2)
 	_row(Vector2(-54, 73), Vector2(-14, 73), south, 11, "galpon", 2, 2)
 	_row(Vector2(16, 73), Vector2(66, 73), south, 6.5, "tienda", 2, 4)
 	_row(Vector2(16, 60), Vector2(66, 60), north, 6.5, "tienda", 2, 3)
-	_row(Vector2(6, 7), Vector2(66, 7), north, 8.5, "tienda", 2, 4)
+	_row(Vector2(6, 7), Vector2(66, 7), north, 8.5, "tienda", 5, 7)
 	for z in [[7.0, 1.0], [-7.0, -1.0]]:
 		var dir := south if z[1] < 0 else north
-		_row(Vector2(-105, z[0]), Vector2(-67, z[0]), dir, 9, "tienda", 2, 5)
-		_row(Vector2(-53, z[0]), Vector2(-14, z[0]), dir, 9, "casa", 2, 5)
-	_row(Vector2(2, -7), Vector2(50, -7), south, 9, "tienda", 3, 5)
+		_row(Vector2(-105, z[0]), Vector2(-67, z[0]), dir, 9, "tienda", 3, 7)
+		_row(Vector2(-53, z[0]), Vector2(-14, z[0]), dir, 9, "casa", 4, 7)
+	_row(Vector2(2, -7), Vector2(50, -7), south, 9, "tienda", 5, 8)
 	_row(Vector2(79, 7), Vector2(105, 7), north, 9, "tienda", 2, 4)
 	_row(Vector2(-53, -59), Vector2(-30, -59), north, 9, "casa", 2, 4)
 	_row(Vector2(-8, -59), Vector2(50, -59), north, 9, "casa", 2, 5)
@@ -240,15 +240,29 @@ func _place_lots() -> void:
 	_row(Vector2(-67, 7), Vector2(-67, 73), east, 9, "casa", 2, 4)
 	_row(Vector2(-53, 7), Vector2(-53, 73), west, 9, "casa", 2, 4)
 	_row(Vector2(-53, -58), Vector2(-53, -8), west, 9, "casa", 3, 5)
-	_row(Vector2(49, -58), Vector2(49, -8), east, 9, "tienda", 3, 5)
-	_row(Vector2(79, 7), Vector2(79, 73), west, 9, "casa", 2, 4)
-	_row(Vector2(105, 7), Vector2(105, 73), east, 9, "casa", 2, 4)
+	_row(Vector2(49, -58), Vector2(49, -8), east, 9, "tienda", 4, 7)
+	_row(Vector2(79, 7), Vector2(79, 73), west, 9, "casa", 3, 5)
+	_row(Vector2(105, 7), Vector2(105, 73), east, 9, "casa", 4, 7)
 	_row(Vector2(-52, -35), Vector2(-20, -35), south, 7, "casa", 2, 3)
 	_row(Vector2(4, -35), Vector2(40, -35), south, 8, "casa", 2, 4)
 	_row(Vector2(4, -29), Vector2(40, -29), north, 8, "casa", 2, 3)
-	_row(Vector2(-118, -73), Vector2(118, -73), south, 9, "casa", 2, 4)
-	_row(Vector2(-119, -72), Vector2(-119, 90), east, 9, "casa", 2, 5)
-	_row(Vector2(119, -72), Vector2(119, 90), west, 9, "casa", 2, 5)
+	_row(Vector2(-118, -73), Vector2(118, -73), south, 9, "casa", 4, 7)
+	_row(Vector2(-119, -72), Vector2(-119, 90), east, 9, "casa", 5, 8)
+	_row(Vector2(119, -72), Vector2(119, 90), west, 9, "casa", 5, 8)
+	_open_sightlines()
+
+
+## Keeps the stadium, the shrine hill and the lighthouse in sight, and roofs under the deck low.
+func _open_sightlines() -> void:
+	for lot in lots:
+		var c := lot.center()
+		var under := CityRail.covers(c, lot.width * 0.5)
+		for corner in lot.corners():
+			under = under or CityRail.covers(corner, 2.0)
+		if under:
+			lot.floors = mini(lot.floors, 2)
+		elif Rect2(38, 5, 28, 12).has_point(c) or Rect2(4, -84, 32, 14).has_point(c):
+			lot.floors = mini(lot.floors, 3)
 
 
 func _row(a: Vector2, b: Vector2, facing: Vector2, depth: float, kind: String, low: int, high: int) -> void:

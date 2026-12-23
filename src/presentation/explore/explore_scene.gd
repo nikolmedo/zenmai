@@ -20,6 +20,8 @@ var _busy := false
 var _people: Array[Npc] = []
 var _hosts := {} ## point id -> Npc
 var _refresh := 0.0
+var _rng := RandomNumberGenerator.new()
+var _neighbour_looks: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -28,8 +30,17 @@ func _ready() -> void:
 	for child in get_children():
 		if child is WorldEnvironment:
 			city.apply_sky(child.environment)
+	_rng.seed = 1111
+	for row in Cast.NEIGHBOURS:
+		var look := Cast.random_look(_rng)
+		look.hair = row[2]
+		look.top_color = row[3]
+		_neighbour_looks.append(look)
+	var pairs := _standing()
+	var crew := WorkerThreadPool.add_group_task(func(i: int): _prepare(pairs[i]), pairs.size())
 	add_child(city)
 	city.build()
+	WorkerThreadPool.wait_for_group_task_completion(crew)
 	add_child(player)
 	add_child(companion)
 	_layer.add_child(hud)
@@ -80,26 +91,50 @@ func _populate() -> void:
 		var owner_npc := _stand("npc_%02d" % (i + 1), data.name, data.look)
 		owner_npc.rival_id = rival
 		owner_npc.bring(data.bots[0].families, Color(Game.catalog.kokoros[data.bots[0].kokoro].color))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1111
-	for row in Cast.NEIGHBOURS:
-		var look := Cast.random_look(rng)
-		look.hair = row[2]
-		look.top_color = row[3]
-		_stand(row[0], row[1], look).lines = row[4]
+	for i in Cast.NEIGHBOURS.size():
+		var row: Array = Cast.NEIGHBOURS[i]
+		_stand(row[0], row[1], _neighbour_looks[i]).lines = row[4]
+	_fill_streets()
+
+
+## Pedestrians join while the player already walks: meshes come from a worker thread, so no frame waits.
+func _fill_streets() -> void:
 	var routes := city.routes()
-	# One pedestrian every few frames: the player can walk while the street fills up.
+	var tints: Array = Game.catalog.kokoros.values().map(func(kokoro): return Color(kokoro.color))
 	for i in WALKERS if not routes.is_empty() else 0:
-		await get_tree().create_timer(0.05).timeout
-		if not is_inside_tree():
-			return
+		var look := Cast.random_look(_rng)
+		var families := Cast.random_robot(_rng, Game.catalog) if i % 2 == 0 else {}
+		var task := WorkerThreadPool.add_task(_prepare.bind([look, families]))
+		while not WorkerThreadPool.is_task_completed(task):
+			await Engine.get_main_loop().process_frame
+		WorkerThreadPool.wait_for_task_completion(task)
 		var walker := Npc.new()
 		add_child(walker)
-		walker.setup("", Cast.random_look(rng))
+		walker.setup("", look)
 		var route: PackedVector3Array = routes[i % routes.size()]
-		walker.stroll(route, rng.randi() % route.size())
-		if i % 2 == 0:
-			walker.bring(Cast.random_robot(rng, Game.catalog), Color(Game.catalog.kokoros.values()[rng.randi() % Game.catalog.kokoros.size()].color))
+		walker.stroll(route, _rng.randi() % route.size())
+		if not families.is_empty():
+			walker.bring(families, tints[_rng.randi() % tints.size()])
+		await Engine.get_main_loop().process_frame
+
+
+static func _prepare(pair: Array) -> void:
+	HumanModel.prepare(pair[0])
+	if not pair[1].is_empty():
+		KarakuriModel.prepare(pair[1])
+
+
+## Everyone who stands somewhere, as [look, families], to build their meshes while the city goes up.
+func _standing() -> Array:
+	var pairs: Array = [[Game.session.state.look, {}]]
+	for id in Cast.HOSTS:
+		pairs.append([Cast.look_for(Cast.HOSTS[id], Game.catalog), {}])
+	for i in 12:
+		var data: Dictionary = Game.catalog.rivals["calle_%02d" % (i + 1)]
+		pairs.append([data.look, data.bots[0].families])
+	for look in _neighbour_looks:
+		pairs.append([look, {}])
+	return pairs
 
 
 func _stand(point: String, display_name: String, look: Dictionary) -> Npc:

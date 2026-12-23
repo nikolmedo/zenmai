@@ -2,13 +2,13 @@ class_name CityLandmarks
 extends RefCounted
 ## One-off structures: lighthouse clock, duel arena, shrine, cable car, arcade, bridges, cranes.
 
-const INK := Color("1f2440")
+const INK := Color("2f2730")
 const CREAM := Color("fdf3dc")
 const BRASS := Color("d9a854")
-const STONE := Color("b4b3c6")
+const STONE := Color("c6c3c0")
 const WOOD := Color("7a4f38")
 const VERMILION := Color("e2543b")
-const INDIGO := Color("34508c")
+const INDIGO := Color("3f5a78")
 const TEAL := Color("2f8f98")
 
 
@@ -100,8 +100,8 @@ static func _dial(k: CityMesh, dials: CityMesh, t: Transform3D, r: float) -> voi
 static func stadium(k: CityMesh, teal: CityMesh, coral: CityMesh) -> void:
 	var t := Transform3D(Basis(), CityLayout.STADIUM)
 	var white := Color("eef2f6")
-	var steel := Color("8d9ab2")
-	var dark := Color("2f3856")
+	var steel := Color("b2ada6")
+	var dark := Color("3b323e")
 	# Octagonal plinth matching the collision outline.
 	var flat := t * Transform3D(Basis(Vector3.UP, PI / 8), Vector3.ZERO)
 	var r := (CityLayout.STADIUM_R + 0.2) / cos(PI / 8)
@@ -200,7 +200,7 @@ static func _arena_gate(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transfo
 	# Score screen: bars, nested diamonds and a tide line, all abstract.
 	var screen := gate * Transform3D(Basis(Vector3.RIGHT, -0.06), Vector3(0, 10.4, -0.4))
 	k.box(screen, 0, 0, 0, 18.0, 8.4, 0.9, dark)
-	k.box(screen, 0, 0.35, -0.42, 17.2, 7.7, 0.12, Color("141b38"))
+	k.box(screen, 0, 0.35, -0.42, 17.2, 7.7, 0.12, Color("2f2730"))
 	for x: float in [-7.0, 7.0]:
 		k.strut(screen * Vector3(x, 0.4, 0.6), gate * Vector3(x, 7.4, 3.2), 0.4, 0.4, steel)
 		k.strut(screen * Vector3(x, 7.6, 0.6), gate * Vector3(x, 10.6, 3.6), 0.3, 0.3, steel)
@@ -211,7 +211,7 @@ static func _arena_gate(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transfo
 		var size := 2.7 - n * 0.9
 		var c := Vector3(0, 4.3, -0.53 - n * 0.03)
 		var ink: CityMesh = [teal, k, coral][n]
-		ink.quad(screen * (c + Vector3(0, -size, 0)), screen * (c + Vector3(-size, 0, 0)), screen * (c + Vector3(0, size, 0)), screen * (c + Vector3(size, 0, 0)), Color("141b38") if n == 1 else Color.WHITE)
+		ink.quad(screen * (c + Vector3(0, -size, 0)), screen * (c + Vector3(-size, 0, 0)), screen * (c + Vector3(0, size, 0)), screen * (c + Vector3(size, 0, 0)), Color("2f2730") if n == 1 else Color.WHITE)
 	for row in 2:
 		var last := Vector3(-3.4, 3.2 + row * 2.4, -0.55)
 		for n in range(1, 17):
@@ -286,10 +286,10 @@ static func shrine(k: CityMesh) -> void:
 		var u := (i + 0.5) / n
 		var z := lerpf(CityLayout.STAIR_Z0, CityLayout.STAIR_Z1, u)
 		var h := y * float(i + 1) / n
-		k.box(Transform3D.IDENTITY, CityLayout.STAIR_X, h - 0.35, z, 6.0, 0.35, 0.44, Color("c6c5d4") if i % 2 else Color("b6b5c8"))
+		k.box(Transform3D.IDENTITY, CityLayout.STAIR_X, h - 0.35, z, 6.0, 0.35, 0.44, Color("c4beb1") if i % 2 else Color("b8b2a5"))
 	for s: float in [-1.0, 1.0]:
 		var x := CityLayout.STAIR_X + s * 3.4
-		k.strut(Vector3(x, 0.2, CityLayout.STAIR_Z0), Vector3(x, y + 0.2, CityLayout.STAIR_Z1), 0.8, 1.4, Color("a3a2ba"))
+		k.strut(Vector3(x, 0.2, CityLayout.STAIR_Z0), Vector3(x, y + 0.2, CityLayout.STAIR_Z1), 0.8, 1.4, Color("bab6b2"))
 		k.strut(Vector3(x, 0.95, CityLayout.STAIR_Z0), Vector3(x, y + 0.95, CityLayout.STAIR_Z1), 0.95, 0.2, STONE)
 	for i in 3:
 		var z := -74.6 - i * 9.4
@@ -298,7 +298,7 @@ static func shrine(k: CityMesh) -> void:
 	# Paved court.
 	for ix in 24:
 		for iz in 13:
-			var c := CityMesh.shade(Color("d5cfcf"), -0.1 if (ix + iz) % 2 else 0.05)
+			var c := CityMesh.shade(Color("bfb9ab"), -0.1 if (ix + iz) % 2 else 0.05)
 			var x := -4.0 + ix * 2.0
 			var z := -126.0 + iz * 2.0
 			if absf(x + 1 - 20) > 13:
@@ -306,7 +306,7 @@ static func shrine(k: CityMesh) -> void:
 			k.box(Transform3D.IDENTITY, x + 1, y - 0.3, z + 1, 1.97, 0.31, 1.97, c)
 	# Hall: stilted timber platform, deep curved roof, rope and bell.
 	var t := Transform3D(Basis(Vector3.UP, PI), Vector3(20, y, -113.5))
-	k.box(t, 0, 0, 4, 13, 0.9, 10, Color("a3a2ba"))
+	k.box(t, 0, 0, 4, 13, 0.9, 10, Color("bab6b2"))
 	for i in 3:
 		k.box(t, 0, 0, -1.2 - i * 0.45, 5.0, 0.9 - (i + 1) * 0.22, 0.5, STONE)
 	k.walls(t, 0, 0.9, 4.6, 9.6, 4.2, 6.6, Color("d9c4a2"), CREAM)
@@ -352,10 +352,10 @@ static func bridge(k: CityMesh, b: CityLayout.Bridge) -> void:
 	var c := Vector3(CityLayout.canal_x(b.z), 0, b.z)
 	var n := 14
 	var steel := b.style == "steel"
-	var deck: Array[Color] = [Color("e3e6ea"), Color("d3d8e0")]
+	var deck: Array[Color] = [Color("c2bcae"), Color("b6b0a3")]
 	if not steel:
-		deck = [Color("d8d2d2"), Color("cbc5ca")]
-	var rail := Color("f0743f") if steel else Color("c9c5d2")
+		deck = [Color("bdb7a9"), Color("b1ab9e")]
+	var rail := Color("f0743f") if steel else Color("d2d0ce")
 	var points: Array[Vector3] = []
 	for i in n + 1:
 		var s := lerpf(-1, 1, float(i) / n)
@@ -406,13 +406,14 @@ static func bridge(k: CityMesh, b: CityLayout.Bridge) -> void:
 
 
 ## Ribs and striped canvas over the shopping street, open strips let light in.
-static func arcade(k: CityMesh, area: Rect2) -> void:
+## `posts` are the shop edges on each side, so no column ever stands before a sign.
+static func arcade(k: CityMesh, area: Rect2, posts: Array[PackedFloat32Array]) -> void:
 	var z0 := area.position.y
 	var z1 := area.end.y
 	var mid := (z0 + z1) / 2
 	var bays := int(area.size.x / 3.5)
 	var step := area.size.x / bays
-	var tints: Array[Color] = [Color("fff0cf"), Color("f9b08c"), Color("fff0cf"), Color("8fd3cd")]
+	var tints: Array[Color] = [Color("d8d2c4"), Color("c9a58e"), Color("d8d2c4"), Color("8fb0ac")]
 	for i in bays + 1:
 		var x := area.position.x + i * step
 		var last := Vector3(x, 5.6, z0 + 0.3)
@@ -427,9 +428,10 @@ static func arcade(k: CityMesh, area: Rect2) -> void:
 				k.quad(last + o, p + o, p + w, last + w, CityMesh.shade(c, -0.06))
 				k.quad(p + o, last + o, last + w, p + w, c)
 			last = p
-		for z: float in [z0 + 0.3, z1 - 0.3]:
-			k.box(Transform3D.IDENTITY, x, 0, z, 0.2, 5.7, 0.2, INDIGO)
-			k.box(Transform3D.IDENTITY, x, 0, z, 0.36, 0.6, 0.36, INK)
+		for side: float in [-1.0, 1.0]:
+			# Ribs spring from wall brackets above the sign band.
+			var z := mid + side * (mid - z0 - 0.3)
+			k.strut(Vector3(x, 4.75, z + side * 0.3), Vector3(x, 5.55, z), 0.16, 0.16, INDIGO, Vector3.RIGHT)
 		k.box(Transform3D.IDENTITY, x, 5.5, mid, 0.1, 0.1, z1 - z0 - 0.6, INDIGO)
 		if i % 2 == 0 and i < bays:
 			# Pennants in town colours.
@@ -438,6 +440,11 @@ static func arcade(k: CityMesh, area: Rect2) -> void:
 				var pz := z0 + 1.2 + f * 1.1
 				k.tri(Vector3(x, 5.5, pz), Vector3(x, 5.5, pz + 0.9), Vector3(x, 4.7, pz + 0.45), c)
 				k.tri(Vector3(x, 5.5, pz + 0.9), Vector3(x, 5.5, pz), Vector3(x, 4.7, pz + 0.45), c)
+	for side in 2:
+		for x in posts[side]:
+			var z := z0 + 0.22 if side == 0 else z1 - 0.22
+			k.box(Transform3D.IDENTITY, x, 0, z, 0.18, 5.7, 0.18, INDIGO)
+			k.box(Transform3D.IDENTITY, x, 0, z, 0.3, 0.6, 0.3, INK)
 	for z: float in [z0 + 0.3, z1 - 0.3]:
 		k.box(Transform3D.IDENTITY, area.get_center().x, 5.55, z, area.size.x, 0.2, 0.24, INDIGO)
 	k.box(Transform3D.IDENTITY, area.get_center().x, 8.15, mid, area.size.x, 0.3, 0.5, BRASS)
@@ -568,11 +575,11 @@ static func gondola() -> CityMesh:
 
 
 ## Street-duel ring: inlaid disc with lit studs around it.
-static func duel_ring(k: CityMesh) -> void:
+static func duel_ring(k: CityMesh, veil: CityMesh) -> void:
 	var t := Transform3D(Basis(), Vector3(CityLayout.RING.x, 0.075, CityLayout.RING.y))
 	var n := 48
 	k.kind = CityMesh.PAVE
-	var bands: Array[Array] = [[0.0, 1.6, BRASS, BRASS], [1.6, 3.4, CREAM, Color("f3dfb8")], [3.4, 5.6, TEAL, Color("3da4a8")], [5.6, 6.0, BRASS, BRASS], [6.0, 7.1, INDIGO, Color("3d5c9c")], [7.1, 7.5, CREAM, CREAM]]
+	var bands: Array[Array] = [[0.0, 1.6, BRASS, BRASS], [1.6, 3.4, Color("8d8b88"), Color("807e7c")], [3.4, 5.6, Color("5c6266"), Color("525a5e")], [5.6, 5.95, CREAM, CREAM], [6.0, 7.1, Color("454c52"), Color("3e464c")], [7.1, 7.5, CREAM, CREAM]]
 	for i in n:
 		var a := TAU * i / n
 		var b := TAU * (i + 1) / n
@@ -587,9 +594,30 @@ static func duel_ring(k: CityMesh) -> void:
 				var u := lerpf(3.5, 5.4, s / 5.0)
 				var p := pa.rotated(Vector3.UP, s * 0.07)
 				k.box(t * Transform3D(Basis(Vector3.UP, -a), p * u), 0, 0.005, 0, 0.34, 0.012, 0.5 - s * 0.08, CREAM)
+	# Light inlays, then projector bases with translucent panels. South and north stay open.
+	k.kind = CityMesh.NEON
+	for band: Vector2 in [Vector2(5.95, 6.05), Vector2(3.36, 3.44), Vector2(7.1, 7.16)]:
+		for i in n:
+			var pa := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / n) + Vector3(0, 0.006, 0)
+			var pb := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / n) + Vector3(0, 0.006, 0)
+			k.quad(t * Vector3(pa.x * band.x, 0.01, pa.z * band.x), t * Vector3(pa.x * band.y, 0.01, pa.z * band.y), t * Vector3(pb.x * band.y, 0.01, pb.z * band.y), t * Vector3(pb.x * band.x, 0.01, pb.z * band.x), Color("5fe0e6"))
 	k.kind = CityMesh.PAINT
 	for i in 8:
 		var a := TAU * (i + 0.5) / 8
 		var p := t.translated(Vector3(cos(a) * 9.0, 0, sin(a) * 9.0))
-		k.cylinder(p, 0.3, 0.2, 0.7, 8, INDIGO)
-		k.ball(p.translated(Vector3(0, 0.86, 0)), Vector3.ONE * 0.24, 14, 9, Color("7fe9ea"), Color("e8ffff"))
+		k.cylinder(p, 0.32, 0.24, 0.28, 8, INK)
+		k.cylinder(p.translated(Vector3(0, 0.28, 0)), 0.15, 0.13, 0.75, 8, Color("d8d4cb"))
+		k.kind = CityMesh.NEON
+		k.cylinder(p.translated(Vector3(0, 1.03, 0)), 0.16, 0.16, 0.1, 8, Color("5fe0e6"))
+		k.kind = CityMesh.PAINT
+		if i % 4 == 1:
+			continue
+		var mid := TAU * (i + 1) / 8
+		var wide := 2.0 * 9.0 * sin(PI / 8) - 1.5
+		var face := t * Transform3D(Basis(Vector3.UP, PI / 2 - mid), Vector3(cos(mid), 0, sin(mid)) * 9.0 * cos(PI / 8))
+		k.box(face, 0, 0, 0, wide + 0.3, 0.3, 0.6, Color("5a5f66"))
+		k.box(face, 0, 0.3, 0, wide, 0.12, 0.34, INK)
+		k.kind = CityMesh.NEON
+		k.box(face, 0, 0.42, 0, wide - 0.2, 0.05, 0.12, Color("5fe0e6"))
+		k.kind = CityMesh.PAINT
+		CityBuildings.holo_panel(k, veil, face.translated_local(Vector3(0, 1.32, 0)), Vector2(wide - 0.1, 1.5), Color("5fe0e6"), i % 4)

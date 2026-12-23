@@ -40,6 +40,11 @@ static func townsperson(person: int) -> Dictionary:
 	}
 
 
+## Builds the meshes of a look without a node. Safe on a worker thread.
+static func prepare(look: Dictionary) -> void:
+	HumanParts.meshes(DEFAULT_LOOK.merged(look, true))
+
+
 func build(look: Dictionary) -> void:
 	_clear()
 	var full := DEFAULT_LOOK.merged(look, true)

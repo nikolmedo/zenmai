@@ -13,6 +13,7 @@ const V := Vector3.ZERO
 const SKULL: Array[Vector2] = [Vector2(0, 0.006), Vector2(0.036, 0.01), Vector2(0.079, 0.046), Vector2(0.112, 0.1), Vector2(0.125, 0.165), Vector2(0.116, 0.235), Vector2(0.07, 0.285), Vector2(0, 0.3)]
 
 static var _cache := {}
+static var _lock := Mutex.new() ## meshes are also built ahead of time on worker threads
 
 
 static func meshes(look: Dictionary) -> Dictionary:
@@ -41,11 +42,18 @@ static func shadow_ball() -> ArrayMesh:
 
 
 static func _once(key: String, make: Callable, left := false) -> ArrayMesh:
-	if not _cache.has(key):
-		var k := MeshKit.mirrored() if left else MeshKit.new()
-		make.call(k)
-		_cache[key] = k.to_mesh()
-	return _cache[key]
+	_lock.lock()
+	var known: ArrayMesh = _cache.get(key)
+	_lock.unlock()
+	if known:
+		return known
+	var k := MeshKit.mirrored() if left else MeshKit.new()
+	make.call(k)
+	var mesh := k.to_mesh()
+	_lock.lock()
+	_cache[key] = mesh
+	_lock.unlock()
+	return mesh
 
 
 # --- head (origin: top of the neck) ---

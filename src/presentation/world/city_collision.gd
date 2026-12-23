@@ -61,6 +61,13 @@ func _match_drawn(drawn: Array[CityMesh]) -> void:
 
 
 func _landmarks() -> void:
+	# Projector plinths of the duel ring; the gaps on the north and south sides stay open.
+	for i in 8:
+		if i % 4 == 1:
+			continue
+		var a := TAU * (i + 1) / 8
+		var r := 9.0 * cos(PI / 8)
+		_city.solid_box(Vector3(CityLayout.RING.x + cos(a) * r, 0.28, CityLayout.RING.y + sin(a) * r), Vector3(5.7, 0.46, 0.6), Basis(Vector3.UP, PI / 2 - a))
 	var s := CityLayout.STADIUM
 	for i in 8:
 		var b := Basis(Vector3.UP, TAU * i / 8)

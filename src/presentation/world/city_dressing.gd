@@ -2,7 +2,7 @@ class_name CityDressing
 extends RefCounted
 ## Decides where props, trees and wires go. Keeps points and walks clear.
 
-const INK := Color("2a3055")
+const INK := Color("3b313d")
 
 var _layout: CityLayout
 var _props: CityProps
@@ -20,7 +20,8 @@ func _init(layout: CityLayout, props: CityProps, city: CityBuilder) -> void:
 
 func dress() -> void:
 	# Entrances that must stay open: shrine stairs, stadium gate, ped bridge heads.
-	for keep: Vector3 in [Vector3(20, -72, 4.5), Vector3(84, -8, 6.0), Vector3(15, 30, 2.5), Vector3(-7, 30, 2.5)]:
+	for keep: Vector3 in [Vector3(20, -72, 4.5), Vector3(84, -8, 6.0), Vector3(15, 30, 2.5), Vector3(-7, 30, 2.5),
+			Vector3(79, 4.6, 1.6), Vector3(82.5, 4.6, 1.6), Vector3(86, 4.6, 1.6), Vector3(89.5, 4.6, 1.6)]:
 		_taken.append(keep)
 	_plaza()
 	_canal_side()
@@ -64,11 +65,39 @@ func _tree(p: Vector2, kinds: Array[String], low := 0.85, high := 1.25, r := 1.0
 func _tree_bed(p: Vector2, kinds: Array[String]) -> void:
 	if _tree(p, kinds):
 		var k := _city.at(p.x, p.y)
-		k.box(Transform3D.IDENTITY, p.x, 0, p.y, 1.7, 0.2, 1.7, Color("d9d5da"))
+		k.box(Transform3D.IDENTITY, p.x, 0, p.y, 1.7, 0.2, 1.7, Color("dad9d8"))
 		k.box(Transform3D.IDENTITY, p.x, 0.02, p.y, 1.4, 0.22, 1.4, Color("8a6350"))
 		for i in 3:
 			var a := i * 2.1 + p.x
 			_props.put("tuft", Vector3(p.x + cos(a) * 0.45, 0.24, p.y + sin(a) * 0.45), a)
+
+
+func _hedge(p: Vector2, yaw: float) -> bool:
+	if not _put("hedge_box", p, yaw, 1.15):
+		return false
+	_props.put("hedge", Vector3(p.x, 0.05, p.y), yaw)
+	return true
+
+
+## Tall slim things must not stand between a shop sign and the street.
+func _hides_sign(p: Vector2) -> bool:
+	for lot in _layout.lots:
+		if lot.kind in ["casa", "galpon"]:
+			continue
+		var v := p - lot.front
+		var out := v.dot(lot.facing)
+		if out > 0.0 and out < 5.5 and absf(v.dot(lot.facing.orthogonal())) < lot.width * 0.5 - 0.75:
+			return true
+	return false
+
+
+## Nearest spot along the kerb that leaves the signs free, or INF.
+func _beside_sign(p: Vector2, along: Vector2) -> Vector2:
+	for i in 13:
+		var q := p + along * (0.4 * ((i + 1) / 2) * (1 if i % 2 else -1))
+		if not _hides_sign(q):
+			return q
+	return Vector2.INF
 
 
 func _plaza() -> void:
@@ -79,14 +108,31 @@ func _plaza() -> void:
 		if i % 2 == 0:
 			_put("bench", p, atan2(cos(a), sin(a)), 1.0)
 		else:
-			_put("planter", p, atan2(cos(a), sin(a)), 0.9)
-	for p: Vector2 in [Vector2(23, 55), Vector2(53, 55), Vector2(31, 58.4), Vector2(48, 58.6), Vector2(16.8, 38), Vector2(17.2, 46), Vector2(17.6, 54)]:
+			_hedge(p, atan2(cos(a), sin(a)))
+	# Rooms around the ring: hedge walls, stepped seats, a kiosk and street furniture.
+	for h: Vector3 in [Vector3(18.6, 41, PI / 2), Vector3(18.6, 44, PI / 2), Vector3(24.6, 45.5, PI / 2), Vector3(24.6, 42.5, PI / 2), Vector3(51.6, 47.4, PI / 2), Vector3(51.6, 50.2, PI / 2),
+			Vector3(33.4, 59.0, 0), Vector3(36.2, 59.0, 0), Vector3(40.0, 59.0, 0), Vector3(43.0, 59.0, 0), Vector3(26.6, 58.9, 0), Vector3(52.0, 34.2, 0), Vector3(24.2, 36.6, 0)]:
+		_hedge(Vector2(h.x, h.y), h.z)
+	_put("tiers", Vector2(29.4, 55.2), PI, 1.5)
+	_put("tiers", Vector2(47.0, 54.9), PI, 1.5)
+	_put("kiosk", Vector2(50.6, 40.4), PI / 2, 1.3)
+	_put("kiosk", Vector2(18.2, 56.6), -PI / 2, 1.3)
+	for v: Vector3 in [Vector3(16.0, 49.2, -PI / 2), Vector3(16.0, 50.5, -PI / 2), Vector3(57.0, 56.4, PI / 2)]:
+		_put("vending", Vector2(v.x, v.y), v.z, 0.5, 1.0, Color("e8b0a0") if v.y < 50 else Color.WHITE)
+	for v: Vector3 in [Vector3(16.2, 47.8, -PI / 2), Vector3(51.4, 53.0, 0.4), Vector3(30.9, 28.0, 0), Vector3(43.0, 28.0, 0)]:
+		_put("bins", Vector2(v.x, v.y), v.z, 0.5)
+	for i in 4:
+		_put("hoop", Vector2(15.0, 35.0 + i * 2.2), PI / 2, 0.5)
+		_put("bike", Vector2(22.6 + i * 0.9, 58.6), 0.1, 0.4, 1.0, [Color.WHITE, Color("e8a890"), Color("a8c8cc"), Color("e8d090")][i])
+	for p: Vector2 in [Vector2(23, 55), Vector2(53, 55), Vector2(16.8, 38), Vector2(17.2, 46), Vector2(17.6, 54)]:
 		_tree_bed(p, ["blossom", "tree_0", "tree_1"])
 	for p: Vector2 in [Vector2(18.5, 34), Vector2(19, 50), Vector2(56.3, 41.8)]:
 		_put("parasol", p, _rng.randf(), 1.3)
-	for x: float in [20.0, 30.0, 42.5, 55.0]:
-		_put("lamp", Vector2(x, 28.6), 0, 0.3)
-		_put("lamp", Vector2(x, 58.8), 0, 0.3)
+	for x: float in [18.9, 30.2, 42.75, 54.6]:
+		_put("lamp", Vector2(x, 26.9), 0, 0.3)
+		var south := _beside_sign(Vector2(x, 58.8), Vector2.RIGHT)
+		if south != Vector2.INF:
+			_put("lamp", south, 0, 0.3)
 	for p: Vector2 in [Vector2(20.5, 41), Vector2(20.5, 43.5), Vector2(54.8, 44.8)]:
 		_put("charger", p, PI / 2 if p.x < 30 else -PI / 2, 0.8)
 	_put("bot", Vector2(27, 34), 0.8, 0.5)
@@ -133,7 +179,11 @@ func _canal_side() -> void:
 				0: _tree_bed(p, ["tree_0", "tree_2", "blossom"])
 				1: _put("lamp", CityLayout.canal_offset(z, s * 6.9), yaw + PI / 2, 0.3)
 				2: _put("bench", CityLayout.canal_offset(z, s * 7.2), yaw + PI, 0.95)
-				3: _put("planter", CityLayout.canal_offset(z, s * 7.0), yaw, 0.8)
+				3:
+					if i % 2:
+						_hedge(CityLayout.canal_offset(z, s * 7.3), yaw)
+					else:
+						_put("planter", CityLayout.canal_offset(z, s * 7.0), yaw, 0.8)
 				4: _put("bike", p, yaw + 0.3, 0.7, 1.0, [Color.WHITE, Color("ffc0a0"), Color("ffe49a")][i % 3])
 		if i % 6 == 2:
 			var side := 1.0 if i % 4 == 0 else -1.0
@@ -144,6 +194,17 @@ func _canal_side() -> void:
 				ok = ok and absf(b.z - q.y) > b.width * 0.5 + 3.5
 			if ok:
 				_props.put("punt", Vector3(q.x, -1.45, q.y), atan2(m.y, m.x) * -1.0, 1.0, [Color.WHITE, Color("a8e0e8"), Color("ffc9a8")][i % 3])
+		for s: float in [-1.0, 1.0]:
+			# Ivy spills over the canal walls in irregular patches.
+			if sin(z * 0.31 + s * 1.7) > -0.25:
+				var n := CityLayout.canal_normal(z)
+				var clear := true
+				for b in _layout.bridges:
+					clear = clear and absf(b.z - z) > b.width * 0.5 + 2.0
+				if clear:
+					for step in 2:
+						var q := CityLayout.canal_offset(z + step * 1.7, s * 5.98)
+						_props.put("ivy", Vector3(q.x, 0.02, q.y), atan2(-n.x * s, -n.y * s), _rng.randf_range(1.0, 1.35))
 		z += 3.4
 		i += 1
 
@@ -162,9 +223,20 @@ func _streets() -> void:
 				var c := r.get_center()
 				var p := Vector2(r.position.x + at, c.y + off) if horizontal else Vector2(c.x + off, r.position.y + at)
 				var yaw := (0.0 if horizontal else PI / 2)
+				var along := Vector2.RIGHT if horizontal else Vector2.DOWN
+				if CityRail.covers(p, 0.3) and not horizontal and absf(p.x - r.get_center().x) < 1.0:
+					continue
 				if CityLayout.in_road(p, 0.3) or absf(CityLayout.canal_distance(p)) < 11.0 or CityLayout.QUAY.has_point(p):
 					continue
-				match (i + (2 if s > 0 else 0)) % 6:
+				var slot := (i + (2 if s > 0 else 0)) % 6
+				var tall := slot < 2 or (slot == 2 and s > 0)
+				if tall:
+					var q := _beside_sign(p, along)
+					if q == Vector2.INF or CityLayout.in_road(q, 0.3):
+						slot = 4
+					else:
+						p = q
+				match slot:
 					0:
 						if s > 0 and _put("pole", p, yaw + PI / 2, 0.35):
 							line.append(p)
@@ -173,7 +245,11 @@ func _streets() -> void:
 					1: _tree_bed(p + (Vector2(0, s * 0.3) if horizontal else Vector2(s * 0.3, 0)), ["tree_0", "tree_1", "tree_2", "tall_0"])
 					2: _put("lamp" if s > 0 else "planter", p, yaw + (PI / 2 if s > 0 else 0.0), 0.5)
 					3: _put("bike", p, yaw + PI / 2, 0.75, 1.0, [Color.WHITE, Color("ffb090"), Color("fff0a0")][i % 3])
-					4: _put("planter", p, yaw, 0.8)
+					4:
+						if i % 4 < 2:
+							_hedge(p, yaw)
+						else:
+							_put("planter", p, yaw, 0.8)
 					5:
 						if i % 2:
 							_put("charger", p, yaw + (0.0 if s < 0 else PI) if horizontal else yaw * s, 0.6)
@@ -182,6 +258,12 @@ func _streets() -> void:
 			at += 4.0
 			i += 1
 		wires.append(line)
+	# Wires over the canal side of the plaza frame the view to the shops.
+	var gate: Array[Vector2] = []
+	for p: Vector2 in [Vector2(14.6, 46.2), Vector2(14.6, 58.6)]:
+		if _put("pole", p, 0.0, 0.35):
+			gate.append(p)
+	wires.append(gate)
 	for line: Array[Vector2] in wires:
 		for i in line.size() - 1:
 			var a := line[i]
@@ -199,7 +281,7 @@ func _wire(a: Vector3, b: Vector3, sag: float) -> void:
 	for i in range(1, 8):
 		var u := i / 7.0
 		var p := a.lerp(b, u) - Vector3.UP * sin(u * PI) * sag
-		k.strut(last, p, 0.035, 0.035, INK)
+		k.strut(last, p, 0.05, 0.05, INK)
 		last = p
 
 
@@ -245,9 +327,9 @@ func _park() -> void:
 	# Bell fountain in the middle.
 	var k := _city.at(c.x, c.y)
 	var t := Transform3D(Basis(), Vector3(c.x, 0.05, c.y))
-	k.cylinder(t, 3.2, 3.0, 0.6, 18, Color("b4b3c6"))
+	k.cylinder(t, 3.2, 3.0, 0.6, 18, Color("c6c3c0"))
 	k.cylinder(t.translated(Vector3(0, 0.55, 0)), 2.6, 2.6, 0.08, 18, Color("66d0d4"))
-	k.cylinder(t.translated(Vector3(0, 0.5, 0)), 0.5, 0.35, 1.6, 10, Color("c9c5d2"))
+	k.cylinder(t.translated(Vector3(0, 0.5, 0)), 0.5, 0.35, 1.6, 10, Color("d2d0ce"))
 	k.cylinder(t.translated(Vector3(0, 2.1, 0)), 0.3, 1.3, 0.4, 14, Color("d9a854"))
 	k.cylinder(t.translated(Vector3(0, 2.46, 0)), 1.15, 1.15, 0.07, 14, Color("8fe0e0"))
 	k.wind_key(t.translated(Vector3(0, 2.4, 0)), 1.7, Color("d9a854"))
@@ -296,7 +378,12 @@ func _quay() -> void:
 
 func _arcades() -> void:
 	for a in CityLayout.ARCADES:
-		CityLandmarks.arcade(_city.at(a.get_center().x, a.get_center().y), a)
+		var posts: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+		for lot in _layout.lots:
+			for side in 2:
+				if absf(lot.front.y - (a.position.y if side == 0 else a.end.y)) < 0.1 and lot.front.x > a.position.x and lot.front.x < a.end.x:
+					posts[side].append(lot.front.x + lot.width * 0.5 + 0.12)
+		CityLandmarks.arcade(_city.at(a.get_center().x, a.get_center().y), a, posts)
 		var x := a.position.x + 5.0
 		var i := 0
 		while x < a.end.x - 2.0:
@@ -339,6 +426,17 @@ func _hill() -> void:
 
 
 func _yards() -> void:
+	# Creepers climb some exposed side walls.
+	for lot in _layout.lots:
+		for s: float in [-1.0, 1.0]:
+			var out := lot.facing.orthogonal() * s
+			for i in 3:
+				var p := lot.center() + out * (lot.width * 0.5 + 0.02) + lot.facing * (lot.depth * (0.32 - i * 0.24))
+				if _rng.randf() < 0.45 or _layout.in_lot(p + out * 0.8) or _layout.in_lot(p + out * 1.6):
+					continue
+				var top := _rng.randf_range(2.4, 5.4)
+				for n in int(top / 1.05):
+					_props.put("ivy", Vector3(p.x, 1.15 + n * 1.05, p.y), atan2(out.x, out.y), 1.15 - n * 0.07)
 	for i in 420:
 		var p := Vector2(_rng.randf_range(-106, 106), _rng.randf_range(-60, 74))
 		if CityLayout.PARK.has_point(p) or CityGround.surface(p, _layout) != "grass" or _layout.in_lot(p, 1.0):

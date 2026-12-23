@@ -1,28 +1,36 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
-// Opaque leaf clusters: normals point away from the crown, so shading stays soft.
-uniform float sway = 0.06;
+// Leaf clumps in three flat tones. Faces with UV2 = 1 are cards cut by the leaf texture
+// (r: leaf tone, a: shape); everything else is the solid core behind them.
+uniform sampler2D leaves : repeat_disable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform vec3 haze : source_color = vec3(0.706, 0.878, 0.949);
+uniform float sway = 0.05;
 varying vec3 place;
-varying vec3 facing;
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	place = w;
-	facing = abs(MODEL_NORMAL_MATRIX * NORMAL);
 	float k = clamp(VERTEX.y * 0.35, 0.0, 1.0);
 	VERTEX.xz += vec2(sin(TIME * 1.3 + w.x * 0.6 + w.y), cos(TIME * 1.1 + w.z * 0.7)) * sway * k;
 }
 
 void fragment() {
-	// Brush dabs: clumps of lighter and darker leaves without extra geometry.
-	vec2 p = facing.y > max(facing.x, facing.z) ? place.xz : (facing.x > facing.z ? place.zy : place.xy);
-	float dab = texture(grain, p * 1.15).r;
-	float clump = texture(grain, p * 0.19 + 0.4).r;
-	float near = 1.0 - smoothstep(25.0, 80.0, length(VERTEX));
-	vec3 col = COLOR.rgb * (1.0 + (smoothstep(0.55, 0.58, dab) * 0.16 - (1.0 - smoothstep(0.42, 0.45, dab)) * 0.17) * near);
-	col *= 0.90 + 0.22 * smoothstep(0.44, 0.54, clump);
-	ALBEDO = col;
+	float tone = 0.5;
+	if (UV2.x > 0.99) {
+		vec4 leaf = texture(leaves, UV, -0.7);
+		if (leaf.a < 0.42) {
+			discard;
+		}
+		tone = leaf.r / max(leaf.a, 0.01);
+	} else {
+		tone = texture(grain, (place.xy + place.zz * 0.7) * 0.8).r - 0.08;
+	}
+	vec3 col = COLOR.rgb;
+	col = tone < 0.40 ? col * vec3(0.66, 0.76, 0.82) : (tone > 0.72 ? col * vec3(1.24, 1.15, 0.92) : col);
+	float air = (1.0 - exp(-max(length(VERTEX) - 45.0, 0.0) * 0.0032)) * 0.86;
+	ALBEDO = col * (1.0 - air);
+	EMISSION = haze * air;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	if (!FRONT_FACING) {
@@ -32,6 +40,7 @@ void fragment() {
 
 void light() {
 	float d = dot(NORMAL, LIGHT);
-	float lit = (smoothstep(-0.12, 0.05, d) * 0.72 + smoothstep(0.42, 0.55, d) * 0.28) * smoothstep(0.3, 0.7, ATTENUATION);
-	DIFFUSE_LIGHT += lit * LIGHT_COLOR * 0.28;
+	float open = smoothstep(0.3, 0.7, ATTENUATION);
+	float lit = smoothstep(0.02, 0.08, d) * 0.7 + smoothstep(0.52, 0.58, d) * 0.3;
+	DIFFUSE_LIGHT += (lit * open * 0.25 + 0.02) * LIGHT_COLOR;
 }

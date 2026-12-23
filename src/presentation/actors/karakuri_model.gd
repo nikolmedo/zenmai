@@ -26,6 +26,12 @@ var _key: Node3D
 var _dark := false
 
 
+## Builds the meshes of a set of parts without a node. Safe on a worker thread.
+static func prepare(families: Dictionary) -> void:
+	for slot in KarakuriParts.SLOTS:
+		KarakuriParts.part(String(families.get(slot, families.get("torso", "tsubame"))), slot)
+
+
 func build(families: Dictionary, kokoro_color: Color) -> void:
 	_clear()
 	_meshes.clear()

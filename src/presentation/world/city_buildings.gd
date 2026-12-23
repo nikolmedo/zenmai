@@ -6,11 +6,12 @@ extends RefCounted
 const GROUND_H := 3.5
 const FLOOR_H := 3.05
 const WALLS: Array[Color] = [
-	Color("f6ead2"), Color("f4d7ae"), Color("efc49a"), Color("dcebe4"), Color("a9d3cf"), Color("f3b59c"),
-	Color("c9d8ee"), Color("fff7ea"), Color("e9b3ac"), Color("9ec0d2"), Color("f7de9b"), Color("c7d9a8")]
+	Color("cfc8bc"), Color("bdb5a8"), Color("d9d2c4"), Color("b3b4b0"), Color("c4b39c"), Color("a9aca8"),
+	Color("ddd8cd"), Color("b9a897"), Color("c2c5bd"), Color("a7b0ab"), Color("cbbda6"), Color("b2b79f")]
+const BRICKS: Array[Color] = [Color("a5735f"), Color("946455"), Color("b18a70"), Color("8c6a60")]
 const ROOFS: Array[Color] = [
-	Color("34508c"), Color("3d6f98"), Color("c9603f"), Color("4d6782"), Color("2f8086"), Color("8a4a3f"), Color("6b5b8c")]
-const TRIMS: Array[Color] = [Color("6b4a38"), Color("fbf5e6"), Color("34508c"), Color("35655f"), Color("4a3b44")]
+	Color("4d5a66"), Color("5a6b74"), Color("96604c"), Color("565f68"), Color("4f6b6b"), Color("7a5146"), Color("66605f")]
+const TRIMS: Array[Color] = [Color("5e4c41"), Color("e6e0d3"), Color("3f474e"), Color("475a55"), Color("48403f")]
 const ACCENTS: Array[Color] = [Color("e2543b"), Color("2f9fa8"), Color("f2b33d"), Color("34508c"), Color("6fae58"), Color("f58f6c"), Color("b8568a")]
 const SIGNS: Array[String] = ["PAN", "FLORES", "LIBROS", "TÉ", "PIEZAS", "HIELO", "RADIO", "TELAS", "DULCES", "DRONES", "FRUTA",
 	"CIRCUITOS", "PAPEL", "ÓPTICA", "CAFÉ", "RELOJES", "BATERÍAS", "BICIS", "MOTORES", "SOLDADURA"]
@@ -18,6 +19,8 @@ const GLASS_LOW := Color("2c6d92")
 const GLASS_HIGH := Color("a8e0ee")
 
 var _stamps := {}
+## Shared translucent buffer for holographic signs.
+var holo := CityMesh.new()
 
 
 func build(k: CityMesh, lot: CityLayout.Lot) -> void:
@@ -33,20 +36,33 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var style := rng.randi() % 4
 	var wall := WALLS[rng.randi() % WALLS.size()]
 	if style == 2:
-		wall = [Color("c9745a"), Color("b8634f"), Color("d58f6a"), Color("a86a5c")][rng.randi() % 4]
+		wall = BRICKS[rng.randi() % 4]
 	var trim := TRIMS[rng.randi() % TRIMS.size()]
 	if style == 0:
-		trim = Color("4b5674")
+		trim = Color("504354")
 	var accent := ACCENTS[rng.randi() % ACCENTS.size()]
 	var roof := ROOFS[rng.randi() % ROOFS.size()]
 
+	# Doors, shutters and kick panels stay quiet; awnings and signs keep the full accent.
+	var quiet := Color.from_hsv(accent.h, accent.s * 0.55, accent.v * 0.72)
+
 	body(k, t, w, d, h, wall, trim, style, lot.floors)
 	var shop := lot.kind == "tienda"
+	var word := SIGNS[rng.randi() % SIGNS.size()]
+	# Arcade fronts stay clear above the board: the canopy springs from there.
+	var covered := false
+	for a in CityLayout.ARCADES:
+		covered = covered or a.grow(0.5).has_point(lot.front)
 	if shop:
-		storefront(k, t, w, accent, trim, SIGNS[rng.randi() % SIGNS.size()], rng)
+		storefront(k, t, w, accent, trim, word, rng)
 	else:
-		_home_front(k, t, w, trim, accent, rng)
-	_openings(k, t, w, d, lot.floors, trim, accent, style, rng, shop)
+		_home_front(k, t, w, trim, quiet, rng)
+	if lot.floors >= 5:
+		_ribbons(k, t, w, d, lot.floors, wall, trim, style, rng)
+	else:
+		_openings(k, t, w, d, lot.floors, trim, quiet, style, rng, shop)
+	if (shop and not covered and rng.randf() < 0.45) or lot.floors >= 6:
+		_holo_sign(k, t, w, h, lot.floors, rng)
 	_services(k, t, w, h, lot.floors, shop, accent, rng)
 	if lot.floors >= 4 or rng.randf() < 0.55:
 		_flat_roof(k, t, w, d, h, wall, trim, accent, rng)
@@ -56,8 +72,8 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 			for s: float in [-1.0, 1.0]:
 				var grade := atan2(2.0, d / 2)
 				CityTech.solar(k, t * Transform3D(Basis(Vector3.RIGHT, s * grade), Vector3(0, h + 1.32, d / 2 + s * d * 0.23)), w * 0.6, d * 0.32)
-	if shop and lot.floors > 1:
-		_blade_sign(k, t, w * (0.5 if rng.randf() < 0.5 else -0.5), accent, SIGNS[rng.randi() % SIGNS.size()], rng)
+	if shop and lot.floors > 1 and not covered:
+		_blade_sign(k, t, w * (0.5 if rng.randf() < 0.5 else -0.5), accent, word)
 
 
 func body(k: CityMesh, t: Transform3D, w: float, d: float, h: float, wall: Color, trim: Color, style: int, floors: int) -> void:
@@ -66,7 +82,7 @@ func body(k: CityMesh, t: Transform3D, w: float, d: float, h: float, wall: Color
 	occlude(k, t, w, d, h)
 	for f in range(1, floors):
 		_ring(k, t, w, d, 0.02, GROUND_H + (f - 1) * FLOOR_H - 0.6, GROUND_H + (f - 1) * FLOOR_H - 0.12, 0.0, 0.42)
-	k.box(t, 0, 0, d / 2, w + 0.12, 0.55, d + 0.12, Color("8f8fa6") if style != 0 else Color("5b6480"))
+	k.box(t, 0, 0, d / 2, w + 0.12, 0.55, d + 0.12, Color("a6a39f") if style != 0 else Color("807b74"))
 	for f in range(1, floors):
 		var y := GROUND_H + (f - 1) * FLOOR_H - 0.12
 		k.box(t, 0, y, d / 2, w + 0.16, 0.2, d + 0.16, trim if style != 3 else CityMesh.shade(wall, 0.35))
@@ -75,24 +91,9 @@ func body(k: CityMesh, t: Transform3D, w: float, d: float, h: float, wall: Color
 		k.box(t, x, 0, d, 0.24, h, 0.24, trim)
 	if style == 0:
 		# Modern cladding: a steel wainscot and a vertical light line.
-		k.box(t, 0, 0.5, d / 2, w + 0.08, 1.3, d - 0.1, Color("66718c"))
+		k.box(t, 0, 0.5, d / 2, w + 0.08, 1.3, d - 0.1, Color("8c8680"))
 		k.box(t, -w / 2 + 0.55, 0.6, -0.03, 0.12, h - 1.0, 0.08, Color("8ff0ee"))
-	elif style == 2:
-		# Staggered lighter bricks hint at the masonry without a texture.
-		var rng := RandomNumberGenerator.new()
-		rng.seed = int(w * 100 + h * 10)
-		for i in int(w * h * 0.28):
-			var side := i % 3
-			var c := CityMesh.shade(wall, rng.randf_range(-0.16, 0.2))
-			var y := snappedf(rng.randf_range(0.7, h - 0.3), 0.2)
-			if side == 0:
-				var x := rng.randf_range(-w / 2 + 0.5, w / 2 - 0.5)
-				k.quad(t * Vector3(x + 0.21, y, -0.015), t * Vector3(x - 0.21, y, -0.015), t * Vector3(x - 0.21, y + 0.16, -0.015), t * Vector3(x + 0.21, y + 0.16, -0.015), c)
-			else:
-				var q := 1.0 if side == 1 else -1.0
-				var x := q * (w / 2 + 0.015)
-				var z := rng.randf_range(0.5, d - 0.5)
-				k.quad(t * Vector3(x, y, z + q * 0.21), t * Vector3(x, y, z - q * 0.21), t * Vector3(x, y + 0.16, z - q * 0.21), t * Vector3(x, y + 0.16, z + q * 0.21), c)
+		_neon(k, t, -w / 2 + 0.55, 0.7, -0.08, 0.05, h - 1.2)
 
 
 ## Painted corner shade: wall foot, under the eave and on the pavement around.
@@ -126,7 +127,7 @@ func _face_dim(k: CityMesh, t: Transform3D, x: float, w: float, y0: float, y1: f
 func _services(k: CityMesh, t: Transform3D, w: float, h: float, floors: int, shop: bool, accent: Color, rng: RandomNumberGenerator) -> void:
 	var f := k.fine()
 	var steel := Color("a9b4c2")
-	var dark := Color("4a5270")
+	var dark := Color("4d4151")
 	var s := 1.0 if rng.randf() < 0.5 else -1.0
 	# Conduit climbing beside the corner post, with clips and a junction box per storey.
 	var x := s * (w / 2 - 0.2)
@@ -225,9 +226,81 @@ func _openings(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, tri
 			if rng.randf() < 0.7:
 				k.add(_stamp("small" if i % 2 else "sash", accent, trim), back.translated_local(Vector3(-w / 2 + 0.4 + step * (i + 0.5), 0, 0)))
 	var pipe := w / 2 - 0.28 if rng.randf() < 0.5 else -w / 2 + 0.28
-	k.box(t, pipe, 0.1, -0.09, 0.11, GROUND_H + (floors - 1) * FLOOR_H, 0.11, Color("7f8aa3"))
+	k.box(t, pipe, 0.1, -0.09, 0.11, GROUND_H + (floors - 1) * FLOOR_H, 0.11, Color("a39e97"))
 	if floors > 1 and rng.randf() < 0.4:
 		_ac_unit(k, t.translated_local(Vector3(-pipe * 0.86, GROUND_H - 0.02, 0)))
+
+
+func _neon(k: CityMesh, t: Transform3D, x: float, y: float, z: float, w: float, h: float, col := Color("5fe0e6")) -> void:
+	k.kind = CityMesh.NEON
+	k.box(t, x, y, z, w, h, 0.05, col)
+	k.kind = CityMesh.PAINT
+
+
+## Mid-rise floors: long window bands on every side, one face each, with a sill and fins.
+func _ribbons(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, wall: Color, trim: Color, style: int, rng: RandomNumberGenerator) -> void:
+	var faces: Array[Transform3D] = [t, t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, d)),
+		t * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(w / 2, 0, d / 2)), t * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-w / 2, 0, d / 2))]
+	for n in 4:
+		var f := faces[n]
+		var wide := (w if n < 2 else d) - 1.1
+		var parts := 1 if style % 2 == 0 or n > 1 else 2
+		var span := wide / parts
+		for level in range(1, floors):
+			var y := GROUND_H + (level - 1) * FLOOR_H + 0.95
+			for i in parts:
+				var x := -wide / 2 + span * (i + 0.5)
+				var half := span / 2 - (0.0 if parts == 1 else 0.3)
+				k.glass(f * Vector3(x + half, y, -0.03), f * Vector3(x - half, y, -0.03), f * Vector3(x - half, y + 1.5, -0.03), f * Vector3(x + half, y + 1.5, -0.03))
+				k.trim_box(f, x, y - 0.14, -0.1, half * 2 + 0.16, 0.14, 0.2, trim)
+				k.trim_box(f, x, y + 1.5, -0.08, half * 2 + 0.16, 0.1, 0.16, CityMesh.shade(wall, 0.12))
+		if n == 0 and style == 3:
+			for i in 3:
+				k.trim_box(f, -wide / 2 + wide * i / 2.0, GROUND_H, -0.14, 0.22, (floors - 1) * FLOOR_H, 0.28, CityMesh.shade(wall, 0.1))
+	for i in 1 + rng.randi() % 3:
+		_ac_unit(k, t.translated_local(Vector3(rng.randf_range(-0.3, 0.3) * w, GROUND_H + (1 + rng.randi() % (floors - 2)) * FLOOR_H - 0.1, 0)))
+
+
+## Translucent panel with one of the town's own symbols: wave, wind key, spark or gears.
+func _holo_sign(k: CityMesh, t: Transform3D, w: float, h: float, floors: int, rng: RandomNumberGenerator) -> void:
+	var tint: Color = [Color("5fe0e6"), Color("5fe0e6"), Color("58a8ff"), Color("ffb83d")][rng.randi() % 4]
+	var icon := rng.randi() % 4
+	var at := t.translated_local(Vector3((w * 0.25) * (1 if rng.randf() < 0.5 else -1), GROUND_H + 2.0, -0.75))
+	var size := Vector2(2.0, 1.4)
+	if floors >= 5:
+		at = t.translated_local(Vector3(0, h + 2.1, 0.8))
+		size = Vector2(3.6, 2.2)
+		for s: float in [-1.4, 1.4]:
+			k.box(at, s, -2.0, 0.1, 0.12, 2.0, 0.12, Color("4a4d52"))
+	else:
+		k.box(at, 0, -0.9, 0.4, 0.08, 0.08, 0.7, Color("4a4d52"))
+	holo_panel(k, holo, at, size, tint, icon)
+
+
+static func holo_panel(k: CityMesh, veil: CityMesh, t: Transform3D, size: Vector2, tint: Color, icon: int) -> void:
+	var a := size * 0.5
+	veil.quad(t * Vector3(a.x, -a.y, 0), t * Vector3(-a.x, -a.y, 0), t * Vector3(-a.x, a.y, 0), t * Vector3(a.x, a.y, 0), tint)
+	var u := size.y * 0.3
+	var lines: Array[PackedVector2Array] = []
+	match icon:
+		0:
+			for y: float in [-0.5, 0.35]:
+				lines.append(PackedVector2Array([Vector2(-1.3, y), Vector2(-0.65, y + 0.5), Vector2(0, y), Vector2(0.65, y + 0.5), Vector2(1.3, y)]))
+		1:
+			lines.append(PackedVector2Array([Vector2(0, -1), Vector2(0, 0.1), Vector2(-0.9, 0.2), Vector2(-0.9, 0.9), Vector2(0, 0.1), Vector2(0.9, 0.9), Vector2(0.9, 0.2), Vector2(0, 0.1)]))
+		2:
+			lines.append(PackedVector2Array([Vector2(0.3, 1), Vector2(-0.5, -0.05), Vector2(0.4, 0.05), Vector2(-0.3, -1)]))
+		3:
+			for r: float in [0.95, 0.4]:
+				var ring := PackedVector2Array()
+				for i in 9:
+					ring.append(Vector2.from_angle(TAU * i / 8.0 + 0.39) * r)
+				lines.append(ring)
+	k.kind = CityMesh.NEON
+	for line in lines:
+		for i in line.size() - 1:
+			k.strut(t * Vector3(line[i].x * u, line[i].y * u, 0), t * Vector3(line[i + 1].x * u, line[i + 1].y * u, 0), 0.07, 0.07, tint.lerp(Color.WHITE, 0.25), t.basis.z)
+	k.kind = CityMesh.PAINT
 
 
 func _balcony(k: CityMesh, t: Transform3D, w: float, trim: Color, accent: Color, rng: RandomNumberGenerator) -> void:
@@ -292,7 +365,7 @@ func _ac_unit(k: CityMesh, t: Transform3D) -> void:
 	k.box(t, 0, 0, -0.26, 0.86, 0.6, 0.36, Color("e6eaec"))
 	k.box(t, -0.14, 0.07, -0.45, 0.46, 0.46, 0.02, Color("5c6b80"))
 	k.box(t, -0.14, 0.27, -0.465, 0.46, 0.05, 0.02, Color("c5ced6"))
-	k.box(t, 0, -0.08, -0.22, 0.7, 0.08, 0.4, Color("6d7688"))
+	k.box(t, 0, -0.08, -0.22, 0.7, 0.08, 0.4, Color("88847f"))
 
 
 ## Glazed shop front with awning and lettered board. Reused by the arcade.
@@ -310,7 +383,7 @@ func storefront(k: CityMesh, t: Transform3D, w: float, accent: Color, trim: Colo
 			k.box(t, x + 0.12, 1.0, -0.12, 0.05, 0.4, 0.05, Color("e3c274"))
 			k.box(t, x, 2.5, -0.14, pane - 0.2, 0.12, 0.08, Color("9ff4f0"))
 		else:
-			k.box(t, x, 0.12, -0.1, pane - 0.1, 0.6, 0.1, accent.lerp(trim, 0.35))
+			k.box(t, x, 0.12, -0.1, pane - 0.1, 0.6, 0.1, Color.from_hsv(accent.h, accent.s * 0.5, accent.v * 0.6))
 			# Goods on display just behind the glass line.
 			for n in 4:
 				var c := ACCENTS[rng.randi() % ACCENTS.size()].lerp(Color.WHITE, 0.2)
@@ -323,7 +396,9 @@ func storefront(k: CityMesh, t: Transform3D, w: float, accent: Color, trim: Colo
 	var board := accent if rng.randf() < 0.5 else Color("fdf3dc")
 	k.box(t, 0, 3.02, -0.12, w - 0.5, 0.78, 0.18, trim)
 	k.box(t, 0, 3.1, -0.2, w - 0.7, 0.62, 0.08, board)
-	k.text(t.translated_local(Vector3(0, 3.41, -0.27)), word, 0.42, Color("fff8e8") if board == accent else Color("1f2440"), w - 1.1)
+	if rng.randf() < 0.4:
+		_neon(k, t, 0, 3.8, -0.24, w - 0.7, 0.05)
+	k.text(t.translated_local(Vector3(0, 3.41, -0.27)), word, 0.42, Color("fff8e8") if board == accent else Color("2f2730"), w - 1.1)
 	if rng.randf() < 0.6:
 		for i in 3:
 			var x := -w / 2 + 0.7 + i * 0.62
@@ -367,19 +442,18 @@ func awning(k: CityMesh, t: Transform3D, w: float, out: float, a: Color, b: Colo
 		k.tri(t * Vector3(x1, y - 0.26, -out), t * Vector3((x0 + x1) / 2, y - 0.38, -out), t * Vector3(x0, y - 0.26, -out), CityMesh.shade(c, -0.08))
 
 
-func _blade_sign(k: CityMesh, t: Transform3D, x: float, col: Color, word: String, rng: RandomNumberGenerator) -> void:
+func _blade_sign(k: CityMesh, t: Transform3D, x: float, col: Color, word: String) -> void:
 	var y := GROUND_H + 0.7
 	var inset := x - signf(x) * 0.3
-	var letters := word
-	while letters.length() > 6:
-		letters = SIGNS[rng.randi() % SIGNS.size()]
+	# Long trades do not fit upright, so those shops hang a plain one.
+	var letters := word if word.length() <= 6 else "TALLER"
 	var h := letters.length() * 0.44 + 0.3
 	var side := t.translated_local(Vector3(inset, y, -0.62))
 	k.box(side, 0, 0, 0, 0.16, h, 0.62, Color("fff6e2"))
 	k.box(side, 0, -0.06, 0, 0.2, 0.08, 0.7, col)
 	k.box(side, 0, h, 0, 0.2, 0.08, 0.7, col)
-	k.box(side, 0, h * 0.75, 0.42, 0.06, 0.06, 0.4, Color("4a4f6a"))
-	k.box(side, 0, h * 0.2, 0.42, 0.06, 0.06, 0.4, Color("4a4f6a"))
+	k.box(side, 0, h * 0.75, 0.42, 0.06, 0.06, 0.4, Color("493d4c"))
+	k.box(side, 0, h * 0.2, 0.42, 0.06, 0.06, 0.4, Color("493d4c"))
 	for i in letters.length():
 		for s: float in [-1.0, 1.0]:
 			k.text(side * Transform3D(Basis(Vector3.UP, s * PI / 2), Vector3(-s * 0.09, h - 0.36 - i * 0.44, 0)), letters[i], 0.36, col)
@@ -446,7 +520,7 @@ func hip_roof(k: CityMesh, t: Transform3D, w: float, d: float, y: float, rise: f
 
 
 func _flat_roof(k: CityMesh, t: Transform3D, w: float, d: float, y: float, wall: Color, trim: Color, accent: Color, rng: RandomNumberGenerator) -> void:
-	k.box(t, 0, y - 0.05, d / 2, w, 0.1, d, Color("a9a7bd"))
+	k.box(t, 0, y - 0.05, d / 2, w, 0.1, d, Color("bdbab6"))
 	for s: float in [-1.0, 1.0]:
 		k.box(t, 0, y - 0.1, d / 2 + s * d / 2, w + 0.3, 0.75, 0.24, CityMesh.shade(wall, 0.2))
 		k.box(t, s * w / 2, y - 0.1, d / 2, 0.24, 0.75, d + 0.3, CityMesh.shade(wall, 0.2))
@@ -460,7 +534,7 @@ func _flat_roof(k: CityMesh, t: Transform3D, w: float, d: float, y: float, wall:
 	# Water tank on legs, the town's typical skyline silhouette.
 	var tx := -side * w * 0.22
 	for a in 4:
-		k.box(t, tx + (0.65 if a % 2 else -0.65), y, d * 0.65 + (0.65 if a < 2 else -0.65), 0.12, 1.3, 0.12, Color("5a5f78"))
+		k.box(t, tx + (0.65 if a % 2 else -0.65), y, d * 0.65 + (0.65 if a < 2 else -0.65), 0.12, 1.3, 0.12, Color("534556"))
 	var tank := Color("d9e3e4") if rng.randf() < 0.5 else accent.lerp(Color.WHITE, 0.3)
 	k.cylinder(t.translated_local(Vector3(tx, y + 1.3, d * 0.65)), 1.0, 1.0, 1.7, 10, tank)
 	k.cylinder(t.translated_local(Vector3(tx, y + 3.0, d * 0.65)), 1.08, 0.15, 0.5, 10, CityMesh.shade(tank, -0.2))
@@ -472,9 +546,9 @@ func _flat_roof(k: CityMesh, t: Transform3D, w: float, d: float, y: float, wall:
 		_pot(k, t.translated_local(Vector3(rng.randf_range(-w * 0.4, w * 0.4), y + 0.05, rng.randf_range(0.7, 1.6))), 1.5, rng)
 	if rng.randf() < 0.5:
 		_ac_unit(k, t.translated_local(Vector3(0, y + 0.1, d * 0.4)))
-	k.box(t, side * w * 0.4, y, 0.8, 0.06, 3.2, 0.06, Color("4a4f6a"))
+	k.box(t, side * w * 0.4, y, 0.8, 0.06, 3.2, 0.06, Color("493d4c"))
 	for i in 3:
-		k.box(t, side * w * 0.4, y + 2.3 + i * 0.35, 0.8, 1.1 - i * 0.25, 0.04, 0.04, Color("4a4f6a"))
+		k.box(t, side * w * 0.4, y + 2.3 + i * 0.35, 0.8, 1.1 - i * 0.25, 0.04, 0.04, Color("493d4c"))
 
 
 func _warehouse(k: CityMesh, lot: CityLayout.Lot, rng: RandomNumberGenerator) -> void:
@@ -485,7 +559,7 @@ func _warehouse(k: CityMesh, lot: CityLayout.Lot, rng: RandomNumberGenerator) ->
 	var wall: Color = [Color("b8634f"), Color("5d8fa3"), Color("d9b98a"), Color("7a9b86"), Color("c9745a")][rng.randi() % 5]
 	var trim := Color("fbf1da")
 	k.walls(t, 0, 0, d / 2, w, h, d, CityMesh.shade(wall, -0.25), wall)
-	k.box(t, 0, 0, d / 2, w + 0.14, 0.7, d + 0.14, Color("7f8098"))
+	k.box(t, 0, 0, d / 2, w + 0.14, 0.7, d + 0.14, Color("989490"))
 	for i in int(w / 0.8):
 		k.box(t, -w / 2 + 0.4 + i * 0.8, 0.7, -0.02, 0.08, h - 0.8, 0.08, CityMesh.shade(wall, -0.18))
 	for x: float in [-w / 2, w / 2]:
@@ -498,16 +572,16 @@ func _warehouse(k: CityMesh, lot: CityLayout.Lot, rng: RandomNumberGenerator) ->
 	for s: float in [-1.0, 1.0]:
 		k.beam(t * Transform3D(Basis(Vector3.BACK, s * 0.7), Vector3(0, 1.95, -0.28)), Vector3(5.2, 0.2, 0.06), CityMesh.shade(door, 0.35))
 	k.box(t, 0, 0.1, -0.3, 0.12, 3.7, 0.08, CityMesh.shade(door, -0.3))
-	k.box(t, 0, 4.15, -0.35, 5.4, 0.14, 0.2, Color("4a4f6a"))
+	k.box(t, 0, 4.15, -0.35, 5.4, 0.14, 0.2, Color("493d4c"))
 	k.box(t, 0, 4.55, -0.16, 2.2, 1.1, 0.12, trim)
-	k.text(t.translated_local(Vector3(0, 5.1, -0.25)), "Nº %d" % (lot.id % 90 + 1), 0.7, Color("1f2440"))
+	k.text(t.translated_local(Vector3(0, 5.1, -0.25)), "Nº %d" % (lot.id % 90 + 1), 0.7, Color("2f2730"))
 	for s: float in [-1.0, 1.0]:
 		k.add(_stamp("wide", wall, trim), t.translated_local(Vector3(s * (w / 2 - 1.6), 3.3, 0)))
 		for z: float in [d * 0.3, d * 0.7]:
 			k.add(_stamp("wide", wall, trim), t * Transform3D(Basis(Vector3.UP, -s * PI / 2), Vector3(s * w / 2, 3.4, z)))
 	gable_roof(k, t, w, d, h, 2.6, 0.6, [Color("4d6782"), Color("8a4a3f"), Color("3d6f98")][rng.randi() % 3], wall, trim)
 	k.box(t, w * 0.25, h + 1.6, d * 0.5, 1.2, 2.2, 1.2, trim)
-	k.box(t, w * 0.25, h + 3.8, d * 0.5, 1.5, 0.2, 1.5, Color("4a4f6a"))
+	k.box(t, w * 0.25, h + 3.8, d * 0.5, 1.5, 0.2, 1.5, Color("493d4c"))
 
 
 func _glass(k: CityMesh, t: Transform3D, w: float, h: float) -> void:
@@ -549,7 +623,7 @@ func _stamp(kind: String, accent: Color, trim: Color) -> CityMesh:
 			_glass(k, t.translated_local(Vector3(0, 1.25, -0.16)), 0.72, 0.75)
 			k.trim_box(t, 0, 0.25, -0.16, 0.72, 0.75, 0.04, CityMesh.shade(accent, -0.18))
 			k.trim_box(t, 0.44, 1.05, -0.19, 0.08, 0.2, 0.08, Color("e3c274"))
-			k.trim_box(t, 0, -0.06, -0.4, 1.7, 0.12, 0.8, Color("b4b3c6"))
+			k.trim_box(t, 0, -0.06, -0.4, 1.7, 0.12, 0.8, Color("c6c3c0"))
 			k.trim_box(t, 0, 0.06, -0.55, 1.0, 0.03, 0.5, Color("b8674a"))
 	_stamps[key] = k
 	return k
@@ -566,7 +640,7 @@ func _window(k: CityMesh, w: float, h: float, cols: int, rows: int, frame: Color
 	k.trim_box(t, 0, -0.14, -0.13, w + 0.4, 0.14, 0.32, CityMesh.shade(frame, 0.2))
 	_face_dim(k, t, 0, w, h * 0.55, h, -0.06, 0.0, 0.6)
 	_face_dim(k, t, 0, w * 0.96, -0.85, -0.14, -0.02, 0.0, 0.5)
-	k.fine().trim_box(t, 0, h - 0.07, -0.05, w, 0.07, 0.05, Color("3b4a72"))
+	k.fine().trim_box(t, 0, h - 0.07, -0.05, w, 0.07, 0.05, Color("4f4252"))
 	for i in range(1, cols):
 		k.fine().trim_box(t, -w / 2 + w * i / cols, 0, -0.07, 0.06, h, 0.06, frame)
 	for i in range(1, rows):

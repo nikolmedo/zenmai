@@ -2,7 +2,7 @@ class_name CityShops
 extends RefCounted
 ## The five named shops. Each one has a silhouette readable from across the plaza.
 
-const INK := Color("1f2440")
+const INK := Color("2f2730")
 const CREAM := Color("fff4dc")
 const BRASS := Color("d9a854")
 const WOOD := Color("7a4f38")
@@ -53,7 +53,7 @@ func _taller(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var d := lot.depth
 	var h := 7.0
 	var navy := Color("34508c")
-	var panel := Color("fbf3e2")
+	var panel := Color("ddd6c8")
 	k.walls(t, 0, 0, d / 2, w, h, d, CityMesh.shade(panel, -0.2), panel)
 	k.box(t, 0, 0, d / 2, w + 0.14, 0.6, d + 0.14, INK)
 	for x: float in [-w / 2, -1.55, 1.55, w / 2]:
@@ -62,7 +62,7 @@ func _taller(k: CityMesh, lot: CityLayout.Lot) -> void:
 		for x: float in [-3.3, 0.0, 3.3]:
 			k.box(t, x, 3.7 + i * 1.05, -0.01, 3.0, 0.05, 0.05, CityMesh.shade(panel, -0.25))
 	# Left bay: roller door half open over a bench with a robot under repair.
-	k.box(t, -3.3, 0.15, 0.02, 2.9, 3.0, 0.08, Color("2f3a5c"))
+	k.box(t, -3.3, 0.15, 0.02, 2.9, 3.0, 0.08, Color("403542"))
 	for i in 5:
 		k.box(t, -3.3, 2.3 + i * 0.17, -0.1, 2.9, 0.14, 0.12, CityMesh.shade(Color("dfe6ee"), -0.1 if i % 2 else 0.0))
 	k.box(t, -3.3, 0.15, -0.35, 2.3, 0.75, 0.6, Color("f28a3c"))
@@ -106,9 +106,9 @@ func _bazar(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var w := lot.width
 	var d := lot.depth
 	var h := 7.2
-	var teal := Color("3fa9ad")
+	var teal := Color("6b9490")
 	k.walls(t, 0, 0, d / 2, w, h, d, CityMesh.shade(teal, -0.25), teal)
-	k.box(t, 0, 0, d / 2, w + 0.14, 0.5, d + 0.14, Color("4a4f6a"))
+	k.box(t, 0, 0, d / 2, w + 0.14, 0.5, d + 0.14, Color("493d4c"))
 	for i in int(w / 0.5):
 		k.box(t, -w / 2 + 0.25 + i * 0.5, 4.9, -0.03, 0.14, 2.2, 0.1, CityMesh.shade(teal, 0.22))
 	k.box(t, 0, h - 0.1, d / 2, w + 0.4, 0.35, d + 0.4, CREAM)
@@ -118,7 +118,7 @@ func _bazar(k: CityMesh, lot: CityLayout.Lot) -> void:
 	k.box(t, 4.0, h, 0.6, 0.25, 1.2, 0.25, INK)
 	_board(k, t, 3.55, w - 0.6, 1.3, Color("ffd766"), INK, CREAM, "BAZAR ENGRANAJE", 0.72)
 	# Open front: deep shelves full of colourful part crates.
-	k.box(t, 0, 0.1, -0.02, w - 0.8, 3.3, 0.12, Color("3a3f63"))
+	k.box(t, 0, 0.1, -0.02, w - 0.8, 3.3, 0.12, Color("443947"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	for side: float in [-1.0, 1.0]:
@@ -139,7 +139,7 @@ func _bazar(k: CityMesh, lot: CityLayout.Lot) -> void:
 	k.box(t, 0, 0.12, -0.16, 0.1, 2.9, 0.08, CREAM)
 	_b.awning(k, t.translated_local(Vector3(0, 3.5, -0.2)), w - 0.4, 1.7, Color("f2724f"), CREAM)
 	_windows(k, t, "wide", [-3.4, 0.0, 3.4], 5.3, teal, CREAM)
-	k.cylinder(t.translated_local(Vector3(-w / 2 + 0.9, h, 1.6)), 0.35, 0.35, 1.8, 8, Color("8f97ad"))
+	k.cylinder(t.translated_local(Vector3(-w / 2 + 0.9, h, 1.6)), 0.35, 0.35, 1.8, 8, Color("ada9a3"))
 	k.cylinder(t.translated_local(Vector3(-w / 2 + 0.9, h + 1.8, 1.6)), 0.6, 0.1, 0.4, 8, INK)
 
 
@@ -149,7 +149,7 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var w := lot.width
 	var d := lot.depth
 	var h := 7.0
-	var rose := Color("f3aeb0")
+	var rose := Color("cdaaa2")
 	var plum := Color("7d3f6d")
 	k.walls(t, 0, 0, d / 2, w, h, d, CityMesh.shade(rose, -0.2), rose)
 	k.box(t, 0, 0, d / 2, w + 0.14, 0.6, d + 0.14, CREAM)
@@ -193,7 +193,7 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 	# Steam stack.
 	k.cylinder(t.translated_local(Vector3(w / 2 - 0.8, h, 4)), 0.3, 0.3, 2.2, 8, BRASS)
 	for i in 4:
-		k.ball(t.translated_local(Vector3(w / 2 - 0.8 + i * 0.35, h + 2.6 + i * 0.6, 4)), Vector3.ONE * (0.4 + i * 0.16), 14, 9, Color("d5dcf0"), Color.WHITE)
+		k.ball(t.translated_local(Vector3(w / 2 - 0.8 + i * 0.35, h + 2.6 + i * 0.6, 4)), Vector3.ONE * (0.4 + i * 0.16), 14, 9, Color("f0ece7"), Color.WHITE)
 
 
 func _arch_window(k: CityMesh, t: Transform3D, w: float, h: float, frame: Color) -> void:
@@ -260,9 +260,9 @@ func _ramen(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var w := lot.width
 	var d := lot.depth
 	var h := 4.2
-	var red := Color("d94f38")
+	var red := Color("b4553f")
 	k.walls(t, 0, 0, d / 2 + 0.6, w, h, d - 1.2, CityMesh.shade(red, -0.25), red)
-	k.box(t, 0, 0, d / 2, w + 0.1, 0.25, d, Color("6b6a86"))
+	k.box(t, 0, 0, d / 2, w + 0.1, 0.25, d, Color("86827d"))
 	for x: float in [-w / 2 + 0.15, -1.7, 1.7, w / 2 - 0.15]:
 		k.box(t, x, 0, 0.1, 0.26, h, 0.26, WOOD)
 	# Kitchen glimpsed behind the counter.
@@ -286,7 +286,7 @@ func _ramen(k: CityMesh, lot: CityLayout.Lot) -> void:
 	_board(k, t.translated_local(Vector3(0, 0, -0.35)), 3.6, w - 0.8, 1.15, CREAM, red, WOOD, "RAMEN HAMADA", 0.76)
 	for i in 5:
 		var row := t * Transform3D(Basis(Vector3.RIGHT, -0.2), Vector3(0, 4.75 + i * 0.27, 0.2 + i * 1.45))
-		k.beam(row, Vector3(w + 1.2, 0.16, 1.6), CityMesh.shade(Color("3b4270"), 0.08 if i % 2 else -0.05))
+		k.beam(row, Vector3(w + 1.2, 0.16, 1.6), CityMesh.shade(Color("4d4151"), 0.08 if i % 2 else -0.05))
 	var bowl := t.translated_local(Vector3(0, 5.3, 2.6))
 	k.cylinder(bowl, 0.9, 0.9, 0.35, 16, CREAM)
 	k.cylinder(bowl.translated_local(Vector3(0, 0.35, 0)), 1.0, 2.5, 1.5, 16, Color("e2543b"), false, Color("f58f6c"))
@@ -302,4 +302,4 @@ func _ramen(k: CityMesh, lot: CityLayout.Lot) -> void:
 	k.strut(bowl * Vector3(-0.4, 2.0, 0), bowl * Vector3(2.9, 4.3, 0.6), 0.16, 0.16, WOOD)
 	k.strut(bowl * Vector3(-0.2, 2.0, 0.5), bowl * Vector3(3.2, 4.0, 1.0), 0.16, 0.16, WOOD)
 	for i in 5:
-		k.ball(bowl.translated_local(Vector3(-0.9 + sin(i * 1.7) * 0.5, 2.9 + i * 0.75, 0.3)), Vector3.ONE * (0.32 + i * 0.13), 14, 9, Color("d5dcf0"), Color.WHITE)
+		k.ball(bowl.translated_local(Vector3(-0.9 + sin(i * 1.7) * 0.5, 2.9 + i * 0.75, 0.3)), Vector3.ONE * (0.32 + i * 0.13), 14, 9, Color("f0ece7"), Color.WHITE)
