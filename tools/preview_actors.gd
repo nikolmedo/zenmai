@@ -1,0 +1,147 @@
+extends SceneTree
+## Renders contact sheets of every actor to artifacts/actors_*.png. Optional user args filter sheets by name.
+
+const HEARTS: PackedStringArray = ["58d8ff", "ffb03a", "ff7aa8", "8fe36a", "c79bff", "ffe066", "5ff0d0", "ff5a4a"]
+
+var stage: Node3D
+var camera: Camera3D
+var only: PackedStringArray = []
+
+
+func _initialize() -> void:
+	only = OS.get_cmdline_user_args()
+	var world := Node3D.new()
+	root.add_child(world)
+	Toon.add_daylight(world)
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(60, 60)
+	ground.mesh = plane
+	ground.material_override = Toon.material(Color("cfe0c0"))
+	world.add_child(ground)
+	stage = Node3D.new()
+	world.add_child(stage)
+	camera = Camera3D.new()
+	camera.fov = 15.5
+	world.add_child(camera)
+	await process_frame
+	var fams := KarakuriParts.FAMILIES
+	for half in 2:
+		var group := []
+		for i in 4:
+			var f := fams[half * 4 + i]
+			group.append(_same(f, HEARTS[half * 4 + i]))
+		await _sheet("front_%d" % half, group, 162.0)
+		await _sheet("back_%d" % half, group, 325.0)
+	var mixes := []
+	for i in 4:
+		var mix := {}
+		for s in 5:
+			mix[KarakuriParts.SLOTS[s]] = fams[(i * 5 + s * 3 + i * s) % 8]
+		mixes.append({"families": mix, "heart": HEARTS[i + 2]})
+	await _sheet("mixed", mixes, 155.0)
+	var broken := []
+	for i in 4:
+		var b := _same(fams[[0, 1, 3, 4][i]], HEARTS[i])
+		b.broken = [["arm_r"], ["head", "arm_l"], ["legs"], ["torso"]][i]
+		broken.append(b)
+	await _sheet("broken", broken, 160.0)
+	var moves := [["walk", 0.17], ["melee", 0.28], ["melee", 0.46], ["ranged", 0.38], ["guard", 1.0], ["hit", 0.09], ["wind", 0.6], ["defeat", 1.2], ["victory", 0.35]]
+	for part in 3:
+		var group := []
+		for i in 3:
+			var m: Array = moves[part * 3 + i]
+			var a := _same(fams[(part * 3 + i) % 8], HEARTS[i])
+			a.anim = m
+			group.append(a)
+		await _sheet("anims_%d" % part, group, 125.0)
+	# Gameplay distance, where LODs kick in.
+	var crowd := []
+	for i in 8:
+		crowd.append(_same(fams[i], HEARTS[i]))
+	await _sheet("far", crowd, 160.0)
+	await _sheet("mid", crowd.slice(0, 4) + [people_look()], 160.0)
+	root.mesh_lod_threshold = 0.0
+	await _sheet("mid_nolod", crowd.slice(0, 4) + [people_look()], 160.0)
+	root.mesh_lod_threshold = 1.0
+	var people := [
+		{"hair": "corto", "top": "campera", "hat": "ninguno", "accessory": "mochila", "hair_color": "4a3328", "top_color": "34508c", "bottom_color": "e9dcc0", "shoes_color": "e2543b"},
+		{"hair": "coleta", "top": "haori", "hat": "ninguno", "accessory": "ninguno", "hair_color": "2b2f52", "top_color": "2f9fa8", "bottom_color": "3c4466", "shoes_color": "8a5a3c", "skin": "f6d7b8"},
+		{"hair": "puntas", "top": "delantal", "hat": "vincha", "accessory": "ninguno", "hair_color": "c4622d", "top_color": "e2543b", "bottom_color": "4b5570", "shoes_color": "6fae58", "skin": "c98d62"},
+		{"hair": "melena", "top": "uniforme", "hat": "ninguno", "accessory": "anteojos", "hair_color": "e8dcc8", "top_color": "4a5fa8", "bottom_color": "2d3454", "shoes_color": "34508c"},
+		{"hair": "rodete", "top": "haori", "hat": "sombrero_paja", "accessory": "bufanda", "hair_color": "9a93a8", "top_color": "8f6bb0", "bottom_color": "5d6f5a", "shoes_color": "8a5a3c", "skin": "eec29c"},
+		{"hair": "rapado", "top": "campera", "hat": "gorra", "accessory": "ninguno", "hair_color": "2c2424", "top_color": "6fae58", "bottom_color": "4b5570", "shoes_color": "f6ead2", "skin": "8d5a3d"},
+	]
+	for i in 6:
+		people[i] = {"look": people[i]}
+	await _sheet("humans_front", people, 160.0, true)
+	await _sheet("humans_back", people, 330.0, true)
+	var faces := []
+	for i: int in [0, 1, 2, 3]:
+		faces.append(people[i])
+	await _sheet("faces", faces, 165.0, true)
+	var acting := []
+	for i in 6:
+		var a: Dictionary = people[(i + 3) % 6].duplicate()
+		a.anim = [["walk", 0.2], ["run", 0.12], ["talk", 0.5], ["wave", 0.4], ["cheer", 0.32], ["run", 0.36]][i]
+		acting.append(a)
+	await _sheet("humans_anims", acting, 130.0, true)
+	quit()
+
+
+func people_look() -> Dictionary:
+	return {"look": {"hair": "puntas", "hat": "vincha", "top": "haori"}}
+
+
+func _same(family: String, heart: String) -> Dictionary:
+	var out := {}
+	for s in KarakuriParts.SLOTS:
+		out[s] = family
+	return {"families": out, "heart": heart}
+
+
+func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
+	if not only.is_empty() and not only.has(title):
+		return
+	for child in stage.get_children():
+		child.free()
+	var gap := 0.66 if tall else (0.76 if group.size() < 5 else 0.62)
+	if title.begins_with("anims"):
+		gap = 0.95
+	var labels := PackedStringArray()
+	for i in group.size():
+		var spec: Dictionary = group[i]
+		var actor: ActorRig
+		var started := Time.get_ticks_usec()
+		if spec.has("families"):
+			var k := KarakuriModel.new()
+			k.build(spec.families, Color(spec.heart))
+			for slot: String in spec.get("broken", []):
+				k.set_broken(slot, true)
+			actor = k
+		else:
+			var h := HumanModel.new()
+			h.build(spec.look)
+			actor = h
+		labels.append("%d draws/%.0f ms" % [actor.draw_calls(), (Time.get_ticks_usec() - started) / 1000.0])
+		stage.add_child(actor)
+		actor.position.x = (i - (group.size() - 1) * 0.5) * gap
+		actor.rotation_degrees.y = yaw
+		actor.set_process(false)
+		var move: Array = spec.get("anim", ["idle", 0.0])
+		actor.snap(move[0], move[1])
+	var mid := 0.82 if tall else 0.56
+	camera.look_at_from_position(Vector3(0, mid + 0.75, 6.4 if not tall else 8.4), Vector3(0, mid, 0))
+	if title == "faces":
+		for i in 4:
+			stage.get_child(i).position.x = (i - 1.5) * 0.46
+		camera.look_at_from_position(Vector3(0, 1.5, 3.6), Vector3(0, 1.38, 0))
+	if title.begins_with("mid"):
+		camera.look_at_from_position(Vector3(0, 2.2, 12), Vector3(0, 0.7, 0))
+	if title == "far":
+		camera.look_at_from_position(Vector3(0, 6, 26), Vector3(0, 0.6, 0))
+	for i in 4:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://artifacts/actors_%s.png" % title)
+	print(title, " ", root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME), " prims: ", ", ".join(labels))

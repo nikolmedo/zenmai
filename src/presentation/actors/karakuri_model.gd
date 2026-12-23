@@ -1,0 +1,311 @@
+class_name KarakuriModel
+extends ActorRig
+## Mechanical battle robot assembled from any mix of families, one per slot. Front is -Z.
+
+const PLATE := {"gloss": 0.16, "outline": 2.2, "rim": 0.12}
+## The small key goes without outline to save a draw.
+const BARE := {"gloss": 0.3, "rim": 0.12}
+const BROKEN_TINT := Color(0.42, 0.4, 0.48)
+const GLASS := {"glow": 0.5}
+const EYES := {"glow": 0.75}
+const HIPS_Y := 0.5
+const HEAD_SCALE := 1.2
+const THIGH := 0.19
+
+## Arm that leads `melee` and `ranged`: "arm_r" or "arm_l".
+var lead_arm := "arm_r"
+
+var _meshes := {}
+var _broken := {}
+var _eyes: MeshInstance3D
+var _heart: MeshInstance3D
+var _glow := Color.WHITE
+var _heart_size := 0.05
+var _heart_at := Vector3.ZERO
+var _key: Node3D
+var _dark := false
+
+
+func build(families: Dictionary, kokoro_color: Color) -> void:
+	_clear()
+	_meshes.clear()
+	_broken.clear()
+	_glow = kokoro_color
+	_key = null
+	_dark = false
+	var fallback := String(families.get("torso", "tsubame"))
+	var parts := {}
+	for slot in KarakuriParts.SLOTS:
+		parts[slot] = KarakuriParts.part(String(families.get(slot, fallback)), slot)
+		_meshes[slot] = []
+		_broken[slot] = false
+	var rig := _joint("rig", self, Vector3.ZERO)
+	var hips := _joint("hips", rig, Vector3(0, HIPS_Y, 0))
+	var chest := _joint("chest", hips, Vector3(0, 0.05, 0))
+	var head := _joint("head", chest, Vector3(0, 0.258, 0))
+	head.scale = Vector3.ONE * HEAD_SCALE
+	_add("legs", hips, parts.legs.pelvis)
+	_add("torso", chest, parts.torso.torso)
+	_add("head", head, parts.head.head)
+	for side: String in ["r", "l"]:
+		var s := 1.0 if side == "r" else -1.0
+		var thigh := _joint("thigh_" + side, hips, Vector3(parts.legs.hip * s, -0.02, 0))
+		var shin := _joint("shin_" + side, thigh, Vector3(0, -THIGH, 0))
+		var foot := _joint("foot_" + side, shin, Vector3(0, -KarakuriParts.ANKLE, 0))
+		_add("legs", thigh, parts.legs["thigh_" + side])
+		_add("legs", shin, parts.legs["shin_" + side])
+		_add("legs", foot, parts.legs["foot_" + side])
+		var socket: Vector3 = parts.torso.shoulder
+		var arm := _joint("arm_" + side, chest, Vector3(socket.x * s, socket.y, socket.z))
+		var fore := _joint("fore_" + side, arm, Vector3(0, -0.13, 0))
+		_add("arm_" + side, arm, parts["arm_" + side].upper)
+		_add("arm_" + side, fore, parts["arm_" + side].fore)
+	if parts.torso.key_at != null:
+		_key = Node3D.new()
+		_key.position = parts.torso.key_at
+		chest.add_child(_key)
+		_meshes.torso.append(_mesh(_key, KarakuriParts.key(), Toon.material(Color.WHITE, BARE)))
+	_heart_size = parts.torso.kokoro_r
+	_heart_at = parts.torso.kokoro_at + Vector3(0, 0, -0.008)
+	_heart = _mesh(chest, KarakuriParts.kokoro(), Toon.material(_glow, GLASS), _heart_at, false)
+	_heart.scale = Vector3.ONE * _heart_size
+	_eyes = _mesh(head, parts.head.eyes, Toon.material(_glow.lightened(0.35), EYES), Vector3.ZERO, false)
+	_apply(1.0)
+
+
+func set_broken(slot: String, broken: bool) -> void:
+	if not _meshes.has(slot):
+		return
+	_broken[slot] = broken
+	var tint := BROKEN_TINT if broken else Color.WHITE
+	var mat := Toon.material(tint, PLATE)
+	for node: MeshInstance3D in _meshes[slot]:
+		var bare: bool = _key != null and node.get_parent() == _key
+		node.set_surface_override_material(0, Toon.material(tint, BARE) if bare else mat)
+	if slot == "head":
+		_paint_eyes()
+	elif slot == "torso":
+		_heart.set_surface_override_material(0, Toon.material(_glow.darkened(0.65)) if broken else Toon.material(_glow, GLASS))
+
+
+func _paint_eyes() -> void:
+	var off: bool = _dark or _broken.head
+	_eyes.set_surface_override_material(0, Toon.material(Color("4b4f6b")) if off else Toon.material(_glow.lightened(0.35), EYES))
+
+
+func slot_position(slot: String) -> Vector3:
+	match slot:
+		"head":
+			return _spot("head", Vector3(0, 0.12, 0))
+		"arm_r":
+			return _spot("fore_r", Vector3(0, -0.12, 0))
+		"arm_l":
+			return _spot("fore_l", Vector3(0, -0.12, 0))
+		"legs":
+			return _spot("hips", Vector3(0, -0.22, 0))
+	return _spot("chest", Vector3(0, 0.16, 0))
+
+
+func _spot(joint: String, at: Vector3) -> Vector3:
+	if not joints.has(joint):
+		return global_position if is_inside_tree() else position
+	return _world(joints[joint]) * at
+
+
+func _add(slot: String, parent: Node3D, mesh: Mesh) -> void:
+	_meshes[slot].append(_mesh(parent, mesh, Toon.material(Color.WHITE, PLATE)))
+
+
+func _anims() -> PackedStringArray:
+	return ["idle", "walk", "melee", "ranged", "guard", "hit", "wind", "defeat", "victory"]
+
+
+func _durations() -> Dictionary:
+	return {"melee": 0.85, "ranged": 0.95, "hit": 0.5, "wind": 1.5, "defeat": 1.1, "guard": 0.6, "victory": 1.5}
+
+
+func _sustained() -> PackedStringArray:
+	return ["defeat", "guard", "victory"]
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if not _heart:
+		return
+	if _key and anim != "defeat" and not _broken.torso:
+		_key.rotation.z -= delta * (11.0 if anim == "wind" else 1.1)
+	var life := Time.get_ticks_msec() * 0.001 + _seed
+	var beat := 1.0 + 0.05 * pow(maxf(sin(life * 3.2), 0.0), 3.0)
+	_heart.scale = Vector3.ONE * _heart_size * (1.0 if _broken.torso else beat)
+	# Optics flicker now and then, dim on a hit and switch off on defeat.
+	var dark := anim == "defeat" or fmod(life, 4.3) < 0.07 or (anim == "hit" and fmod(life, 0.1) < 0.05)
+	if dark != _dark:
+		_dark = dark
+		_paint_eyes()
+
+
+func _pose(name_: String, t: float) -> void:
+	var lead := lead_arm.right(1)
+	var rear := "l" if lead == "r" else "r"
+	var m := 1.0 if lead == "r" else -1.0
+	var life := t + _seed
+	var air := 0.0
+	# Fighting stance: knees bent, chest forward, arms clear of the body.
+	_turn("chest", -5)
+	_turn("head", 4)
+	_pair("arm", 0, 0, 24)
+	_pair("fore", 36, 0, -12)
+	_pair("thigh", 14, 0, 11)
+	_pair("shin", -26)
+	match name_:
+		"idle":
+			var breath := sin(life * 2.1)
+			_turn("thigh_r", 11)
+			_turn("shin_r", -4)
+			_turn("thigh_l", -10)
+			_turn("shin_l", 3)
+			_turn("hips", 0, 9)
+			_move("chest", Vector3(0, breath * 0.004, 0))
+			_turn("chest", breath * 1.4, sin(life * 0.7) * 2.5 - 4.0)
+			# Clockwork head: small steps instead of a smooth sway.
+			_turn("head", -breath * 1.6, roundf(sin(life * 0.55) * 2.0) * 7.0, sin(life * 1.05) * 2.0)
+			_pair("arm", breath * 3.0, 0, breath * 1.5)
+		"walk":
+			_blend = 22.0
+			var w := t * 9.5
+			var s := sin(w)
+			_turn("rig", -5, 0, s * 3.0)
+			_turn("hips", 0, s * 7.0)
+			_turn("chest", 0, -s * 13.0)
+			_turn("head", 3, s * 6.0, -s * 2.5)
+			for side: String in ["r", "l"]:
+				var k := 1.0 if side == "r" else -1.0
+				_turn("thigh_" + side, s * k * 36.0 + 4.0)
+				_turn("shin_" + side, -maxf(cos(w) * k, 0.0) * 48.0 - 6.0)
+				_turn("arm_" + side, -s * k * 34.0)
+				_turn("fore_" + side, 18.0 + maxf(-s * k, 0.0) * 18.0)
+		"melee":
+			_blend = 30.0
+			var swing := _keys(t, [0.0, 0.0, 0.28, -1.0, 0.42, 1.0, 0.56, 1.0, 0.85, 0.0])
+			var back := maxf(-swing, 0.0)
+			var hit := maxf(swing, 0.0)
+			_move("rig", Vector3(0, 0, 0.05 * back - 0.24 * hit))
+			_turn("chest", 5.0 * back - 13.0 * hit, m * (-38.0 * back + 40.0 * hit))
+			_turn("head", 6.0 * hit, m * (30.0 * back - 34.0 * hit))
+			_turn("arm_" + lead, 62.0 * back + 84.0 * hit, m * 14.0 * hit, m * (58.0 * back - 6.0 * hit))
+			_turn("fore_" + lead, 78.0 * back - 8.0 * hit)
+			_turn("arm_" + rear, 34.0 * back - 48.0 * hit, 0, -m * 10.0)
+			_turn("fore_" + rear, 46.0)
+			_turn("thigh_" + rear, 8.0 * back + 38.0 * hit)
+			_turn("shin_" + rear, -26.0 * back - 28.0 * hit)
+			_turn("thigh_" + lead, -6.0 * back - 28.0 * hit)
+			_turn("shin_" + lead, -10.0 * back - 12.0 * hit)
+		"ranged":
+			_blend = 26.0
+			var aim := _keys(t, [0.0, 0.0, 0.26, 1.0, 0.72, 1.0, 0.95, 0.0])
+			var kick := _keys(t, [0.4, 0.0, 0.45, 1.0, 0.7, 0.0])
+			_move("rig", Vector3(0, 0, 0.07 * kick))
+			_turn("chest", 7.0 * kick, m * 22.0 * aim)
+			_turn("head", -3.0 * aim, m * -20.0 * aim)
+			_turn("arm_" + lead, (80.0 + 26.0 * kick) * aim, m * 20.0 * aim, m * -10.0 * aim)
+			_turn("fore_" + lead, -10.0 * aim + 12.0 * kick)
+			_turn("arm_" + rear, 40.0 * aim, 0, m * 16.0 * aim)
+			_turn("fore_" + rear, 62.0 * aim)
+			_turn("thigh_" + rear, 20.0 * aim)
+			_turn("shin_" + rear, -18.0 * aim)
+			_turn("thigh_" + lead, -14.0 * aim)
+			_turn("shin_" + lead, -12.0 * aim)
+		"guard":
+			_blend = 20.0
+			var breath := sin(life * 2.6)
+			_move("rig", Vector3(0, 0, 0.02))
+			_turn("chest", -7)
+			_turn("head", -4.0 + breath)
+			_pair("arm", 62.0 + breath * 2.0, 26, -20)
+			_pair("fore", 66, 0, 0)
+			_pair("thigh", 30, 0, 8)
+			_pair("shin", -52)
+		"hit":
+			_blend = 34.0
+			var jolt := _keys(t, [0.0, 0.0, 0.08, 1.0, 0.5, 0.0])
+			_move("rig", Vector3(0, 0, 0.13 * jolt))
+			_turn("rig", 11.0 * jolt)
+			_turn("chest", 12.0 * jolt, 13.0 * jolt)
+			_turn("head", 20.0 * jolt, -16.0 * jolt, sin(t * 40.0) * 7.0 * jolt)
+			_pair("arm", 26.0 * jolt, 0, 44.0 * jolt)
+			_turn("thigh_r", 24.0 * jolt)
+			_turn("shin_r", -20.0 * jolt)
+		"wind":
+			_blend = 20.0
+			var crouch := _keys(t, [0.0, 0.0, 0.25, 1.0, 1.05, 1.0, 1.2, -0.5, 1.5, 0.0])
+			var low := maxf(crouch, 0.0)
+			var burst := maxf(-crouch, 0.0) * 2.0
+			var shake := sin(t * 46.0) * low
+			_move("rig", Vector3(shake * 0.004, 0, 0))
+			air = 0.05 * burst
+			_turn("chest", -10.0 * low + 8.0 * burst, shake * 2.0)
+			_turn("head", -10.0 * low + 14.0 * burst, 0, shake * 2.5)
+			_pair("arm", 30.0 * low + 10.0 * burst, 0, 8.0 * low + 76.0 * burst)
+			_pair("fore", 78.0 * low)
+			_pair("thigh", 34.0 * low)
+			_pair("shin", -62.0 * low)
+		"defeat":
+			_blend = 18.0
+			var sit := _keys(t, [0.0, 0.0, 0.55, 1.0])
+			var slump := _keys(t, [0.3, 0.0, 0.8, 1.15, 1.0, 1.0])
+			_move("rig", Vector3(0, -0.245 * sit, 0.05 * sit))
+			_pair("thigh", 84.0 * sit, 0, 15.0 * sit)
+			_pair("shin", 4.0 * sit)
+			_turn("chest", -20.0 * slump, 0, 5.0 * slump)
+			_turn("head", -26.0 * slump, 10.0 * slump, 12.0 * slump)
+			_pair("arm", 16.0 * slump, 0, 4.0 * slump)
+			_pair("fore", 8.0)
+		"victory":
+			_blend = 22.0
+			var hop := fmod(t, 0.75) / 0.75
+			var rise := maxf(sin(hop * TAU * 0.72 - 0.75), 0.0)
+			var press := 1.0 - smoothstep(0.0, 0.2, hop) + smoothstep(0.88, 1.0, hop)
+			air = 0.11 * rise
+			_turn("chest", 6.0 * rise, sin(t * 4.2) * 10.0)
+			_turn("head", 10.0 * rise, 0, sin(t * 8.4) * 6.0)
+			_turn("arm_" + lead, 0, 0, m * (118.0 + 16.0 * rise))
+			_turn("fore_" + lead, 0, 0, m * 10.0)
+			_turn("arm_" + rear, 6, 0, -m * (26.0 + 24.0 * rise))
+			_turn("fore_" + rear, 66)
+			_pair("thigh", 26.0 * press + 14.0 * rise)
+			_pair("shin", -48.0 * press - 34.0 * rise)
+	_droop()
+	if name_ != "defeat":
+		_flatten_feet(name_)
+		_plant(HIPS_Y - 0.02, THIGH, KarakuriParts.ANKLE, 0.12, 0.07, air, KarakuriParts.SOLE)
+
+
+## Ankles cancel the leg angles so soles stay level; a lifted foot keeps part of its swing.
+func _flatten_feet(name_: String) -> void:
+	for side: String in ["r", "l"]:
+		var a: Vector3 = _spin.get("thigh_" + side, Vector3.ZERO)
+		var b: Vector3 = _spin.get("shin_" + side, Vector3.ZERO)
+		var pitch: float = a.x + b.x + _spin.get("rig", Vector3.ZERO).x
+		_spin["foot_" + side] = Vector3(-pitch * (0.72 if name_ == "walk" else 1.0), 0, -a.z)
+
+
+## Broken parts barely follow the anim and hang from their joints.
+func _droop() -> void:
+	for side: String in ["r", "l"]:
+		if _broken.get("arm_" + side, false):
+			var k := 1.0 if side == "r" else -1.0
+			_spin["arm_" + side] = _spin.get("arm_" + side, Vector3.ZERO) * 0.12
+			_spin["fore_" + side] = _spin.get("fore_" + side, Vector3.ZERO) * 0.1
+			_move("arm_" + side, Vector3(0, -0.028, 0))
+			_turn("arm_" + side, -9, 0, k * 3)
+			_turn("fore_" + side, -6, k * 30, k * -9)
+	if _broken.get("head", false):
+		_turn("head", -20, 8, 19)
+		_move("head", Vector3(0, -0.018, 0))
+	if _broken.get("torso", false):
+		_turn("chest", -16, 0, -8)
+	if _broken.get("legs", false) and anim != "defeat":
+		_turn("hips", 0, 0, 6)
+		_turn("thigh_r", 27)
+		_turn("shin_r", -50)
+		_turn("thigh_l", -4, 0, -7)

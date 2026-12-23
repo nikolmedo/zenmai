@@ -45,7 +45,8 @@ static func at(origin: Vector3, degrees := Vector3.ZERO, scale := Vector3.ONE) -
 	return Transform3D(basis * Basis.from_scale(scale), origin)
 
 
-func to_mesh() -> ArrayMesh:
+## LODs pay off on dense curved shapes; plated ones barely simplify.
+func to_mesh(lods := true) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	if verts.is_empty():
 		return mesh
@@ -55,8 +56,14 @@ func to_mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_COLOR] = cols
 	arrays[Mesh.ARRAY_INDEX] = idx
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	if not lods:
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		return mesh
+	# Automatic LODs: crowds seen from afar cost a fraction of the triangles.
+	var source := ImporterMesh.new()
+	source.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	source.generate_lods(60.0, 25.0, [])
+	return source.get_mesh()
 
 
 ## Profile is (radius, height) going from the bottom, outwards, to the top.
@@ -64,7 +71,7 @@ func to_mesh() -> ArrayMesh:
 func lathe(profile: PackedVector2Array, color: Color, xf := Transform3D.IDENTITY, sx := 1.0, sz := 1.0,
 		div := 3, bands: Array = [], segs := 20, warp := Callable()) -> Surf:
 	var ring := PackedVector2Array()
-	var owner := PackedInt32Array()
+	var segment_of := PackedInt32Array()
 	var last := profile.size() - 1
 	for i in last:
 		for s in div:
@@ -72,7 +79,7 @@ func lathe(profile: PackedVector2Array, color: Color, xf := Transform3D.IDENTITY
 			if s > 0:
 				p = profile[i].cubic_interpolate(profile[i + 1], profile[maxi(i - 1, 0)], profile[mini(i + 2, last)], float(s) / div)
 			ring.append(Vector2(maxf(p.x, 0.0), p.y))
-			owner.append(i)
+			segment_of.append(i)
 	ring.append(profile[last])
 	var normals := PackedVector2Array()
 	for i in ring.size():
@@ -83,9 +90,9 @@ func lathe(profile: PackedVector2Array, color: Color, xf := Transform3D.IDENTITY
 		normals.append(n)
 	var start := 0
 	while start < ring.size() - 1:
-		var tone := _tone(bands, owner[start], color)
+		var tone := _tone(bands, segment_of[start], color)
 		var stop := start + 1
-		while stop < ring.size() - 1 and _tone(bands, owner[stop], color) == tone:
+		while stop < ring.size() - 1 and _tone(bands, segment_of[stop], color) == tone:
 			stop += 1
 		var pts := PackedVector3Array()
 		var nrm := PackedVector3Array()
@@ -95,7 +102,7 @@ func lathe(profile: PackedVector2Array, color: Color, xf := Transform3D.IDENTITY
 				var p := Vector3(sin(a) * ring[i].x * sx, ring[i].y, cos(a) * ring[i].x * sz)
 				pts.append(warp.call(p) if warp.is_valid() else p)
 				nrm.append(Vector3(sin(a) * normals[i].x / sx, normals[i].y, cos(a) * normals[i].x / sz))
-		_grid(pts, nrm, stop - start + 1, segs + 1, tone, xf)
+		grid(pts, nrm, stop - start + 1, segs + 1, tone, xf)
 		start = stop
 	var surf := Surf.new()
 	surf.ring = ring
@@ -146,7 +153,7 @@ func rbox(center: Vector3, size: Vector3, radius: float, color: Color, degrees :
 				p.z *= lerpf(1.0, top.y, k)
 				pts.append(p)
 				nrm.append(d)
-		_grid(pts, nrm, 6, 6, color, xf)
+		grid(pts, nrm, 6, 6, color, xf)
 
 
 ## Tube through control points with rounded or pointed ends. `flat` squashes it along `thin`.
@@ -183,21 +190,21 @@ func tube(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, f
 	for i in n:
 		var prev := maxi(i - 1, 0)
 		var next := mini(i + 1, n - 1)
-		var tan := (c[next] - c[prev]).normalized()
-		if absf(up.dot(tan)) > 0.98:
-			up = Vector3.RIGHT if absf(tan.x) < 0.9 else Vector3.UP
-		up = (up - tan * up.dot(tan)).normalized()
-		var side := tan.cross(up)
+		var dir := (c[next] - c[prev]).normalized()
+		if absf(up.dot(dir)) > 0.98:
+			up = Vector3.RIGHT if absf(dir.x) < 0.9 else Vector3.UP
+		up = (up - dir * up.dot(dir)).normalized()
+		var side := dir.cross(up)
 		var ds := c[prev].distance_to(c[next])
 		var dr := r[next] - r[prev]
 		for j in segs + 1:
 			var a := TAU * j / segs
 			pts.append(c[i] + (side * cos(a) + up * sin(a) * flat) * r[i])
 			if r[i] < 1e-5:
-				nrm.append(-tan if i == 0 else tan)
+				nrm.append(-dir if i == 0 else dir)
 			else:
-				nrm.append((side * cos(a) * flat + up * sin(a)).normalized() * ds - tan * dr)
-	_grid(pts, nrm, n, segs + 1, color, xf)
+				nrm.append((side * cos(a) * flat + up * sin(a)).normalized() * ds - dir * dr)
+	grid(pts, nrm, n, segs + 1, color, xf)
 
 
 ## Extruded 2D outline (XY plane) with a soft bevel; `bend` curls it towards +Z away from x = 0.
@@ -228,11 +235,11 @@ func plate(outline: PackedVector2Array, thick: float, color: Color, xf := Transf
 			for i in n + 1:
 				var k := i % n
 				var p := o[k] if ring == 0 else o[k].lerp(inner[k], 0.35 if ring == 1 else 1.0)
-				var z := side * thick * [0.0, 0.32, 0.5][ring]
+				var z: float = side * thick * [0.0, 0.32, 0.5][ring]
 				pts.append(Vector3(p.x, p.y, z + bend * p.x * p.x))
 				nrm.append(Vector3(out[k].x, out[k].y, 0) * [1.0, 0.75, 0.25][ring] + Vector3(-2.0 * bend * p.x, 0, 1) * side * [0.0, 0.6, 1.0][ring])
 		var first := verts.size()
-		_grid(pts, nrm, 3, n + 1, color, xf)
+		grid(pts, nrm, 3, n + 1, color, xf)
 		var o3 := first + 2 * (n + 1)
 		for i in range(0, tris.size(), 3):
 			_tri(o3 + tris[i], o3 + tris[i + 1], o3 + tris[i + 2])
@@ -250,7 +257,7 @@ func torus(xf: Transform3D, big: float, small: float, color: Color, sx := 1.0, s
 			var r := small * (1.0 + ripple * sin(waves * a + b * 2.0))
 			pts.append(out * big + (out.normalized() * cos(b) + Vector3.UP * sin(b)) * r)
 			nrm.append(Vector3(sin(a) / sx, 0, cos(a) / sz).normalized() * cos(b) + Vector3.UP * sin(b))
-	_grid(pts, nrm, segs + 1, 9, color, xf)
+	grid(pts, nrm, segs + 1, 9, color, xf)
 
 
 ## Projects a star-shaped outline on the front (-Z) of a surface, `lift` above it.
@@ -267,7 +274,7 @@ func decal(surf: Surf, outline: PackedVector2Array, color: Color, lift := 0.003,
 		for i in n + 1:
 			_project(surf, c.lerp(outline[i % n], ring / 3.0), lift, side, pts, nrm)
 			tones.append(color if core.a == 0.0 else core.lerp(color, clampf((ring - 0.6) / 1.8, 0.0, 1.0)))
-	_grid(pts, nrm, 4, n + 1, color, surf.xf, tones)
+	grid(pts, nrm, 4, n + 1, color, surf.xf, tones)
 
 
 ## Projects a brush stroke; width tapers to `ends` of its size at both tips.
@@ -285,7 +292,49 @@ func stroke(surf: Surf, points: PackedVector2Array, width: float, color: Color, 
 		var w := width * 0.5 * lerpf(ends, 1.0, sin(PI * i / (line.size() - 1)))
 		for k: float in [-1.0, 0.0, 1.0]:
 			_project(surf, line[i] + Vector2(-t.y, t.x) * w * k, lift, side, pts, nrm)
-	_grid(pts, nrm, line.size(), 3, color, surf.xf)
+	grid(pts, nrm, line.size(), 3, color, surf.xf)
+
+
+## Piping along the seam where a mask emerges from the head behind it; hides the raw intersection.
+func rim(mask: Surf, head: Surf, width: float, color: Color) -> void:
+	var low := mask.ring[0].y
+	var high := mask.ring[mask.ring.size() - 1].y
+	var wide := 0.0
+	for p in mask.ring:
+		wide = maxf(wide, p.x)
+	var into := head.xf.affine_inverse() * mask.xf
+	var line := PackedVector3Array()
+	var sizes := PackedFloat32Array()
+	for i in 41:
+		var a := TAU * i / 40
+		var reach := Vector2(cos(a) * wide * mask.sx, sin(a) * (high - low) * 0.5)
+		var middle := Vector2(0, (high + low) * 0.5)
+		var from := 0.0
+		var to := 1.0
+		for step in 14:
+			var mid := (from + to) * 0.5
+			var q := into * mask.point(middle + reach * mid, -1.0)
+			var r := head.radius_at(q.y)
+			if Vector2(q.x / head.sx, q.z / head.sz).length() > r:
+				from = mid
+			else:
+				to = mid
+		line.append(mask.xf * mask.point(middle + reach * from, -1.0))
+		sizes.append(width)
+	tube(line, sizes, color, 1.0, Vector3.FORWARD, 8, 1)
+
+
+## Paints a soft darkening from `high` (untouched) down to `low`, for everything added since `from`.
+func shade(from: int, low: float, high: float, tint: Color) -> void:
+	for i in range(from, cols.size()):
+		cols[i] *= tint.lerp(Color.WHITE, smoothstep(low, high, verts[i].y))
+
+
+## Turns forward-facing normals added since `from` towards `front`, for flat anime shading on faces.
+func soften(from: int, front: Vector3, amount: float) -> void:
+	for i in range(from, norms.size()):
+		var n := norms[i]
+		norms[i] = n.lerp(front, amount * smoothstep(0.0, 0.7, -n.z)).normalized()
 
 
 static func oval(center: Vector2, rx: float, ry: float, degrees := 0.0, count := 18) -> PackedVector2Array:
@@ -319,7 +368,8 @@ static func _tone(bands: Array, i: int, fallback: Color) -> Color:
 	return bands[i] if i < bands.size() else fallback
 
 
-func _grid(pts: PackedVector3Array, nrm: PackedVector3Array, rows: int, columns: int, color: Color,
+## Adds a rows x columns sheet of points sharing smooth normals.
+func grid(pts: PackedVector3Array, nrm: PackedVector3Array, rows: int, columns: int, color: Color,
 		xf: Transform3D, tones := PackedColorArray()) -> void:
 	var full := base * xf
 	var normal_basis := full.basis.inverse().transposed()

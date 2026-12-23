@@ -118,6 +118,6 @@ carteles e interfaz son propios. Cada ronda se puntúa de 1 a 5 a la altura de l
 | Vida en la calle | gente y robots variados a la vista desde cualquier punto | 1 |
 | Profundidad | capas: primer plano, calle, torres lejanas, montes con bruma | 3 |
 | Robots | planchas con volumen, brillo pintado, líneas de panel finas, siluetas con carácter | 4 |
-| Personas | manos, ropa con pliegues, proporciones y poses naturales | 3 |
+| Personas | manos, ropa con pliegues, proporciones y poses naturales | 4 |
 
 Se sigue puliendo hasta que ningún criterio baje de 4 y el juego sostenga 60 fps en la PC de desarrollo.

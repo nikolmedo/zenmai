@@ -1,0 +1,110 @@
+class_name KarakuriParts
+extends RefCounted
+## Meshes of every family and slot, built once and shared by all actors.
+## Sockets are common, so any mix fits: neck, elbow, hip, knee and ankle pivots sit at each mesh origin.
+
+const FAMILIES: PackedStringArray = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silente"]
+const SLOTS: PackedStringArray = ["head", "torso", "arm_r", "arm_l", "legs"]
+
+## Main, secondary and accent colour of each family.
+const PAINT := {
+	"tsubame": [Color("2b5fd0"), Color("dfe5f1"), Color("7fd0f2")],
+	"kamado": [Color("d43c34"), Color("4a5064"), Color("ddd6ca")],
+	"hanabi": [Color("1f9d99"), Color("f28a34"), Color("d9e3e2")],
+	"shirasagi": [Color("e0e6f2"), Color("6db8ec"), Color("3f6fae")],
+	"komainu": [Color("7f8f4a"), Color("98a2b3"), Color("e07b32")],
+	"kitsune": [Color("6a4ab8"), Color("c3c7d8"), Color("e05aa8")],
+	"namazu": [Color("1d6177"), Color("b4e04c"), Color("d98a4e")],
+	"silente": [Color("30323f"), Color("dcdfe9"), Color("8a90a4")],
+}
+
+## Girth of upper arm, forearm, thigh, shin and foot: limbs swell towards their ends.
+const HEAVY: Array[float] = [1.0, 1.1, 0.96, 1.1, 1.14]
+const MEDIUM: Array[float] = [1.02, 1.24, 1.0, 1.24, 1.3]
+const LIGHT: Array[float] = [1.08, 1.36, 1.08, 1.4, 1.42]
+const GIRTH := {"kamado": HEAVY, "komainu": HEAVY, "shirasagi": LIGHT, "kitsune": LIGHT, "silente": LIGHT}
+const ANKLE := 0.21
+const SOLE := 0.08
+
+static var _cache := {}
+
+
+static func part(family: String, slot: String) -> Dictionary:
+	if family not in FAMILIES:
+		family = "tsubame"
+	var key := family + "/" + slot
+	if not _cache.has(key):
+		_cache[key] = _build(family, slot)
+	return _cache[key]
+
+
+## Hexagonal power core, unit radius, facing -Z. Facets differ in brightness like cut glass.
+static func kokoro() -> ArrayMesh:
+	if not _cache.has("kokoro"):
+		var k := ArmorKit.new()
+		k.hexagon(Vector3.ZERO, Vector3.FORWARD, 1.0, 0.5, Color(0.55, 0.55, 0.62), 0.32)
+		var face := ArmorKit.Face.new()
+		face.xf = Transform3D(Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD), Vector3(0, 0, -0.26))
+		for i in 6:
+			var a := TAU * i / 6.0
+			var b := TAU * (i + 1) / 6.0
+			var tone: float = [0.95, 0.75, 0.6, 0.65, 0.85, 1.0][i]
+			k.patch(face, [Vector2.ZERO, Vector2(cos(a), sin(a)) * 0.6, Vector2(cos(b), sin(b)) * 0.6], Color(tone, tone, tone))
+		k.patch(face, [Vector2(-0.34, 0.16), Vector2(-0.16, 0.42), Vector2(0.02, 0.42), Vector2(-0.22, 0.1)], Color.WHITE, 0.03)
+		_cache.kokoro = k.to_mesh(false)
+	return _cache.kokoro
+
+
+## Small machined winding key; the shaft runs along +Z.
+static func key() -> ArrayMesh:
+	if not _cache.has("key"):
+		var k := ArmorKit.new()
+		var z := Vector3(0, 0, 1)
+		k.turn([Vector2(0, 0), Vector2(0.026, 0), Vector2(0.026, 0.018), Vector2(0.013, 0.024), Vector2(0.013, 0.075), Vector2(0, 0.075)], ArmorKit.BRASS, ArmorKit.along(Vector3.ZERO, z), 8)
+		k.hexagon(Vector3(0, 0, 0.078), z, 0.022, 0.022, ArmorKit.STEEL, 0.004)
+		for s: float in [-1.0, 1.0]:
+			# Angular bow: four bars around an opening.
+			k.armor(Vector3(s * 0.034, 0, 0.078), Vector3(0.016, 0.04, 0.016), ArmorKit.BRASS)
+			k.armor(Vector3(s * 0.088, 0, 0.078), Vector3(0.018, 0.05, 0.018), ArmorKit.BRASS)
+			for v: float in [-1.0, 1.0]:
+				k.armor(Vector3(s * 0.062, v * 0.028, 0.078), Vector3(0.062, 0.016, 0.018), ArmorKit.BRASS, {"deg": Vector3(0, 0, s * v * 12)})
+		_cache.key = k.to_mesh(false)
+	return _cache.key
+
+
+static func _widen(kits: Array[ArmorKit], family: String, from: int) -> void:
+	var girth: Array[float] = GIRTH.get(family, MEDIUM)
+	for i in kits.size():
+		var g := girth[from + i]
+		kits[i].base = kits[i].base * Transform3D(Basis.from_scale(Vector3(g, 1, g)), Vector3.ZERO)
+
+
+static func _build(family: String, slot: String) -> Dictionary:
+	match slot:
+		"head":
+			var k := ArmorKit.new()
+			var glow := ArmorKit.new()
+			KarakuriHeads.build(family, k, glow, PAINT[family])
+			return {"head": k.to_mesh(false), "eyes": glow.to_mesh(false)}
+		"torso":
+			return KarakuriTorsos.build(family, PAINT[family])
+		"legs":
+			var out := {}
+			var pelvis := ArmorKit.new()
+			out.hip = KarakuriLegs.pelvis(family, pelvis, PAINT[family])
+			out.pelvis = pelvis.to_mesh(false)
+			for side: String in ["r", "l"]:
+				var kits: Array[ArmorKit] = []
+				for i in 3:
+					kits.append(ArmorKit.new() if side == "r" else ArmorKit.left_side())
+				_widen(kits, family, 2)
+				KarakuriLegs.leg(family, kits[0], kits[1], kits[2], PAINT[family])
+				for i in 3:
+					out[["thigh_", "shin_", "foot_"][i] + side] = kits[i].to_mesh(false)
+			return out
+	var left := slot == "arm_l"
+	var upper := ArmorKit.left_side() if left else ArmorKit.new()
+	var fore := ArmorKit.left_side() if left else ArmorKit.new()
+	_widen([upper, fore], family, 0)
+	KarakuriArms.build(family, left, upper, fore, PAINT[family])
+	return {"upper": upper.to_mesh(false), "fore": fore.to_mesh(false)}
