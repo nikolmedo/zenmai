@@ -90,6 +90,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _look(amount: Vector2) -> void:
+	amount *= UiSettings.value("camera_speed") / 100.0
+	if UiSettings.value("invert_y"):
+		amount.y = -amount.y
 	yaw = wrapf(yaw - amount.x, -PI, PI)
 	_pitch = clampf(_pitch - amount.y, -1.1, 0.35)
 

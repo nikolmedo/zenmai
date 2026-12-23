@@ -50,7 +50,10 @@ static func set_language(code: String) -> void:
 static func text(source: String) -> String:
 	if source == "":
 		return ""
+	var whole := String(TranslationServer.translate(source))
+	if whole != source:
+		return whole
 	var cut := source.rfind(" ")
 	if cut > 0 and source.substr(cut + 1).is_valid_int():
 		return "%s %s" % [text(source.left(cut)), source.substr(cut + 1)]
-	return String(TranslationServer.translate(source))
+	return source

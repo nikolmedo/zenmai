@@ -93,6 +93,32 @@ func _screen(id: String) -> Control:
 	return load("res://src/presentation/ui/%s_screen.gd" % id).new()
 
 
+## Loading another save from the pause menu must replace the world and the player.
+func _reload(game: Node, main: Node, city: Node) -> void:
+	city._open_pause()
+	await create_timer(0.3).timeout
+	game.session.state.position = [city.city.point("faro").origin.x, city.city.point("faro").origin.y, city.city.point("faro").origin.z]
+	game.session.state.has_position = true
+	game.session = GameSession.new(game.catalog, GameState.from_dict(game.session.state.to_dict()))
+	city._screen.emit_signal("action", "loaded")
+	await create_timer(6.0).timeout
+	_expect(not is_instance_valid(city), "queda viva la ciudad anterior")
+	_expect(is_instance_valid(main._explore) and main._explore.is_inside_tree(), "no hay ciudad nueva")
+	_expect(main._explore.player.enabled, "el jugador queda trabado al cargar")
+	_expect(main._explore.player.global_position.distance_to(main._explore.city.point("faro").origin) < 3.0, "no respeta la posición guardada")
+	var player: Node = main._explore.player
+	var settings: GDScript = load("res://src/presentation/ui/ui_settings.gd")
+	settings.value("camera_speed")
+	settings._values["camera_speed"] = 200
+	var before: float = player.yaw
+	player._look(Vector2(0.1, 0.0))
+	_expect(is_equal_approx(before - player.yaw, 0.2), "la velocidad de cámara no se aplica")
+	settings._values["invert_y"] = true
+	var pitch: float = player._pitch
+	player._look(Vector2(0.0, 0.05))
+	_expect(player._pitch > pitch, "no invierte el eje vertical")
+
+
 ## Frame times with vsync off. Run this part alone.
 func _perf(_game: Node, _main: Node, city: Node) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

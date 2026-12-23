@@ -4,6 +4,7 @@ extends Node3D
 
 signal battle_requested(rival_id: String, quest_id: String)
 signal title_requested
+signal reload_requested ## another save was loaded: the world must be rebuilt
 
 const REACH := 3.0
 
@@ -271,9 +272,17 @@ func _open_pause() -> void:
 	remember_position()
 	var pause := PauseScreen.new()
 	_open(pause)
-	pause.action.connect(func(id: String):
-		if id == "quit":
-			title_requested.emit())
+	pause.action.connect(_on_pause_action)
+
+
+func _on_pause_action(id: String) -> void:
+	match id:
+		"quit":
+			title_requested.emit()
+		"loaded":
+			reload_requested.emit()
+		"desktop":
+			get_tree().quit()
 
 
 func _open(screen: Control) -> void:

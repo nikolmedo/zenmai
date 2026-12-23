@@ -42,6 +42,7 @@ func enter_city() -> void:
 	_explore = ExploreScene.new()
 	_explore.battle_requested.connect(start_battle)
 	_explore.title_requested.connect(show_title)
+	_explore.reload_requested.connect(enter_city)
 	_swap(_explore)
 
 

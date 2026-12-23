@@ -57,6 +57,7 @@ func test_switching_language() -> void:
 	I18n.setup()
 	TranslationServer.set_locale("en")
 	equal(I18n.text("Coloso 2"), "Colossus 2")
+	equal(I18n.text("Lo que late en el Muelle 7"), "What Beats at Pier 7")
 	TranslationServer.set_locale("es")
 	equal(I18n.text("Coloso 2"), "Coloso 2")
 
