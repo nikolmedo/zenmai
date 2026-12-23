@@ -56,5 +56,5 @@ func _physics_process(delta: float) -> void:
 
 
 func _spot() -> Vector3:
-	var side := Vector3(1.1, 0, 0.7).rotated(Vector3.UP, _target.model.rotation.y)
+	var side := Vector3(1.35, 0, -0.5).rotated(Vector3.UP, _target.model.rotation.y)
 	return _target.global_position + side

@@ -6,6 +6,7 @@ signal battle_requested(rival_id: String, quest_id: String)
 signal title_requested
 signal reload_requested ## another save was loaded: the world must be rebuilt
 
+const WALKERS := 22
 const REACH := 3.0
 
 var player := Player.new()
@@ -76,7 +77,9 @@ func _populate() -> void:
 	for i in 12:
 		var rival := "calle_%02d" % (i + 1)
 		var data: Dictionary = Game.catalog.rivals[rival]
-		_stand("npc_%02d" % (i + 1), data.name, data.look).rival_id = rival
+		var owner_npc := _stand("npc_%02d" % (i + 1), data.name, data.look)
+		owner_npc.rival_id = rival
+		owner_npc.bring(data.bots[0].families, Color(Game.catalog.kokoros[data.bots[0].kokoro].color))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1111
 	for row in Cast.NEIGHBOURS:
@@ -85,12 +88,18 @@ func _populate() -> void:
 		look.top_color = row[3]
 		_stand(row[0], row[1], look).lines = row[4]
 	var routes := city.routes()
-	for i in 14 if not routes.is_empty() else 0:
+	# One pedestrian every few frames: the player can walk while the street fills up.
+	for i in WALKERS if not routes.is_empty() else 0:
+		await get_tree().create_timer(0.05).timeout
+		if not is_inside_tree():
+			return
 		var walker := Npc.new()
 		add_child(walker)
 		walker.setup("", Cast.random_look(rng))
 		var route: PackedVector3Array = routes[i % routes.size()]
 		walker.stroll(route, rng.randi() % route.size())
+		if i % 2 == 0:
+			walker.bring(Cast.random_robot(rng, Game.catalog), Color(Game.catalog.kokoros.values()[rng.randi() % Game.catalog.kokoros.size()].color))
 
 
 func _stand(point: String, display_name: String, look: Dictionary) -> Npc:
