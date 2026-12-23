@@ -184,8 +184,9 @@ func _plant(hips_y: float, thigh: float, shin: float, toe: float, heel: float, a
 		var a: float = lean + _spin.get("thigh_" + side, Vector3.ZERO).x
 		var b: float = a + _spin.get("shin_" + side, Vector3.ZERO).x
 		var c: float = b + _spin.get("foot_" + side, Vector3.ZERO).x
+		var open := cos(_spin.get("thigh_" + side, Vector3.ZERO).z) # legs apart reach less far down
 		for z: float in [-toe, heel]:
-			lowest = minf(lowest, hips_y * cos(lean) - thigh * cos(a) - shin * cos(b) - sole * cos(c) - z * sin(c))
+			lowest = minf(lowest, hips_y * cos(lean) - thigh * cos(a) * open - shin * (cos(b) - cos(a) * cos(b - a) * (1.0 - open)) - sole * cos(c) - z * sin(c))
 	_shift["rig"] = Vector3(_shift.get("rig", Vector3.ZERO).x, air - lowest, _shift.get("rig", Vector3.ZERO).z)
 
 

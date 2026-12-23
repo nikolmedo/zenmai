@@ -55,6 +55,12 @@ func _initialize() -> void:
 			a.anim = m
 			group.append(a)
 		await _sheet("anims_%d" % part, group, 125.0)
+	var fallen := []
+	for f: String in ["kamado", "komainu", "kitsune", "shirasagi"]:
+		var a := _same(f, HEARTS[1])
+		a.anim = ["defeat", 1.5]
+		fallen.append(a)
+	await _sheet("defeat", fallen, 125.0)
 	# Gameplay distance, where LODs kick in.
 	var crowd := []
 	for i in 8:
@@ -102,6 +108,19 @@ func _initialize() -> void:
 		for i in 6:
 			town.append({"look": HumanModel.townsperson(part * 6 + i + 1)})
 		await _sheet("town_%d" % part, town, 160.0, true)
+	# The five idle postures, seen from the front and from behind.
+	for view: Array in [["idles", 165.0], ["idles_back", -15.0]]:
+		var waiting := []
+		for i in 5:
+			waiting.append({"look": people[[5, 0, 5, 2, 3][i]].look, "habit": i})
+		await _sheet(view[0], waiting, view[1], true)
+	var riders := []
+	for i in 4:
+		riders.append({"look": HumanModel.townsperson([1, 2, 5, 6][i]), "ride": i * 0.25})
+	await _sheet("ride", riders, 60.0, true)
+	await _sheet("hands", [people[5], _same("tsubame", HEARTS[0]), {"look": HumanModel.townsperson(6)}, _same("kamado", HEARTS[1])], 118.0)
+	for distance: int in [5, 8, 12, 18]:
+		await _sheet("away_%d" % distance, crowd, 160.0)
 	var acting := []
 	for i in 6:
 		var a: Dictionary = people[(i + 3) % 6].duplicate()
@@ -127,14 +146,28 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		return
 	for child in stage.get_children():
 		child.free()
-	var gap := 0.66 if tall else (0.76 if group.size() < 5 else 0.62)
+	var gap := 0.66 if tall else (0.88 if group.size() < 5 else 0.62)
 	if title == "silhouettes":
-		gap = 0.8
+		gap = 0.95
 	if title.begins_with("anims"):
 		gap = 0.95
 	var labels := PackedStringArray()
 	for i in group.size():
 		var spec: Dictionary = group[i]
+		if spec.has("ride"):
+			var rider: Node3D = load("res://src/presentation/explore/cyclist.gd").new()
+			stage.add_child(rider)
+			rider.setup(spec.look, PackedVector3Array(), [Color("2c7f88"), Color("e2543b"), Color("dfe5f1"), Color("34508c")][i])
+			rider.set_process(false)
+			rider.model.set_process(false)
+			rider.model.snap("ride", 0.0)
+			rider.model.stride = TAU * float(spec.ride)
+			rider.model.snap("ride", 0.0)
+			rider._crank.rotation.x = -rider.model.stride
+			rider.position.x = (i - 1.5) * 1.35
+			rider.rotation_degrees.y = [90.0, 70.0, 25.0, 200.0][i]
+			labels.append("%d draws" % (rider.model.draw_calls() + 8))
+			continue
 		var actor: ActorRig
 		var started := Time.get_ticks_usec()
 		if spec.has("families"):
@@ -149,6 +182,7 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 			actor = k
 		else:
 			var h := HumanModel.new()
+			h.habit = spec.get("habit", 0)
 			h.build(spec.look)
 			actor = h
 		labels.append("%d draws/%.0f ms" % [actor.draw_calls(), (Time.get_ticks_usec() - started) / 1000.0])
@@ -158,12 +192,27 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		actor.set_process(false)
 		var move: Array = spec.get("anim", ["idle", 0.0])
 		actor.snap(move[0], move[1])
-	var mid := 0.82 if tall else 0.56
-	camera.look_at_from_position(Vector3(0, mid + 0.75, 6.4 if not tall else 8.4), Vector3(0, mid, 0))
+	var mid := 0.82 if tall else 0.68
+	camera.look_at_from_position(Vector3(0, mid + 0.75, 7.6 if not tall else 8.4), Vector3(0, mid, 0))
 	if title == "faces":
 		for i in 4:
 			stage.get_child(i).position.x = (i - 1.5) * 0.46
 		camera.look_at_from_position(Vector3(0, 1.5, 3.6), Vector3(0, 1.38, 0))
+	if title == "ride":
+		camera.look_at_from_position(Vector3(0, 1.5, 11.5), Vector3(0, 0.85, 0))
+	if title == "hands":
+		# Every actor moved so that its right hand sits in a row in front of the camera.
+		for i in group.size():
+			var one: ActorRig = stage.get_child(i)
+			var hand: Vector3 = one._world(one.joints.fore_r) * Vector3(0, -0.13, 0)
+			one.position += Vector3((i - 1.5) * 0.46, 1.0, 0) - hand
+			one.position.z -= 0.0
+		camera.look_at_from_position(Vector3(0, 1.05, 3.2), Vector3(0, 1.0, 0))
+	if title.begins_with("away"):
+		# Walking camera at a given distance.
+		var metres := title.trim_prefix("away_").to_float()
+		camera.fov = 62.0
+		camera.look_at_from_position(Vector3(0, 1.6, metres), Vector3(0, 0.7, 0))
 	if title.begins_with("mid"):
 		camera.look_at_from_position(Vector3(0, 2.2, 12), Vector3(0, 0.7, 0))
 	if title == "far":
@@ -177,7 +226,7 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		black.albedo_color = Color.BLACK
 		for node: MeshInstance3D in stage.find_children("*", "MeshInstance3D", true, false):
 			node.material_override = black
-		camera.look_at_from_position(Vector3(0, 0.9, 15), Vector3(0, 0.5, 0))
+		camera.look_at_from_position(Vector3(0, 0.9, 17), Vector3(0, 0.5, 0))
 	for i in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -185,6 +234,11 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 	if title.begins_with("play"):
 		# Middle of the frame at its real size.
 		shot = shot.get_region(Rect2i(400, 380, 800, 340))
+	if title.begins_with("away"):
+		# Real pixels around the group, enlarged for looking at.
+		var span := int(4800.0 / title.trim_prefix("away_").to_float())
+		shot = shot.get_region(Rect2i(800 - span / 2, 450 - span / 8, span, span * 3 / 8))
+		shot.resize(1600, 600, Image.INTERPOLATE_NEAREST)
 	shot.save_png("res://artifacts/actors_%s.png" % title)
 	camera.fov = 15.5
 	print(title, " ", root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME), " prims: ", ", ".join(labels))

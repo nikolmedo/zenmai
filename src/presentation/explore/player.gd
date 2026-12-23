@@ -104,6 +104,7 @@ func _physics_process(delta: float) -> void:
 		model.land(_fall)
 		if _fall > 3.0:
 			Audio.play("step")
+			Dust.puff(get_parent(), global_position)
 	_step += flat.length() * delta
 	if _step > (1.85 if running else 1.0) and is_on_floor():
 		_step = 0.0

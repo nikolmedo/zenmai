@@ -1,0 +1,237 @@
+class_name Cyclist
+extends Node3D
+## A person riding a bicycle along a closed route. Corners are rounded inside the route, never outside it.
+
+const SIGHT := 60.0 ## metres from the camera beyond which it is neither drawn nor moved
+const WHEEL := 0.31
+const REAR := Vector3(0, WHEEL, 0.5)
+const FRONT := Vector3(0, WHEEL, -0.58)
+const GEAR := 3.4 ## metres per turn of the pedals
+const CORNER := 3.0 ## metres before a corner where the turn begins
+
+static var _cache := {}
+static var _lock := Mutex.new()
+
+var model := HumanModel.new()
+var speed := randf_range(3.4, 4.4)
+var _bike := Node3D.new()
+var _wheels: Array[Node3D] = []
+var _crank: Node3D
+var _path := Curve3D.new()
+var _along := 0.0
+var _pace := 0.0
+var _heading := 0.0
+var _lean := 0.0
+var _shaded := true
+
+
+## Builds the meshes ahead of time. Safe on a worker thread.
+static func prepare(look: Dictionary, color: Color) -> void:
+	HumanModel.prepare(look)
+	for part: String in ["frame", "wheel", "crank"]:
+		_part(part, color)
+
+
+func setup(look: Dictionary, route: PackedVector3Array, color: Color) -> void:
+	add_child(model)
+	model.build(look)
+	model.play("ride")
+	var size: float = model.joints.rig.scale.y
+	add_child(_bike)
+	_bike.scale = Vector3.ONE * size
+	_attach(_bike, "frame", color)
+	for at: Vector3 in [REAR, FRONT]:
+		var wheel := Node3D.new()
+		wheel.position = at
+		_bike.add_child(wheel)
+		_attach(wheel, "wheel", color)
+		_wheels.append(wheel)
+	_crank = Node3D.new()
+	_crank.position = HumanModel.CRANK
+	_bike.add_child(_crank)
+	_attach(_crank, "crank", color)
+	_follow(route)
+	model.snap("ride", 0.0)
+
+
+## Starts `metres` along the route, to spread several riders on one.
+func start_at(metres: float) -> void:
+	_along = metres
+	_place(0.0)
+
+
+func _follow(route: PackedVector3Array) -> void:
+	_path.bake_interval = 0.25
+	var count := route.size()
+	if count == 1:
+		position = route[0]
+	if count < 2:
+		return
+	for i in count:
+		var at := route[i]
+		var before := route[(i + count - 1) % count] - at
+		var after := route[(i + 1) % count] - at
+		var cut := minf(CORNER, minf(before.length(), after.length()) * 0.5)
+		var from := at + before.normalized() * cut
+		var to := at + after.normalized() * cut
+		_path.add_point(from, Vector3.ZERO, (at - from) * 0.6)
+		_path.add_point(to, (at - to) * 0.6, Vector3.ZERO)
+	_path.add_point(_path.get_point_position(0))
+	_pace = speed
+	_place(0.0)
+
+
+func _process(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	var distance := camera.global_position.distance_to(global_position) if camera else INF
+	var near := distance < SIGHT
+	visible = near
+	model.set_process(near)
+	if near and _shaded != (distance < 20.0):
+		_shaded = distance < 20.0
+		for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+			if part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and not part.has_meta("no_shadow"):
+				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shaded else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Keeps riding while hidden, at no cost, or it would wait out of sight for ever.
+	if near:
+		_place(delta)
+	elif _path.point_count > 0:
+		_along += speed * delta
+		position = _path.sample_baked(fposmod(_along, _path.get_baked_length()))
+
+
+func _place(delta: float) -> void:
+	if _path.point_count == 0:
+		return
+	var length := _path.get_baked_length()
+	var here := _path.sample_baked(fposmod(_along, length), true)
+	var ahead := _path.sample_baked(fposmod(_along + 0.9, length), true) - here
+	var further := _path.sample_baked(fposmod(_along + 3.2, length), true) - _path.sample_baked(fposmod(_along + 2.3, length), true)
+	var want := atan2(-ahead.x, -ahead.z)
+	# Eases off when the road ahead bends.
+	var bend := absf(angle_difference(want, atan2(-further.x, -further.z)))
+	_pace = lerpf(_pace, speed * clampf(1.0 - bend * 0.55, 0.45, 1.0), 1.0 - exp(-delta * 2.5))
+	var from := _heading
+	_heading = lerp_angle(from, want, 1.0 - exp(-delta * 9.0)) if delta > 0.0 else want
+	var turning := angle_difference(from, _heading) / delta if delta > 0.0 else 0.0
+	# A turning bike leans until gravity balances the turn.
+	_lean = lerpf(_lean, clampf(atan(_pace * turning / 9.8), -0.4, 0.4), 1.0 - exp(-delta * 5.0))
+	var slope := atan2(ahead.y, Vector2(ahead.x, ahead.z).length())
+	position = here
+	rotation = Vector3(slope, _heading, _lean)
+	var step := _pace * delta
+	_along = fposmod(_along + step, length)
+	for wheel in _wheels:
+		wheel.rotation.x = wrapf(wheel.rotation.x - step / (WHEEL * _bike.scale.x), -PI, PI)
+	model.stride = wrapf(model.stride + TAU * step / GEAR, 0.0, TAU)
+	_crank.rotation.x = -model.stride
+
+
+func _attach(parent: Node3D, part: String, color: Color) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = _part(part, color)
+	node.set_surface_override_material(0, Toon.material(Color.WHITE, {"outline": 1.8, "calm": 0.03, "gloss": 0.35, "rim": 0.1}))
+	parent.add_child(node)
+
+
+static func _part(part: String, color: Color) -> ArrayMesh:
+	var key := part + (color.to_html() if part == "frame" else "")
+	_lock.lock()
+	var known: ArrayMesh = _cache.get(key)
+	_lock.unlock()
+	if known:
+		return known
+	var k := MeshKit.new()
+	match part:
+		"frame":
+			_frame(k, color)
+		"wheel":
+			_wheel(k)
+		"crank":
+			_pedals(k)
+	var mesh := k.to_mesh()
+	_lock.lock()
+	_cache[key] = mesh
+	_lock.unlock()
+	return mesh
+
+
+static func _bar(k: MeshKit, points: PackedVector3Array, r: float, color: Color) -> void:
+	var radii := PackedFloat32Array()
+	radii.resize(points.size())
+	radii.fill(r)
+	k.tube(points, radii, color, 1.0, Vector3.RIGHT if absf((points[1] - points[0]).normalized().x) < 0.9 else Vector3.UP, 8, 3 if points.size() > 2 else 1)
+
+
+## City bike: low step-through frame, mudguards, rack, basket and lamp.
+static func _frame(k: MeshKit, color: Color) -> void:
+	var dark := Color("322e38")
+	var steel := Color("c3ccdb")
+	var cream := Color("f6ead2")
+	var crank := HumanModel.CRANK
+	var seat := HumanModel.SADDLE + Vector3(0, -0.13, 0.03)
+	var neck := Vector3(0, 0.74, -0.4)
+	_bar(k, [neck, Vector3(0, 0.5, -0.27), crank + Vector3(0, 0.03, -0.02)], 0.021, color)
+	_bar(k, [neck + Vector3(0, -0.09, -0.01), Vector3(0, 0.42, -0.2), crank], 0.015, color)
+	_bar(k, [crank, seat + Vector3(0, -0.12, -0.02)], 0.018, color)
+	_bar(k, [seat + Vector3(0, -0.13, -0.02), seat], 0.012, steel)
+	_bar(k, [neck + Vector3(0, -0.1, -0.015), neck + Vector3(0, 0.05, 0.015)], 0.024, color)
+	for s: float in [-1.0, 1.0]:
+		var side := Vector3(s * 0.045, 0, 0)
+		_bar(k, [crank + side * 0.6, REAR + side], 0.0095, color)
+		_bar(k, [seat + Vector3(s * 0.012, -0.16, -0.02), REAR + side], 0.0085, color)
+		_bar(k, [neck + side + Vector3(0, -0.1, -0.02), FRONT + side + Vector3(0, 0.12, 0.045), FRONT + side], 0.011, steel)
+		# Handlebar swept back to the grips.
+		var grip := HumanModel.GRIP * Vector3(s, 1, 1)
+		_bar(k, [neck + Vector3(0, 0.2, 0.02), Vector3(s * 0.12, grip.y + 0.015, neck.z - 0.01), grip + Vector3(0, 0.006, -0.05), grip], 0.0095, steel)
+		_bar(k, [grip + Vector3(0, 0.006, -0.05), grip + Vector3(s * 0.004, -0.004, 0.06)], 0.0155, dark)
+		_bar(k, [REAR + side + Vector3(0, 0.0, 0.02), REAR + Vector3(s * 0.05, 0.36, 0.1)], 0.006, steel)
+		_bar(k, [REAR + Vector3(s * 0.05, 0.36, -0.12), REAR + Vector3(s * 0.05, 0.36, 0.2)], 0.007, steel)
+	_bar(k, [neck, neck + Vector3(0, 0.21, 0.02)], 0.013, steel)
+	for z: float in [-0.1, 0.0, 0.1, 0.19]:
+		_bar(k, [REAR + Vector3(-0.055, 0.362, z), REAR + Vector3(0.055, 0.362, z)], 0.006, steel)
+	# Mudguards hug the wheels.
+	for guard: Array in [[REAR, -40.0, 100.0], [FRONT, -65.0, 75.0]]:
+		var arc := PackedVector3Array()
+		var size := PackedFloat32Array()
+		for i in 9:
+			var a := deg_to_rad(lerpf(guard[1], guard[2], i / 8.0))
+			arc.append(guard[0] + Vector3(0, cos(a), sin(a)) * (WHEEL + 0.03))
+			size.append(0.03)
+		k.tube(arc, size, color, 0.28, Vector3.UP, 8, 1)
+	# Saddle: wide at the back, narrow nose.
+	k.rbox(seat + Vector3(0, 0.012, 0.045), Vector3(0.17, 0.05, 0.13), 0.022, dark, Vector3.ZERO, Vector2(0.84, 0.86))
+	k.rbox(seat + Vector3(0, 0.014, -0.06), Vector3(0.062, 0.042, 0.17), 0.019, dark)
+	# Basket with a cream lining band, lamp below it.
+	var basket := Vector3(0, 0.86, -0.57)
+	k.rbox(basket, Vector3(0.29, 0.19, 0.2), 0.026, Color("a9733f"), Vector3.ZERO, Vector2(1.14, 1.12))
+	k.rbox(basket + Vector3(0, 0.088, 0), Vector3(0.345, 0.026, 0.24), 0.012, Color("cf9152"))
+	k.rbox(basket + Vector3(0, 0.099, 0), Vector3(0.3, 0.012, 0.195), 0.005, dark)
+	for y: float in [-0.045, 0.02]:
+		k.rbox(basket + Vector3(0, y, 0), Vector3(0.31 + y * 0.2, 0.014, 0.219 + y * 0.13), 0.006, Color("7c5230"))
+	k.ball(Vector3(0, 0.68, -0.49), Vector3(0.036, 0.036, 0.034), steel, Vector3.ZERO, 12)
+	k.ball(Vector3(0, 0.68, -0.512), Vector3(0.027, 0.027, 0.02), cream, Vector3.ZERO, 12)
+	k.ball(REAR + Vector3(0, 0.33, 0.215), Vector3(0.022, 0.022, 0.014), Color("e2543b"), Vector3.ZERO, 10)
+	# Chain guard on the right.
+	k.rbox(Vector3(0.05, 0.3, 0.2), Vector3(0.012, 0.075, 0.44), 0.005, cream)
+
+
+static func _wheel(k: MeshKit) -> void:
+	var flat := MeshKit.at(Vector3.ZERO, Vector3(0, 0, 90))
+	k.torus(flat, WHEEL - 0.022, 0.022, Color("322e38"), 1.0, 1.0, 28)
+	k.torus(flat, WHEEL - 0.046, 0.0085, Color("dfe5f1"), 1.0, 1.0, 28)
+	for i in 10:
+		var a := TAU * i / 10.0
+		var out := Vector3(0, cos(a), sin(a))
+		k.tube([out * 0.02 + Vector3(0.014 if i % 2 else -0.014, 0, 0), out * (WHEEL - 0.05)], [0.0035, 0.0035], Color("c3ccdb"), 1.0, Vector3.RIGHT, 4, 1)
+	k.tube([Vector3(-0.05, 0, 0), Vector3(0.05, 0, 0)], [0.017, 0.017], Color("8a93a6"), 1.0, Vector3.UP, 8, 1)
+
+
+static func _pedals(k: MeshKit) -> void:
+	var steel := Color("c3ccdb")
+	k.torus(MeshKit.at(Vector3(0.036, 0, 0), Vector3(0, 0, 90)), 0.068, 0.008, Color("8a93a6"), 1.0, 1.0, 18)
+	k.tube([Vector3(-0.055, 0, 0), Vector3(0.055, 0, 0)], [0.019, 0.019], steel, 1.0, Vector3.UP, 8, 1)
+	for s: float in [-1.0, 1.0]:
+		var end := Vector3(s * 0.062, HumanModel.CRANK_R * s, 0)
+		k.tube([Vector3(s * 0.055, 0, 0), end], [0.012, 0.0095], steel, 1.0, Vector3.RIGHT, 7, 1)
+		k.tube([end, end + Vector3(s * 0.085, 0, 0)], [0.016, 0.016], Color("322e38"), 1.0, Vector3.UP, 7, 1)

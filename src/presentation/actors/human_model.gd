@@ -2,9 +2,9 @@ class_name HumanModel
 extends ActorRig
 ## Stylised person, 1.6 m tall, front -Z. Looks are described by the dictionary documented in docs/DESIGN.md.
 
-const CLOTH := {"outline": 2.0, "rim": 0.12}
+const CLOTH := {"outline": 2.0, "calm": 0.035, "rim": 0.12}
 ## The highlight is painted on the locks: specular would break it into scales.
-const HAIR := {"outline": 2.0, "rim": 0.25}
+const HAIR := {"outline": 2.0, "calm": 0.05, "rim": 0.25}
 const HIPS_Y := 0.8
 
 const DEFAULT_LOOK := {
@@ -15,6 +15,18 @@ const DEFAULT_LOOK := {
 ## Body types: overall scale, head scale, shoulder width.
 const BUILDS := {"nino": [0.76, 1.36, 0.94], "joven": [0.985, 1.1, 1.0], "adulto": [1.06, 1.02, 1.08], "mayor": [0.97, 1.08, 1.0]}
 
+## Contact points of a bicycle, in metres for a body of scale 1. Cyclist builds the bike around them.
+const SADDLE := Vector3(0, 0.86, 0.2) ## hip joint when seated
+const CRANK := Vector3(0, 0.29, -0.02)
+const CRANK_R := 0.15
+const GRIP := Vector3(0.2, 0.97, -0.3)
+## Seconds between changes of posture while idle.
+const HOLD := 13.0
+
+## Forces one idle posture (0 to 4) for previews; -1 picks by seed.
+var habit := -1
+
+var _habits: Array[int] = [0]
 var _stoop := 0.0
 ## Skirts and long coats need the legs closer together.
 var _full_skirt := false
@@ -55,6 +67,12 @@ func build(look: Dictionary) -> void:
 	_stoop = 5.0 if full.build == "mayor" else 0.0
 	_full_skirt = full.bottom == "pollera" or full.top in ["haori", "saco"]
 	rig.scale = Vector3.ONE * frame[0]
+	# Weight shift, looking around, hands behind the back; pockets and crossed arms need close-fitting clothes.
+	_habits = [0, 3, 4]
+	if full.top != "haori":
+		_habits.append(2)
+	if full.top in ["campera", "remera"] and full.bottom != "pollera":
+		_habits.append_array([1, 1])
 	var hips := _joint("hips", rig, Vector3(0, HIPS_Y, 0))
 	var chest := _joint("chest", hips, Vector3(0, 0.03, 0))
 	var head := _joint("head", chest, Vector3(0, 0.45, 0))
@@ -81,7 +99,7 @@ func build(look: Dictionary) -> void:
 
 
 func _anims() -> PackedStringArray:
-	return ["idle", "move", "jump", "walk", "run", "talk", "wave", "cheer", "sit", "perch"]
+	return ["idle", "move", "jump", "walk", "run", "talk", "wave", "cheer", "sit", "perch", "ride"]
 
 
 func _durations() -> Dictionary:
@@ -95,28 +113,23 @@ func _sustained() -> PackedStringArray:
 func _pose(name_: String, t: float) -> void:
 	var life := t + _seed
 	var air := 0.0
-	_pair("arm", 0, 0, 12)
+	_pair("arm", 0, 0, 7)
 	_turn("chest", -_stoop)
 	_turn("head", _stoop * 0.7)
 	_pair("arm", _stoop)
-	_pair("fore", 20, 0, -6)
+	_pair("fore", 14, 0, -4)
 	match name_:
 		"idle":
-			_breathe(life)
-			_contrapposto()
-			_turn("head", sin(life * 0.9) * 1.5, sin(life * 0.43) * 9.0, -3)
+			_idle(life)
 		"move":
 			_blend = 34.0
 			var go := smoothstep(0.05, 1.5, pace)
 			var fast := smoothstep(3.3, 6.0, pace)
-			_partly(1.0 - go, func() -> void:
-				_breathe(life)
-				_contrapposto()
-				_turn("head", sin(life * 0.9) * 1.5, sin(life * 0.43) * 9.0, -3))
+			_partly(1.0 - go, func() -> void: _idle(life))
 			_partly(go, func() -> void:
 				var step := lerpf(lerpf(19.0, 29.0, smoothstep(0.9, 3.0, pace)), 45.0, fast)
-				_stride(stride, step, lerpf(38.0, 84.0, fast), step * 0.92, lerpf(2.5, 12.0, fast))
-				_pair("fore", lerpf(6.0, 62.0, fast))
+				_stride(stride, step, lerpf(38.0, 84.0, fast), step * lerpf(0.7, 0.92, fast), lerpf(2.5, 12.0, fast))
+				_pair("fore", lerpf(5.0, 66.0, fast), 0, lerpf(1.0, -8.0, fast))
 				_turn("head", 8.0 * fast))
 			air = absf(cos(stride)) * 0.055 * fast
 			_turn("rig", 0, 0, bank)
@@ -164,6 +177,9 @@ func _pose(name_: String, t: float) -> void:
 			_pair("shin", -lift + 4.0)
 			_pair("arm", 32, 0, 6)
 			_pair("fore", 34, 0, -14)
+		"ride":
+			_ride(life)
+			return
 		"cheer":
 			_blend = 20.0
 			var hop := fmod(t, 0.8) / 0.8
@@ -218,6 +234,86 @@ func _airborne(v: float, run: float) -> void:
 	_pair("thigh", 0, 0, 3.0)
 
 
+## Standing about: a posture held for a while, then an unhurried change to another one. The seed decides which.
+func _idle(life: float) -> void:
+	_breathe(life)
+	var turn := floori(life / HOLD)
+	var change := smoothstep(0.0, 0.075, life / HOLD - turn)
+	if change < 1.0:
+		_partly(1.0 - change, _posture.bind(_pick(turn - 1), life))
+	_partly(change, _posture.bind(_pick(turn), life))
+
+
+func _pick(turn: int) -> int:
+	return habit if habit >= 0 else _habits[absi(hash(Vector2(_seed, turn))) % _habits.size()]
+
+
+func _posture(which: int, life: float) -> void:
+	_contrapposto()
+	_turn("head", sin(life * 0.9) * 1.5, sin(life * 0.43) * 9.0, -3)
+	match which:
+		1: # Hands in the pockets, shoulders a little up.
+			_turn("arm_r", -13, 0, 9)
+			_turn("arm_l", -24, 0, 12)
+			_turn("fore_r", 12, 0, -28)
+			_turn("fore_l", 10, 0, 27)
+			_turn("head", 3)
+		2: # Arms crossed, right one on top.
+			_turn("chest", 3)
+			_turn("arm_r", 41, 0, -4)
+			_turn("arm_l", 22, 0, 0)
+			_turn("fore_r", 47, 0, -76)
+			_turn("fore_l", 50, 0, 76)
+			_turn("head", -2, 0, 2)
+		3: # Looks around, the shoulders follow late.
+			var look := sin(life * 0.55) + 0.35 * sin(life * 1.3)
+			_turn("head", 3.0 * cos(life * 0.7), look * 30.0)
+			_turn("chest", 0, sin(life * 0.55 - 0.5) * 9.0)
+			_turn("arm_l", 2, 0, -5)
+			_turn("fore_l", 22.0, 0, 8)
+		4: # Hands held behind the back.
+			_turn("chest", 4)
+			_turn("arm_r", -24, 0, 6)
+			_turn("arm_l", -34, 0, -8)
+			_turn("fore_r", -20, 0, -50)
+			_turn("fore_l", -20, 0, 50)
+			_turn("head", 2)
+
+
+## Seated on a bicycle with the feet on the pedals; `stride` is the crank angle, 0 with the right pedal up.
+func _ride(life: float) -> void:
+	_blend = 60.0
+	var size: float = joints.rig.scale.y
+	_spin.clear()
+	_shift.clear()
+	_move("rig", Vector3(0, SADDLE.y - HIPS_Y, SADDLE.z) * size)
+	var lean := 30.0 + _stoop * 0.5
+	_turn("chest", -lean, 0, sin(stride) * 1.5)
+	_turn("head", lean - 6.0, sin(life * 0.5) * 8.0, -sin(stride) * 1.0)
+	for side: String in ["r", "l"]:
+		var k := 1.0 if side == "r" else -1.0
+		var pedal := CRANK + Vector3(0, cos(stride), -sin(stride)) * CRANK_R * k + Vector3(0, 0.015, 0)
+		# The ball of the foot sits ahead of the shin, hence the 10.8 degrees.
+		var leg := _bend(pedal - SADDLE + Vector3(0, 0.02, 0), 0.36, 0.4276)
+		_turn("thigh_" + side, leg.x, 0, k * 1.5)
+		_turn("shin_" + side, leg.y - 10.8)
+		var tilt := deg_to_rad(lean)
+		var shoulder := SADDLE + Vector3(0, 0.03 + 0.345 * cos(tilt), -0.345 * sin(tilt))
+		var arm := _bend(GRIP - shoulder, 0.215, 0.215, -1.0)
+		_turn("arm_" + side, arm.x + lean, 0, k * 9.0)
+		_turn("fore_" + side, arm.y, 0, k * -5.0)
+
+
+## Two-bone reach in the side plane towards `to`: degrees for the upper bone and, relative to it, the lower one.
+## `fold` 1 bends like a knee, -1 like an elbow.
+static func _bend(to: Vector3, a: float, b: float, fold := 1.0) -> Vector2:
+	var d := clampf(Vector2(to.y, to.z).length(), absf(a - b) + 0.01, a + b - 0.002)
+	var aim := atan2(-to.z, -to.y)
+	var upper := aim + fold * acos(clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0))
+	var lower := aim - fold * acos(clampf((b * b + d * d - a * a) / (2.0 * b * d), -1.0, 1.0))
+	return Vector2(rad_to_deg(upper), rad_to_deg(lower - upper))
+
+
 ## Weight on the right leg, left knee loose; shoulders counter the hips.
 func _contrapposto() -> void:
 	_move("hips", Vector3(0.03, 0, 0))
@@ -227,10 +323,10 @@ func _contrapposto() -> void:
 	_turn("shin_r", -1)
 	_turn("thigh_l", 6 if _full_skirt else 15, 16, -8 if _full_skirt else -17)
 	_turn("shin_l", -10 if _full_skirt else -24, 0, 2 if _full_skirt else 6)
-	_turn("arm_r", -5, 0, 5)
-	_turn("fore_r", 10)
-	_turn("arm_l", 6, 0, 1)
-	_turn("fore_l", 14)
+	_turn("arm_r", -4, 0, 2)
+	_turn("fore_r", 7)
+	_turn("arm_l", 5, 0, 1)
+	_turn("fore_l", 10)
 
 
 func _breathe(life: float) -> void:
@@ -254,6 +350,6 @@ func _stride(w: float, leg: float, knee: float, arm: float, lean: float) -> void
 		var k := 1.0 if side == "r" else -1.0
 		_turn("thigh_" + side, s * k * leg + lean)
 		_turn("shin_" + side, -maxf(cos(w) * k, 0.0) * knee - maxf(-s * k, 0.0) * knee * 0.35 - 4.0)
-		_turn("arm_" + side, -s * k * arm, 0, 1.5 - fall * 1.5)
+		_turn("arm_" + side, -s * k * arm, 0, 0.5 - fall * 1.2)
 		# Forearms trail the upper arm.
 		_turn("fore_" + side, -sin(w - 0.7) * k * arm * 0.45)

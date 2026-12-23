@@ -330,11 +330,13 @@ func coil(from: Vector3, to: Vector3, r: float, rings: int, wire: Color, core :=
 
 
 ## Painted or recessed flat detail on a face. No thickness, so it takes no outline.
+## Alpha 0 tells the shader it may fade with distance.
 func patch(face: Face, outline: PackedVector2Array, color: Color, lift := 0.0015) -> void:
 	var full := base * face.xf
 	var n := (full.basis.inverse().transposed() * Vector3.BACK).normalized()
 	var first := verts.size()
 	var tone := color.srgb_to_linear()
+	tone.a = 0.0
 	for p in outline:
 		verts.append(full * Vector3(p.x, p.y, lift))
 		norms.append(n)

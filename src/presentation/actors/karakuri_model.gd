@@ -2,15 +2,15 @@ class_name KarakuriModel
 extends ActorRig
 ## Mechanical battle robot assembled from any mix of families, one per slot. Front is -Z.
 
-const PLATE := {"gloss": 0.5, "outline": 2.2, "rim": 0.12}
+const PLATE := {"gloss": 0.5, "outline": 2.2, "calm": 0.12, "rim": 0.12}
 ## The small key goes without outline to save a draw.
 const BARE := {"gloss": 0.3, "rim": 0.12}
 const BROKEN_TINT := Color(0.42, 0.4, 0.48)
 const GLASS := {"glow": 0.5}
 const EYES := {"glow": 0.75}
-const HIPS_Y := 0.5
 const HEAD_SCALE := 1.2
 const THIGH := 0.19
+const SEAT := 0.255 ## hip height when sitting on the floor
 
 ## Arm that leads `melee` and `ranged`: "arm_r" or "arm_l".
 var lead_arm := "arm_r"
@@ -24,6 +24,15 @@ var _heart_size := 0.05
 var _heart_at := Vector3.ZERO
 var _key: Node3D
 var _dark := false
+# Taken from the body plans of the families worn.
+var _hips := 0.5
+var _thigh := THIGH
+var _shin := KarakuriParts.ANKLE
+var _foot := 1.0
+var _stance: Array = KarakuriParts.PLAN.tsubame.stance
+var _lean := 0.0
+var _hang := 24.0
+var _splay := {} ## degrees each arm swings forward when sitting so that its hand rests on the floor
 
 
 ## Builds the meshes of a set of parts without a node. Safe on a worker thread.
@@ -45,34 +54,52 @@ func build(families: Dictionary, kokoro_color: Color) -> void:
 		parts[slot] = KarakuriParts.part(String(families.get(slot, fallback)), slot)
 		_meshes[slot] = []
 		_broken[slot] = false
+	var plans := {}
+	for slot in KarakuriParts.SLOTS:
+		plans[slot] = KarakuriParts.PLAN.get(families.get(slot, fallback), KarakuriParts.PLAN.tsubame)
+	var legs: Array = plans.legs.legs
+	var trunk: Vector3 = plans.torso.trunk
+	_thigh = THIGH * legs[0]
+	_shin = KarakuriParts.ANKLE * legs[1]
+	_foot = legs[4]
+	_stance = plans.legs.stance
+	_lean = plans.torso.lean
+	_hang = plans.torso.hang
+	_hips = 0.02 + _thigh + _shin + KarakuriParts.SOLE * _foot
 	var rig := _joint("rig", self, Vector3.ZERO)
-	var hips := _joint("hips", rig, Vector3(0, HIPS_Y, 0))
+	var hips := _joint("hips", rig, Vector3(0, _hips, 0))
 	var chest := _joint("chest", hips, Vector3(0, 0.05, 0))
-	var head := _joint("head", chest, Vector3(0, 0.258, 0))
-	head.scale = Vector3.ONE * HEAD_SCALE
-	_add("legs", hips, parts.legs.pelvis)
-	_add("torso", chest, parts.torso.torso)
+	var head := _joint("head", chest, Vector3(0, 0.258 * trunk.y, 0) + plans.torso.neck)
+	head.scale = Vector3.ONE * HEAD_SCALE * plans.head.head
+	_add("legs", hips, parts.legs.pelvis, Vector3(legs[3], 1.0, sqrt(legs[3])))
+	_add("torso", chest, parts.torso.torso, trunk)
 	_add("head", head, parts.head.head)
 	for side: String in ["r", "l"]:
 		var s := 1.0 if side == "r" else -1.0
-		var thigh := _joint("thigh_" + side, hips, Vector3(parts.legs.hip * s, -0.02, 0))
-		var shin := _joint("shin_" + side, thigh, Vector3(0, -THIGH, 0))
-		var foot := _joint("foot_" + side, shin, Vector3(0, -KarakuriParts.ANKLE, 0))
-		_add("legs", thigh, parts.legs["thigh_" + side])
-		_add("legs", shin, parts.legs["shin_" + side])
-		_add("legs", foot, parts.legs["foot_" + side])
-		var socket: Vector3 = parts.torso.shoulder
+		var thigh := _joint("thigh_" + side, hips, Vector3(parts.legs.hip * legs[3] * s, -0.02, 0))
+		var shin := _joint("shin_" + side, thigh, Vector3(0, -_thigh, 0))
+		var foot := _joint("foot_" + side, shin, Vector3(0, -_shin, 0))
+		_add("legs", thigh, parts.legs["thigh_" + side], Vector3(legs[2], legs[0], legs[2]))
+		_add("legs", shin, parts.legs["shin_" + side], Vector3(legs[2], legs[1], legs[2]))
+		_add("legs", foot, parts.legs["foot_" + side], Vector3.ONE * _foot)
+		var socket: Vector3 = parts.torso.shoulder * trunk
+		var limb: Array = plans["arm_" + side].arm
+		var reach: float = -parts["arm_" + side].fore.get_aabb().position.y
+		# Long arms on a low body are shortened before they touch the floor.
+		var fit := minf(1.0, (_hips + 0.03 + socket.y) * 0.98 / (0.13 * limb[0] + reach * limb[2]))
+		var span: float = (0.13 * limb[0] + reach * limb[2]) * fit
+		_splay[side] = maxf(8.0, rad_to_deg(acos(clampf((SEAT + 0.05 + socket.y * 0.88) / span, -1.0, 1.0))))
 		var arm := _joint("arm_" + side, chest, Vector3(socket.x * s, socket.y, socket.z))
-		var fore := _joint("fore_" + side, arm, Vector3(0, -0.13, 0))
-		_add("arm_" + side, arm, parts["arm_" + side].upper)
-		_add("arm_" + side, fore, parts["arm_" + side].fore)
+		var fore := _joint("fore_" + side, arm, Vector3(0, -0.13 * limb[0] * fit, 0))
+		_add("arm_" + side, arm, parts["arm_" + side].upper, Vector3(limb[1], limb[0] * fit, limb[1]))
+		_add("arm_" + side, fore, parts["arm_" + side].fore, Vector3(limb[3], limb[2] * fit, limb[3]))
 	if parts.torso.key_at != null:
 		_key = Node3D.new()
-		_key.position = parts.torso.key_at
+		_key.position = parts.torso.key_at * trunk
 		chest.add_child(_key)
 		_meshes.torso.append(_mesh(_key, KarakuriParts.key(), Toon.material(Color.WHITE, BARE)))
 	_heart_size = parts.torso.kokoro_r
-	_heart_at = parts.torso.kokoro_at + Vector3(0, 0, -0.008)
+	_heart_at = parts.torso.kokoro_at * trunk + Vector3(0, 0, -0.008)
 	_heart = _mesh(chest, KarakuriParts.kokoro(), Toon.material(_glow, GLASS), _heart_at, false)
 	_heart.scale = Vector3.ONE * _heart_size
 	_eyes = _mesh(head, parts.head.eyes, Toon.material(_glow.lightened(0.35), EYES), Vector3.ZERO, false)
@@ -118,8 +145,10 @@ func _spot(joint: String, at: Vector3) -> Vector3:
 	return _world(joints[joint]) * at
 
 
-func _add(slot: String, parent: Node3D, mesh: Mesh) -> void:
-	_meshes[slot].append(_mesh(parent, mesh, Toon.material(Color.WHITE, PLATE)))
+func _add(slot: String, parent: Node3D, mesh: Mesh, size := Vector3.ONE) -> void:
+	var node := _mesh(parent, mesh, Toon.material(Color.WHITE, PLATE))
+	node.scale = size
+	_meshes[slot].append(node)
 
 
 func _anims() -> PackedStringArray:
@@ -156,13 +185,13 @@ func _pose(name_: String, t: float) -> void:
 	var m := 1.0 if lead == "r" else -1.0
 	var life := t + _seed
 	var air := 0.0
-	# Fighting stance: knees bent, chest forward, arms clear of the body.
-	_turn("chest", -5)
-	_turn("head", 4)
-	_pair("arm", 0, 0, 24)
-	_pair("fore", 36, 0, -12)
-	_pair("thigh", 14, 0, 11)
-	_pair("shin", -26)
+	# Fighting stance of these legs and this torso: the arms hang straight down from a leaning chest.
+	_turn("chest", _lean)
+	_turn("head", -_lean * 0.85)
+	_pair("arm", -_lean * 0.8, 0, _hang)
+	_pair("fore", 36, 0, -_hang * 0.5)
+	_pair("thigh", _stance[0], 0, _stance[1])
+	_pair("shin", _stance[2])
 	match name_:
 		"idle":
 			_stand(life)
@@ -268,13 +297,15 @@ func _pose(name_: String, t: float) -> void:
 			_blend = 18.0
 			var sit := _keys(t, [0.0, 0.0, 0.55, 1.0])
 			var slump := _keys(t, [0.3, 0.0, 0.8, 1.15, 1.0, 1.0])
-			_move("rig", Vector3(0, -0.245 * sit, 0.05 * sit))
-			_pair("thigh", 84.0 * sit, 0, 15.0 * sit)
-			_pair("shin", 4.0 * sit)
+			_move("rig", Vector3(0, -(_hips - SEAT) * sit, 0.05 * sit))
+			# Legs end up straight ahead whatever the stance they started from.
+			_pair("thigh", (88.0 - _stance[0]) * sit, 0, (24.0 - _stance[1]) * sit)
+			_pair("shin", (-6.0 - _stance[2]) * sit)
 			_turn("chest", -20.0 * slump, 0, 5.0 * slump)
 			_turn("head", -26.0 * slump, 10.0 * slump, 12.0 * slump)
-			_pair("arm", 16.0 * slump, 0, 4.0 * slump)
-			_pair("fore", 8.0)
+			for side: String in ["r", "l"]:
+				_turn("arm_" + side, (_splay[side] + 20.0 - _lean * 0.2) * slump)
+				_turn("fore_" + side, -30.0 * slump)
 		"victory":
 			_blend = 22.0
 			var hop := fmod(t, 0.75) / 0.75
@@ -290,18 +321,23 @@ func _pose(name_: String, t: float) -> void:
 			_pair("thigh", 26.0 * press + 14.0 * rise)
 			_pair("shin", -48.0 * press - 34.0 * rise)
 	_droop()
+	var seat: float = _shift.get("rig", Vector3.ZERO).y if name_ == "defeat" else -INF
 	if name_ != "defeat":
 		_flatten_feet(name_)
-		_plant(HIPS_Y - 0.02, THIGH, KarakuriParts.ANKLE, 0.12, 0.07, air, KarakuriParts.SOLE)
+		_plant(_hips - 0.02, _thigh, _shin, 0.12 * _foot, 0.07 * _foot, air, KarakuriParts.SOLE * _foot)
+	# Falling: the feet hold the body up until the seat reaches the floor.
+	if name_ == "defeat":
+		_shift["rig"] = Vector3(_shift.rig.x, maxf(seat, _shift.rig.y), _shift.rig.z)
 
 
 func _stand(life: float) -> void:
 	var breath := sin(life * 2.1)
-	_turn("thigh_r", 11)
-	_turn("shin_r", -4)
-	_turn("thigh_l", -10)
-	_turn("shin_l", 3)
-	_turn("hips", 0, 9)
+	var apart: float = _stance[4]
+	_turn("thigh_r", 11 * apart)
+	_turn("shin_r", -4 * apart)
+	_turn("thigh_l", -10 * apart)
+	_turn("shin_l", 3 * apart)
+	_turn("hips", 0, 9 * apart)
 	_move("chest", Vector3(0, breath * 0.004, 0))
 	_turn("chest", breath * 1.4, sin(life * 0.7) * 2.5 - 4.0)
 	# Clockwork head: small steps instead of a smooth sway.
@@ -330,7 +366,8 @@ func _march(w: float, leg: float, knee: float, lean: float) -> void:
 
 
 func _cycle(speed: float) -> float:
-	return clampf(remap(speed, 1.2, 6.8, 0.95, 2.5), 0.85, 2.7)
+	# Longer legs take longer steps.
+	return clampf(remap(speed, 1.2, 6.8, 0.95, 2.5), 0.85, 2.7) * lerpf(1.0, (_thigh + _shin) / 0.4, 0.8)
 
 
 ## Ankles cancel the leg angles so soles stay level; a lifted foot keeps part of its swing.
@@ -339,7 +376,7 @@ func _flatten_feet(name_: String) -> void:
 		var a: Vector3 = _spin.get("thigh_" + side, Vector3.ZERO)
 		var b: Vector3 = _spin.get("shin_" + side, Vector3.ZERO)
 		var pitch: float = a.x + b.x + _spin.get("rig", Vector3.ZERO).x
-		_spin["foot_" + side] = Vector3(-pitch * (0.72 if name_ in ["walk", "move"] else 1.0), 0, -a.z)
+		_spin["foot_" + side] = Vector3(-pitch * (0.72 if name_ in ["walk", "move"] else 1.0), signf(1.0 if side == "l" else -1.0) * deg_to_rad(_stance[3]), -a.z)
 
 
 ## Broken parts barely follow the anim and hang from their joints.

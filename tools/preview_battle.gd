@@ -10,7 +10,7 @@ extends SceneTree
 
 const LOOK := {"skin": "f0c8a0", "hair": "puntas", "hair_color": "2b2f45", "top": "campera", "top_color": "e2543b",
 	"bottom_color": "34405c", "shoes_color": "f6ead2", "hat": "ninguno", "accessory": "mochila"}
-const LIMIT := 56.0
+const LIMIT := 120.0
 
 var _game: Node
 var _scene: Node3D

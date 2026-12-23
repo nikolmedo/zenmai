@@ -472,19 +472,38 @@ static func _crease(k: MeshKit, surf: MeshKit.Surf, line: PackedVector2Array, co
 
 ## Relaxed hand, palm towards the body: solid palm, index apart, three fingers curling together, loose thumb.
 static func _hand(k: MeshKit, skin: Color) -> void:
-	var tuck := skin.lerp(Color("9c4a3c"), 0.22)
-	k.ball(Vector3(0, -0.2, 0), Vector3(0.025, 0.026, 0.029), skin, V, 12)
-	k.rbox(Vector3(-0.001, -0.232, 0.002), Vector3(0.036, 0.066, 0.07), 0.017, skin, V, Vector2(0.95, 0.84))
-	k.tube([Vector3(0.002, -0.252, -0.024), Vector3(0.001, -0.283, -0.028), Vector3(-0.009, -0.308, -0.026)], [0.0135, 0.0125, 0.0105], skin, 1.0, Vector3.BACK, 9, 3)
-	for i in 3:
-		var z := 0.0 + i * 0.0172
-		k.tube([Vector3(0.002, -0.254, z), Vector3(-0.001, -0.284 + i * 0.004, z * 0.95), Vector3(-0.018, -0.302 + i * 0.007, z * 0.9)], [0.0132, 0.0125, 0.011], skin if i != 1 else skin.lerp(tuck, 0.35), 1.0, Vector3.BACK, 9, 3)
-	k.tube([Vector3(-0.006, -0.212, -0.027), Vector3(-0.017, -0.238, -0.046), Vector3(-0.022, -0.264, -0.046)], [0.0155, 0.014, 0.0115], skin, 1.0, Vector3.BACK, 9, 3)
+	var tuck := skin.lerp(Color("9c4a3c"), 0.26)
+	var nail := skin.lerp(Color("ffe9e2"), 0.5)
+	k.ball(Vector3(0, -0.2, 0), Vector3(0.024, 0.026, 0.028), skin, V, 12)
+	# Palm: narrow at the wrist, wide at the knuckles, with the pads of the thumb and the little finger.
+	k.rbox(Vector3(0.001, -0.23, 0.002), Vector3(0.031, 0.064, 0.074), 0.0145, skin, V, Vector2(0.95, 0.76))
+	k.ball(Vector3(-0.011, -0.224, -0.018), Vector3(0.013, 0.024, 0.017), skin, Vector3(12, 0, 0), 10)
+	k.ball(Vector3(-0.009, -0.226, 0.021), Vector3(0.011, 0.025, 0.013), skin, V, 10)
+	for i in 4:
+		# Index to little finger: own length, a knuckle and a deeper curl each.
+		var z: float = -0.0275 + i * 0.0182
+		var l: float = [0.94, 1.06, 1.0, 0.8][i]
+		var curl := 0.26 + i * 0.13
+		var line := PackedVector3Array([Vector3(0.004, -0.25, z * 0.98)])
+		for j in 3:
+			var tilt := -curl * (0.35 + j * 0.85)
+			line.append(line[j] + Vector3(sin(tilt), -cos(tilt), signf(z) * -0.03) * [0.028, 0.022, 0.017][j] * l)
+		var thick: float = [1.0, 1.04, 1.0, 0.86][i]
+		k.tube(line, [0.0112 * thick, 0.0104 * thick, 0.0096 * thick, 0.0074 * thick], skin, 1.0, Vector3.BACK, 8, 3)
+		k.ball(Vector3(0.0115, -0.25, z), Vector3(0.0058, 0.0085, 0.0072), skin, V, 8)
+		var tip := line[3].lerp(line[2], 0.12)
+		k.ball(tip + Vector3(0.0062, -0.0005, 0), Vector3(0.0028, 0.0062, 0.0048), nail, Vector3(0, 0, rad_to_deg(-curl * 2.0)), 8)
+		if i > 0:
+			k.tube([Vector3(0.0085, -0.247, z - 0.0091), Vector3(0.0065, -0.262, z - 0.0091)], [0.0022, 0.0022], tuck, 1.0, Vector3.BACK, 5, 1)
+	k.tube([Vector3(-0.006, -0.208, -0.024), Vector3(-0.012, -0.23, -0.042), Vector3(-0.017, -0.25, -0.0485), Vector3(-0.022, -0.268, -0.047)], [0.0155, 0.0135, 0.0112, 0.0082], skin, 1.0, Vector3.BACK, 9, 3)
+	k.ball(Vector3(-0.0155, -0.263, -0.0545), Vector3(0.0046, 0.0066, 0.0028), nail, Vector3(14, 0, -16), 8)
 
 
 static func _fore(k: MeshKit, top: String, color: Color, skin: Color) -> void:
 	var dark := color.darkened(0.22)
-	k.lathe([Vector2(0, -0.195), Vector2(0.021, -0.193), Vector2(0.031, -0.09), Vector2(0.033, -0.02), Vector2(0, 0.02)], skin, Transform3D.IDENTITY, 1, 1, 4, [], 14)
+	# Muscle below the elbow, flat narrow wrist with its bone.
+	k.lathe([Vector2(0, -0.195), Vector2(0.0195, -0.193), Vector2(0.021, -0.165), Vector2(0.0275, -0.115), Vector2(0.0355, -0.055), Vector2(0.034, -0.012), Vector2(0, 0.02)], skin, Transform3D.IDENTITY, 0.94, 1.08, 4, [], 16)
+	k.ball(Vector3(0.012, -0.168, 0.012), Vector3(0.0095, 0.011, 0.0095), skin, V, 8)
 	var wrist := k.base
 	k.base = wrist * MeshKit.at(Vector3(0, -0.034, 0), V, Vector3(0.86, 0.83, 0.82))
 	_hand(k, skin)
@@ -536,7 +555,7 @@ static func _trouser(k: MeshKit, bottom: Color, skin: Color) -> void:
 
 
 static func _trainer(k: MeshKit, shoes: Color) -> void:
-	# Trainer: chunky sole, toe cap, collar, tongue and side bars. Ground is at y -0.42.
+	# Trainer: chunky sole, toe cap, collar, tongue and ankle patch. Ground is at y -0.42.
 	var old := k.base
 	k.base = old * MeshKit.at(Vector3(0, -0.42 * -0.2, 0.004), V, Vector3(1.18, 1.2, 1.22))
 	k.rbox(Vector3(0, -0.377, -0.022), Vector3(0.094, 0.066, 0.2), 0.03, shoes, V, Vector2(0.76, 0.78))
@@ -549,7 +568,6 @@ static func _trainer(k: MeshKit, shoes: Color) -> void:
 	for i in 3:
 		k.tube([Vector3(-0.026, -0.336 - i * 0.009, -0.045 - i * 0.017), Vector3(0.026, -0.336 - i * 0.009, -0.045 - i * 0.017)], [0.005, 0.005], WHITE, 1.0, Vector3.UP, 6, 1)
 	for s: float in [-1.0, 1.0]:
-# Two upright bars: a plain pattern of our own, not a brand stripe.
-		for z: float in [0.022, -0.004]:
-			k.tube([Vector3(s * 0.041, -0.358, z), Vector3(s * 0.0475, -0.39, z)], [0.0055, 0.0055], CREAM, 0.6, Vector3.RIGHT, 6, 1)
+		# Round ankle patch: plain on purpose, stripes read as a real brand.
+		k.ball(Vector3(s * 0.0375, -0.348, 0.024), Vector3(0.008, 0.0135, 0.0135), CREAM, V, 10)
 	k.base = old

@@ -14,6 +14,14 @@ float band(float edge, float value) {
 	return smoothstep(edge - w, edge + w, value);
 }
 
+// Painted panel lines carry alpha 0: far away they sink into the plate, leaving clean colour areas.
+void vertex() {
+	if (COLOR.a < 0.5 && PROJECTION_MATRIX[3][3] < 0.5) {
+		float reach = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z / PROJECTION_MATRIX[1][1];
+		VERTEX -= NORMAL * 0.012 * smoothstep(3.4, 4.8, reach);
+	}
+}
+
 void fragment() {
 	ALBEDO = tint * COLOR.rgb;
 	ROUGHNESS = 1.0;

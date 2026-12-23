@@ -25,6 +25,19 @@ const LIGHT: Array[float] = [1.08, 1.36, 1.08, 1.4, 1.42]
 const GIRTH := {"kamado": HEAVY, "komainu": HEAVY, "shirasagi": LIGHT, "kitsune": LIGHT, "silente": LIGHT}
 ## Overall size of heads and forearms where a family leaves the norm: [head, right forearm, left forearm].
 const BUILD := {"kamado": [0.88, 1.2, 1.08], "komainu": [0.94, 1.18, 1.14], "hanabi": [1.0, 1.14, 1.1], "kitsune": [0.9, 1.1, 1.0], "shirasagi": [0.92, 1.0, 1.0]}
+## Body plan of each family. Lengths and girths multiply the common skeleton, so any mix still joins:
+## legs: thigh, shin, girth, hip spread, foot size; stance: thigh pitch, spread, knee, toe-out, stagger;
+## trunk: width, height, depth; hang: arms away from the body; arm: upper length and girth, forearm length and girth.
+const PLAN := {
+	"tsubame": {"legs": [1.15, 1.25, 0.95, 1.0, 1.0], "stance": [16, 9, -28, 6, 1.2], "trunk": Vector3(0.96, 1.04, 0.96), "lean": -6, "neck": Vector3.ZERO, "hang": 20, "arm": [1.1, 1.0, 1.08, 1.0], "head": 1.0},
+	"kamado": {"legs": [0.8, 0.85, 1.28, 1.3, 1.22], "stance": [10, 14, -18, 14, 0.5], "trunk": Vector3(1.22, 1.0, 1.18), "lean": -3, "neck": Vector3(0, -0.02, -0.02), "hang": 26, "arm": [1.0, 1.15, 1.1, 1.15], "head": 0.98},
+	"hanabi": {"legs": [0.95, 1.0, 1.12, 1.08, 1.1], "stance": [6, 12, -14, 12, 1.0], "trunk": Vector3(1.02, 1.14, 1.05), "lean": 1, "neck": Vector3.ZERO, "hang": 18, "arm": [1.0, 1.0, 1.05, 1.05], "head": 1.0},
+	"shirasagi": {"legs": [1.35, 1.4, 0.9, 0.9, 0.95], "stance": [10, 6, -16, 4, 1.3], "trunk": Vector3(0.9, 1.14, 0.92), "lean": 0, "neck": Vector3.ZERO, "hang": 18, "arm": [1.15, 0.95, 1.12, 0.95], "head": 0.95},
+	"komainu": {"legs": [0.62, 0.72, 1.25, 1.25, 1.2], "stance": [16, 16, -28, 16, 0.4], "trunk": Vector3(1.3, 1.22, 1.25), "lean": -16, "neck": Vector3(0, -0.05, -0.05), "hang": 30, "arm": [1.3, 1.2, 1.3, 1.2], "head": 0.95},
+	"kitsune": {"legs": [1.25, 1.3, 0.82, 0.95, 0.95], "stance": [40, 8, -72, 6, 1.5], "trunk": Vector3(0.84, 1.0, 0.86), "lean": -20, "neck": Vector3(0, 0, -0.02), "hang": 26, "arm": [1.25, 0.85, 1.25, 0.9], "head": 0.95},
+	"namazu": {"legs": [0.85, 1.0, 1.15, 1.15, 1.05], "stance": [8, 13, -16, 12, 0.8], "trunk": Vector3(1.12, 1.1, 1.16), "lean": 2, "neck": Vector3.ZERO, "hang": 24, "arm": [1.05, 1.05, 1.0, 1.05], "head": 0.92},
+	"silente": {"legs": [1.5, 1.6, 0.82, 0.8, 0.9], "stance": [3, 2, -5, 3, 0.3], "trunk": Vector3(0.86, 1.2, 0.85), "lean": 0, "neck": Vector3.ZERO, "hang": 10, "arm": [1.3, 0.85, 1.3, 0.85], "head": 0.9},
+}
 const ANKLE := 0.21
 const SOLE := 0.08
 

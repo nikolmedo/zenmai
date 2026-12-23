@@ -40,14 +40,32 @@ static func build(family: String, left: bool, u: ArmorKit, f: ArmorKit, c: Array
 
 ## Articulated mechanical hand: wrist, palm plate, three two-joint fingers and a thumb.
 static func _hand(f: ArmorKit, y: float, s: float, plate: Color) -> void:
-	f.rod(Vector3(0, y + 0.03 * s, 0), Vector3(0, y - 0.01 * s, 0), 0.022 * s, LIGHT, 8)
-	f.armor(Vector3(0, y - 0.03 * s, 0), Vector3(0.042, 0.05, 0.072) * s, FRAME, {"ch": 0.008 * s})
-	f.armor(Vector3(0.022 * s, y - 0.026 * s, 0), Vector3(0.014, 0.046, 0.07) * s, plate, {"ch": 0.003 * s, "cap": 0.012 * s})
-	for i in 3:
-		var z := (i - 1) * 0.0245 * s
-		f.armor(Vector3(0.008 * s, y - 0.072 * s, z), Vector3(0.022, 0.036, 0.0205) * s, FRAME, {"bevel": 0.003, "deg": Vector3(0, 0, -10)})
-		f.armor(Vector3(-0.007 * s, y - 0.098 * s, z), Vector3(0.019, 0.034, 0.019) * s, LIGHT, {"bevel": 0.003, "deg": Vector3(0, 0, -48)})
-	f.armor(Vector3(-0.012 * s, y - 0.046 * s, -0.044 * s), Vector3(0.02, 0.044, 0.018) * s, LIGHT, {"bevel": 0.003, "deg": Vector3(22, 0, -14)})
+	# Wrist: ribbed collar and two tendons running into the palm.
+	f.coil(Vector3(0, y + 0.036 * s, 0), Vector3(0, y - 0.006 * s, 0), 0.024 * s, 3, LIGHT)
+	for z: float in [-0.02, 0.02]:
+		f.rod(Vector3(-0.017 * s, y + 0.032 * s, z * s), Vector3(-0.018 * s, y - 0.02 * s, z * 1.15 * s), 0.0045 * s, STEEL, 6)
+	f.armor(Vector3(0, y - 0.03 * s, 0), Vector3(0.04, 0.05, 0.072) * s, FRAME, {"ch": 0.008 * s, "top": Vector2(0.86, 0.8)})
+	# Back of the hand in the family colour, with a raised knuckle guard; soft pad on the palm.
+	f.armor(Vector3(0.022 * s, y - 0.022 * s, 0), Vector3(0.014, 0.042, 0.066) * s, plate, {"ch": 0.003 * s, "cap": 0.012 * s, "tier": false})
+	f.armor(Vector3(0.025 * s, y - 0.05 * s, 0), Vector3(0.018, 0.017, 0.076) * s, plate, {"ch": 0.004 * s, "tier": false})
+	f.armor(Vector3(-0.021 * s, y - 0.034 * s, 0.006 * s), Vector3(0.008, 0.034, 0.046) * s, ArmorKit.PANEL, {"bevel": 0.002})
+	for i in 4:
+		# Fingers of different length in three joints, curling a little more towards the last one.
+		var z := (i - 1.5) * 0.0186 * s
+		var l: float = [0.92, 1.05, 1.0, 0.84][i] * s
+		var curl := 6.0 + i * 5.0
+		var at := Vector3(0.008 * s, y - 0.056 * s, z)
+		for j in 3:
+			var tilt := deg_to_rad(-curl - j * (20.0 + i * 2.0))
+			var way := Vector3(sin(tilt), -cos(tilt), 0)
+			var part: float = [0.03, 0.025, 0.021][j] * l
+			f.armor(at + way * part * 0.5, Vector3([0.02, 0.018, 0.0155][j] * s, part * 1.02, 0.0165 * s), [FRAME, LIGHT, FRAME][j], {"bevel": 0.0022, "deg": Vector3(0, 0, rad_to_deg(tilt)), "tier": false})
+			at += way * part
+	# Thumb on a ball joint, reaching across the palm.
+	f.disc(Vector3(-0.004 * s, y - 0.022 * s, -0.036 * s), Vector3(0, 0, -1), 0.012 * s, 0.012 * s, LIGHT, STEEL, 10)
+	f.armor(Vector3(-0.01 * s, y - 0.04 * s, -0.046 * s), Vector3(0.019, 0.034, 0.018) * s, FRAME, {"bevel": 0.0025, "deg": Vector3(20, 0, -12), "tier": false})
+	f.armor(Vector3(-0.019 * s, y - 0.066 * s, -0.049 * s), Vector3(0.016, 0.028, 0.0155) * s, LIGHT, {"bevel": 0.0025, "deg": Vector3(4, 0, -24), "tier": false})
+
 
 
 static func _vector(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:

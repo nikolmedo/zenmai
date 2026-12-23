@@ -17,7 +17,7 @@ const _OUTLINE := preload("res://src/presentation/shaders/outline.gdshader")
 static var _cache := {}
 
 
-## Options: gloss (0-1), glow (energy), outline (pixels, 0 disables), rim (0-1).
+## Options: gloss (0-1), glow (energy), outline (pixels, 0 disables), calm (metres the far outline steps back), rim (0-1).
 static func material(color: Color, options := {}) -> ShaderMaterial:
 	var key := "%s|%s" % [color.to_html(), options]
 	if _cache.has(key):
@@ -35,6 +35,7 @@ static func material(color: Color, options := {}) -> ShaderMaterial:
 		var hull := ShaderMaterial.new()
 		hull.shader = _OUTLINE
 		hull.set_shader_parameter("width", width)
+		hull.set_shader_parameter("calm", options.get("calm", 0.0))
 		mat.next_pass = hull
 	_cache[key] = mat
 	return mat
