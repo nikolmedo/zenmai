@@ -269,9 +269,9 @@ func _on_looked(target: Battler, slot: String) -> void:
 		_frame_command(battlers[0])
 		return
 	moment.emit("parts")
-	# The sheet covers the left side, so the target sits right of centre.
+	# The strip of parts covers the bottom, so the target sits high. Three a side need a wider view.
 	var side := target.forward().cross(Vector3.UP)
-	camera.frame(target.home + target.forward() * 2.9 + Vector3.UP * 0.95 + side * 0.5, target.home + Vector3.UP * 0.58 + side * 0.42, 36, false, 6.0)
+	camera.frame(target.home + target.forward() * (3.5 if battlers.size() > 2 else 3.0) + Vector3.UP * 0.95 + side * 0.35, target.home + Vector3.UP * 0.36 + side * 0.05, 42 if battlers.size() > 2 else 38, false, 6.0)
 
 
 ## Side of the axis with fewer robots in the way.

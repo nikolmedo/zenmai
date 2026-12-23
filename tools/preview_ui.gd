@@ -260,7 +260,7 @@ func _title_art() -> void:
 	for node in world.find_children("*", "WorldEnvironment", true, false):
 		builder.apply_sky(node.environment)
 	var camera := Camera3D.new()
-	camera.fov = 44
+	camera.fov = 49
 	camera.far = 1400
 	world.add_child(camera)
 	var eye := Vector3(10.5, 0.62, 83)
