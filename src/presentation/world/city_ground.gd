@@ -2,7 +2,7 @@ class_name CityGround
 extends RefCounted
 ## Streets, paving, canal banks, quay, terrain and water surfaces.
 
-const ASPHALT := Color("84827f")
+const ASPHALT := Color("7f8083")
 const PAVE := Color("bdb3a6")
 const GRASS := Color("7fa866")
 const STONE := Color("aaa69f")
@@ -45,7 +45,7 @@ static func surface(p: Vector2, layout: CityLayout) -> String:
 		return "lane" if absf(q.x) < 2.0 or absf(q.y) < 2.0 or absf(q.length() - 9.0) < 1.6 else "grass"
 	if CityLayout.in_road(p, 4.0) or absf(p.x - CityLayout.STAIR_X) < 7.0 and p.y < -70.0 or CityLayout.STATION.grow(3).has_point(p):
 		return "pave"
-	if p.distance_to(Vector2(CityLayout.STADIUM.x, CityLayout.STADIUM.z)) < 27.0 or layout.in_lot(p, 0.6):
+	if p.distance_to(Vector2(CityLayout.STADIUM.x, CityLayout.STADIUM.z)) < 34.0 or layout.in_lot(p, 0.6):
 		return "pave"
 	if absf(CityLayout.canal_distance(p)) < 13.5 and p.y > CityLayout.CANAL_START:
 		return "pave"
@@ -66,7 +66,10 @@ func build(city: CityBuilder) -> void:
 			kinds[Vector2i(ix, iz)] = kind
 			var y := 0.0 if kind == "road" else 0.05
 			var v := absi(hash(Vector2i(ix, iz))) % 4
-			city.at(p.x, p.y).add(_tiles[kind + str(v)], Transform3D(Basis(), Vector3(p.x, y, p.y)))
+			var ground := city.at(p.x, p.y)
+			ground.add(_tiles[kind + str(v)], Transform3D(Basis(), Vector3(p.x, y, p.y)))
+			if kind == "road":
+				_lane(ground, p)
 	# Kerbs wherever a road cell touches anything else.
 	for c: Vector2i in kinds:
 		if kinds[c] == "road":
@@ -82,6 +85,21 @@ func build(city: CityBuilder) -> void:
 	_skin(city, CityMesh.PAINT)
 	_canal(city)
 	_quay(city)
+
+
+## Writes where the last tile lies in its lane, for wheel tracks and repairs (see ASPHALT in city.gdshader).
+static func _lane(k: CityMesh, p: Vector2) -> void:
+	var road := Rect2()
+	for r in CityLayout.ROADS:
+		if r.has_point(p):
+			if road.size != Vector2.ZERO:
+				return
+			road = r
+	var across := road.size.x < road.size.y
+	var n := k.sizes.size() - 4
+	for i in 4:
+		var q: Vector2 = p + [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)][i] - road.get_center()
+		k.sizes[n + i] = Vector2(200.0 + (q.x if across else q.y), 400.0 + (q.y if across else q.x))
 
 
 func _skin(city: CityBuilder, kind: int) -> void:
@@ -316,7 +334,7 @@ static func outskirts() -> Array[Dictionary]:
 		var p := dir * (rim + (i % 3) * 13.0 + rng.randf_range(0.0, 5.0))
 		var size := Vector3(rng.randf_range(12.0, 19.0), rng.randi_range(6, 10) * 3.4, rng.randf_range(10.0, 14.0))
 		var line := Geometry2D.get_closest_point_to_segment(p, Vector2(-34, -72), Vector2(-66, -106))
-		if Rect2(-14, -140, 68, 80).has_point(p) or absf(p.x - 56.0) < 18.0 and p.y < -60.0 or line.distance_to(p) < 17.0 or p.y > 62.0:
+		if Rect2(-14, -140, 68, 80).has_point(p) or absf(p.x - CityRail.LINE_X) < 18.0 and p.y < -60.0 or line.distance_to(p) < 17.0 or p.y > 62.0:
 			continue
 		out.append({"at": p, "size": size, "yaw": 0.0 if absf(dir.y) > 0.6 else PI / 2, "tint": rng.randi() % 6})
 	return out
@@ -334,7 +352,7 @@ func uptown(k: CityMesh) -> void:
 		var far := rng.randf_range(185.0, 285.0)
 		var p := Vector2(cos(a) * far * 1.05, sin(a) * far)
 		# The shrine hill and the line keep a clear sky behind them.
-		if p.y < -60.0 and (absf(p.x - 20.0) < 30.0 or absf(p.x - 56.0) < 16.0):
+		if p.y < -60.0 and (absf(p.x - 20.0) < 30.0 or absf(p.x - CityRail.LINE_X) < 16.0):
 			continue
 		var h := rng.randf_range(42.0, 84.0)
 		var w := rng.randf_range(13.0, 22.0)

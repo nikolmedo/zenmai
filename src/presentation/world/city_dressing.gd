@@ -4,7 +4,7 @@ extends RefCounted
 
 const INK := Color("3b313d")
 ## Street names in the order of CityLayout.ROADS.
-const NAMES: Array[String] = ["AV. DEL CERRO", "AV. MAREA", "C. PONIENTE", "C. LEVANTE", "C. TALLERES", "C. VIADUCTO", "C. DEL FARO"]
+const NAMES: Array[String] = ["AV. DEL CERRO", "AV. MAREA", "C. PONIENTE", "C. VIADUCTO", "C. TALLERES", "C. LEVANTE", "C. DEL FARO"]
 
 ## Places to sit on each piece of furniture: [local spot, pose].
 const SEATS := {
@@ -47,6 +47,7 @@ func dress() -> void:
 	_yards()
 	_back_lots()
 	_meeting_spots()
+	_arena_square()
 
 
 ## Free ground where people can stand in groups, taken after everything else is in place.
@@ -121,6 +122,107 @@ func _forecourt() -> void:
 	_holo(Vector2(87.6, 6.9), 0)
 	_holo(Vector2(103.4, 27.6), 3, PI / 2)
 	_rng.state = was
+
+
+## Match-day trim, laid after everything else so nothing in the rest of the town moves: inlaid paving,
+## bollards, ticket queue, pennants on masts and the bronze of the first champion.
+func _arena_square() -> void:
+	var gold := Color("b98a4a")
+	var ring := CityLayout.RING_2
+	for i in 48:
+		var u := TAU * i / 48
+		var v := TAU * (i + 1) / 48
+		for band: Array in [[10.0, 10.5, Color("7c8f98")], [10.5, 11.3, Color("d8cdbb") if i % 2 else Color("b98f7c")]]:
+			var p: Array[Vector2] = [ring + Vector2.from_angle(v) * band[0], ring + Vector2.from_angle(u) * band[0], ring + Vector2.from_angle(u) * band[1], ring + Vector2.from_angle(v) * band[1]]
+			_inlay(p, band[2])
+	# Waves of paving roll from the doors to the kerb.
+	for row in 3:
+		var z := -9.5 + row * 0.95
+		for i in 22:
+			var x := 73.0 + i
+			var lift := 0.22 if i % 2 else -0.22
+			_inlay([Vector2(x, z + lift + 0.42), Vector2(x + 1, z - lift + 0.42), Vector2(x + 1, z - lift), Vector2(x, z + lift)], [Color("5f8d94"), Color("d8cdbb"), Color("b98f7c")][row])
+	for x: float in [65.0, 67.0, 69.0, 71.0, 73.0, 75.0, 77.0, 91.0, 93.0, 95.0, 97.0, 99.0, 101.0]:
+		_put("bollard", Vector2(x, -4.5), 0, 0.2)
+	# Ropes lead to the ticket windows.
+	var hall := Transform3D(Basis(Vector3.UP, -PI / 4 + PI), Vector3(CityLayout.STADIUM.x, 0.05, CityLayout.STADIUM.z) + Vector3(-1, 0, 1).normalized() * 20.6)
+	var k := _city.at(hall.origin.x, hall.origin.z)
+	for n in 5:
+		var x := 3.4 - n * 1.7
+		for step in 3:
+			var foot := hall * Vector3(x, 0, -2.6 - step * 1.5)
+			k.cylinder(Transform3D(Basis(), foot), 0.2, 0.16, 0.06, 8, INK)
+			k.cylinder(Transform3D(Basis(), foot), 0.05, 0.05, 0.95, 6, gold)
+			k.bead(foot + Vector3(0, 0.98, 0), 0.08, gold, true)
+			if step > 0:
+				var back := hall * Vector3(x, 0.86, -1.1 - step * 1.5)
+				var mid := hall * Vector3(x, 0.68, -1.85 - step * 1.5)
+				k.strut(back, mid, 0.06, 0.06, Color("c2503f"))
+				k.strut(mid, foot + Vector3(0, 0.86, 0), 0.06, 0.06, Color("c2503f"))
+	for line: Array in [[Vector2(78.6, 17.2), Vector2(78.6, 24.8), Vector2(78.6, 34.9)], [Vector2(81.6, 35.7), Vector2(90.0, 35.7), Vector2(98.4, 35.7), Vector2(105.4, 35.7)], [Vector2(105.6, 9.0), Vector2(105.6, 16.0), Vector2(105.6, 23.5), Vector2(105.6, 33.0)]]:
+		var last := Vector3.INF
+		for i in line.size():
+			var p: Vector2 = line[i]
+			if not _claim(p, 0.2):
+				continue
+			var mast := Vector3(p.x, 0.05, p.y)
+			var m := _city.at(p.x, p.y)
+			m.cylinder(Transform3D(Basis(), mast), 0.2, 0.14, 0.4, 8, INK)
+			m.cylinder(Transform3D(Basis(), mast), 0.08, 0.06, 5.6, 6, Color("d3dbe6"))
+			m.bead(mast + Vector3(0, 5.65, 0), 0.13, gold)
+			_city.solid_box(mast + Vector3(0, 1.4, 0), Vector3(0.2, 2.8, 0.2))
+			var top := mast + Vector3(0, 5.4, 0)
+			if last != Vector3.INF:
+				_pennants(last, top)
+			last = top
+	_champion(Vector2(101.8, -11.6), gold)
+	_tree_bed(Vector2(63.4, -20.5), ["blossom"])
+	_tree_bed(Vector2(104.8, -18.5), ["blossom"])
+
+
+## Flat piece of coloured paving, corners from the south-west one counter-clockwise seen from above.
+func _inlay(p: Array[Vector2], col: Color) -> void:
+	var k := _city.at(p[0].x, p[0].y)
+	k.kind = CityMesh.PAVE
+	k.quad(Vector3(p[0].x, 0.066, p[0].y), Vector3(p[1].x, 0.066, p[1].y), Vector3(p[2].x, 0.066, p[2].y), Vector3(p[3].x, 0.066, p[3].y), col)
+	k.kind = CityMesh.PAINT
+
+
+## Sagging cord with small triangles in the colours of the cup.
+func _pennants(a: Vector3, b: Vector3) -> void:
+	_wire(a, b, 0.55)
+	var k := _city.at((a.x + b.x) / 2, (a.z + b.z) / 2)
+	var side := (b - a).normalized() * 0.2
+	var count := int(a.distance_to(b) / 0.62)
+	for i in range(1, count):
+		var u := float(i) / count
+		var p := a.lerp(b, u) - Vector3.UP * sin(u * PI) * 0.55
+		var c: Color = [Color("2f8f98"), Color("fdf3dc"), Color("f0805f"), Color("ffb83d")][i % 4]
+		var tip := p - Vector3(0, 0.46, 0)
+		k.tri(p - side, tip, p + side, c)
+		k.tri(p + side, tip, p - side, CityMesh.shade(c, -0.12))
+
+
+## Stepped plinth with a bronze gear riding a wave.
+func _champion(p: Vector2, gold: Color) -> void:
+	if not _claim(p, 1.7):
+		return
+	var k := _city.at(p.x, p.y)
+	var t := Transform3D(Basis(), Vector3(p.x, 0.05, p.y))
+	k.kind = CityMesh.STONE
+	k.box(t, 0, 0, 0, 3.0, 0.3, 3.0, Color("b9b3a9"))
+	k.box(t, 0, 0.3, 0, 2.4, 0.3, 2.4, Color("ccc6bb"))
+	k.box(t, 0, 0.6, 0, 1.6, 1.2, 1.6, Color("d6d0c4"))
+	k.kind = CityMesh.PAINT
+	k.box(t, 0, 1.8, 0, 1.8, 0.14, 1.8, INK)
+	k.box(t, 0, 0.95, -0.84, 0.9, 0.5, 0.06, gold)
+	k.box(t, 0, 0.95, 0.84, 0.9, 0.5, 0.06, gold)
+	for i in 5:
+		var h := 0.35 + 0.28 * i
+		k.box(t, -0.64 + i * 0.32, 1.94, 0, 0.3, h, 0.9 - i * 0.1, CityMesh.shade(Color("2f8f98"), 0.06 * i))
+		k.box(t, -0.64 + i * 0.32, 1.94 + h, 0, 0.32, 0.1, 0.94 - i * 0.1, Color("e4f3f1"))
+	k.gear(t.translated(Vector3(-0.1, 3.75, 0)), 0.85, 10, 0.3, gold, Color("8a6234"))
+	_city.solid_box(Vector3(p.x, 0.95, p.y), Vector3(2.6, 1.9, 2.6))
 
 
 ## Signals, pedestrian lights and street names at the zebra crossings; their landings stay open.

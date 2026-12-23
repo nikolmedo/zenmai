@@ -27,6 +27,8 @@ const PARK := Rect2(-100, -60, 34, 40)
 const LANE := Rect2(-56, -34, 108, 4)
 const ARCADES: Array[Rect2] = [Rect2(-106, 26, 42, 8), Rect2(-56, 26, 44, 8)]
 const STATION := Rect2(80, 52, 24, 22)
+## Low roofs along this line leave the stadium in sight from the plaza.
+const SIGHT: Array[Vector2] = [Vector2(56, -90), Vector2(56, -34), Vector2(58.5, -20), Vector2(64, -9), Vector2(69.5, 2), Vector2(72, 16), Vector2(72, 80)]
 const STADIUM := Vector3(84, 0, -33)
 const STADIUM_R := 20.5
 const LIGHTHOUSE := Vector3(101, 0, 112)
@@ -286,13 +288,20 @@ static func _bounds(lot: Lot) -> Rect2:
 func _open_sightlines() -> void:
 	for lot in lots:
 		var c := lot.center()
-		var under := CityRail.covers(c, lot.width * 0.5)
+		var under := CityRail.covers(c, lot.width * 0.5) or _in_sight(c, lot.width * 0.5)
 		for corner in lot.corners():
-			under = under or CityRail.covers(corner, 2.0)
+			under = under or CityRail.covers(corner, 2.0) or _in_sight(corner, 2.0)
 		if under:
 			lot.floors = mini(lot.floors, 2)
 		elif Rect2(38, 5, 28, 12).has_point(c) or Rect2(4, -84, 32, 14).has_point(c):
 			lot.floors = mini(lot.floors, 3)
+
+
+static func _in_sight(p: Vector2, grow: float) -> bool:
+	for i in SIGHT.size() - 1:
+		if Geometry2D.get_closest_point_to_segment(p, SIGHT[i], SIGHT[i + 1]).distance_to(p) < 3.5 + grow:
+			return true
+	return false
 
 
 func _row(a: Vector2, b: Vector2, facing: Vector2, depth: float, kind: String, low: int, high: int) -> void:

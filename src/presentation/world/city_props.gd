@@ -19,7 +19,7 @@ var _leaf: Material
 
 
 func _init() -> void:
-	_toon = CityMaterials.surface()
+	_toon = CityMaterials.variant(CityMaterials.PROPS)
 	_leaf = CityFlora.material()
 	for i in 3:
 		_tree("tree_%d" % i, CityFlora.round_tree(31 + i))
@@ -158,14 +158,14 @@ func _bench() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
 	for i in 4:
-		k.box(t, 0, 0.44, -0.22 + i * 0.14, 1.8, 0.05, 0.12, Color("b97a4c") if i % 2 else Color("c98a58"))
+		k.box(t, 0, 0.37, -0.22 + i * 0.14, 1.8, 0.05, 0.12, Color("b97a4c") if i % 2 else Color("c98a58"))
 	for i in 3:
-		k.box(t, 0, 0.6 + i * 0.15, 0.27 + i * 0.03, 1.8, 0.11, 0.05, Color("b97a4c") if i % 2 else Color("c98a58"))
+		k.box(t, 0, 0.53 + i * 0.15, 0.27 + i * 0.03, 1.8, 0.11, 0.05, Color("b97a4c") if i % 2 else Color("c98a58"))
 	for s: float in [-1.0, 1.0]:
-		k.box(t, s * 0.75, 0, -0.16, 0.07, 0.44, 0.07, INK)
-		k.box(t, s * 0.75, 0, 0.24, 0.07, 0.98, 0.07, INK)
-		k.box(t, s * 0.75, 0.38, 0.03, 0.07, 0.06, 0.46, INK)
-		k.box(t, s * 0.82, 0.66, 0.0, 0.07, 0.05, 0.44, INK)
+		k.box(t, s * 0.75, 0, -0.16, 0.07, 0.37, 0.07, INK)
+		k.box(t, s * 0.75, 0, 0.24, 0.07, 0.91, 0.07, INK)
+		k.box(t, s * 0.75, 0.31, 0.03, 0.07, 0.06, 0.46, INK)
+		k.box(t, s * 0.82, 0.59, 0.0, 0.07, 0.05, 0.44, INK)
 	return k
 
 
@@ -190,17 +190,35 @@ func _planter() -> CityMesh:
 func _vending() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
+	k.kind = CityMesh.METAL
 	k.box(t, 0, 0.08, 0, 1.05, 1.78, 0.75, Color("f1efe6"))
-	k.box(t, 0, 0, 0, 0.95, 0.1, 0.65, INK)
 	k.box(t, 0, 1.8, 0, 1.12, 0.14, 0.82, Color.WHITE)
-	k.box(t, 0, 0.88, -0.36, 0.86, 0.86, 0.06, Color("473b49"))
+	k.kind = CityMesh.PAINT
+	k.box(t, 0, 0, 0, 0.95, 0.1, 0.65, INK)
+	# Lit header with a drop mark, coloured belt and a glazed shelf case.
+	k.box(t, 0, 1.6, -0.385, 0.92, 0.16, 0.04, Color("2f9fa8"))
+	k.kind = CityMesh.NEON
+	k.box(t, 0, 1.655, -0.41, 0.74, 0.05, 0.02, Color("d8fbff"))
+	k.kind = CityMesh.PAINT
+	k.box(t, 0, 0.74, -0.38, 1.0, 0.07, 0.03, Color("2f9fa8"))
+	k.box(t, -0.07, 0.86, -0.36, 0.76, 0.72, 0.06, Color("473b49"))
 	var cans: Array[Color] = [Color("e2543b"), Color("f2b33d"), Color("2f9fa8"), Color("6fae58"), Color("f58f6c"), Color("fff6e2")]
 	for r in 2:
-		k.box(t, 0, 0.95 + r * 0.4, -0.4, 0.82, 0.03, 0.08, Color("cfd6e0"))
+		k.box(t, -0.07, 0.9 + r * 0.34, -0.4, 0.72, 0.03, 0.08, Color("cfd6e0"))
 		for i in 5:
-			k.box(t, -0.32 + i * 0.16, 0.99 + r * 0.4, -0.41, 0.1, 0.24, 0.08, cans[(i + r * 2) % 6])
-	k.box(t, 0, 0.3, -0.38, 0.7, 0.2, 0.04, INK)
-	k.box(t, 0.3, 0.62, -0.39, 0.14, 0.16, 0.04, Color("d9a854"))
+			k.box(t, -0.35 + i * 0.14, 0.94 + r * 0.34, -0.41, 0.09, 0.2, 0.08, cans[(i + r * 2) % 6])
+			k.box(t, -0.35 + i * 0.14, 1.14 + r * 0.34, -0.41, 0.06, 0.03, 0.06, Color("cfd6e0"))
+	# Coin column on the right hand side: display, buttons, slot.
+	k.box(t, 0.41, 0.9, -0.385, 0.16, 0.64, 0.05, Color("8f98a2"))
+	k.box(t, 0.41, 1.36, -0.42, 0.11, 0.1, 0.02, Color("bff5ee"))
+	for i in 3:
+		k.box(t, 0.41, 1.22 - i * 0.08, -0.42, 0.08, 0.05, 0.02, [Color("e2543b"), Color("f2b33d"), Color("6fae58")][i])
+	k.box(t, 0.41, 0.93, -0.42, 0.05, 0.08, 0.02, INK)
+	k.box(t, 0, 0.27, -0.38, 0.76, 0.26, 0.03, Color("8f98a2"))
+	k.box(t, 0, 0.31, -0.395, 0.66, 0.18, 0.03, INK)
+	for s: float in [-1.0, 1.0]:
+		for i in 4:
+			k.box(t, s * 0.53, 0.35 + i * 0.07, 0.05, 0.02, 0.03, 0.4, Color("8f98a2"))
 	k.wind_key(t * Transform3D(Basis(Vector3.BACK, -PI / 2), Vector3(0.5, 1.2, 0.1)), 0.5, Color("d9a854"))
 	return k
 
@@ -371,7 +389,9 @@ func _shed() -> CityMesh:
 	k.kind = CityMesh.PAINT
 	k.box(t, 0, 0, 0, 2.06, 0.12, 1.36, INK)
 	for x: float in [-0.48, 0.48]:
+		k.kind = CityMesh.METAL
 		k.box(t, x, 0.16, -0.67, 0.92, 1.56, 0.06, Color("7f9a98"))
+		k.kind = CityMesh.PAINT
 		k.box(t, x * 0.2, 0.85, -0.72, 0.05, 0.26, 0.05, INK)
 	k.beam(Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0, 1.93, 0)), Vector3(2.3, 0.1, 1.65), Color("5a6b74"))
 	return k
@@ -431,30 +451,75 @@ func _tiers() -> CityMesh:
 func _kiosk() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
-	k.box(t, 0, 0, 0, 2.3, 1.0, 1.5, Color("5c6d72"))
-	k.box(t, 0, 1.0, -0.1, 2.5, 0.08, 1.7, Color("d5cfc3"))
+	var slate := Color("5c6d72")
+	var cream := Color("d5cfc3")
+	k.kind = CityMesh.METAL
+	k.box(t, 0, 0.1, 0, 2.3, 0.9, 1.5, slate)
 	k.box(t, 0, 1.0, 0.6, 2.3, 1.5, 0.3, Color("4c5a60"))
+	k.box(t, 0, 2.5, 0, 2.7, 0.14, 1.9, cream)
+	k.box(t, 0, 2.64, 0, 2.3, 0.3, 1.5, slate)
+	k.box(t, 0.55, 2.94, 0.25, 0.7, 0.3, 0.6, Color("9aa3a6"))
+	# Counter front: three pressed plates in alternating paint, with a cup mark on the middle one.
+	for i in 3:
+		k.box(t, -0.74 + i * 0.74, 0.2, -0.77, 0.68, 0.7, 0.05, Color("2f8f98") if i == 1 else Color("6e8085"))
+	k.kind = CityMesh.PAINT
+	k.box(t, 0, 0, 0, 2.2, 0.12, 1.4, INK)
+	k.box(t, 0, 0.42, -0.81, 0.2, 0.2, 0.03, cream)
+	k.box(t, -0.13, 0.48, -0.81, 0.06, 0.08, 0.03, cream)
+	k.box(t, 0, 0.36, -0.81, 0.3, 0.04, 0.03, cream)
+	k.box(t, 0, 1.0, -0.1, 2.5, 0.08, 1.7, cream)
+	k.box(t, 0, 0.94, -0.93, 2.5, 0.06, 0.04, Color("a57f5c"))
 	for s: float in [-1.0, 1.0]:
-		k.box(t, s * 1.08, 1.0, -0.62, 0.12, 1.5, 0.12, INK)
-	k.box(t, 0, 2.5, 0, 2.7, 0.14, 1.9, Color("d5cfc3"))
-	k.box(t, 0, 2.64, 0, 2.3, 0.3, 1.5, Color("5c6d72"))
+		k.box(t, s * 1.08, 1.0, -0.62, 0.1, 1.5, 0.1, INK)
+		k.box(t, s * 1.16, 0.3, 0.1, 0.03, 0.5, 0.9, Color("4c5a60"))
+		for i in 4:
+			k.box(t, s * 1.18, 0.36 + i * 0.11, 0.1, 0.03, 0.04, 0.8, Color("8c9a9d"))
 	k.kind = CityMesh.NEON
 	k.box(t, 0, 2.47, -0.93, 2.5, 0.05, 0.05, Color("5fe0e6"))
 	k.kind = CityMesh.PAINT
+	# Striped valance.
+	for i in 9:
+		k.box(t, -1.2 + i * 0.3, 2.26, -0.95, 0.3, 0.22, 0.03, Color("e9e4d8") if i % 2 else Color("e0a23c"))
+	# Back wall: price boards with written lines, and a shelf of jars.
 	for i in 3:
-		k.box(t, -0.72 + i * 0.72, 1.45, 0.42, 0.6, 0.75, 0.06, [Color("e0a23c"), Color("d8d4cb"), Color("2f9fa0")][i])
+		var x := -0.72 + i * 0.72
+		var paper: Color = [Color("e0a23c"), Color("d8d4cb"), Color("2f9fa0")][i]
+		k.box(t, x, 1.72, 0.42, 0.6, 0.52, 0.05, INK)
+		k.box(t, x, 1.75, 0.4, 0.54, 0.46, 0.04, paper)
+		k.box(t, x + 0.12, 1.98, 0.37, 0.2, 0.16, 0.02, CityMesh.shade(paper, -0.45))
 		for n in 3:
-			k.box(t, -0.85 + i * 0.72 + n * 0.16, 1.08, -0.3, 0.12, 0.24, 0.12, [Color("d9573f"), Color("f0c04c"), Color("e9e4d8")][(i + n) % 3])
+			k.box(t, x + (0.0 if n else -0.12), 1.8 + n * 0.08, 0.37, 0.42 - (0.24 if n == 2 else n * 0.08), 0.03, 0.02, CityMesh.shade(paper, -0.55))
+		k.box(t, x, 1.4, 0.36, 0.68, 0.04, 0.18, Color("a57f5c"))
+		for n in 4:
+			k.box(t, x - 0.24 + n * 0.16, 1.44, 0.36, 0.1, 0.16 + 0.04 * ((i + n) % 2), 0.1, [Color("d9573f"), Color("f0c04c"), Color("e9e4d8"), Color("6fae58")][(i + n) % 4])
+	# Counter: till, tray of buns and cups.
+	k.box(t, 0.78, 1.08, -0.35, 0.36, 0.26, 0.3, Color("3a474d"))
+	k.box(t, 0.78, 1.34, -0.3, 0.3, 0.16, 0.06, Color("bff5ee"))
+	k.box(t, -0.1, 1.08, -0.45, 0.8, 0.04, 0.36, Color("a57f5c"))
+	for n in 6:
+		k.bead(Vector3(-0.38 + (n % 3) * 0.28, 1.16, -0.54 + int(n / 3) * 0.18), 0.09, Color("e3a35c"), true)
+	for n in 3:
+		k.box(t, -0.98 + n * 0.15, 1.08, -0.5, 0.11, 0.2, 0.11, [Color("d9573f"), Color("e9e4d8"), Color("2f9fa0")][n])
 	return k
 
 
 func _bins() -> CityMesh:
 	var k := CityMesh.new()
+	var t := Transform3D.IDENTITY
 	for i in 2:
 		var x := -0.33 + i * 0.66
-		k.box(Transform3D.IDENTITY, x, 0.05, 0, 0.58, 0.95, 0.56, Color("9b9c9a") if i else Color("5c7480"))
-		k.box(Transform3D.IDENTITY, x, 1.0, 0, 0.62, 0.12, 0.6, INK)
-		k.box(Transform3D.IDENTITY, x, 0.78, -0.29, 0.34, 0.1, 0.03, INK)
+		var c := Color("9b9c9a") if i else Color("5c7480")
+		k.kind = CityMesh.METAL
+		k.box(t, x, 0.08, 0, 0.58, 0.92, 0.56, c)
+		k.box(t, x, 0.16, -0.285, 0.46, 0.5, 0.03, CityMesh.shade(c, 0.12))
+		k.kind = CityMesh.PAINT
+		k.box(t, x, 0, 0, 0.5, 0.1, 0.48, INK)
+		k.box(t, x, 1.0, 0, 0.62, 0.12, 0.6, INK)
+		k.box(t, x, 0.76, -0.29, 0.36, 0.14, 0.03, INK)
+		k.box(t, x, 0.92, -0.29, 0.5, 0.04, 0.03, Color("6fae58") if i else Color("e0a23c"))
+		# Mark: ring for cans, folded sheet for paper.
+		k.box(t, x, 0.34, -0.31, 0.16, 0.16, 0.02, Color("f1efe6"))
+		k.box(t, x, 0.38, -0.32, 0.08, 0.08, 0.02, c)
 	return k
 
 

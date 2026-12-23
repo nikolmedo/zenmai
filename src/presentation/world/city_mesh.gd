@@ -5,7 +5,7 @@ extends RefCounted
 ## Quads are given counter-clockwise as seen from outside.
 
 ## Surface ids understood by city.gdshader, stored in the colour alpha.
-enum { PAINT, PLASTER, BRICK, WOOD, ASPHALT, PAVE, STONE, GLASS, PLAIN, GRASS, PANEL, NEON, TOWER, SLAB }
+enum { PAINT, PLASTER, BRICK, WOOD, ASPHALT, PAVE, STONE, GLASS, PLAIN, GRASS, PANEL, NEON, TOWER, SLAB, METAL, CLAD }
 
 const FACE: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
 const NO_EDGE: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -429,6 +429,39 @@ func to_mesh(material: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays())
 	mesh.surface_set_material(0, material)
+	return mesh
+
+
+## One surface for each group of [ids, material], so every pixel runs a short shader. Ids that no
+## group names go to the last one.
+func to_split_mesh(groups: Array) -> ArrayMesh:
+	var place := PackedInt32Array()
+	place.resize(CLAD + 1)
+	place.fill(groups.size() - 1)
+	var parts: Array[CityMesh] = []
+	for i in groups.size():
+		parts.append(CityMesh.new())
+		for id: int in groups[i][0]:
+			place[id] = i
+	var count := verts.size()
+	var start := 0
+	while start < count:
+		var tag := colors[start].a
+		var end := start + 4
+		while end < count and colors[end].a == tag:
+			end += 4
+		var part := parts[place[roundi(tag * 255.0)]]
+		part.verts.append_array(verts.slice(start, end))
+		part.normals.append_array(normals.slice(start, end))
+		part.colors.append_array(colors.slice(start, end))
+		part.uvs.append_array(uvs.slice(start, end))
+		part.sizes.append_array(sizes.slice(start, end))
+		start = end
+	var mesh := ArrayMesh.new()
+	for i in groups.size():
+		if not parts[i].is_empty():
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts[i].arrays())
+			mesh.surface_set_material(mesh.get_surface_count() - 1, groups[i][1])
 	return mesh
 
 

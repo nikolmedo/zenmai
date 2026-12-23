@@ -79,7 +79,8 @@ func _landmarks() -> void:
 		_city.solid_box(s + Vector3(sin(a) * 20.4, 5, cos(a) * 20.4), Vector3(3.4, 10, 3.6), Basis(Vector3.UP, a))
 	for x: float in [-9.6, 9.6]:
 		_city.solid_box(s + Vector3(x, 5, 20.0), Vector3(2.6, 10, 6.6))
-	_city.solid_box(s + Vector3(19.2, 2, 22.8), Vector3(0.6, 4, 0.6))
+	for x: float in [-19.2, 19.2]:
+		_city.solid_box(s + Vector3(x, 2, 22.8), Vector3(0.6, 4, 0.6))
 	var l := CityLayout.LIGHTHOUSE
 	for i in 4:
 		_city.solid_box(l + Vector3(0, 6, 0), Vector3(8.6, 12, 20.4), Basis(Vector3.UP, TAU * i / 8))

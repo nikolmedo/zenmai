@@ -1,6 +1,7 @@
 class_name RailTrains
 extends Node3D
-## Four trains, two on each beam. Two draw calls in total.
+## Four trains, two on each beam. Two draw calls in total. Each car rests on two points of its beam,
+## so it turns with the curve and its ends meet those of the next one.
 
 const SPEED := 17.0
 const CARS := 4
@@ -25,11 +26,15 @@ func _many(k: CityMesh, count: int) -> MultiMesh:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = MultiMesh.new()
 	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	node.multimesh.mesh = k.to_mesh(CityMaterials.surface())
+	node.multimesh.mesh = k.to_mesh(CityMaterials.variant(CityMaterials.TRAINS))
 	node.multimesh.instance_count = count
-	node.custom_aabb = AABB(Vector3(40, 5, -200), Vector3(50, 15, 680))
+	node.custom_aabb = AABB(Vector3(104, 5, -200), Vector3(38, 15, 680))
 	add_child(node)
 	return node.multimesh
+
+
+func _on_beam(s: float, side: float) -> Vector3:
+	return CityRail.at(s if side > 0 else _length - s) * Vector3(CityRail.GAUGE * side, 0, 0)
 
 
 func _process(delta: float) -> void:
@@ -40,12 +45,11 @@ func _process(delta: float) -> void:
 		var head := fposmod(_time * SPEED + 232.0 + n * run * 0.27, run)
 		for c in CARS:
 			var s := head - c * PITCH - 6.0
-			var t := CityRail.at(s if side > 0 else _length - s)
-			t = t.translated_local(Vector3(CityRail.GAUGE * side, 0, 0))
-			if side < 0:
-				t = t.rotated_local(Vector3.UP, PI)
-			if s < 0.0 or s > _length:
-				t.origin.y = -60.0
+			var front := _on_beam(s + CityRail.BOGIE, side)
+			var rear := _on_beam(s - CityRail.BOGIE, side)
+			var t := Transform3D(Basis(), Vector3(0, -60, 0))
+			if s > 6.0 and s < _length - 6.0:
+				t = Transform3D(Basis.looking_at(front - rear), (front + rear) * 0.5)
 			if c == 0:
 				_noses.set_instance_transform(n * 2, t)
 			elif c == CARS - 1:

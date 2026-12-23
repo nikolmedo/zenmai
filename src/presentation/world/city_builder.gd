@@ -12,6 +12,7 @@ var meetings: Array[Vector3] = [] ## open ground where a group can stand
 var rings: Array[Vector3] = [] ## centres of the duel rings, the plaza one first
 var _layout := CityLayout.new()
 var _chunks := {}
+var _mirror: WaterMirror
 var _built := false
 
 
@@ -53,17 +54,18 @@ func build() -> void:
 	var props := CityProps.new()
 	CityDressing.new(_layout, props, self).dress()
 
-	var matte := CityMaterials.surface()
+	var matte := CityMaterials.building_groups()
+	var floor_paint := CityMaterials.variant(CityMaterials.GROUND)
 	for key: Vector2i in _chunks:
 		_add_mesh("Chunk_%d_%d" % [key.x, key.y], _chunks[key], matte, false)
 		_add_caster(key, _chunks[key])
 	for key: Vector2i in paving:
-		_add_mesh("Ground_%d_%d" % [key.x, key.y], paving[key], matte, false)
+		_add_mesh("Ground_%d_%d" % [key.x, key.y], paving[key], floor_paint, false)
 	for group: Dictionary in [_chunks, paving]:
 		for key: Vector2i in group:
 			var k: CityMesh = group[key]
 			if k.fine_mesh:
-				var trim := _add_mesh("Fine_%d_%d" % [key.x, key.y], k.fine_mesh, matte, false)
+				var trim := _add_mesh("Fine_%d_%d" % [key.x, key.y], k.fine_mesh, floor_paint if is_same(group, paving) else matte, false)
 				trim.visibility_range_end = 58.0
 			if k.shadow:
 				var node := _add_mesh("Shade_%d_%d" % [key.x, key.y], k.shadow, CityMaterials.shade(), false)
@@ -88,12 +90,21 @@ func build() -> void:
 	sea.set_shader_parameter("grain", CityMaterials.grain())
 	_add_mesh("Water", water, sea, false)
 	props.flush(self, body)
+	var trains := RailTrains.new()
+	_mirror = WaterMirror.new(sea)
+	for node in get_children():
+		var id := String(node.name).get_slice("_", 0)
+		if id in ["Chunk", "Ground", "Viaduct", "Uptown", "Terrain", "Backdrop"] or id in ["tree", "tall", "blossom", "boat"]:
+			_mirror.show_node(node)
+	for node in trains.get_children():
+		_mirror.show_flat(node)
 	var solid: Array[CityMesh] = [teal, coral]
 	solid.append_array(_chunks.values())
 	CityCollision.new(_layout, self).build(solid)
 	add_child(body)
 	add_child(GondolaLine.new())
-	add_child(RailTrains.new())
+	add_child(trains)
+	add_child(_mirror)
 	_add_occluders()
 	_chunks.clear()
 
@@ -222,12 +233,13 @@ func global_transform_or_local() -> Transform3D:
 	return global_transform if is_inside_tree() else transform
 
 
-func _add_mesh(id: String, k: CityMesh, material: Material, shadows: bool) -> MeshInstance3D:
+## `paint` is one material or the groups of CityMaterials.building_groups().
+func _add_mesh(id: String, k: CityMesh, paint: Variant, shadows: bool) -> MeshInstance3D:
 	if k.is_empty():
 		return null
 	var node := MeshInstance3D.new()
 	node.name = id
-	node.mesh = k.to_mesh(material)
+	node.mesh = k.to_split_mesh(paint) if paint is Array else k.to_mesh(paint)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	return node
