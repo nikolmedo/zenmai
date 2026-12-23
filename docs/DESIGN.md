@@ -70,6 +70,9 @@ marcas e interfaz son propios de Karakuri. No se usan nombres, siluetas ni logot
   Sombras azul grisáceo, ya no lavanda.
 - **Materiales:** arquitectura y calles pintadas a mano, con poco ruido. Robots lisos, con bandas blancas duras de brillo y
   líneas de panel finas, como metal pulido o plástico de calidad.
+- **Reflejos:** el agua refleja la escena real (`WaterMirror`, solo cerca del agua y a baja resolución). Los vidrios, y el piso
+  visto casi al ras, reflejan una panorámica fija (`sky/street.png`): tras cambios grandes en la ciudad se rehace con
+  `tools/shot.sh res://tools/bake_street.gd -- bake` y una importación. Siempre suaves y en escalones, nunca espejos realistas.
 - **Mundo:** barrio japonés futurista y cotidiano: canales, postes con cables, tiendas chicas, transporte elevado,
   anillos de duelo holográficos y neón cian/azul discreto. Hitos: faro con el Gran Reloj, teleférico, canal, puentes, santuario.
 - **Interfaz:** vidrio oscuro translúcido, geométrico, con bordes finos cian o blancos y letra sans nítida. En juego, poco y en las
@@ -96,6 +99,9 @@ Familias de piezas: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
   `hair` (corto, melena, coleta, rodete, puntas, rapado), `top` (haori, campera, delantal, uniforme),
   `hat` (ninguno, gorra, sombrero_paja, vincha), `accessory` (ninguno, bufanda, mochila, anteojos). Altura 1.6 m.
 - `play(anim)`: idle, walk, run, talk, wave, cheer.
+- `sit` y `perch` apoyan la cadera en la altura de `SEATS` y calculan las piernas según el cuerpo. El aspecto lleva `seated` para que
+  abrigos y polleras no atraviesen el asiento. Lo revisa `playthrough -- seated`.
+- `every`: cuadros entre poses; la gente lejana o fuera de cámara se anima con menos frecuencia.
 
 `CityBuilder` (Node3D, `src/presentation/world/city_builder.gd`)
 - `build()`: geometría con colisiones, mar, cielo y vegetación. `point(id: String) -> Transform3D`, `has_point(id)`.

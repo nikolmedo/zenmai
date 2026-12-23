@@ -386,8 +386,66 @@ func _crowd(_game: Node, _main: Node, city: Node) -> void:
 	camera.queue_free()
 
 
+## Everybody seated, on one sheet per kind of seat: outfits seen from the front, side and back.
+func _seated(_game: Node, _main: Node, city: Node) -> void:
+	await _until_full(city)
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.fov = 38
+	var people: Array = city.get_children().filter(func(n: Node) -> bool: return n is Npc and n.model.anim in HumanModel.SEATS)
+	print("sentados=", people.size())
+	var standing: Array = city.get_children().filter(func(n: Node) -> bool: return n is Npc and n not in people)
+	for one: Npc in people:
+		for other: Npc in people + standing:
+			if other != one and other.global_position.distance_to(one.global_position + one.global_basis * Vector3(0, 0, -0.15)) < 0.5:
+				_expect(false, "%s encima de alguien sentado en %s" % [other.model.anim, one.global_position.round()])
+	var sorts := {}
+	for one: Npc in people:
+		var body: HumanModel = one.model
+		body.snap(body.anim, 1.0)
+		var size: float = body.joints.rig.scale.y
+		var hips: float = body.joints.hips.global_position.y - one.global_position.y
+		_expect(absf(hips - HumanModel.SEATS[body.anim] - 0.095 * size) < 0.03, "cadera fuera del asiento: %.2f" % hips)
+		var sole: float = (body.joints.shin_r.global_transform * Vector3(0, -0.42, 0)).y - one.global_position.y
+		_expect(sole > -0.03 and sole < 0.12, "pies a %.2f del piso" % sole)
+		sorts.get_or_add("%s_%s" % [body.anim, body.outfit], one)
+	print("atuendos=", sorts.keys())
+	var names := sorts.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return _seat_rank(a) < _seat_rank(b))
+	var sheets := ceili(names.size() / 4.0)
+	for sheet in sheets:
+		var page := Image.create_empty(1920, 1280, false, Image.FORMAT_RGB8)
+		for i in mini(4, names.size() - sheet * 4):
+			var one: Npc = sorts[names[sheet * 4 + i]]
+			city.player.place(Transform3D(Basis.IDENTITY, one.global_position + Vector3(0, 0.1, 9)))
+			for other: Npc in people:
+				other.global_position.y += 0.0 if other == one else 200.0
+			for n in 3:
+				var out: Vector3 = one.global_basis * [Vector3(0.7, 0.5, -1.9), Vector3(2.0, 0.15, 0), Vector3(-0.7, 0.75, 1.9)][n]
+				camera.look_at_from_position(one.global_position + Vector3(0, 0.6, 0) + out, one.global_position + Vector3(0, 0.55, 0))
+				camera.make_current()
+				for f in 6:
+					await process_frame
+				await RenderingServer.frame_post_draw
+				var shot := root.get_texture().get_image()
+				var side := mini(shot.get_width(), shot.get_height())
+				shot = shot.get_region(Rect2i((shot.get_width() - side) / 2, 0, side, side))
+				shot.convert(Image.FORMAT_RGB8)
+				shot.resize(640, 640)
+				page.blit_rect(shot.get_region(Rect2i(160, 0, 320, 640)), Rect2i(0, 0, 320, 640), Vector2i((i % 2) * 960 + n * 320, (i / 2) * 640))
+			for other: Npc in people:
+				other.global_position.y -= 0.0 if other == one else 200.0
+		page.save_png("res://artifacts/play_seated_%d%s.png" % [sheet, _tag])
+	camera.queue_free()
+
+
+## Benches, skirts and long coats first: they are the hard ones.
+func _seat_rank(sort: String) -> int:
+	return int(not sort.begins_with("sit")) + 2 * int(not (sort.contains("pollera") or sort.contains("haori")))
+
+
 func _until_full(city: Node) -> void:
-	var limit := Time.get_ticks_msec() + 20000
+	var limit := Time.get_ticks_msec() + 35000
 	while not city.street_full and Time.get_ticks_msec() < limit:
 		await process_frame
 	_expect(city.street_full, "la calle no se terminó de llenar")

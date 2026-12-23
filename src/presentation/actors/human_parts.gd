@@ -18,6 +18,8 @@ static var _lock := Mutex.new() ## meshes are also built ahead of time on worker
 
 static func meshes(look: Dictionary) -> Dictionary:
 	var out := {}
+	var seated: bool = look.get("seated", false) # long coats end at the seat
+	var legs: String = "short" if seated and look.bottom == "pollera" else look.bottom # cloth all the way under the skirt
 	var skin := Color(look.skin)
 	var top := Color(look.top_color)
 	var bottom := Color(look.bottom_color)
@@ -25,14 +27,14 @@ static func meshes(look: Dictionary) -> Dictionary:
 	var hair := Color(look.hair_color)
 	out.head = _once("head|%s|%s|%s|%s" % [skin, hair, look.accessory == "anteojos", look.hair == "rapado"], func(k: MeshKit) -> void: _face(k, skin, hair, look.accessory == "anteojos"))
 	out.hair = _once("hair|%s|%s|%s|%s" % [look.hair, look.hat, hair, top], func(k: MeshKit) -> void: _hair(k, look.hair, look.hat, hair, top))
-	out.torso = _once("torso|%s|%s|%s|%s|%s" % [look.top, look.accessory, top, skin, bottom], func(k: MeshKit) -> void: _torso(k, look.top, look.accessory, top, skin, bottom))
+	out.torso = _once("torso|%s|%s|%s|%s|%s|%s" % [look.top, look.accessory, top, skin, bottom, seated], func(k: MeshKit) -> void: _torso(k, look.top, look.accessory, top, skin, bottom, seated))
 	out.pelvis = _once("pelvis|%s|%s|%s" % [look.top, top, bottom], func(k: MeshKit) -> void: _pelvis(k, look.top, top, bottom))
 	out.skirt = _once("skirt|%s|%s|%s|%s" % [look.top == "delantal", top, look.bottom == "pollera", bottom], func(k: MeshKit) -> void: _skirt(k, look.top, top, look.bottom, bottom))
 	for side: String in ["r", "l"]:
 		var left := side == "l"
 		out["upper_" + side] = _once("upper|%s|%s|%s|%s" % [side, look.top, top, skin], func(k: MeshKit) -> void: _upper(k, look.top, top, skin), left)
 		out["fore_" + side] = _once("fore|%s|%s|%s|%s" % [side, look.top, top, skin], func(k: MeshKit) -> void: _fore(k, look.top, top, skin), left)
-		out["thigh_" + side] = _once("thigh|%s|%s|%s|%s" % [side, bottom, look.bottom, skin], func(k: MeshKit) -> void: _thigh(k, bottom, look.bottom, skin), left)
+		out["thigh_" + side] = _once("thigh|%s|%s|%s|%s" % [side, bottom, legs, skin], func(k: MeshKit) -> void: _thigh(k, bottom, legs, skin), left)
 		out["shin_" + side] = _once("shin|%s|%s|%s|%s|%s" % [side, bottom, shoes, skin, look.bottom == "pantalon"], func(k: MeshKit) -> void: _shin(k, bottom, shoes, skin, look.bottom == "pantalon"), left)
 	return out
 
@@ -271,7 +273,7 @@ static func _hat(k: MeshKit, hat: String, cloth: Color) -> void:
 const _TRUNK: Array[Vector2] = [Vector2(0, -0.06), Vector2(0.108, -0.055), Vector2(0.105, 0.03), Vector2(0.118, 0.15), Vector2(0.142, 0.28), Vector2(0.134, 0.35), Vector2(0.078, 0.412), Vector2(0.044, 0.43), Vector2(0, 0.43)]
 
 
-static func _torso(k: MeshKit, top: String, accessory: String, color: Color, skin: Color, bottom: Color) -> void:
+static func _torso(k: MeshKit, top: String, accessory: String, color: Color, skin: Color, bottom: Color, seated := false) -> void:
 	var dark := color.darkened(0.22)
 	var light := color.lerp(CREAM, 0.75)
 	var trunk := PackedVector2Array(_TRUNK)
@@ -282,7 +284,7 @@ static func _torso(k: MeshKit, top: String, accessory: String, color: Color, ski
 			k.stroke(shirt, [Vector2(-0.046, 0.42), Vector2(-0.02, 0.36), Vector2(0.03, 0.27)], 0.012, bottom.lightened(0.15), 0.004, 1.0)
 			k.stroke(shirt, [Vector2(0.046, 0.42), Vector2(0.02, 0.36), Vector2(0.0, 0.32)], 0.012, bottom.lightened(0.15), 0.004, 1.0)
 			k.lathe([Vector2(0.1, 0.0), Vector2(0.116, 0.005), Vector2(0.117, 0.07), Vector2(0.105, 0.075)], dark, Transform3D.IDENTITY, 1, 0.76, 2, [], 24)
-			_coat(k, color, light, -0.27, 0.185)
+			_coat(k, color, light, -0.11 if seated else -0.27, 0.165 if seated else 0.185)
 			# Braided tie: a cord from each lapel into a bow with two tassels.
 			for s: float in [-1.0, 1.0]:
 				k.tube([Vector3(s * 0.062, 0.232, -0.118), Vector3(s * 0.034, 0.214, -0.129), Vector3(0, 0.208, -0.132)], [0.0065, 0.0065, 0.0065], VERMILION, 1.0, Vector3.UP, 7)

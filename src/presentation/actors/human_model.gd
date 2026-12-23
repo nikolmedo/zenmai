@@ -20,11 +20,18 @@ const SADDLE := Vector3(0, 0.86, 0.2) ## hip joint when seated
 const CRANK := Vector3(0, 0.29, -0.02)
 const CRANK_R := 0.15
 const GRIP := Vector3(0.2, 0.97, -0.3)
+## Height of the board above the ground under the feet, for a bench and for a low step.
+const SEATS := {"sit": 0.37, "perch": 0.3}
+## From the middle of the seat to where the knees must be so that the calves clear its front edge.
+const KNEES := 0.38
 ## Seconds between changes of posture while idle.
 const HOLD := 13.0
 
 ## Forces one idle posture (0 to 4) for previews; -1 picks by seed.
 var habit := -1
+
+## Garment and body type, for previews and checks.
+var outfit := ""
 
 var _habits: Array[int] = [0]
 var _stoop := 0.0
@@ -64,6 +71,7 @@ func build(look: Dictionary) -> void:
 	var cloth := Toon.material(Color.WHITE, CLOTH)
 	var rig := _joint("rig", self, Vector3.ZERO)
 	var frame: Array = BUILDS.get(full.build, BUILDS.joven)
+	outfit = "%s_%s_%s" % [full.top, full.bottom, full.build]
 	_stoop = 5.0 if full.build == "mayor" else 0.0
 	_full_skirt = full.bottom == "pollera" or full.top in ["haori", "saco"]
 	rig.scale = Vector3.ONE * frame[0]
@@ -168,15 +176,13 @@ func _pose(name_: String, t: float) -> void:
 			_turn("arm_r", 8, 0, 122)
 			_turn("fore_r", -6, 0, 26.0 + sin(t * 13.0) * 24.0)
 		"sit", "perch":
-			# "perch" is for low steps: the knees rise above the hips.
-			var lift := 108.0 if name_ == "perch" else 88.0
 			_breathe(life)
+			_sit(SEATS[name_])
 			_turn("chest", -6.0 + sin(life * 0.6) * 2.0)
 			_turn("head", 5.0 + sin(life * 1.1) * 3.0, sin(life * 0.37) * 22.0)
-			_pair("thigh", lift, 0, 5)
-			_pair("shin", -lift + 4.0)
 			_pair("arm", 32, 0, 6)
 			_pair("fore", 34, 0, -14)
+			return
 		"ride":
 			_ride(life)
 			return
@@ -279,6 +285,22 @@ func _posture(which: int, life: float) -> void:
 			_turn("fore_r", -20, 0, -50)
 			_turn("fore_l", -20, 0, 50)
 			_turn("head", 2)
+
+
+## Puts the body on a board `high` metres up. The thighs slope to bring the feet to the ground; short legs dangle.
+func _sit(high: float) -> void:
+	var size: float = joints.rig.scale.y
+	var slope := asin(clampf((high + 0.075 * size - 0.42 * size) / (0.36 * size), -0.4, 0.13))
+	var lift := 90.0 - rad_to_deg(slope)
+	_move("rig", Vector3(0, high + (0.095 - HIPS_Y) * size, minf(0.0, 0.36 * size * cos(slope) - KNEES)))
+	_pair("thigh", lift, 0, 3)
+	_pair("shin", -lift, 0, -3)
+	# Skirts and aprons lie flat over the lap instead of hanging through the seat.
+	if joints.has("skirt"):
+		var hugs := "pollera" in outfit
+		joints.skirt.scale = Vector3(0.74, 1.18, 0.41) if hugs else Vector3(0.9, 1.0, 0.42)
+		_move("skirt", Vector3(0, -0.047 if hugs else 0.0, 0))
+		_turn("skirt", lift)
 
 
 ## Seated on a bicycle with the feet on the pedals; `stride` is the crank angle, 0 with the right pedal up.

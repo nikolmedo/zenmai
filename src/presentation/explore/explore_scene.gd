@@ -173,7 +173,7 @@ func _start_rides() -> void:
 
 
 func _extra(at: Transform3D, pose: String, with_robot: bool) -> void:
-	var person := await _newcomer(with_robot)
+	var person := await _newcomer(with_robot, PackedVector3Array(), pose in HumanModel.SEATS)
 	if person == null:
 		return
 	person.global_transform = at
@@ -181,8 +181,12 @@ func _extra(at: Transform3D, pose: String, with_robot: bool) -> void:
 
 
 ## Somebody new in the street. Meshes come from a worker thread, so no frame waits. Null once the scene is gone.
-func _newcomer(with_robot: bool, route := PackedVector3Array()) -> Npc:
+func _newcomer(with_robot: bool, route := PackedVector3Array(), seated := false) -> Npc:
 	var look := Cast.random_look(_rng)
+	if seated:
+		look.seated = true
+		if look.get("accessory", "") == "mochila": # no room for it against the backrest
+			look.accessory = "ninguno"
 	var families := Cast.random_robot(_rng, Game.catalog) if with_robot else {}
 	await _prepare_aside(look, families)
 	if not is_inside_tree():

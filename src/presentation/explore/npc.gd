@@ -65,8 +65,10 @@ func _process(delta: float) -> void:
 			if part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and not part.has_meta("no_shadow"):
 				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shaded else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	model.set_process(near)
+	model.every = ActorRig.every_for(camera, global_position)
 	if partner:
 		partner.set_process(near)
+		partner.every = model.every
 	if not near or _route.size() < 2:
 		return
 	var away := _route[_next] - position

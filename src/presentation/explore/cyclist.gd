@@ -87,6 +87,7 @@ func _process(delta: float) -> void:
 	var near := distance < SIGHT
 	visible = near
 	model.set_process(near)
+	model.every = ActorRig.every_for(camera, global_position)
 	if near and _shaded != (distance < 20.0):
 		_shaded = distance < 20.0
 		for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):

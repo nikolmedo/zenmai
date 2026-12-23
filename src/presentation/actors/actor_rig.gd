@@ -81,7 +81,30 @@ func _cycle(_speed: float) -> float:
 	return 1.5
 
 
+## Frames between poses: far or unseen bodies move in fewer, larger steps.
+var every := 1
+var _owed := 0.0
+
+
+## How closely a body deserves to be watched from this camera.
+static func every_for(camera: Camera3D, at: Vector3) -> int:
+	if camera == null:
+		return 1
+	var away := at - camera.global_position
+	var distance := away.length()
+	if distance < 6.0:
+		return 1
+	if away.dot(-camera.global_basis.z) < distance * 0.45:
+		return 8
+	return 1 if distance < 13.0 else 2 if distance < 26.0 else 3
+
+
 func _process(delta: float) -> void:
+	_owed += delta
+	if every > 1 and (Engine.get_process_frames() + (get_instance_id() >> 24)) % every != 0:
+		return
+	delta = _owed
+	_owed = 0.0
 	var tick := minf(delta, 0.033)
 	_squash_speed += ((brace - squash) * 210.0 - _squash_speed * 21.0) * tick
 	squash += _squash_speed * tick
