@@ -14,7 +14,7 @@ const VIEWS := {
 	"docks": [Vector3(-108, 3, 87), Vector3(-50, 5, 80)],
 	"shrine": [Vector3(20, 3.0, -62), Vector3(20, 9, -100)],
 	"shrine_top": [Vector3(26, 14.6, -101.5), Vector3(18, 14.6, -114)],
-	"stadium": [Vector3(79, 4, 3), Vector3(84, 11, -33)],
+	"stadium": [Vector3(70, 5, 12), Vector3(84, 11.5, -30)],
 	"arcade": [Vector3(-55, 2.2, 31.8), Vector3(-20, 3.2, 29.5)],
 	"street": [Vector3(-108, 2.4, 3), Vector3(-60, 4, -2)],
 	"aerial": [Vector3(-105, 78, 150), Vector3(15, 0, 0)],

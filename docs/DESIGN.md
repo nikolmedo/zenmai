@@ -98,3 +98,9 @@ joystick), mouse opcional, `ui_cancel` para volver y señal `closed`. Carpeta `s
 - `ResultsScreen`: `open(report)`.
 
 `BattleScene` (Node3D, `src/presentation/battle/battle_scene.gd`): `start(rival_id: String, seed: int)`, señal `finished(report: Dictionary)`.
+
+### Idiomas
+Español (origen) e inglés. El texto en español es la clave; la traducción vive en `data/i18n/en_<modulo>.json`
+(`{"texto en español": "English text"}`). Todo texto visible pasa por `tr("...")` o `I18n.text(...)` **antes** de
+formatear con `%`, incluidos los datos (nombres, descripciones, diálogos) y lo dibujado en `_draw`.
+Las pantallas se actualizan al cambiar el idioma. Los carteles de la ciudad son nombres propios y no cambian.

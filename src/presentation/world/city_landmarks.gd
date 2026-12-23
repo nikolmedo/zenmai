@@ -1,6 +1,6 @@
 class_name CityLandmarks
 extends RefCounted
-## One-off structures: lighthouse clock, fan stadium, shrine, cable car, arcade, bridges, cranes.
+## One-off structures: lighthouse clock, duel arena, shrine, cable car, arcade, bridges, cranes.
 
 const INK := Color("1f2440")
 const CREAM := Color("fdf3dc")
@@ -95,89 +95,187 @@ static func _dial(k: CityMesh, dials: CityMesh, t: Transform3D, r: float) -> voi
 	k.gear(t.translated_local(Vector3(0, 0, -0.55)), 0.7, 8, 0.2, BRASS, CREAM)
 
 
-## Bowl with a pleated half-open fan rising behind it, readable as a seashell.
-static func stadium(k: CityMesh) -> void:
+## Robot-duel arena: hexagonal clad bowl under an open roof ring on straight V trusses.
+## `teal` and `coral` collect the light strips, drawn with glowing materials.
+static func stadium(k: CityMesh, teal: CityMesh, coral: CityMesh) -> void:
 	var t := Transform3D(Basis(), CityLayout.STADIUM)
-	var r := CityLayout.STADIUM_R
-	var n := 32
-	for i in n:
-		var a := TAU * i / n
-		var b := TAU * (i + 1) / n
-		var pa := Vector3(cos(a), 0, sin(a))
-		var pb := Vector3(cos(b), 0, sin(b))
-		var up := Vector3(0, 7.0, 0)
-		var wall := Color("f8e6c6") if i % 2 else Color("f2d5b0")
-		k.quad2(t * (pb * r), t * (pa * r), t * (pa * (r + 1.2) + up), t * (pb * (r + 1.2) + up), CityMesh.shade(wall, -0.2), wall)
-		# Arched openings with coloured glass, one per pleat.
-		var m := (pa + pb).normalized()
-		var f := t * Transform3D(Basis(Vector3.UP, atan2(-m.x, -m.z)), m * (r + 0.02))
-		if absf(m.x) > 0.2 or m.z < 0:
-			k.box(f, 0, 1.0, -0.2, 2.6, 3.9, 0.5, CREAM)
-			k.quad2(f * Vector3(1.05, 1.3, -0.5), f * Vector3(-1.05, 1.3, -0.5), f * Vector3(-1.05, 4.5, -0.5), f * Vector3(1.05, 4.5, -0.5), Color("2f6f92"), Color("8fdbe0"))
-			k.box(f, 0, 2.9, -0.52, 2.2, 0.14, 0.12, CREAM)
-			k.box(f, 0, 1.3, -0.52, 0.14, 3.2, 0.12, CREAM)
-			k.beam(f * Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0, 5.35, -1.0)), Vector3(2.7, 0.1, 1.4), Color("f58f6c") if i % 2 else TEAL)
-		for s in 2:
-			k.quad(t * (pb * (r + 1.2) + up + Vector3(0, s * 0.45, 0)), t * (pa * (r + 1.2) + up + Vector3(0, s * 0.45, 0)),
-				t * (pa * (r + 1.4) + up + Vector3(0, s * 0.45 + 0.45, 0)), t * (pb * (r + 1.4) + up + Vector3(0, s * 0.45 + 0.45, 0)), INDIGO if s == 0 else BRASS)
-		# Seating steps down into the bowl.
-		for s in 6:
-			var ra := r + 1.4 - s * 2.0
-			var y := 7.9 - s * 1.15
-			var seat := [Color("f58f6c"), CREAM, TEAL][(i / 4 + s) % 3] as Color
-			k.quad(t * (pb * (ra - 2.0) + Vector3(0, y, 0)), t * (pb * ra + Vector3(0, y, 0)), t * (pa * ra + Vector3(0, y, 0)), t * (pa * (ra - 2.0) + Vector3(0, y, 0)), seat)
-			k.quad(t * (pa * (ra - 2.0) + Vector3(0, y - 1.15, 0)), t * (pb * (ra - 2.0) + Vector3(0, y - 1.15, 0)), t * (pb * (ra - 2.0) + Vector3(0, y, 0)), t * (pa * (ra - 2.0) + Vector3(0, y, 0)), CityMesh.shade(seat, -0.25))
-		k.tri(t * Vector3(0, 1.0, 0), t * (pb * 11.5 + Vector3(0, 1, 0)), t * (pa * 11.5 + Vector3(0, 1, 0)), Color("e8c79a") if i % 2 else Color("e0b98a"))
-	# The fan: pleats radiate from a pivot low on the north side, leaning over the bowl.
-	var fan := t * Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(0, 5.5, -17.5))
-	var pleats := 30
-	var from := deg_to_rad(4.0)
-	var to := deg_to_rad(176.0)
-	var bands: Array[Array] = [[5.0, 15.0, CREAM], [15.0, 21.0, Color("ffd9a8")], [21.0, 27.0, Color("f58f6c")], [27.0, 29.0, CREAM], [29.0, 33.0, TEAL]]
-	for i in pleats:
-		var a := lerpf(from, to, float(i) / pleats)
-		var b := lerpf(from, to, float(i + 1) / pleats)
-		var za := 0.0 if i % 2 == 0 else 1.0
-		var zb := 1.0 - za
-		var bulge := func(rr: float) -> float: return pow(rr / 33.0, 2.0) * 5.0
-		for band in bands:
-			var r0: float = band[0]
-			var r1: float = band[1]
-			var c := CityMesh.shade(band[2], 0.0 if i % 2 else -0.1)
-			var p0 := fan * Vector3(cos(a) * r0, sin(a) * r0, bulge.call(r0) + za * r0 * 0.06)
-			var p1 := fan * Vector3(cos(b) * r0, sin(b) * r0, bulge.call(r0) + zb * r0 * 0.06)
-			var p2 := fan * Vector3(cos(b) * r1, sin(b) * r1, bulge.call(r1) + zb * r1 * 0.06)
-			var p3 := fan * Vector3(cos(a) * r1, sin(a) * r1, bulge.call(r1) + za * r1 * 0.06)
-			k.quad(p0, p3, p2, p1, c)
-			k.quad(p0, p1, p2, p3, CityMesh.shade(c, -0.12))
-			if r1 > 32.0:
-				var mid := (a + b) / 2
-				var tip := fan * Vector3(cos(mid) * 34.6, sin(mid) * 34.6, bulge.call(34.0) + 1.0)
-				k.tri(p2, p3, tip, CREAM)
-				k.tri(p3, p2, tip, CREAM)
-		if i % 2 == 0:
-			var last := fan * Vector3(cos(a) * 3.0, sin(a) * 3.0, 0)
-			for s in range(1, 7):
-				var rr := 3.0 + s * 5.0
-				var p := fan * Vector3(cos(a) * rr, sin(a) * rr, bulge.call(rr) - 0.12)
-				k.strut(last, p, 0.4, 0.4, WOOD, fan.basis.z)
-				last = p
-	k.gear(fan.translated_local(Vector3(0, 0, 0.9)) * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO), 5.6, 12, 1.4, BRASS, CREAM)
-	# South gate, facing the main avenue.
-	var gate := t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, r + 0.4))
-	k.box(gate, 0, 0, 0, 12.0, 8.6, 3.0, CREAM)
-	k.box(gate, 0, 8.6, 0, 13.4, 0.6, 4.0, INDIGO)
-	k.box(gate, 0, 9.2, 0, 10.0, 0.5, 3.0, BRASS)
-	for x: float in [-3.4, 0.0, 3.4]:
-		k.box(gate, x, 0.05, -1.5, 2.8, 4.6, 0.3, INDIGO)
-		k.quad2(gate * Vector3(x + 1.1, 0.2, -1.68), gate * Vector3(x - 1.1, 0.2, -1.68), gate * Vector3(x - 1.1, 4.3, -1.68), gate * Vector3(x + 1.1, 4.3, -1.68), Color("2f6f92"), Color("8fdbe0"))
-		k.box(gate, x, 0.2, -1.74, 0.14, 4.1, 0.1, CREAM)
-	k.box(gate, 0, 5.6, -1.7, 11.0, 2.0, 0.3, VERMILION)
-	k.text(gate.translated_local(Vector3(0, 6.6, -1.9)), "COPA MAREA ALTA", 0.95, CREAM, 10.0)
-	for s: float in [-1.0, 1.0]:
-		k.cylinder(gate.translated_local(Vector3(s * 7.0, 0, -1.6)), 0.14, 0.1, 11.0, 6, INK)
-		k.box(gate, s * 7.0 - s * 0.75, 6.4, -1.6, 1.3, 4.2, 0.06, TEAL if s > 0 else Color("f2b33d"))
-		k.box(gate, s * 7.0 - s * 0.75, 7.6, -1.65, 0.7, 0.7, 0.06, CREAM)
+	var white := Color("eef2f6")
+	var steel := Color("8d9ab2")
+	var dark := Color("2f3856")
+	# Octagonal plinth matching the collision outline.
+	var flat := t * Transform3D(Basis(Vector3.UP, PI / 8), Vector3.ZERO)
+	var r := (CityLayout.STADIUM_R + 0.2) / cos(PI / 8)
+	k.cylinder(flat, r, r, 0.45, 8, dark, true, steel)
+	k.cylinder(flat.translated(Vector3(0, 0.45, 0)), r - 0.35, r - 0.35, 0.1, 8, white, true)
+	# Shell courses: bottom radius and height, top radius and height.
+	_hex_band(k, t, 19.0, 0.5, 19.8, 3.4, 6, dark, CityMesh.shade(dark, 0.08))
+	_hex_band(teal, t, 20.1, 3.4, 20.1, 3.8, 1, Color.WHITE, Color.WHITE)
+	_hex_band(k, t, 20.3, 3.8, 22.4, 8.0, 6, white, Color("d3dbe6"))
+	_hex_band(coral, t, 22.1, 8.0, 22.1, 8.45, 1, Color.WHITE, Color.WHITE)
+	_hex_band(k, t, 22.5, 8.45, 23.0, 10.6, 9, steel, CityMesh.shade(steel, 0.14))
+	_hex_band(k, t, 19.8, 3.4, 20.3, 3.8, 1, dark, dark)
+	_hex_band(k, t, 22.4, 8.0, 22.5, 8.45, 1, dark, dark, -0.5)
+	_hex_lid(k, t, 21.0, 23.0, 10.6, white)
+	for i in 6:
+		for n in 6:
+			# Offset armour plates and slot windows break up each face.
+			var f := _hex_frame(t, i, (n + 0.5) / 6.0, 19.45, 1.2)
+			if i != 1 and not (i in [0, 2] and n in [2, 3]):
+				k.box(f, 0, 0, -0.1, 2.3, 1.3, 0.3, steel)
+				k.quad2(f * Vector3(1.0, 0.15, -0.27), f * Vector3(-1.0, 0.15, -0.27), f * Vector3(-1.0, 1.15, -0.27), f * Vector3(1.0, 1.15, -0.27), CityBuildings.GLASS_LOW, CityBuildings.GLASS_HIGH)
+			if n % 2 == 0:
+				var p := _hex_frame(t, i, (n + 0.5) / 6.0, 21.45, 5.9) * Transform3D(Basis(Vector3.RIGHT, -0.46), Vector3.ZERO)
+				k.beam(p, Vector3(2.7, 3.0, 0.5), steel)
+				k.beam(p.translated_local(Vector3(0, 0, -0.3)), Vector3(2.1, 2.3, 0.16), white)
+				k.beam(p.translated_local(Vector3(0, -0.7, -0.42)), Vector3(1.5, 0.16, 0.1), dark)
+		var edge := _hex(i, 0.0, 1.0, 0.0)
+		k.strut(t * (edge * 19.2 + Vector3(0, 0.5, 0)), t * (edge * 20.6 + Vector3(0, 3.8, 0)), 1.0, 1.0, steel)
+		k.strut(t * (edge * 20.6 + Vector3(0, 3.8, 0)), t * (edge * 23.0 + Vector3(0, 10.6, 0)), 1.1, 1.1, dark)
+	# Stands and floor, visible from the cable car.
+	for s in 6:
+		var ro := 21.0 - s * 1.9
+		var y := 10.4 - s * 1.45
+		_hex_lid(k, t, ro - 1.9, ro, y, [TEAL, white, Color("f0805f")][s % 3])
+		_hex_band(k, t, ro - 1.9, y - 1.45, ro - 1.9, y, 1, steel, steel, 0.0, true)
+	_hex_lid(k, t, 0.0, 9.6, 1.7, Color("c9d2de"))
+	_hex_lid(k, t, 6.6, 7.0, 1.76, INDIGO)
+	_hex_lid(k, t, 0.0, 2.2, 1.76, Color("f0805f"))
+	_arena_roof(k, teal, coral, t, white, steel, dark)
+	_arena_gate(k, teal, coral, t, white, steel, dark)
+
+
+static func _arena_roof(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transform3D, white: Color, steel: Color, dark: Color) -> void:
+	var y := 29.0
+	_hex_lid(k, t, 15.0, 24.0, y + 2.2, white)
+	_hex_lid(k, t, 15.0, 24.0, y, steel, true)
+	_hex_band(k, t, 24.0, y, 24.0, y + 2.2, 8, white, Color("d3dbe6"))
+	_hex_band(teal, t, 24.12, y + 0.5, 24.12, y + 1.6, 1, Color.WHITE, Color.WHITE)
+	_hex_band(k, t, 15.0, y, 15.0, y + 2.2, 4, steel, dark, 0.0, true)
+	_hex_band(coral, t, 14.9, y + 0.7, 14.9, y + 1.3, 1, Color.WHITE, Color.WHITE, 0.0, true)
+	for i in 6:
+		for n in 3:
+			var p := _hex_frame(t, i, (n + 0.5) / 3.0, 16.9, y + 2.3)
+			CityTech.solar(k, p, 5.0, 3.0)
+		# Ribs and lamps give the underside some depth.
+		for n in 5:
+			var u := (n + 0.5) / 5.0
+			k.strut(t * _hex(i, u, 15.2, y - 0.2), t * _hex(i, u, 23.8, y - 0.2), 0.4, 0.5, dark)
+			teal.box(_hex_frame(t, i, u, 21.5, y - 0.55), 1.6, 0.3, 0, 1.8, 0.12, 0.35, Color.WHITE)
+		# Straight lattice pairs lean inwards from the bowl rim to the ring.
+		var foot := t * _hex(i, 0.0, 22.0, 10.6)
+		for u: float in [0.3, -0.3]:
+			var head := t * (_hex(i, u, 19.5, y) if u > 0 else _hex((i + 5) % 6, 1.0 + u, 19.5, y))
+			var side := (head - foot).normalized().cross(foot - t.origin).normalized() * 0.55
+			k.strut(foot - side, head - side, 0.34, 0.34, white)
+			k.strut(foot + side, head + side, 0.34, 0.34, white)
+			for n in 6:
+				var s := 1.0 if n % 2 else -1.0
+				k.strut(foot.lerp(head, n / 6.0) + side * s, foot.lerp(head, (n + 1) / 6.0) - side * s, 0.18, 0.18, dark)
+		k.beam(Transform3D(Basis(), foot + Vector3(0, 0.2, 0)), Vector3(1.8, 1.0, 1.8), dark)
+		# Light rig over the middle of each side.
+		var rig := _hex_frame(t, i, 0.5, 18.4, y + 2.2)
+		for x: float in [-2.6, 2.6]:
+			k.box(rig, x, 0, 0, 0.3, 3.6, 0.3, dark)
+		k.box(rig, 0, 2.2, 0, 7.4, 2.4, 0.4, dark)
+		for n in 10:
+			var x := -2.9 + (n % 5) * 1.45
+			for z: float in [-0.25, 0.25]:
+				k.box(rig, x, 2.4 + int(n / 5.0) * 1.05, z, 1.1, 0.8, 0.14, Color("fbffff"))
+
+
+static func _arena_gate(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transform3D, white: Color, steel: Color, dark: Color) -> void:
+	var gate := t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, CityLayout.STADIUM_R + 0.4))
+	k.box(gate, 0, 0, 1.6, 15.0, 7.0, 6.0, white)
+	k.box(gate, 0, 7.0, 1.4, 16.2, 0.5, 7.0, dark)
+	for x: float in [-7.4, 7.4]:
+		k.box(gate, x, 0, -1.2, 1.2, 9.4, 1.4, steel)
+		teal.box(gate, x, 0.6, -1.95, 0.3, 8.2, 0.1, Color.WHITE)
+	for x: float in [-4.4, 0.0, 4.4]:
+		k.box(gate, x, 0.05, -1.45, 3.7, 4.8, 0.3, dark)
+		k.quad2(gate * Vector3(x + 1.5, 0.2, -1.63), gate * Vector3(x - 1.5, 0.2, -1.63), gate * Vector3(x - 1.5, 4.5, -1.63), gate * Vector3(x + 1.5, 4.5, -1.63), Color("2f6f92"), Color("8fdbe0"))
+		k.box(gate, x, 0.2, -1.7, 0.16, 4.3, 0.1, white)
+	coral.box(gate, 0, 5.1, -1.5, 13.2, 0.22, 0.2, Color.WHITE)
+	k.box(gate, 0, 7.3, -1.7, 13.4, 1.9, 0.5, INDIGO)
+	k.text(gate.translated_local(Vector3(0, 8.25, -2.0)), "COPA MAREA ALTA", 1.2, white, 12.2)
+	# Score screen: bars, nested diamonds and a tide line, all abstract.
+	var screen := gate * Transform3D(Basis(Vector3.RIGHT, -0.06), Vector3(0, 10.4, -0.4))
+	k.box(screen, 0, 0, 0, 18.0, 8.4, 0.9, dark)
+	k.box(screen, 0, 0.35, -0.42, 17.2, 7.7, 0.12, Color("141b38"))
+	for x: float in [-7.0, 7.0]:
+		k.strut(screen * Vector3(x, 0.4, 0.6), gate * Vector3(x, 7.4, 3.2), 0.4, 0.4, steel)
+		k.strut(screen * Vector3(x, 7.6, 0.6), gate * Vector3(x, 10.6, 3.6), 0.3, 0.3, steel)
+	for n in 7:
+		var tall := 1.2 + absf(sin(n * 1.3 + 0.6)) * 3.6
+		(teal if n % 3 else coral).box(screen, 7.6 - n * 0.72, 1.1, -0.52, 0.5, tall, 0.08, Color.WHITE)
+	for n in 3:
+		var size := 2.7 - n * 0.9
+		var c := Vector3(0, 4.3, -0.53 - n * 0.03)
+		var ink: CityMesh = [teal, k, coral][n]
+		ink.quad(screen * (c + Vector3(0, -size, 0)), screen * (c + Vector3(-size, 0, 0)), screen * (c + Vector3(0, size, 0)), screen * (c + Vector3(size, 0, 0)), Color("141b38") if n == 1 else Color.WHITE)
+	for row in 2:
+		var last := Vector3(-3.4, 3.2 + row * 2.4, -0.55)
+		for n in range(1, 17):
+			var p := Vector3(-3.4 - n * 0.29, 3.2 + row * 2.4 + sin(n * 0.8 + row) * 0.7, -0.55)
+			(coral if row else teal).strut(screen * last, screen * p, 0.1, 0.26, Color.WHITE, screen.basis.z)
+			last = p
+	# Service gates for robots on the two front corners.
+	for i: int in [0, 2]:
+		var f := _hex_frame(t, i, 0.5, 19.5, 0.5)
+		k.box(f, 0, 0, -0.2, 7.0, 5.2, 1.6, steel)
+		k.box(f, 0, 0, -1.02, 5.6, 4.4, 0.1, dark)
+		for n in 7:
+			k.box(f, 0, 0.12 + n * 0.6, -1.1, 5.3, 0.5, 0.12, CityMesh.shade(white, -0.16 if n % 2 else -0.05))
+		for n in 8:
+			k.box(f, -2.62 + n * 0.75, 4.5, -1.06, 0.38, 0.4, 0.08, Color("f2b33d"))
+		(teal if i == 0 else coral).box(f, 0, 4.98, -1.05, 6.4, 0.14, 0.12, Color.WHITE)
+	# Banners hang flat on straight masts beside the entrance.
+	for x: float in [-10.6, 10.6]:
+		k.cylinder(gate.translated_local(Vector3(x, 0, 0.6)), 0.16, 0.12, 9.6, 6, dark)
+		k.box(gate, x, 9.2, 0.35, 1.9, 0.14, 0.14, dark)
+		k.box(gate, x, 3.4, 0.3, 1.7, 5.8, 0.06, TEAL if x > 0 else Color("f0805f"))
+		k.box(gate, x, 4.2, 0.25, 1.7, 0.5, 0.05, white)
+		k.box(gate, x, 5.1, 0.25, 1.7, 0.2, 0.05, white)
+
+
+## Point on side `i` of a hexagon with flat faces north and south.
+static func _hex(i: int, u: float, r: float, y: float) -> Vector3:
+	var a := TAU * i / 6.0
+	var b := TAU * (i + 1) / 6.0
+	return Vector3(cos(a), 0, sin(a)).lerp(Vector3(cos(b), 0, sin(b)), u) * r + Vector3(0, y, 0)
+
+
+## Frame on a hexagon side with -Z looking outwards.
+static func _hex_frame(t: Transform3D, i: int, u: float, r: float, y: float) -> Transform3D:
+	var m := _hex(i, 0.5, 1.0, 0.0)
+	return t * Transform3D(Basis(Vector3.UP, atan2(-m.x, -m.z)), _hex(i, u, r, y))
+
+
+static func _hex_band(k: CityMesh, t: Transform3D, r0: float, y0: float, r1: float, y1: float, panels: int, a: Color, b: Color, inset := 0.0, inward := false) -> void:
+	for i in 6:
+		for n in panels:
+			var u := float(n) / panels
+			var v := float(n + 1) / panels
+			var p := t * _hex(i, u, r0 + inset, y0)
+			var q := t * _hex(i, v, r0 + inset, y0)
+			var pp := t * _hex(i, u, r1 + inset, y1)
+			var qq := t * _hex(i, v, r1 + inset, y1)
+			var c := a if (n + i) % 2 == 0 else b
+			if inward:
+				k.quad(p, q, qq, pp, c)
+			else:
+				k.quad(q, p, pp, qq, c)
+
+
+static func _hex_lid(k: CityMesh, t: Transform3D, r0: float, r1: float, y: float, c: Color, down := false) -> void:
+	for i in 6:
+		var p := t * _hex(i, 0, r1, y)
+		var q := t * _hex(i, 1, r1, y)
+		var pp := t * _hex(i, 0, r0, y)
+		var qq := t * _hex(i, 1, r0, y)
+		if down:
+			k.quad(p, q, qq, pp, c)
+		else:
+			k.quad(q, p, pp, qq, c)
 
 
 static func shrine(k: CityMesh) -> void:
@@ -480,7 +578,7 @@ static func duel_ring(k: CityMesh) -> void:
 		var pa := Vector3(cos(a), 0, sin(a))
 		var pb := Vector3(cos(b), 0, sin(b))
 		for band in bands:
-			var c: Color = band[2] if (i / 2) % 2 == 0 else band[3]
+			var c: Color = band[2] if int(i / 8.0) % 2 == 0 else band[3]
 			k.quad(t * (pb * band[0]), t * (pb * band[1]), t * (pa * band[1]), t * (pa * band[0]), c)
 		k.quad(t * (pb * 7.8 - Vector3(0, 0.07, 0)), t * (pa * 7.8 - Vector3(0, 0.07, 0)), t * (pa * 7.5), t * (pb * 7.5), CityMesh.shade(STONE, 0.1))
 		if i % 6 == 0:

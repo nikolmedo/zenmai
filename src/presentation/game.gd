@@ -10,6 +10,7 @@ var saves: SaveRepository
 
 
 func _ready() -> void:
+	I18n.setup()
 	catalog = ContentLoader.load_catalog()
 	saves = SaveRepository.new()
 
@@ -28,5 +29,5 @@ func load_slot(slot: String) -> bool:
 
 func save_slot(slot: String) -> bool:
 	var ok := session != null and saves.save(slot, session.state) == OK
-	notice.emit("Partida guardada" if ok else "No se pudo guardar la partida")
+	notice.emit(tr("Partida guardada") if ok else tr("No se pudo guardar la partida"))
 	return ok

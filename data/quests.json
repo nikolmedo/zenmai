@@ -87,7 +87,7 @@
    {
     "kind": "battle",
     "point": "estadio",
-    "objective": "Jugá la ronda 1 en el Estadio Abanico",
+    "objective": "Jugá la ronda 1 en el Estadio Marea",
     "rival": "copa_1",
     "lines": [
      [
@@ -189,7 +189,7 @@
    {
     "kind": "battle",
     "point": "estadio",
-    "objective": "Jugá la ronda 2 en el Estadio Abanico",
+    "objective": "Jugá la ronda 2 en el Estadio Marea",
     "rival": "copa_2",
     "lines": [
      [

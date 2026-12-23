@@ -131,12 +131,12 @@ func _update_guides() -> void:
 	var tracked: String = Game.session.state.tracked
 	if quests.is_active(tracked):
 		var step := quests.step(tracked)
-		var text: String = step.objective
+		var text := tr(step.objective)
 		if not quests.level_met(tracked):
-			text = "Llegá a nivel %d de artesano: buscá duelos en la calle" % step.min_level
-		hud.set_objective(Game.catalog.quests[tracked].name, text, player.global_position.distance_to(city.point(step.point).origin))
+			text = tr("Llegá a nivel %d de artesano: buscá duelos en la calle") % step.min_level
+		hud.set_objective(tr(Game.catalog.quests[tracked].name), text, player.global_position.distance_to(city.point(step.point).origin))
 	else:
-		hud.set_objective("Shiokaze", "Recorré la ciudad a tu ritmo", 0.0)
+		hud.set_objective("Shiokaze", tr("Recorré la ciudad a tu ritmo"), 0.0)
 	var target := _nearest()
 	hud.set_prompt(target.get("prompt", ""))
 
@@ -150,16 +150,16 @@ func _nearest() -> Dictionary:
 		if away < distance:
 			distance = away
 			var point: Variant = _hosts.find_key(npc)
-			best = {"npc": npc, "prompt": "Hablar con %s" % npc.npc_name}
+			best = {"npc": npc, "prompt": tr("Hablar con %s") % tr(npc.npc_name)}
 			if npc.rival_id != "":
-				best.prompt = "Desafiar a %s (nivel %d)" % [npc.npc_name, _street_level(npc.rival_id)]
+				best.prompt = tr("Desafiar a %s (nivel %d)") % [tr(npc.npc_name), _street_level(npc.rival_id)]
 			if point != null:
 				best.point = point
 	if best.is_empty():
 		for id in Game.session.quests.active():
 			var point: String = Game.session.quests.step(id).point
 			if not _hosts.has(point) and player.global_position.distance_to(city.point(point).origin) < REACH + 1.5:
-				return {"point": point, "prompt": "Investigar"}
+				return {"point": point, "prompt": tr("Investigar")}
 	return best
 
 
@@ -186,28 +186,28 @@ func _visit(point: String, npc: Npc) -> void:
 	var options: Array[String] = []
 	var actions: Array[Callable] = []
 	for id in Game.session.quests.at_point(point):
-		options.append(Game.catalog.quests[id].name)
+		options.append(tr(Game.catalog.quests[id].name))
 		actions.append(_play_quest.bind(id))
 	match point:
 		"taller":
-			options.append_array(["Pedir un remiendo", "Usar el banco de trabajo"])
+			options.append_array([tr("Pedir un remiendo"), tr("Usar el banco de trabajo")])
 			actions.append_array([_grandma, func(): _open(WorkshopScreen.new())])
 		"bazar", "boutique":
-			options.append("Ver la mercadería")
+			options.append(tr("Ver la mercadería"))
 			actions.append(_open_shop.bind(point))
 		"clinica":
-			options.append("Reparar piezas")
+			options.append(tr("Reparar piezas"))
 			actions.append(func(): _open(ClinicScreen.new()))
 		_:
 			if npc and not npc.lines.is_empty():
-				options.append("Charlar")
+				options.append(tr("Charlar"))
 				actions.append(func(): say([[npc.npc_name, npc.lines.pick_random()]]))
 	if actions.size() == 1:
 		actions[0].call()
 	elif actions.size() > 1:
-		options.append("Nada, gracias")
+		options.append(tr("Nada, gracias"))
 		_set_busy(true)
-		var choice: int = await _dialogue.ask("%s te escucha." % (npc.npc_name if npc else "Shiokaze"), options)
+		var choice: int = await _dialogue.ask(tr("%s te escucha.") % (tr(npc.npc_name) if npc else "Shiokaze"), options)
 		_set_busy(false)
 		if choice >= 0 and choice < actions.size():
 			actions[choice].call()
@@ -217,7 +217,7 @@ func _play_quest(id: String) -> void:
 	var session: GameSession = Game.session
 	var step := session.quests.step(id)
 	if not session.quests.level_met(id):
-		say([["", "Para seguir necesitás nivel %d de artesano. Los duelos en la calle y los encargos ayudan." % step.min_level]])
+		say([["", tr("Para seguir necesitás nivel %d de artesano. Los duelos en la calle y los encargos ayudan.") % step.min_level]])
 		return
 	if step.kind == "battle":
 		if not session.can_fight():
@@ -235,7 +235,7 @@ func complete_step(id: String) -> void:
 	var result: Dictionary = Game.session.advance_quest(id)
 	if result.finished:
 		Audio.play("level_up")
-		hud.toast("Capítulo completo: %s  +%d ryo" % [quest.name, result.reward.get("ryo", 0)])
+		hud.toast(tr("Capítulo completo: %s  +%d ryo") % [tr(quest.name), result.reward.get("ryo", 0)])
 	remember_position()
 	Game.save_slot("auto")
 	Game.changed.emit()
@@ -246,7 +246,7 @@ func _offer_duel(npc: Npc) -> void:
 		say([[npc.npc_name, "Así como está, tu karakuri se desarma con un estornudo. Pasá por Tres Campanadas."]])
 		return
 	_set_busy(true)
-	var choice: int = await _dialogue.ask("%s: «%s»" % [npc.npc_name, Game.catalog.rivals[npc.rival_id].intro], ["¡Dale, duelo!", "Ahora no"] as Array[String])
+	var choice: int = await _dialogue.ask("%s: «%s»" % [tr(npc.npc_name), tr(Game.catalog.rivals[npc.rival_id].intro)], [tr("¡Dale, duelo!"), tr("Ahora no")] as Array[String])
 	_set_busy(false)
 	if choice == 0:
 		battle_requested.emit(npc.rival_id, "")

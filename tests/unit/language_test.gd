@@ -1,0 +1,71 @@
+extends TestCase
+## Every visible text must exist in both languages with the same placeholders.
+
+const KEYS := ["name", "family_name", "desc", "temper", "title", "intro", "defeat", "objective"]
+
+
+func _collect(value: Variant, found: Dictionary) -> void:
+	if value is Dictionary:
+		for key in value:
+			if key in KEYS and value[key] is String:
+				found[value[key]] = true
+			elif key == "lines":
+				for line in value[key]:
+					for text in (line if line is Array else [line]):
+						found[text] = true
+			else:
+				_collect(value[key], found)
+	elif value is Array:
+		for item in value:
+			_collect(item, found)
+
+
+func test_content_is_translated() -> void:
+	var english := I18n.english_messages()
+	var found := {}
+	for table in [catalog.parts, catalog.kokoros, catalog.clothes, catalog.rivals, catalog.allies, catalog.quests, Cast.HOSTS, _neighbours()]:
+		_collect(table, found)
+	for text in found:
+		check(text == "" or english.has(text), "sin inglés: %s" % text)
+
+
+func _neighbours() -> Array:
+	return Cast.NEIGHBOURS.map(func(row): return {"name": row[1], "lines": row[4]})
+
+
+func test_code_strings_are_translated() -> void:
+	var english := I18n.english_messages()
+	var pattern := RegEx.create_from_string("(?:\\btr|I18n\\.text)\\(\"((?:[^\"\\\\]|\\\\.)+)\"\\)")
+	var files := _scripts("res://src")
+	for file in files:
+		for hit in pattern.search_all(FileAccess.get_file_as_string(file)):
+			var text := hit.get_string(1).c_unescape()
+			check(english.has(text), "%s sin inglés: %s" % [file.get_file(), text])
+	check(files.size() > 10, "no encontró scripts")
+
+
+func test_placeholders_match() -> void:
+	var pattern := RegEx.create_from_string("%[ds]|%\\.\\d+f|\\{\\w+\\}")
+	var english := I18n.english_messages()
+	for text in english:
+		var source := pattern.search_all(text).map(func(m): return m.get_string())
+		var target := pattern.search_all(english[text]).map(func(m): return m.get_string())
+		equal(target, source, text)
+
+
+func test_switching_language() -> void:
+	I18n.setup()
+	TranslationServer.set_locale("en")
+	equal(I18n.text("Coloso 2"), "Colossus 2")
+	TranslationServer.set_locale("es")
+	equal(I18n.text("Coloso 2"), "Coloso 2")
+
+
+func _scripts(folder: String) -> Array[String]:
+	var list: Array[String] = []
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(".gd"):
+			list.append(folder + "/" + file)
+	for child in DirAccess.get_directories_at(folder):
+		list.append_array(_scripts(folder + "/" + child))
+	return list
