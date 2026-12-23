@@ -6,7 +6,7 @@ signal looked(target: Battler, slot: String) ## the player is considering this t
 signal _picked(value: Variant)
 
 const BACK := "__back"
-const EDGE := 30.0
+const EDGE := 22.0
 
 var overlay := BattleOverlay.new()
 var choosing := false
@@ -37,13 +37,14 @@ func setup(battlers: Array[Battler], view: Camera3D) -> void:
 			var card := StatusCard.make(mine[i])
 			_root.add_child(card)
 			_cards[mine[i].fighter.id] = card
+			# Rivals stack under the top right corner; the player's team lines up along the bottom, below the robots.
 			card.set_anchors_preset(Control.PRESET_TOP_RIGHT if team == 1 else Control.PRESET_BOTTOM_RIGHT)
-			var step := StatusCard.SIZE.y + 8.0
-			var down := EDGE + i * step if team == 1 else -EDGE - 40.0 - (mine.size() - i) * step
-			card.offset_left = -EDGE - StatusCard.SIZE.x
-			card.offset_right = -EDGE
-			card.offset_top = down
-			card.offset_bottom = down + StatusCard.SIZE.y
+			var place := Vector2(0, EDGE + i * (StatusCard.SIZE.y + 6.0)) if team == 1 \
+				else Vector2((mine.size() - 1 - i) * -(StatusCard.SIZE.x + 6.0), -EDGE - StatusCard.SIZE.y - 40.0)
+			card.offset_left = place.x - EDGE - StatusCard.SIZE.x
+			card.offset_right = place.x - EDGE
+			card.offset_top = place.y
+			card.offset_bottom = place.y + StatusCard.SIZE.y
 	_hint = UiTheme.box(false, 8)
 	_root.add_child(_hint)
 	set_fast(false)
@@ -61,15 +62,15 @@ func set_fast(on: bool) -> void:
 	for child in _hint.get_children():
 		_hint.remove_child(child)
 		child.queue_free()
-	var plate := UiTheme.panel({"pad": Vector2(10, 3), "bolts": false, "notch": 4.0, "drop": Vector2.ZERO})
+	var plate := UiTheme.chip({"pad": Vector2(10, 2), "notch": 6.0})
 	var row := UiTheme.box(false, 8)
 	row.add_child(UiGlyph.make("tab_right"))
-	row.add_child(UiTheme.label(I18n.text("Ritmo rápido" if on else "Ritmo normal"), 16, UiTheme.SEAL_TEXT if on else UiTheme.INK, "bold"))
+	row.add_child(UiTheme.label(I18n.text("Ritmo rápido" if on else "Ritmo normal"), 15, UiTheme.AMBER if on else UiTheme.TEXT, "bold"))
 	plate.add_child(row)
 	_hint.add_child(plate)
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
 
 
 func show_order(order: Array[Fighter]) -> void:
@@ -83,7 +84,7 @@ func refresh(battler: Battler, hurt := false) -> void:
 # --- Banners ---
 
 func announce(who: Fighter, action: Dictionary) -> void:
-	var plate := UiTheme.panel({"pad": Vector2(22, 9), "bolts": false, "notch": 6.0})
+	var plate := UiTheme.chip({"pad": Vector2(20, 7), "notch": 10.0})
 	var row := UiTheme.box(false, 14)
 	plate.add_child(row)
 	var mark := Control.new()
@@ -92,16 +93,17 @@ func announce(who: Fighter, action: Dictionary) -> void:
 	row.add_child(mark)
 	var words := UiTheme.box(true, -4)
 	words.add_child(UiTheme.label(I18n.text(who.label), 16, BattleInk.TEAM[who.team], "bold"))
-	words.add_child(UiTheme.label(I18n.text(action.name), 27, UiTheme.INK, "heading"))
+	words.add_child(UiTheme.label(I18n.text(action.name), 27, UiTheme.TEXT, "heading"))
 	row.add_child(words)
-	_show_banner(plate, Control.PRESET_CENTER_BOTTOM)
+	# The command menu is closed by now, and the centre belongs to the team cards.
+	_show_banner(plate, Control.PRESET_BOTTOM_LEFT, int(EDGE))
 
 
 func _show_banner(node: Control, preset: Control.LayoutPreset, margin := 34) -> void:
 	drop_banner()
 	_banner = node
 	_root.add_child(node)
-	node.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	node.grow_horizontal = Control.GROW_DIRECTION_END if preset == Control.PRESET_BOTTOM_LEFT else Control.GROW_DIRECTION_BOTH
 	node.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	node.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, margin)
 	node.modulate.a = 0.0
@@ -120,8 +122,8 @@ func introduce(rival: Dictionary) -> void:
 	var column := UiTheme.box(true, 6)
 	plate.add_child(column)
 	var row := UiTheme.box(false, 16)
-	row.add_child(UiTheme.label(I18n.text(rival.name), 38, UiTheme.INK, "heading"))
-	var role := UiTheme.label(I18n.text(rival.title), 20, UiTheme.SEAL_TEXT, "bold")
+	row.add_child(UiTheme.label(I18n.text(rival.name), 38, UiTheme.TEXT, "heading"))
+	var role := UiTheme.label(I18n.text(rival.title), 20, UiTheme.CYAN, "bold")
 	role.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(role)
 	column.add_child(row)
@@ -132,8 +134,8 @@ func introduce(rival: Dictionary) -> void:
 	_show_banner(plate, Control.PRESET_CENTER_BOTTOM, 60)
 
 
-## Big vermilion stamp that lands on the page.
-func stamp(words: String, tone := UiTheme.SEAL) -> void:
+## Big plate that lands on the scene.
+func stamp(words: String, tone := UiTheme.AMBER) -> void:
 	var seal := Control.new()
 	var font := UiTheme.heading_font()
 	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 84).x + 90.0
@@ -141,15 +143,14 @@ func stamp(words: String, tone := UiTheme.SEAL) -> void:
 	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	seal.draw.connect(func() -> void:
 		var box := Rect2(0, 0, wide, 150)
-		seal.draw_colored_polygon(UiNotch.outline(box, 14.0), Color(UiTheme.SHEET, 0.94))
-		for line: Array in [[-7.0, 7.0], [-18.0, 2.0]]:
+		seal.draw_colored_polygon(UiNotch.outline(box, 14.0), Color(UiTheme.DEEP, 0.88))
+		for line: Array in [[0.0, 4.0], [-10.0, 1.5]]:
 			var edge := UiNotch.outline(box.grow(line[0]), 14.0)
 			edge.append(edge[0])
 			seal.draw_polyline(edge, tone, line[1], true)
 		BattleInk.text(seal, box.get_center(), words, 84, tone, HORIZONTAL_ALIGNMENT_CENTER, font))
 	_show_banner(seal, Control.PRESET_CENTER_BOTTOM, 90)
 	seal.pivot_offset = Vector2(wide * 0.5, 75)
-	seal.rotation = -0.05
 	seal.scale = Vector2.ONE * 1.7
 	seal.create_tween().tween_property(seal, "scale", Vector2.ONE, 0.16).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
 
@@ -221,21 +222,21 @@ func _aim_at(slot: String, target: Battler) -> void:
 
 
 func _open_actions(battle: Battle, actor: Fighter, can_surrender: bool, last: String) -> void:
-	var plate := UiTheme.panel({"pad": Vector2(24, 18)})
+	var plate := UiTheme.panel({"pad": Vector2(18, 14), "fill": Color(UiTheme.GLASS, 0.88)})
 	var column := UiTheme.box(true, 0)
 	plate.add_child(column)
 	var head := UiTheme.box(false, 12)
-	var title := UiTheme.label(I18n.text("Orden de trabajo"), 28, UiTheme.INK, "heading")
+	var title := UiTheme.label(I18n.text("Orden de trabajo"), 22, UiTheme.TEXT, "heading")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var stock := Control.new()
-	stock.custom_minimum_size = Vector2(150, 44)
-	stock.draw.connect(func() -> void: BattleInk.coils(stock, Vector2(14, 20), 30, actor.cuerda, Fighter.MAX_CUERDA, 25))
+	stock.custom_minimum_size = Vector2(120, 36)
+	stock.draw.connect(func() -> void: BattleInk.coils(stock, Vector2(10, 16), 22, actor.cuerda, Fighter.MAX_CUERDA, 20))
 	head.add_child(stock)
 	column.add_child(head)
-	column.add_child(UiTheme.rule(UiTheme.INK))
-	var detail := UiTheme.paragraph("", 17, UiTheme.INK)
-	detail.custom_minimum_size = Vector2(440, 74)
+	column.add_child(UiTheme.rule())
+	var detail := UiTheme.paragraph("", 15, UiTheme.SOFT)
+	detail.custom_minimum_size = Vector2(372, 56)
 	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var rows: Array[ActionRow] = []
 	for action in battle.actions(actor):
@@ -262,23 +263,20 @@ func _open_actions(battle: Battle, actor: Fighter, can_surrender: bool, last: St
 
 
 func _open_targets(foes: Array[Battler], action: Dictionary, last: Battler) -> void:
-	var plate := UiTheme.panel({"pad": Vector2(24, 18)})
+	var plate := UiTheme.panel({"pad": Vector2(18, 14), "fill": Color(UiTheme.GLASS, 0.88)})
 	var column := UiTheme.box(true, 8)
 	plate.add_child(column)
-	column.add_child(UiTheme.label(I18n.text("Blanco: %s") % I18n.text(action.name), 25, UiTheme.INK, "heading"))
-	column.add_child(UiTheme.rule(UiTheme.INK))
+	column.add_child(UiTheme.label(I18n.text("Blanco: %s") % I18n.text(action.name), 21, UiTheme.TEXT, "heading"))
+	column.add_child(UiTheme.rule())
 	var focus: Button
 	for foe in foes:
 		var row := UiButton.make(I18n.text(foe.fighter.label), func() -> void: _picked.emit(foe))
-		row.custom_minimum_size = Vector2(440, 56)
+		row.custom_minimum_size = Vector2(372, 48)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.focus_entered.connect(_aim_at.bind("torso", foe))
 		row.draw.connect(func() -> void:
 			var ratio: float = float(foe.hp.torso) / foe.fighter.parts.torso.max_hp
-			var bar := Rect2(row.size.x - 176, row.size.y * 0.5 - 8, 150, 16)
-			row.draw_rect(bar, UiTheme.AGED)
-			row.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), BattleInk.health(ratio))
-			row.draw_rect(bar, UiTheme.INK, false, 1.8))
+			UiStatBar.paint(row, Rect2(row.size.x - 146, row.size.y * 0.5 - 5, 124, 10), ratio, BattleInk.health(ratio)))
 		column.add_child(row)
 		if focus == null or foe == last:
 			focus = row
@@ -290,7 +288,7 @@ func _confirm_surrender() -> bool:
 	var plate := UiTheme.panel({"pad": Vector2(28, 22)})
 	var column := UiTheme.box(true, 12)
 	plate.add_child(column)
-	column.add_child(UiTheme.label(I18n.text("¿Rendirse?"), 28, UiTheme.INK, "heading"))
+	column.add_child(UiTheme.label(I18n.text("¿Rendirse?"), 28, UiTheme.TEXT, "heading"))
 	var words := UiTheme.paragraph(I18n.text("El duelo termina en derrota y tu robot vuelve con el pecho roto."), 19)
 	words.custom_minimum_size = Vector2(420, 60)
 	column.add_child(words)

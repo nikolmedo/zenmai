@@ -1,16 +1,16 @@
 class_name PartDiagram
 extends Control
-## Exploded sheet of the target. Every part is a focusable label tied to the drawing by a leader line.
+## Hologram of the target. Every part is a focusable label tied to the drawing by a leader line.
 
 signal chosen(slot: String)
 signal focused(slot: String)
 
-const SIZE := Vector2(724, 640)
-const LABEL := Vector2(196, 92)
-const PLACES := {"head": Vector2(32, 100), "arm_r": Vector2(32, 262), "torso": Vector2(496, 168), "arm_l": Vector2(496, 334), "legs": Vector2(32, 446)}
+const SIZE := Vector2(570, 500)
+const LABEL := Vector2(160, 74)
+const PLACES := {"head": Vector2(22, 78), "arm_r": Vector2(22, 208), "torso": Vector2(388, 130), "arm_l": Vector2(388, 260), "legs": Vector2(22, 338)}
 const ANCHORS := {"head": Vector2(36, 16), "arm_r": Vector2(9, 84), "torso": Vector2(66, 54), "arm_l": Vector2(91, 86), "legs": Vector2(33, 126)}
-const DRAWING := Vector2(232, 124)
-const SCALE := 2.6
+const DRAWING := Vector2(187, 112)
+const SCALE := 2.02
 
 var _target: Battler
 var _facts := {} ## slot -> {hp, max, damage, breaks, works}
@@ -20,7 +20,7 @@ var _hits := 1
 var _factor := 1.0
 var _lit := "torso"
 var _labels := {}
-var _paper := UiNotch.make({"fill": Color("f1f5f7"), "bolts": true, "notch": 16.0, "drop": Vector2(5, 6)})
+var _paper := UiNotch.make({"brackets": true, "notch": 18.0, "fill": Color(UiTheme.GLASS, 0.88)})
 
 
 func _init() -> void:
@@ -84,26 +84,28 @@ func focus_part(slot := "torso") -> void:
 
 func _draw() -> void:
 	draw_style_box(_paper, Rect2(Vector2.ZERO, SIZE))
-	BattleInk.graph(self, Rect2(20, 78, SIZE.x - 40, SIZE.y - 158))
-	BattleInk.text(self, Vector2(34, 44), I18n.text("¿Dónde pega %s?") % _title, 25, UiTheme.INK, HORIZONTAL_ALIGNMENT_LEFT, UiTheme.heading_font(), 410)
-	BattleInk.text(self, Vector2(SIZE.x - 34, 44), I18n.text(_target.fighter.label), 20, BattleInk.TEAM[_target.fighter.team], HORIZONTAL_ALIGNMENT_RIGHT, null, 170)
-	draw_line(Vector2(20, 76), Vector2(SIZE.x - 20, 76), UiTheme.INK, 2.0)
-	var axis := Color(UiTheme.SEAL, 0.55)
-	draw_dashed_line(DRAWING + Vector2(50, -6) * SCALE, DRAWING + Vector2(50, 146) * SCALE, axis, 1.3, 12.0)
-	BattleInk.dimension(self, DRAWING + Vector2(26, 148) * SCALE, DRAWING + Vector2(74, 148) * SCALE, Color(UiTheme.INK, 0.55), 5.0)
+	BattleInk.text(self, Vector2(24, 32), I18n.text("¿Dónde pega %s?") % _title, 21, UiTheme.TEXT, HORIZONTAL_ALIGNMENT_LEFT, UiTheme.heading_font(), 370)
+	BattleInk.text(self, Vector2(SIZE.x - 24, 32), I18n.text(_target.fighter.label), 17, BattleInk.TEAM[_target.fighter.team], HORIZONTAL_ALIGNMENT_RIGHT, null, 140)
+	draw_line(Vector2(20, 58), Vector2(SIZE.x - 20, 58), UiTheme.LINE, 1.0)
+	# Projector rings under the hologram.
+	var foot := DRAWING + Vector2(50, 139) * SCALE
+	for ring: Array in [[84.0, 0.5], [60.0, 0.25]]:
+		draw_set_transform(foot, 0.0, Vector2(1.0, 0.2))
+		draw_arc(Vector2.ZERO, ring[0], 0, TAU, 40, Color(UiTheme.CYAN, ring[1]), 2.0, true)
+	draw_set_transform(Vector2.ZERO)
 	var ratios := {}
 	for slot: String in _facts:
 		ratios[slot] = float(_facts[slot].hp) / _facts[slot].max
 	BattleInk.draw_figure(self, DRAWING, SCALE, ratios, _lit, _target.tint)
 	for slot: String in PLACES:
 		var tip: Vector2 = DRAWING + ANCHORS[slot] * SCALE
-		var left: bool = PLACES[slot].x < 200
+		var left: bool = PLACES[slot].x < 160
 		var start: Vector2 = PLACES[slot] + Vector2(LABEL.x if left else 0.0, LABEL.y * 0.5)
 		var elbow := Vector2(start.x + (12 if left else -12), start.y)
-		var tone := UiTheme.SEAL if slot == _lit else Color(UiTheme.INK, 0.6)
-		draw_polyline(PackedVector2Array([start, elbow, tip]), tone, 3.0 if slot == _lit else 1.5, true)
+		var tone := UiTheme.AMBER if slot == _lit else Color(UiTheme.CYAN, 0.55)
+		draw_polyline(PackedVector2Array([start, elbow, tip]), tone, 2.5 if slot == _lit else 1.2, true)
 		draw_circle(tip, 5.0 if slot == _lit else 3.5, tone)
-	draw_line(Vector2(20, SIZE.y - 72), Vector2(SIZE.x - 20, SIZE.y - 72), UiTheme.INK, 2.0)
+	draw_line(Vector2(20, SIZE.y - 52), Vector2(SIZE.x - 20, SIZE.y - 52), UiTheme.LINE, 1.0)
 	var words := I18n.text("Precisión %d %%") % roundi(_chance * 100)
 	if _factor > 1.0:
 		words += "   ·   " + I18n.text("Elemento a favor ×1,35")
@@ -111,33 +113,25 @@ func _draw() -> void:
 		words += "   ·   " + I18n.text("Elemento en contra ×0,75")
 	if _target.fighter.guard > 0.0:
 		words += "   ·   " + I18n.text("Guardia −%d %%") % roundi(_target.fighter.guard * 100)
-	BattleInk.text(self, Vector2(34, SIZE.y - 43), words, 20, UiTheme.GOOD if _factor > 1.0 else (UiTheme.SEAL_TEXT if _factor < 1.0 else UiTheme.INK), HORIZONTAL_ALIGNMENT_LEFT, null, SIZE.x - 68)
+	BattleInk.text(self, Vector2(24, SIZE.y - 27), words, 17, UiTheme.GOOD if _factor > 1.0 else (UiTheme.DANGER if _factor < 1.0 else UiTheme.TEXT), HORIZONTAL_ALIGNMENT_LEFT, null, SIZE.x - 48)
 
 
 func _draw_label(label: Button, slot: String) -> void:
 	var fact: Dictionary = _facts[slot]
 	var lit := label.has_focus()
-	var shape := PackedVector2Array([Vector2.ZERO, Vector2(LABEL.x - 14, 0), Vector2(LABEL.x, 14), LABEL, Vector2(14, LABEL.y), Vector2(0, LABEL.y - 14)])
-	label.draw_colored_polygon(shape, BattleInk.LIT if lit else (Color.WHITE if fact.works else Color("d5d6de")))
-	shape.append(shape[0])
-	label.draw_polyline(shape, UiTheme.SEAL if lit else UiTheme.INK, 3.5 if lit else 1.8, true)
-	BattleInk.text(label, Vector2(14, 20), I18n.text(UiTheme.SLOT_NAMES[slot]), 19)
+	label.draw_style_box(UiNotch.make({"fill": UiTheme.RAISED.lerp(Color(UiTheme.AMBER, 0.9), 0.26 if lit else 0.0) if fact.works else Color(UiTheme.RAISED, 0.35),
+		"line": UiTheme.AMBER if lit else UiTheme.LINE, "width": 2.5 if lit else 1.3}), Rect2(Vector2.ZERO, LABEL))
+	BattleInk.text(label, Vector2(12, 16), I18n.text(UiTheme.SLOT_NAMES[slot]), 16)
 	if not fact.works:
-		BattleInk.text(label, Vector2(14, 54), I18n.text("Rota"), 22, UiTheme.SEAL_TEXT, HORIZONTAL_ALIGNMENT_LEFT, UiTheme.heading_font())
+		BattleInk.text(label, Vector2(12, 46), I18n.text("Rota"), 19, UiTheme.DANGER, HORIZONTAL_ALIGNMENT_LEFT, UiTheme.heading_font())
 		return
-	BattleInk.text(label, Vector2(LABEL.x - 14, 20), "%d/%d" % [fact.hp, fact.max], 16, UiTheme.SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
-	var bar := Rect2(14, 35, LABEL.x - 28, 12)
-	var left: float = bar.size.x * fact.hp / fact.max
-	var loss := minf(left, bar.size.x * fact.damage * _hits / fact.max)
-	label.draw_rect(bar, UiTheme.AGED.darkened(0.08))
-	label.draw_rect(Rect2(bar.position, Vector2(left, bar.size.y)), BattleInk.health(float(fact.hp) / fact.max))
-	# Hatched stretch: what this attack would take on average.
-	var x := left - loss
-	label.draw_rect(Rect2(bar.position + Vector2(x, 0), Vector2(loss, bar.size.y)), UiTheme.SHEET)
-	while x < left - 1.0:
-		label.draw_line(bar.position + Vector2(x, bar.size.y), bar.position + Vector2(minf(x + 7, left), 0), UiTheme.SEAL, 2.0)
-		x += 6.0
-	label.draw_rect(bar, UiTheme.INK, false, 1.6)
-	BattleInk.text(label, Vector2(14, 69), I18n.text("Daño ~%d") % fact.damage + (" ×%d" % _hits if _hits > 1 else ""), 16)
+	BattleInk.text(label, Vector2(LABEL.x - 12, 16), "%d/%d" % [fact.hp, fact.max], 14, UiTheme.SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
+	var bar := Rect2(12, 30, LABEL.x - 24, 10)
+	var left: float = float(fact.hp) / fact.max
+	var rest := maxf(left - float(fact.damage) * _hits / fact.max, 0.0)
+	UiStatBar.paint(label, bar, rest, BattleInk.health(left))
+	# White stretch: what this attack would take on average.
+	UiStatBar.paint(label, bar, left, Color.WHITE, 10, rest, false)
+	BattleInk.text(label, Vector2(12, 57), I18n.text("Daño ~%d") % fact.damage + (" ×%d" % _hits if _hits > 1 else ""), 14)
 	if fact.breaks:
-		BattleInk.text(label, Vector2(LABEL.x - 14, 69), I18n.text("ROMPE"), 14, UiTheme.SEAL_TEXT, HORIZONTAL_ALIGNMENT_RIGHT, UiTheme.heading_font())
+		BattleInk.text(label, Vector2(LABEL.x - 12, 57), I18n.text("ROMPE"), 13, UiTheme.DANGER, HORIZONTAL_ALIGNMENT_RIGHT, UiTheme.heading_font())

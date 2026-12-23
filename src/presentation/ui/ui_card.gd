@@ -1,64 +1,123 @@
 class_name UiCard
 extends UiButton
-## Row for an item: icon plate, name, small line, gauge, and price or status at the right.
+## Item on a list. `create` makes a wide row; with data.tile it is a grid card led by a picture of the item.
+
+const TILE := Vector2(164, 158)
 
 var key: Variant ## uid or id, used to restore focus after a rebuild
 
 
-## data: icon, tint, title, note, level?, health? (0-1), tag?, tag_color?, price?, affordable?, locked?, swatch?
+## data: icon, tint, title, note, family?, slot?, tile?, level?, count?, health? (0-1), tag?, tag_color?, chosen?, price?, affordable?, locked?, lack?
 static func create(item_key: Variant, data: Dictionary, action: Callable) -> UiCard:
 	var card := UiCard.new()
 	card.key = item_key
 	card.sound = ""
-	card.custom_minimum_size = Vector2(300, 88)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.pressed.connect(action)
 	var locked: bool = data.get("locked", false)
+	var chosen: bool = data.get("tag", "") != "" and data.get("tag_color", UiTheme.AMBER) == UiTheme.AMBER
 	for state in ["normal", "hover", "pressed"]:
-		card.add_theme_stylebox_override(state, UiNotch.make({
-			"fill": UiTheme.AGED if state == "pressed" else (Color("eee2c8") if locked else (Color.WHITE if state == "hover" else UiTheme.SHEET)),
-			"line": Color(UiTheme.INK, 0.45 if locked else 1.0), "drop": Vector2(2, 3)}))
+		var fill := UiTheme.RAISED.lightened(0.08) if state == "hover" else UiTheme.RAISED
+		if chosen:
+			fill = fill.lerp(Color(UiTheme.AMBER, fill.a), 0.24)
+		card.add_theme_stylebox_override(state, UiNotch.make({"fill": Color(fill, 0.45) if locked else fill, "width": 2.0 if chosen else 1.3,
+			"line": UiTheme.AMBER if chosen else (Color(UiTheme.TEXT, 0.16) if locked else UiTheme.LINE), "notch": 12.0}))
+	card.add_theme_stylebox_override("focus", UiTheme.ring(12.0))
+	if data.get("tile", false):
+		card._fill_tile(data, locked)
+	else:
+		card._fill_row(data, locked)
+	return card
+
+
+## Picture of the part when the item is one, or its icon.
+static func picture(data: Dictionary, side: float) -> Control:
+	if data.has("family"):
+		return UiShot.part(data.family, data.slot, data.tint)
+	if data.has("robot"):
+		var families := {}
+		for slot in Catalog.SLOTS:
+			families[slot] = data.robot
+		return UiShot.robot(families, data.tint)
+	return UiPlate.make(data.get("icon", "gear"), data.get("tint", UiTheme.CYAN), side)
+
+
+func _fill_tile(data: Dictionary, locked: bool) -> void:
+	custom_minimum_size = TILE
+	var column := UiTheme.box(true, 1)
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.offset_left = 11
+	column.offset_right = -11
+	column.offset_top = 7
+	column.offset_bottom = -7
+	add_child(column)
+	column.add_child(_line(data.title, 16, UiTheme.SOFT if locked else UiTheme.TEXT, "bold"))
+	column.add_child(_line(data.get("note", ""), 13, UiTheme.SOFT))
+	var art := picture(data, 66)
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if locked:
+		art.modulate = Color(1, 1, 1, 0.45)
+	column.add_child(art)
+	if data.has("health"):
+		var gauge := UiStatBar.make(data.health, UiStatBar.health_color(data.health), 6)
+		column.add_child(gauge)
+	var foot := UiTheme.box(false, 6)
+	foot.custom_minimum_size.y = 22
+	column.add_child(foot)
+	if data.has("level"):
+		foot.add_child(UiTheme.label(UiTheme.t("Nv. %d") % data.level, 15, UiTheme.CYAN, "heading"))
+	elif data.has("count"):
+		foot.add_child(UiTheme.label(UiTheme.t("Tenés %d") % data.count, 13, UiTheme.SOFT, "bold"))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(gap)
+	if data.get("tag", "") != "":
+		var tag := UiSeal.make(data.tag, data.get("tag_color", UiTheme.AMBER), 13)
+		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		foot.add_child(tag)
+	if data.has("price"):
+		foot.add_child(_price(data, locked, 17))
+
+
+func _fill_row(data: Dictionary, locked: bool) -> void:
+	custom_minimum_size = Vector2(300, 84)
 	var row := UiTheme.box(false, 16)
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 14
 	row.offset_right = -18
-	card.add_child(row)
-	var plate := UiPlate.make(data.get("icon", "gear"), data.get("tint", UiTheme.INDIGO), 60)
-	row.add_child(plate)
+	add_child(row)
+	var art := picture(data, 56)
+	if art is UiShot:
+		art.custom_minimum_size = Vector2(96, 72)
+	row.add_child(art)
 	var words := UiTheme.box(true, 2)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(words)
-	var title := UiTheme.label(data.title, 22, UiTheme.INK, "bold")
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	words.add_child(title)
+	words.add_child(_line(data.title, 21, UiTheme.SOFT if locked else UiTheme.TEXT, "bold"))
 	if data.get("note", "") != "":
-		var note := UiTheme.label(data.note, 18, UiTheme.SOFT)
-		note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		words.add_child(note)
-	if data.has("health"):
-		words.add_child(UiStatBar.make(data.health, UiStatBar.health_color(data.health), 9, false))
-	var side := UiTheme.box(true, 4)
-	side.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(side)
+		words.add_child(_line(data.note, 17, UiTheme.SOFT))
 	if data.get("tag", "") != "":
-		var seal := UiSeal.make(data.tag, data.get("tag_color", UiTheme.SEAL), 16)
-		seal.size_flags_horizontal = Control.SIZE_SHRINK_END
-		side.add_child(seal)
+		var seal := UiSeal.make(data.tag, data.get("tag_color", UiTheme.AMBER), 15)
+		seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(seal)
 	if data.has("level"):
-		var level := UiTheme.label(UiTheme.t("Nv. %d") % data.level, 20, UiTheme.INDIGO, "heading")
-		level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		side.add_child(level)
+		row.add_child(UiTheme.label(UiTheme.t("Nv. %d") % data.level, 19, UiTheme.CYAN, "heading"))
 	if data.has("price"):
-		var can: bool = data.get("affordable", true) and not locked
-		var ink := UiTheme.INK if can else UiTheme.SEAL_TEXT
-		var line := UiTheme.box(false, 7)
-		line.alignment = BoxContainer.ALIGNMENT_END
-		line.add_child(UiIcon.make("lock" if locked else "ryo", 22, ink))
-		line.add_child(UiTheme.label(UiTheme.money(data.price), 23, ink, "heading"))
-		side.add_child(line)
-		if not can and data.get("lack", "") != "":
-			var lack := UiTheme.label(data.lack, 16, UiTheme.SEAL_TEXT)
-			lack.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			side.add_child(lack)
-	return card
+		row.add_child(_price(data, locked, 21))
+
+
+static func _line(text: String, points: int, color: Color, style := "body") -> Label:
+	var node := UiTheme.label(text, points, color, style)
+	node.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return node
+
+
+## A red price already says it is out of reach; the detail panel gives the missing amount.
+static func _price(data: Dictionary, locked: bool, points: int) -> Control:
+	var can: bool = data.get("affordable", true) and not locked
+	var ink := UiTheme.TEXT if can else UiTheme.DANGER
+	var line := UiTheme.box(false, 5)
+	line.add_child(UiIcon.make("lock" if locked else "ryo", points, ink if not can else UiTheme.CYAN))
+	line.add_child(UiTheme.label(data.lack if locked else UiTheme.money(data.price), points, ink, "heading"))
+	return line

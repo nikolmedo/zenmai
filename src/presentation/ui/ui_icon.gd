@@ -1,12 +1,12 @@
 class_name UiIcon
 extends Control
-## Vector icons in ink, drawn on a unit square. paint() lets other controls reuse them.
+## Vector icons, drawn on a unit square. paint() lets other controls reuse them.
 
 var id := ""
-var color := UiTheme.INK
+var color := UiTheme.TEXT
 
 
-static func make(icon_id: String, side := 28.0, tint := UiTheme.INK) -> UiIcon:
+static func make(icon_id: String, side := 28.0, tint := UiTheme.TEXT) -> UiIcon:
 	var node := UiIcon.new()
 	node.id = icon_id
 	node.color = tint

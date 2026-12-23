@@ -1,9 +1,9 @@
 class_name UiPlate
 extends Control
-## Coloured hex plate holding an icon, like a bolted part tag.
+## Dark hex plate with a coloured rim holding an icon.
 
 var icon := ""
-var tint := UiTheme.INDIGO
+var tint := UiTheme.CYAN
 
 
 static func make(icon_id: String, color: Color, side := 60.0) -> UiPlate:
@@ -17,14 +17,14 @@ static func make(icon_id: String, color: Color, side := 60.0) -> UiPlate:
 
 
 func _draw() -> void:
-	var side := minf(size.x, size.y)
-	var center := size * 0.5
-	var ring := UiIcon.hexagon(center, side * 0.52, PI / 6.0)
-	draw_colored_polygon(ring, tint)
+	paint(self, size * 0.5, minf(size.x, size.y), icon, tint)
+
+
+static func paint(ci: CanvasItem, center: Vector2, side: float, icon_id: String, color: Color) -> void:
+	# Very dark dyes would vanish against the glass.
+	var ink := color.lightened(0.35) if color.get_luminance() < 0.12 else color
+	var ring := UiIcon.hexagon(center, side * 0.5, PI / 6.0)
+	ci.draw_colored_polygon(ring, UiTheme.DEEP.lerp(color, 0.22))
 	ring.append(ring[0])
-	draw_polyline(ring, UiTheme.INK, 2.0, true)
-	var inner := UiIcon.hexagon(center, side * 0.44, PI / 6.0)
-	inner.append(inner[0])
-	draw_polyline(inner, Color(UiTheme.SHEET, 0.6), 1.3, true)
-	var ink := UiTheme.INK if tint.get_luminance() > 0.45 else UiTheme.SHEET
-	UiIcon.paint(self, icon, Rect2(center - Vector2(side, side) * 0.27, Vector2(side, side) * 0.54), ink)
+	ci.draw_polyline(ring, ink, maxf(side * 0.035, 1.5), true)
+	UiIcon.paint(ci, icon_id, Rect2(center - Vector2(side, side) * 0.27, Vector2(side, side) * 0.54), ink)

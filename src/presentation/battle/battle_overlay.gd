@@ -46,7 +46,7 @@ func _draw() -> void:
 		spot.y = clampf(spot.y, 120.0, size.y - 60.0)
 		draw_set_transform(spot, note.drift * 0.002, Vector2.ONE * pop)
 		var base := Vector2(-wide * 0.5, note.size * 0.35)
-		draw_string_outline(font, base, note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size, 14, Color(UiTheme.INK, fade))
+		draw_string_outline(font, base, note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size, 14, Color(UiTheme.DEEP, fade))
 		draw_string(font, base, note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size, Color(note.tone, fade))
 	draw_set_transform(Vector2.ZERO)
 
@@ -57,9 +57,9 @@ func _callipers(point: Vector3) -> void:
 		return
 	var at := view.unproject_position(point)
 	var r := 46.0 + sin(_clock * 5.0) * 4.0
-	for layer: Array in [[9.0, UiTheme.INK], [4.5, Color("ffc65c")]]:
+	for layer: Array in [[7.0, UiTheme.DEEP], [3.0, UiTheme.AMBER]]:
 		for side: float in [-1.0, 1.0]:
 			draw_polyline(PackedVector2Array([at + Vector2(side * r * 0.45, -r), at + Vector2(side * r, -r * 0.55), at + Vector2(side * r, r * 0.55), at + Vector2(side * r * 0.45, r)]), layer[1], layer[0], true)
 			draw_line(at + Vector2(side * r, 0), at + Vector2(side * (r + 22), 0), layer[1], layer[0], true)
-	draw_circle(at, 6.0, UiTheme.INK)
-	draw_circle(at, 3.6, UiTheme.SEAL)
+	draw_circle(at, 6.0, UiTheme.DEEP)
+	draw_circle(at, 3.6, UiTheme.AMBER)

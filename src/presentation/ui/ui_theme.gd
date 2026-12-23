@@ -1,20 +1,19 @@
 class_name UiTheme
 extends RefCounted
-## Workshop manual look: palette, fonts and the shared Theme, all built in code.
+## Dark glass look: palette, fonts and the shared Theme, all built in code.
 
-const INK := Color("1f2440")
-const SOFT := Color("55546a") ## secondary text
-const INDIGO := Color("34508c")
-const SEA := Color("2f9fa8")
-const PAPER := Color("f3eddd")
-const SHEET := Color("fcf9f0")
-const AGED := Color("e2dac5")
-const SEAL := Color("c6402a") ## vermilion deep enough for cream lettering
-const SEAL_TEXT := Color("a9321f")
-const GOOD := Color("3d7a35")
-const BRASS := Color("c9984a")
-const WOOD := Color("8a5a3c")
-const ELEMENTS := {"golpe": Color("c6402a"), "disparo": Color("b07a22"), "corte": Color("1f7f8a"), "chispa": Color("76559f")}
+const TEXT := Color("f2f8fb")
+const SOFT := Color("9fb6c6") ## secondary text
+const CYAN := Color("5fe0e6")
+const AMBER := Color("ffb83d") ## only for what is chosen or equipped
+const DANGER := Color("ff6b57")
+const GOOD := Color("63d98a")
+const DEEP := Color("0b1420") ## lettering over bright fills
+const GLASS := Color(0.063, 0.11, 0.169, 0.8)
+const RAISED := Color(0.13, 0.215, 0.3, 0.86) ## controls lying on glass
+const LINE := Color(0.373, 0.878, 0.902, 0.42)
+const TRACK := Color(1, 1, 1, 0.13) ## empty stretch of a gauge
+const ELEMENTS := {"golpe": Color("ff7350"), "disparo": Color("ffd24d"), "corte": Color("58b4ff"), "chispa": Color("c08bff")}
 const ELEMENT_NAMES := {"golpe": "Golpe", "disparo": "Disparo", "corte": "Corte", "chispa": "Chispa", "": "Apoyo"}
 const SLOT_NAMES := {"head": "Cabeza", "torso": "Pecho", "arm_r": "Brazo der.", "arm_l": "Brazo izq.", "legs": "Piernas"}
 
@@ -36,7 +35,7 @@ static func bold_font() -> Font:
 	return _bold
 
 
-## Drafting-table lettering: the DIN family used in technical drawings.
+## Technical sans of the DIN family.
 static func heading_font() -> Font:
 	if _heading == null:
 		_heading = _system(["Bahnschrift", "DIN Alternate", "DIN Condensed", "Segoe UI", "Roboto Condensed", "Noto Sans"], 700)
@@ -60,7 +59,7 @@ static func t(source: String) -> String:
 	return whole if whole != source else I18n.text(source)
 
 
-static func label(text: String, size := 20, color := INK, style := "body") -> Label:
+static func label(text: String, size := 20, color := TEXT, style := "body") -> Label:
 	var node := Label.new()
 	node.text = t(text)
 	node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -72,7 +71,7 @@ static func label(text: String, size := 20, color := INK, style := "body") -> La
 
 
 ## Multi-line label. It needs a width to wrap against, given by its container.
-static func paragraph(text: String, size := 20, color := INK) -> Label:
+static func paragraph(text: String, size := 20, color := TEXT) -> Label:
 	var node := label(text, size, color)
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	node.custom_minimum_size.x = 120
@@ -88,17 +87,23 @@ static func box(vertical: bool, gap := 12) -> BoxContainer:
 
 static func panel(options := {}) -> PanelContainer:
 	var node := PanelContainer.new()
-	var base := {"fill": SHEET, "notch": 14.0, "bolts": true, "pad": Vector2(26, 22), "drop": Vector2(4, 5)}
+	var base := {"notch": 18.0, "brackets": true, "pad": Vector2(24, 20)}
 	base.merge(options, true)
 	node.add_theme_stylebox_override("panel", UiNotch.make(base))
 	return node
 
 
-## Thin hand-ruled divider.
-static func rule(color := Color(INK, 0.28)) -> Control:
+## Small plate without brackets, for notes, tags and the HUD.
+static func chip(options := {}) -> PanelContainer:
+	var base := {"notch": 8.0, "brackets": false, "pad": Vector2(16, 8)}
+	base.merge(options, true)
+	return panel(base)
+
+
+static func rule(color := Color(CYAN, 0.25)) -> Control:
 	var node := ColorRect.new()
 	node.color = color
-	node.custom_minimum_size.y = 1.5
+	node.custom_minimum_size.y = 1.0
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return node
 
@@ -112,54 +117,57 @@ static func money(amount: int) -> String:
 	return ("-" if amount < 0 else "") + digits + out
 
 
+## Ring around the focused control.
+static func ring(notch := 10.0) -> UiNotch:
+	return UiNotch.make({"fill": Color.TRANSPARENT, "line": Color("d9fdff"), "width": 2.5, "notch": notch, "grow": 3.0, "glow": 9.0})
+
+
 static func theme() -> Theme:
 	if _theme:
 		return _theme
 	var t := Theme.new()
 	t.default_font = body_font()
 	t.default_font_size = 20
-	t.set_color("font_color", "Label", INK)
-	t.set_stylebox("panel", "PanelContainer", UiNotch.make({"fill": SHEET, "bolts": true, "notch": 14.0, "pad": Vector2(26, 22)}))
-	var ring := UiNotch.make({"fill": Color.TRANSPARENT, "line": SEAL, "width": 4.0, "notch": 9.0, "grow": 4.0})
+	t.set_color("font_color", "Label", TEXT)
+	t.set_stylebox("panel", "PanelContainer", UiNotch.make({"notch": 18.0, "brackets": true, "pad": Vector2(24, 20)}))
+	var inks := ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]
 	var pad := Vector2(22, 9)
 	t.set_font("font", "Button", bold_font())
-	t.set_font_size("font_size", "Button", 21)
-	t.set_stylebox("normal", "Button", UiNotch.make({"fill": SHEET, "pad": pad, "drop": Vector2(2, 3)}))
-	t.set_stylebox("hover", "Button", UiNotch.make({"fill": Color.WHITE, "pad": pad, "drop": Vector2(2, 3)}))
-	t.set_stylebox("pressed", "Button", UiNotch.make({"fill": AGED, "pad": pad}))
-	t.set_stylebox("disabled", "Button", UiNotch.make({"fill": Color(AGED, 0.55), "line": Color(INK, 0.35), "pad": pad}))
-	t.set_stylebox("focus", "Button", ring)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		t.set_color(state, "Button", INK)
-	t.set_color("font_disabled_color", "Button", Color(INK, 0.5))
-	# Vermilion stamp for the main action of a screen.
+	t.set_font_size("font_size", "Button", 20)
+	t.set_stylebox("normal", "Button", UiNotch.make({"fill": RAISED, "pad": pad}))
+	t.set_stylebox("hover", "Button", UiNotch.make({"fill": RAISED.lightened(0.08), "line": CYAN, "pad": pad}))
+	t.set_stylebox("pressed", "Button", UiNotch.make({"fill": RAISED.darkened(0.3), "line": CYAN, "pad": pad}))
+	t.set_stylebox("disabled", "Button", UiNotch.make({"fill": Color(RAISED, 0.4), "line": Color(TEXT, 0.16), "pad": pad}))
+	t.set_stylebox("focus", "Button", ring())
+	for ink in inks:
+		t.set_color(ink, "Button", TEXT)
+	t.set_color("font_disabled_color", "Button", Color(TEXT, 0.4))
+	# Main action of a screen: solid cyan.
 	t.set_type_variation("StampButton", "Button")
 	t.set_font("font", "StampButton", heading_font())
-	t.set_font_size("font_size", "StampButton", 24)
-	var stamp := {"line": SEAL_TEXT, "pad": Vector2(28, 11), "inner": Color(PAPER, 0.75), "drop": Vector2(2, 3)}
-	for state in {"normal": SEAL, "hover": Color("d54c34"), "pressed": SEAL_TEXT}:
-		var options := stamp.duplicate()
-		options.fill = {"normal": SEAL, "hover": Color("d54c34"), "pressed": SEAL_TEXT}[state]
-		t.set_stylebox(state, "StampButton", UiNotch.make(options))
-	t.set_stylebox("disabled", "StampButton", UiNotch.make({"fill": Color(AGED, 0.55), "line": Color(INK, 0.35), "pad": Vector2(28, 11)}))
-	t.set_stylebox("focus", "StampButton", UiNotch.make({"fill": Color.TRANSPARENT, "line": INK, "width": 4.0, "grow": 5.0}))
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		t.set_color(state, "StampButton", SHEET)
-	t.set_color("font_disabled_color", "StampButton", Color(INK, 0.5))
-	t.set_stylebox("normal", "LineEdit", UiNotch.make({"fill": Color.WHITE, "pad": Vector2(18, 10)}))
-	t.set_stylebox("focus", "LineEdit", ring)
+	t.set_font_size("font_size", "StampButton", 23)
+	var fills := {"normal": CYAN, "hover": CYAN.lightened(0.25), "pressed": CYAN.darkened(0.2)}
+	for state in fills:
+		t.set_stylebox(state, "StampButton", UiNotch.make({"fill": fills[state], "line": Color("d9fdff"), "sheen": 0.25, "pad": Vector2(28, 11)}))
+	t.set_stylebox("disabled", "StampButton", UiNotch.make({"fill": Color(RAISED, 0.5), "line": Color(TEXT, 0.16), "pad": Vector2(28, 11)}))
+	t.set_stylebox("focus", "StampButton", UiNotch.make({"fill": Color.TRANSPARENT, "line": Color.WHITE, "width": 2.5, "grow": 5.0, "glow": 10.0}))
+	for ink in inks:
+		t.set_color(ink, "StampButton", DEEP)
+	t.set_color("font_disabled_color", "StampButton", Color(TEXT, 0.5))
+	t.set_stylebox("normal", "LineEdit", UiNotch.make({"fill": Color(DEEP, 0.85), "pad": Vector2(18, 10)}))
+	t.set_stylebox("focus", "LineEdit", ring())
 	t.set_font("font", "LineEdit", bold_font())
-	t.set_font_size("font_size", "LineEdit", 26)
-	t.set_color("font_color", "LineEdit", INK)
-	t.set_color("caret_color", "LineEdit", SEAL)
-	t.set_color("font_placeholder_color", "LineEdit", Color(INK, 0.45))
-	t.set_color("selection_color", "LineEdit", Color(BRASS, 0.45))
+	t.set_font_size("font_size", "LineEdit", 25)
+	t.set_color("font_color", "LineEdit", TEXT)
+	t.set_color("caret_color", "LineEdit", AMBER)
+	t.set_color("font_placeholder_color", "LineEdit", Color(TEXT, 0.4))
+	t.set_color("selection_color", "LineEdit", Color(CYAN, 0.35))
 	var track := StyleBoxFlat.new()
-	track.bg_color = Color(INK, 0.12)
-	track.content_margin_left = 5
-	track.content_margin_right = 5
+	track.bg_color = TRACK
+	track.content_margin_left = 3
+	track.content_margin_right = 3
 	var grabber := StyleBoxFlat.new()
-	grabber.bg_color = INDIGO
+	grabber.bg_color = Color(CYAN, 0.75)
 	t.set_stylebox("scroll", "VScrollBar", track)
 	t.set_stylebox("scroll_focus", "VScrollBar", track)
 	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:

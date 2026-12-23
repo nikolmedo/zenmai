@@ -30,7 +30,7 @@ static func appear(node: Control, from := Vector2(0, 14)) -> void:
 	tween.tween_property(node, "position", target, 0.2)
 
 
-## Vermilion seal pressed on the page, for purchases and saves.
+## Amber tag that lands on the panel, for purchases and saves.
 static func stamp(parent: Control, text: String) -> void:
 	if not parent.is_inside_tree():
 		return

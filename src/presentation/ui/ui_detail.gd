@@ -1,23 +1,31 @@
 class_name UiDetail
 extends PanelContainer
-## Right-hand sheet describing the focused item, with deltas against what is in use.
+## Right-hand panel describing the focused item, with deltas against what is in use.
 
 const KINDS := {"attack": "Daño", "guard": "Protección", "focus": "Puntería", "repair": "Reparación", "drain": "Drenaje"}
 const MODS := {"power": "Potencia", "armor": "Armadura", "speed": "Velocidad", "accuracy": "Precisión"}
 
+const TOPS := {"Armadura": 200.0, "Velocidad": 20.0, "Esquive": 25.0, "Precisión": 100.0, "Cuerda": 6.0} ## full bar
+
 var _column: BoxContainer
+var _footer: BoxContainer ## stays in view when the rest scrolls
 
 
 static func make(width := 430.0) -> UiDetail:
 	var node := UiDetail.new()
 	node.custom_minimum_size.x = width
-	node.add_theme_stylebox_override("panel", UiNotch.make({"fill": UiTheme.SHEET, "notch": 14.0, "bolts": true, "pad": Vector2(28, 22), "drop": Vector2(4, 5)}))
+	node.add_theme_stylebox_override("panel", UiNotch.make({"notch": 18.0, "brackets": true, "pad": Vector2(24, 18)}))
 	# The scroll keeps long sheets from stretching the page.
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-	node.add_child(scroll)
-	node._column = UiTheme.box(true, 9)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sheet := UiTheme.box(true, 8)
+	node.add_child(sheet)
+	sheet.add_child(scroll)
+	node._footer = UiTheme.box(true, 8)
+	sheet.add_child(node._footer)
+	node._column = UiTheme.box(true, 7)
 	node._column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	node._column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(node._column)
@@ -25,9 +33,10 @@ static func make(width := 430.0) -> UiDetail:
 
 
 func clear() -> void:
-	for child in _column.get_children():
-		_column.remove_child(child)
-		child.queue_free()
+	for box: BoxContainer in [_column, _footer]:
+		for child in box.get_children():
+			box.remove_child(child)
+			child.queue_free()
 
 
 ## Empties the sheet and returns its column so a screen can write its own content.
@@ -52,8 +61,8 @@ func show_starter(session: GameSession, family: String, note: String) -> void:
 		var title := UiTheme.label(bar[0], 20)
 		title.custom_minimum_size.x = 104
 		row.add_child(title)
-		row.add_child(UiStatBar.make(bar[1] / bar[2], UiTheme.INDIGO, 14))
-		var number := UiTheme.label(str(int(bar[1])), 21, UiTheme.INK, "heading")
+		row.add_child(UiStatBar.make(bar[1] / bar[2], UiTheme.CYAN, 11))
+		var number := UiTheme.label(str(int(bar[1])), 21, UiTheme.TEXT, "heading")
 		number.custom_minimum_size.x = 44
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(number)
@@ -62,8 +71,8 @@ func show_starter(session: GameSession, family: String, note: String) -> void:
 	for slot in ["head", "arm_r", "arm_l"]:
 		var action: Dictionary = parts["%s_%s" % [family, slot]].action
 		var row := UiTheme.box(false, 10)
-		row.add_child(UiIcon.make(slot, 24, UiTheme.ELEMENTS.get(action.element, UiTheme.INDIGO)))
-		row.add_child(_wide(UiTheme.label(action.name, 20, UiTheme.INK, "bold")))
+		row.add_child(UiIcon.make(slot, 24, UiTheme.ELEMENTS.get(action.element, UiTheme.CYAN)))
+		row.add_child(_wide(UiTheme.label(action.name, 20, UiTheme.TEXT, "bold")))
 		row.add_child(UiTheme.label("%s %d" % [UiTheme.t(KINDS[action.kind]), _power(action, 1)], 18, UiTheme.SOFT))
 		_column.add_child(row)
 	_spacer()
@@ -72,7 +81,7 @@ func show_starter(session: GameSession, family: String, note: String) -> void:
 
 func show_note(title: String, text: String) -> void:
 	clear()
-	_column.add_child(UiTheme.label(title, 28, UiTheme.INDIGO, "heading"))
+	_column.add_child(UiTheme.label(title, 28, UiTheme.TEXT, "heading"))
 	_column.add_child(UiTheme.paragraph(text, 20, UiTheme.SOFT))
 
 
@@ -81,7 +90,8 @@ func show_part(session: GameSession, item: Dictionary, reference: Dictionary, ca
 	clear()
 	var data: Dictionary = session.catalog.parts[item.id]
 	_heading(data.name, "%s · %s" % [UiTheme.t(data.family_name), UiTheme.t(UiTheme.SLOT_NAMES[data.slot])], data.element)
-	_column.add_child(UiTheme.paragraph(data.desc, 18, UiTheme.SOFT))
+	_column.add_child(_picture(UiShot.part(data.family, data.slot, UiTheme.ELEMENTS[data.element])))
+	_column.add_child(UiTheme.paragraph(data.desc, 17, UiTheme.SOFT))
 	_column.add_child(UiTheme.rule())
 	var other: Dictionary = session.catalog.parts[reference.id] if not reference.is_empty() else {}
 	var grid := _grid()
@@ -93,8 +103,8 @@ func show_part(session: GameSession, item: Dictionary, reference: Dictionary, ca
 	if data.has("action"):
 		var action: Dictionary = data.action
 		var row := UiTheme.box(false, 10)
-		row.add_child(UiIcon.make(action.element if action.element else "key", 24, UiTheme.ELEMENTS.get(action.element, UiTheme.INDIGO)))
-		row.add_child(UiTheme.label(action.name, 22, UiTheme.INK, "bold"))
+		row.add_child(UiIcon.make(action.element if action.element else "key", 24, UiTheme.ELEMENTS.get(action.element, UiTheme.CYAN)))
+		row.add_child(UiTheme.label(action.name, 22, UiTheme.TEXT, "bold"))
 		_column.add_child(row)
 		grid = _grid()
 		var theirs: Dictionary = other.get("action", {})
@@ -107,10 +117,11 @@ func show_part(session: GameSession, item: Dictionary, reference: Dictionary, ca
 	if item.get("damage", 0) > 0:
 		var left := maxi(full - int(item.damage), 0)
 		var text := "Rota: sin reparar no puede usar su acción" if left == 0 and data.has("action") else ("Rota" if left == 0 else UiTheme.t("Le queda %d de %d") % [left, full])
-		_column.add_child(UiTheme.label(text, 18, UiTheme.SEAL_TEXT if left == 0 else UiTheme.INK, "bold"))
+		_column.add_child(UiTheme.label(text, 18, UiTheme.DANGER if left == 0 else UiTheme.TEXT, "bold"))
 		_column.add_child(UiStatBar.make(float(left) / full, UiStatBar.health_color(float(left) / full), 12))
 	_spacer()
-	_column.add_child(UiWheel.make(data.element))
+	if item.get("damage", 0) <= 0: # damaged parts use that room for their state
+		_column.add_child(UiWheel.make(data.element))
 	_call(call, footer, can)
 
 
@@ -124,7 +135,8 @@ func show_kokoro(session: GameSession, item: Dictionary, call := "", footer := "
 	for mod in data.mods:
 		var amount: float = data.mods[mod]
 		grid.add_child(_wide(UiTheme.label(MODS.get(mod, mod), 20)))
-		grid.add_child(UiTheme.label("%+d %%" % roundi(amount * 100.0), 21, UiTheme.GOOD if amount > 0 else UiTheme.SEAL_TEXT, "heading"))
+		grid.add_child(UiTheme.label("%+d %%" % roundi(amount * 100.0), 21, UiTheme.GOOD if amount > 0 else UiTheme.DANGER, "heading"))
+		grid.add_child(Control.new())
 		grid.add_child(Control.new())
 	_level(item, "kokoro")
 	_column.add_child(UiTheme.rule())
@@ -132,7 +144,7 @@ func show_kokoro(session: GameSession, item: Dictionary, call := "", footer := "
 		var open: bool = item.level >= skill.level
 		var row := UiTheme.box(false, 10)
 		row.add_child(UiIcon.make("check" if open else "lock", 20, UiTheme.GOOD if open else UiTheme.SOFT))
-		row.add_child(_wide(UiTheme.label(skill.name, 20, UiTheme.INK if open else UiTheme.SOFT, "bold")))
+		row.add_child(_wide(UiTheme.label(skill.name, 20, UiTheme.TEXT if open else UiTheme.SOFT, "bold")))
 		row.add_child(UiTheme.label(UiTheme.t("Cuerda %d") % skill.cost if open else UiTheme.t("Nivel %d") % skill.level, 18, UiTheme.SOFT))
 		_column.add_child(row)
 		_column.add_child(UiTheme.paragraph(skill.desc, 18, UiTheme.SOFT))
@@ -143,11 +155,11 @@ func show_kokoro(session: GameSession, item: Dictionary, call := "", footer := "
 func show_clothes(item: Dictionary, owned: bool, call := "", footer := "", can := true) -> void:
 	clear()
 	_heading(item.name, {"top": "Prenda", "hat": "Sombrero", "accessory": "Accesorio", "top_color": "Tinte para la prenda"}[item.slot], "",
-		Color(item.value) if item.slot == "top_color" else UiTheme.INDIGO, item.slot)
+		Color(item.value) if item.slot == "top_color" else UiTheme.CYAN, item.slot)
 	_column.add_child(UiTheme.rule())
 	_column.add_child(UiTheme.paragraph("Te lo estás probando en el espejo. Ya es tuyo." if owned else "Te lo estás probando en el espejo. Todavía no es tuyo.", 20, UiTheme.SOFT))
 	if item.level > 1 and not owned:
-		_column.add_child(UiTheme.label(UiTheme.t("Desde artesano nivel %d") % item.level, 20, UiTheme.INK if can else UiTheme.SEAL_TEXT, "bold"))
+		_column.add_child(UiTheme.label(UiTheme.t("Desde artesano nivel %d") % item.level, 20, UiTheme.TEXT if can else UiTheme.DANGER, "bold"))
 	_spacer()
 	_call(call, footer, can)
 
@@ -156,12 +168,12 @@ static func _power(action: Dictionary, level: int) -> int:
 	return roundi(action.power * action.hits * Progression.part_factor(level)) if not action.is_empty() else 0
 
 
-func _heading(title: String, note: String, element: String, tint := UiTheme.INDIGO, icon := "kokoro") -> void:
+func _heading(title: String, note: String, element: String, tint := UiTheme.CYAN, icon := "kokoro") -> void:
 	var row := UiTheme.box(false, 14)
 	row.add_child(UiPlate.make(element if element else icon, UiTheme.ELEMENTS.get(element, tint), 58))
 	var words := UiTheme.box(true, 0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var name_label := UiTheme.paragraph(title, 27, UiTheme.INDIGO)
+	var name_label := UiTheme.paragraph(title, 27)
 	name_label.add_theme_font_override("font", UiTheme.heading_font())
 	words.add_child(name_label)
 	words.add_child(UiTheme.label(note, 18, UiTheme.SOFT, "bold"))
@@ -171,7 +183,7 @@ func _heading(title: String, note: String, element: String, tint := UiTheme.INDI
 
 func _grid() -> GridContainer:
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 3)
 	_column.add_child(grid)
@@ -183,21 +195,40 @@ func _wide(node: Label) -> Label:
 	return node
 
 
+## Name, bar, value and change. On the bar, green or red is what would be won or lost.
 func _stat(grid: GridContainer, name_text: String, value: int, reference: Variant, unit := "", less_is_better := false) -> void:
-	grid.add_child(_wide(UiTheme.label(name_text, 20)))
-	var number := UiTheme.label("%d%s" % [value, unit], 22, UiTheme.INK, "heading")
+	var caption := UiTheme.label(name_text, 18, UiTheme.SOFT)
+	caption.custom_minimum_size.x = 100
+	grid.add_child(caption)
+	var top: float = TOPS.get(name_text, 90.0)
+	var bar := UiStatBar.make(value / top, UiTheme.CYAN, 10)
+	if name_text == "Cuerda":
+		bar.segments = 6
+	bar.less_is_better = less_is_better
+	if reference != null:
+		bar.reference = clampf(int(reference) / top, 0.0, 1.0)
+	grid.add_child(bar)
+	var number := UiTheme.label("%d%s" % [value, unit], 20, UiTheme.TEXT, "heading")
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	number.custom_minimum_size.x = 64
+	number.custom_minimum_size.x = 52
 	grid.add_child(number)
-	var delta := UiTheme.label("", 20, UiTheme.SOFT, "heading")
-	delta.custom_minimum_size.x = 62
+	var delta := UiTheme.label("", 18, UiTheme.SOFT, "heading")
+	delta.custom_minimum_size.x = 52
 	if reference != null:
 		var gap := value - int(reference)
 		var good := gap < 0 if less_is_better else gap > 0
 		delta.text = "=" if gap == 0 else ("▲ %d" if gap > 0 else "▼ %d") % absi(gap)
 		if gap != 0:
-			delta.add_theme_color_override("font_color", UiTheme.GOOD if good else UiTheme.SEAL_TEXT)
+			delta.add_theme_color_override("font_color", UiTheme.GOOD if good else UiTheme.DANGER)
 	grid.add_child(delta)
+
+
+func _picture(shot: UiShot) -> Control:
+	var frame := UiTheme.chip({"fill": Color(UiTheme.DEEP, 0.55), "pad": Vector2(8, 6)})
+	frame.custom_minimum_size.y = 128
+	shot.custom_minimum_size.y = 116
+	frame.add_child(shot)
+	return frame
 
 
 func _level(item: Dictionary, kind: String) -> void:
@@ -205,10 +236,10 @@ func _level(item: Dictionary, kind: String) -> void:
 	var top: bool = item.level >= cap
 	var need := Progression.needed(kind, item.level)
 	var row := UiTheme.box(false, 10)
-	row.add_child(_wide(UiTheme.label(UiTheme.t("Nivel %d") % item.level, 20, UiTheme.INDIGO, "heading")))
+	row.add_child(_wide(UiTheme.label(UiTheme.t("Nivel %d") % item.level, 20, UiTheme.CYAN, "heading")))
 	row.add_child(UiTheme.label("Nivel máximo" if top else UiTheme.t("%d / %d xp") % [item.get("xp", 0), need], 18, UiTheme.SOFT))
 	_column.add_child(row)
-	_column.add_child(UiStatBar.make(1.0 if top else float(item.get("xp", 0)) / need, UiTheme.INDIGO, 12))
+	_column.add_child(UiStatBar.make(1.0 if top else float(item.get("xp", 0)) / need, UiTheme.CYAN, 8))
 
 
 func _spacer() -> void:
@@ -221,11 +252,11 @@ func _spacer() -> void:
 func _call(call: String, footer: String, can: bool) -> void:
 	if call == "" and footer == "":
 		return
-	_column.add_child(UiTheme.rule())
+	_footer.add_child(UiTheme.rule())
 	if footer != "":
-		_column.add_child(UiTheme.paragraph(footer, 19, UiTheme.INK if can else UiTheme.SEAL_TEXT))
+		_footer.add_child(UiTheme.paragraph(footer, 19, UiTheme.TEXT if can else UiTheme.DANGER))
 	if call != "" and can:
 		var row := UiTheme.box(false, 10)
 		row.add_child(UiGlyph.make("ui_accept"))
-		row.add_child(UiTheme.label(call, 23, UiTheme.SEAL_TEXT, "heading"))
-		_column.add_child(row)
+		row.add_child(UiTheme.label(call, 23, UiTheme.CYAN, "heading"))
+		_footer.add_child(row)

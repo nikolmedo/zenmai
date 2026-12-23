@@ -71,15 +71,11 @@ func _fit() -> void:
 func _draw() -> void:
 	var text := text_for(action, _shown_pad)
 	var font := UiTheme.bold_font()
-	var ink := UiTheme.SHEET
+	var ink := UiTheme.DEEP
 	if _shown_pad and text.length() == 1:
-		draw_circle(size * 0.5, 16.0, UiTheme.INDIGO)
-	elif _shown_pad:
-		draw_colored_polygon(UiNotch.outline(Rect2(Vector2.ZERO, size), 5.0), UiTheme.INDIGO)
+		draw_circle(size * 0.5, 15.0, UiTheme.TEXT)
 	else:
-		draw_colored_polygon(UiNotch.outline(Rect2(0, 0, size.x, size.y), 4.0), UiTheme.INK)
-		draw_colored_polygon(UiNotch.outline(Rect2(2, 2, size.x - 4, size.y - 7), 3.0), UiTheme.SHEET)
-		ink = UiTheme.INK
+		draw_colored_polygon(UiNotch.outline(Rect2(0, 1, size.x, size.y - 2), 5.0), UiTheme.TEXT)
 	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-	var base := size.y * 0.5 + (font.get_ascent(17) - font.get_descent(17)) * 0.5 - (0.0 if _shown_pad else 2.0)
+	var base := size.y * 0.5 + (font.get_ascent(17) - font.get_descent(17)) * 0.5
 	draw_string(font, Vector2((size.x - wide) * 0.5, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ink)

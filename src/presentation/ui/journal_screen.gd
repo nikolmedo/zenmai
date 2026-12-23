@@ -6,6 +6,10 @@ const PLACES := {"taller": "Tres Campanadas", "bazar": "Bazar Engranaje", "bouti
 	"estadio": "Estadio Marea", "muelle": "Muelle 7", "santuario": "El santuario", "faro": "El faro", "teleferico": "El teleférico", "ramen": "Ramen Hamada"}
 
 
+func _uses_stage() -> bool:
+	return false
+
+
 func _tab_list() -> Array:
 	return [["flag", "En curso"], ["check", "Terminadas"]]
 
@@ -13,6 +17,7 @@ func _tab_list() -> Array:
 func _build() -> void:
 	super()
 	stage.get_parent().hide()
+	list.columns = 1
 	detail.custom_minimum_size.x = 640
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail.size_flags_stretch_ratio = 1.25
@@ -35,7 +40,7 @@ func _items() -> Array:
 		if not (game.quests.is_done(id) if tabs.current == 1 else game.quests.is_active(id)):
 			continue
 		var quest: Dictionary = game.catalog.quests[id]
-		var card := {"icon": "gear" if quest.main else "book", "tint": UiTheme.SEAL if quest.main else UiTheme.SEA, "title": quest.name,
+		var card := {"icon": "gear" if quest.main else "book", "tint": UiTheme.AMBER if quest.main else UiTheme.CYAN, "title": quest.name,
 			"note": "Terminada" if tabs.current == 1 else game.quests.step(id).objective}
 		if id == game.state.tracked:
 			card.tag = "Siguiendo"
@@ -50,8 +55,8 @@ func _show_entry(entry: Dictionary) -> void:
 	var done := game.quests.is_done(entry.key)
 	var column := detail.blank()
 	column.add_theme_constant_override("separation", 13)
-	column.add_child(UiTheme.label("Historia principal" if quest.main else "Historia de barrio", 19, UiTheme.SEAL_TEXT if quest.main else Color("1f6f78"), "bold"))
-	var title := UiTheme.paragraph(quest.name, 36, UiTheme.INDIGO)
+	column.add_child(UiTheme.label("Historia principal" if quest.main else "Historia de barrio", 19, UiTheme.AMBER if quest.main else UiTheme.CYAN, "bold"))
+	var title := UiTheme.paragraph(quest.name, 36, UiTheme.TEXT)
 	title.add_theme_font_override("font", UiTheme.heading_font())
 	column.add_child(title)
 	column.add_child(UiTheme.paragraph(quest.desc, 21, UiTheme.SOFT))
@@ -60,17 +65,17 @@ func _show_entry(entry: Dictionary) -> void:
 	for i in mini(current + 1, quest.steps.size()):
 		var past := i < current
 		var row := UiTheme.box(false, 14)
-		row.add_child(UiIcon.make("check" if past else "flag", 26, UiTheme.GOOD if past else UiTheme.SEAL))
-		var words := UiTheme.paragraph(quest.steps[i].objective, 21 if past else 24, UiTheme.SOFT if past else UiTheme.INK)
+		row.add_child(UiIcon.make("check" if past else "flag", 26, UiTheme.GOOD if past else UiTheme.CYAN))
+		var words := UiTheme.paragraph(quest.steps[i].objective, 21 if past else 24, UiTheme.SOFT if past else UiTheme.TEXT)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(words)
 		column.add_child(row)
 	if not done:
 		var step := game.quests.step(entry.key)
 		if step.has("point"):
-			column.add_child(UiTheme.label(UiTheme.t("Lugar: %s") % UiTheme.t(PLACES.get(step.point, "Por la ciudad")), 20, UiTheme.INK, "bold"))
+			column.add_child(UiTheme.label(UiTheme.t("Lugar: %s") % UiTheme.t(PLACES.get(step.point, "Por la ciudad")), 20, UiTheme.TEXT, "bold"))
 		if not game.quests.level_met(entry.key):
-			column.add_child(UiTheme.paragraph(UiTheme.t("Te conviene llegar a artesano nivel %d. Un par de duelos en la calle alcanzan.") % step.min_level, 20, UiTheme.SEAL_TEXT))
+			column.add_child(UiTheme.paragraph(UiTheme.t("Te conviene llegar a artesano nivel %d. Un par de duelos en la calle alcanzan.") % step.min_level, 20, UiTheme.DANGER))
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(gap)

@@ -247,7 +247,7 @@ func _outro() -> void:
 	camera.frame(front + Vector3(0.9, 0.55, 0), star.global_position + Vector3(0, 0.6, 0), 42, true)
 	camera.frame(front + Vector3(0.3, 0.75, 0) - star.forward() * 0.3, star.global_position + Vector3(0, 0.5, 0), 42, false, 0.9)
 	await _wait(0.35)
-	ui.stamp(I18n.text("VICTORIA" if won else "DERROTA"), UiTheme.SEAL if won else UiTheme.INDIGO)
+	ui.stamp(I18n.text("VICTORIA" if won else "DERROTA"), UiTheme.AMBER if won else UiTheme.DANGER)
 	if won:
 		for i in 3:
 			fx.confetti(star.global_position + Vector3((i - 1) * 1.1, 2.4, 0), i * 0.15)
@@ -260,6 +260,10 @@ func _outro() -> void:
 # --- Camera ---
 
 func _frame_command(who: Battler) -> void:
+	if battlers.size() > 2:
+		# Three a side: turn towards the menu so the ally on that side stays clear of it.
+		camera.frame(who.home + Vector3(-0.1, 1.9, 4.1), who.home + Vector3(-1.05, 0.45, -2.4), 48, false, 5.0)
+		return
 	camera.frame(who.home + Vector3(0.75, 1.5, 3.1), who.home + Vector3(0.15, 0.55, -2.4), 44, false, 5.0)
 
 

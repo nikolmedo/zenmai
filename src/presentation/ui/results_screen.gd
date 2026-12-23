@@ -8,6 +8,7 @@ var _report := {}
 
 func _build() -> void:
 	set_hints([["ui_accept", "Seguir"]])
+	loosen_header()
 
 
 func _snapshot() -> Dictionary:
@@ -33,6 +34,7 @@ func open(report: Dictionary) -> void:
 	var stage := UiStage.make(440)
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(stage)
+	show_backdrop(stage)
 	var families := {}
 	var broken := []
 	for slot in Catalog.SLOTS:
@@ -50,7 +52,7 @@ func open(report: Dictionary) -> void:
 	var loot := 0
 	for id in report.get("parts", []):
 		var data: Dictionary = game.catalog.parts[id]
-		right.add_child(_prize({"icon": data.slot, "tint": UiTheme.ELEMENTS[data.element], "title": data.name, "note": UiTheme.t("%s · pieza nueva") % UiTheme.t(data.family_name)}))
+		right.add_child(_prize({"icon": data.slot, "slot": data.slot, "family": data.family, "tint": UiTheme.ELEMENTS[data.element], "title": data.name, "note": UiTheme.t("%s · pieza nueva") % UiTheme.t(data.family_name)}))
 		loot += 1
 	for id in report.get("kokoros", []):
 		var data: Dictionary = game.catalog.kokoros[id]
@@ -79,11 +81,11 @@ func _levels_panel(report: Dictionary) -> PanelContainer:
 	panel.add_child(column)
 	for row in [["level", "Experiencia", UiTheme.t("+%s xp") % UiTheme.money(report.xp)], ["ryo", "Premio", UiTheme.t("+%s ryo") % UiTheme.money(report.ryo)]]:
 		var line := UiTheme.box(false, 14)
-		line.add_child(UiIcon.make(row[0], 30, UiTheme.SEAL))
+		line.add_child(UiIcon.make(row[0], 30, UiTheme.CYAN))
 		var caption := UiTheme.label(row[1], 23)
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(caption)
-		line.add_child(UiTheme.label(row[2], 30, UiTheme.INK, "heading"))
+		line.add_child(UiTheme.label(row[2], 30, UiTheme.TEXT, "heading"))
 		column.add_child(line)
 	column.add_child(UiTheme.rule())
 	var rows := [["trainer", "Artesano", game.state.trainer, "trainer"], ["kokoro", UiTheme.t("Kokoro %s") % UiTheme.t(game.catalog.kokoros[game.state.kokoro().id].name), game.state.kokoro(), "kokoro"]]
@@ -93,17 +95,17 @@ func _levels_panel(report: Dictionary) -> PanelContainer:
 		var gained: int = report.levels.get(row[0], 0)
 		var item: Dictionary = row[2]
 		var line := UiTheme.box(false, 12)
-		line.add_child(UiIcon.make("key" if row[0] == "trainer" else row[0], 26, UiTheme.INDIGO))
-		var caption := UiTheme.label(row[1], 20, UiTheme.INK, "bold")
+		line.add_child(UiIcon.make("key" if row[0] == "trainer" else row[0], 26, UiTheme.CYAN))
+		var caption := UiTheme.label(row[1], 20, UiTheme.TEXT, "bold")
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		line.add_child(caption)
 		if gained > 0:
-			line.add_child(UiSeal.make("+%d" % gained, UiTheme.SEAL, 17))
-		line.add_child(UiTheme.label(UiTheme.t("Nv. %d") % item.level, 21, UiTheme.INDIGO, "heading"))
+			line.add_child(UiSeal.make("+%d" % gained, UiTheme.AMBER, 17))
+		line.add_child(UiTheme.label(UiTheme.t("Nv. %d") % item.level, 21, UiTheme.CYAN, "heading"))
 		column.add_child(line)
 		var top: bool = item.level >= Progression.CAPS[row[3]]
-		var bar := UiStatBar.make(0.0, UiTheme.SEAL if gained > 0 else UiTheme.INDIGO, 9, false)
+		var bar := UiStatBar.make(0.0, UiTheme.AMBER if gained > 0 else UiTheme.CYAN, 8)
 		column.add_child(bar)
 		bar.ready.connect(bar.set_ratio.bind(1.0 if top else float(item.xp) / Progression.needed(row[3], item.level)))
 	return panel

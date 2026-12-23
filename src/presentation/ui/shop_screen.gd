@@ -42,6 +42,10 @@ func _build() -> void:
 		set_hints([["ui_accept", "Elegir"], ["ui_cancel", "Salir"]])
 
 
+func _open_slot() -> String:
+	return _tab_id() if _tab_id() in Catalog.SLOTS else ""
+
+
 func _tab_id() -> String:
 	return _tab_list()[tabs.current][0]
 
@@ -64,7 +68,7 @@ func _items() -> Array:
 				continue
 			var owned: bool = item.id in game.state.clothes
 			var price := game.price_of(item.price)
-			var card := {"icon": item.slot, "tint": Color(item.value) if tab == "top_color" else UiTheme.INDIGO, "title": item.name}
+			var card := {"icon": item.slot, "tile": true, "tint": Color(item.value) if tab == "top_color" else UiTheme.CYAN, "title": item.name}
 			if owned:
 				card.note = "En tu ropero"
 				if game.state.look.get(item.slot, "") == item.value:
@@ -83,10 +87,10 @@ func _items() -> Array:
 		for data in game.catalog.kokoros_for_sale(game.state.trainer.level):
 			var owned: bool = game.state.kokoros.any(func(k: Dictionary) -> bool: return k.id == data.id)
 			var price := game.price_of(data.price)
-			var card := {"icon": "kokoro", "tint": Color(data.color), "title": data.name, "note": data.temper}
+			var card := {"icon": "kokoro", "tile": true, "tint": Color(data.color), "title": data.name, "note": data.temper}
 			if owned:
 				card.tag = "Tuyo"
-				card.tag_color = UiTheme.INDIGO
+				card.tag_color = UiTheme.CYAN
 			else:
 				card.merge({"price": price, "affordable": game.state.ryo >= price, "lack": _lack(price)})
 			result.append({"key": data.id, "item": {"id": data.id, "level": 1, "xp": 0}, "owned": owned, "price": price, "card": card})
@@ -100,7 +104,7 @@ func _items() -> Array:
 			card.merge({"price": price, "affordable": game.state.ryo >= price, "lack": _lack(price)})
 			var count := game.state.parts.filter(func(p: Dictionary) -> bool: return p.id == data.id).size()
 			if count > 0:
-				card.note += UiTheme.t(" · tenés %d") % count
+				card.count = count
 			result.append({"key": data.id, "item": item, "price": price, "card": card})
 	return result
 

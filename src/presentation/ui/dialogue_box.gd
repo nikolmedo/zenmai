@@ -1,6 +1,6 @@
 class_name DialogueBox
 extends Control
-## Speech note at the bottom. play() shows [speaker, text] lines; ask() waits for a choice.
+## Speech panel at the bottom. play() shows [speaker, text] lines; ask() waits for a choice.
 ## Cancel on a question picks the last option, which should be the polite "no".
 
 signal finished
@@ -34,7 +34,7 @@ func prepare() -> void:
 	_sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_sheet)
-	var panel := UiTheme.panel({"pad": Vector2(44, 34)})
+	var panel := UiTheme.panel({"pad": Vector2(44, 34), "fill": Color(UiTheme.GLASS, 0.88)})
 	panel.name = "panel"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.add_child(panel)
@@ -44,9 +44,9 @@ func prepare() -> void:
 	panel.add_child(_text)
 	# Wrapped text asks for too much height until it knows its width.
 	panel.minimum_size_changed.connect(_place, CONNECT_DEFERRED)
-	_name_tag = UiTheme.panel({"fill": UiTheme.SEAL, "line": UiTheme.INK, "notch": 8.0, "pad": Vector2(24, 7), "drop": Vector2(2, 3)})
+	_name_tag = UiTheme.panel({"brackets": false, "notch": 8.0})
 	_sheet.add_child(_name_tag)
-	_name = UiTheme.label("", 25, UiTheme.SHEET, "heading")
+	_name = UiTheme.label("", 23, UiTheme.DEEP, "heading")
 	_name_tag.add_child(_name)
 	_more = UiGlyph.make("ui_accept")
 	_sheet.add_child(_more)
@@ -129,7 +129,7 @@ func _say(speaker: String, text: String) -> void:
 	var own := speaker == "{nombre}"
 	_name.text = UiTheme.t(speaker).replace("{nombre}", player)
 	_name_tag.visible = speaker != ""
-	_name_tag.add_theme_stylebox_override("panel", UiNotch.make({"fill": UiTheme.INDIGO if own else UiTheme.SEAL, "notch": 8.0, "pad": Vector2(24, 7), "drop": Vector2(2, 3)}))
+	_name_tag.add_theme_stylebox_override("panel", UiNotch.make({"fill": UiTheme.TEXT if own else UiTheme.CYAN, "line": UiTheme.TEXT, "notch": 8.0, "pad": Vector2(22, 5)}))
 	_text.text = UiTheme.t(text).replace("{nombre}", player)
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if speaker != "" or _asking else HORIZONTAL_ALIGNMENT_CENTER
 	_text.visible_characters = 0

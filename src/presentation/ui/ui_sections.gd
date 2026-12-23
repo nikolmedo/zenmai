@@ -13,9 +13,9 @@ static func slots(saving: bool, chosen: Callable) -> VBoxContainer:
 		if saving and slot == "auto":
 			continue
 		var info: Dictionary = Game.saves.summary(slot)
-		var card := UiCard.create(slot, {"icon": "gear" if slot == "auto" else "book", "tint": UiTheme.BRASS if slot == "auto" else UiTheme.INDIGO,
+		var card := UiCard.create(slot, {"icon": "gear" if slot == "auto" else "book", "tint": UiTheme.CYAN,
 			"title": "Autoguardado" if slot == "auto" else UiTheme.t("Ranura %s") % slot, "note": describe(info),
-			"tag": "" if info.is_empty() else _date(info.saved_at), "tag_color": UiTheme.INDIGO, "locked": info.is_empty() and not saving}, chosen.bind(slot, info))
+			"tag": "" if info.is_empty() else _date(info.saved_at), "tag_color": UiTheme.CYAN, "locked": info.is_empty() and not saving}, chosen.bind(slot, info))
 		if info.is_empty() and not saving:
 			card.disabled = true
 			card.focus_mode = Control.FOCUS_NONE
@@ -85,9 +85,9 @@ static func controls() -> GridContainer:
 	grid.add_theme_constant_override("h_separation", 60)
 	grid.add_theme_constant_override("v_separation", 9)
 	for title in ["Acción", "Teclado", "Joystick"]:
-		grid.add_child(UiTheme.label(title, 21, UiTheme.INDIGO, "heading"))
+		grid.add_child(UiTheme.label(title, 21, UiTheme.CYAN, "heading"))
 	for row in CONTROLS:
-		var caption := UiTheme.label(row[1], 20, UiTheme.INK, "bold")
+		var caption := UiTheme.label(row[1], 20, UiTheme.TEXT, "bold")
 		caption.custom_minimum_size.x = 250
 		grid.add_child(caption)
 		if row[0] == "move_forward":
@@ -96,7 +96,7 @@ static func controls() -> GridContainer:
 		else:
 			grid.add_child(_key(row[0], false))
 			grid.add_child(_key(row[0], true))
-	grid.add_child(UiTheme.label("Mirar", 20, UiTheme.INK, "bold"))
+	grid.add_child(UiTheme.label("Mirar", 20, UiTheme.TEXT, "bold"))
 	grid.add_child(UiTheme.label("Mouse", 20))
 	grid.add_child(UiTheme.label("Palanca derecha", 20))
 	return grid

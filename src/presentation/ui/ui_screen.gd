@@ -1,6 +1,6 @@
 class_name UiScreen
 extends Control
-## Base of every full-screen menu: manual page, header, footer hints, focus and closing.
+## Base of every full-screen menu: dark veil or 3D backdrop, header, footer hints, focus and closing.
 ## Subclasses fill `body` in _build() and choose the starting control in _first_focus().
 
 signal closed
@@ -11,6 +11,8 @@ var body: BoxContainer
 var _built := false
 var _locale := ""
 var _page: MarginContainer
+var _veil: Control
+var _staged := false
 var _header: HBoxContainer
 var _title: Label
 var _subtitle: Label
@@ -45,11 +47,18 @@ func prepare() -> void:
 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_staged = false
+	if _veil == null:
+		_veil = Control.new()
+		_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_veil.draw.connect(_draw_veil)
+		add_child(_veil)
 	_page = MarginContainer.new()
 	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_page)
 	_page.minimum_size_changed.connect(_snap, CONNECT_DEFERRED)
-	var column := UiTheme.box(true, 18)
+	var column := UiTheme.box(true, 14)
 	_page.add_child(column)
 	_header = UiTheme.box(false, 18)
 	column.add_child(_header)
@@ -61,7 +70,7 @@ func prepare() -> void:
 	column.add_child(footer)
 	_hints = UiTheme.box(false, 22)
 	footer.add_child(_hints)
-	_status = UiTheme.label("", 21, UiTheme.SEAL_TEXT, "bold")
+	_status = UiTheme.label("", 21, UiTheme.DANGER, "bold")
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -74,6 +83,21 @@ func prepare() -> void:
 
 func _build() -> void:
 	pass
+
+
+## Extra room under the header, for screens without tabs.
+func loosen_header() -> void:
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 4
+	body.get_parent().add_child(gap)
+	body.get_parent().move_child(gap, body.get_index())
+
+
+## Uses the model of `stage` as the backdrop of the whole screen.
+func show_backdrop(stage: UiStage) -> void:
+	stage.mount(self)
+	_staged = true
+	_veil.queue_redraw()
 
 
 func _notification(what: int) -> void:
@@ -161,28 +185,28 @@ func set_title(title: String, subtitle := "", wallet := true) -> void:
 		child.queue_free()
 	var words := UiTheme.box(true, 0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title = UiTheme.label(title, 42, UiTheme.INDIGO, "heading")
-	_subtitle = UiTheme.label(subtitle, 20, UiTheme.SOFT)
+	_title = UiTheme.label(title, 38, UiTheme.TEXT, "heading")
+	_subtitle = UiTheme.label(subtitle, 18, UiTheme.SOFT)
 	words.add_child(_title)
 	words.add_child(_subtitle)
 	_header.add_child(words)
 	_money = null
 	if wallet and session():
-		var level_box := UiTheme.box(true, 4)
-		level_box.custom_minimum_size.x = 210
+		var level_box := UiTheme.box(true, 6)
+		level_box.custom_minimum_size.x = 190
 		level_box.alignment = BoxContainer.ALIGNMENT_CENTER
-		_level = UiTheme.label("", 19, UiTheme.INK, "bold")
-		_level_bar = UiStatBar.make(0, UiTheme.INDIGO, 12)
+		_level = UiTheme.label("", 18, UiTheme.TEXT, "bold")
+		_level_bar = UiStatBar.make(0, UiTheme.CYAN, 8)
 		level_box.add_child(_level)
 		level_box.add_child(_level_bar)
 		_header.add_child(level_box)
-		var purse := UiTheme.panel({"pad": Vector2(18, 8), "notch": 8.0, "drop": Vector2(2, 3)})
+		var purse := UiTheme.chip({"pad": Vector2(16, 6)})
 		purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var row := UiTheme.box(false, 10)
-		row.add_child(UiIcon.make("ryo", 28, Color("8a6020")))
-		_money = UiTheme.label("", 27, UiTheme.INK, "heading")
+		var row := UiTheme.box(false, 9)
+		row.add_child(UiIcon.make("ryo", 24, UiTheme.CYAN))
+		_money = UiTheme.label("", 25, UiTheme.TEXT, "heading")
 		row.add_child(_money)
-		row.add_child(UiTheme.label("ryo", 18, UiTheme.SOFT))
+		row.add_child(UiTheme.label("ryo", 16, UiTheme.SOFT))
 		purse.add_child(row)
 		_header.add_child(purse)
 
@@ -205,7 +229,7 @@ func set_hints(hints: Array) -> void:
 		var row := UiTheme.box(false, 8)
 		row.custom_minimum_size.y = 48
 		row.add_child(UiGlyph.make(hint[0]))
-		row.add_child(UiTheme.label(hint[1], 19, UiTheme.INK, "bold"))
+		row.add_child(UiTheme.label(hint[1], 18, UiTheme.TEXT, "bold"))
 		if hint[0] == "ui_cancel":
 			row.mouse_filter = Control.MOUSE_FILTER_STOP
 			row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -217,7 +241,7 @@ func set_hints(hints: Array) -> void:
 
 func say(text: String, good := false) -> void:
 	_status.text = UiTheme.t(text)
-	_status.add_theme_color_override("font_color", UiTheme.GOOD if good else UiTheme.SEAL_TEXT)
+	_status.add_theme_color_override("font_color", UiTheme.GOOD if good else UiTheme.DANGER)
 	if is_inside_tree():
 		_status.modulate.a = 0.0
 		_status.create_tween().tween_property(_status, "modulate:a", 1.0, 0.15)
@@ -271,67 +295,24 @@ func _fit() -> void:
 	if _page == null:
 		return
 	var side := maxf(48.0, (size.x - MAX_WIDTH) * 0.5)
-	_page.add_theme_constant_override("margin_left", int(maxf(side, 88.0)))
+	_page.add_theme_constant_override("margin_left", int(side))
 	_page.add_theme_constant_override("margin_right", int(side))
-	_page.add_theme_constant_override("margin_top", 30)
-	_page.add_theme_constant_override("margin_bottom", 20)
-	queue_redraw()
+	_page.add_theme_constant_override("margin_top", 22)
+	_page.add_theme_constant_override("margin_bottom", 10)
+	_veil.queue_redraw()
 
 
-func _draw() -> void:
-	draw_page(self, size)
-
-
-## Drawing sheet: fine grid, ruled frame with zone marks, and a dimensioned joint in the corner.
-static func draw_page(ci: Control, area: Vector2) -> void:
-	ci.draw_rect(Rect2(Vector2.ZERO, area), UiTheme.PAPER)
-	draw_grid(ci, area)
-	_sketch_joint(ci, area - Vector2(190, 150))
-	var ink := Color(UiTheme.INK, 0.8)
-	ci.draw_rect(Rect2(Vector2(52, 12), area - Vector2(64, 24)), ink, false, 1.8)
-	ci.draw_rect(Rect2(Vector2(12, 12), Vector2(40, area.y - 24)), UiTheme.INDIGO)
-	ci.draw_rect(Rect2(Vector2(12, 12), Vector2(40, area.y - 24)), ink, false, 1.8)
-	var zones := 6
-	var tall := (area.y - 24.0) / zones
-	for i in zones:
-		var y := 12.0 + tall * i
-		if i > 0:
-			ci.draw_line(Vector2(12, y), Vector2(52, y), UiTheme.PAPER, 1.5)
-		ci.draw_string(UiTheme.heading_font(), Vector2(12, y + tall * 0.5 + 7), "ABCDEF"[i], HORIZONTAL_ALIGNMENT_CENTER, 40, 20, UiTheme.PAPER)
-
-
-## Hairlines (width -1) so the grid survives scaled windows.
-static func draw_grid(ci: CanvasItem, area: Vector2) -> void:
-	for x in range(20, int(area.x), 20):
-		ci.draw_line(Vector2(x, 0), Vector2(x, area.y), Color(UiTheme.INDIGO, 0.12 if x % 100 == 0 else 0.05), -1.0)
-	for y in range(20, int(area.y), 20):
-		ci.draw_line(Vector2(0, y), Vector2(area.x, y), Color(UiTheme.INDIGO, 0.12 if y % 100 == 0 else 0.05), -1.0)
-
-
-static func _sketch_joint(ci: CanvasItem, at: Vector2) -> void:
-	var line := Color(UiTheme.INDIGO, 0.2)
-	for radius in [132.0, 120.0, 74.0, 30.0]:
-		ci.draw_arc(at, radius, 0, TAU, 72, line, 1.6, true)
-	for i in 6:
-		var bolt := at + Vector2.from_angle(i * TAU / 6.0 + 0.26) * 97.0
-		var hex := UiIcon.hexagon(bolt, 13.0, i * 0.4)
-		hex.append(hex[0])
-		ci.draw_polyline(hex, line, 1.5, true)
-		ci.draw_arc(bolt, 6.0, 0, TAU, 16, line, 1.2, true)
-	ci.draw_dashed_line(at - Vector2(160, 0), at + Vector2(160, 0), line, 1.2, 14.0)
-	ci.draw_dashed_line(at - Vector2(0, 160), at + Vector2(0, 130), line, 1.2, 14.0)
-	draw_dimension(ci, at + Vector2(-132, -150), at + Vector2(132, -150), "Ø 264", line)
-
-
-## Dimension line with arrowheads and a centred figure.
-static func draw_dimension(ci: CanvasItem, from: Vector2, to: Vector2, text: String, color: Color) -> void:
-	var way := (to - from).normalized()
-	var side := way.orthogonal()
-	ci.draw_line(from, to, color, 1.4, true)
-	for tip in [[from, way], [to, -way]]:
-		ci.draw_colored_polygon(PackedVector2Array([tip[0], tip[0] + tip[1] * 12 + side * 3.5, tip[0] + tip[1] * 12 - side * 3.5]), color)
-		ci.draw_line(tip[0] - side * 9, tip[0] + side * 9, color, 1.4, true)
-	var font := UiTheme.heading_font()
-	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	var place := Vector2(-wide * 0.5, -6) if absf(way.x) > absf(way.y) else Vector2(9, 5)
-	ci.draw_string(font, (from + to) * 0.5 + place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color)
+## Over the city: a dark glass sheet. Over a 3D backdrop: only bands behind the header and the footer.
+func _draw_veil() -> void:
+	var area := _veil.size
+	if not _staged:
+		_veil.draw_rect(Rect2(Vector2.ZERO, area), Color(UiTheme.DEEP, 0.72))
+	for band: Array in [[0.0, 130.0, 0.92, 0.0], [area.y - 96.0, area.y, 0.0, 0.92]]:
+		var high := Color(UiTheme.DEEP, band[2])
+		var low := Color(UiTheme.DEEP, band[3])
+		_veil.draw_polygon(PackedVector2Array([Vector2(0, band[0]), Vector2(area.x, band[0]), Vector2(area.x, band[1]), Vector2(0, band[1])]), PackedColorArray([high, high, low, low]))
+	# Header line: it steps down next to the title.
+	var left := maxf(48.0, (area.x - MAX_WIDTH) * 0.5)
+	var line := Color(UiTheme.CYAN, 0.5)
+	_veil.draw_polyline(PackedVector2Array([Vector2(0, 94), Vector2(left + 640, 94), Vector2(left + 654, 82), Vector2(area.x, 82)]), line, 1.5, true)
+	_veil.draw_line(Vector2(0, area.y - 62), Vector2(area.x, area.y - 62), Color(UiTheme.CYAN, 0.22), 1.0)

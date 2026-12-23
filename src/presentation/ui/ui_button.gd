@@ -1,6 +1,6 @@
 class_name UiButton
 extends Button
-## Themed button: paper by default, vermilion stamp for the main action. Plays its own sounds.
+## Themed button: glass by default, solid cyan for the main action. Plays its own sounds.
 
 var sound := "accept"
 

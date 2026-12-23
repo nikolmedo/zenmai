@@ -1,6 +1,6 @@
 class_name ActionRow
 extends Button
-## One line of the work order: element stamp, name, origin and cost in springs.
+## One line of the command menu: element stamp, name, origin and cost in springs.
 
 var action := {}
 var note := ""
@@ -10,7 +10,7 @@ static func make(data: Dictionary, small: String, chosen: Callable) -> ActionRow
 	var node := ActionRow.new()
 	node.action = data
 	node.note = small
-	node.custom_minimum_size = Vector2(440, 52)
+	node.custom_minimum_size = Vector2(372, 44)
 	# Unusable actions stay focusable so their description can be read; pressing them only sounds.
 	node.focus_mode = Control.FOCUS_ALL
 	node.pressed.connect(func() -> void:
@@ -26,20 +26,18 @@ static func make(data: Dictionary, small: String, chosen: Callable) -> ActionRow
 
 
 func _draw() -> void:
-	var tone := UiTheme.INK if action.usable else Color(UiTheme.INK, 0.5)
+	var tone := UiTheme.TEXT if action.usable else Color(UiTheme.TEXT, 0.45)
 	if has_focus():
-		var arrow := PackedVector2Array([Vector2(0, 3), Vector2(size.x - 14, 3), Vector2(size.x, 17), Vector2(size.x, size.y - 3), Vector2(14, size.y - 3), Vector2(0, size.y - 17)])
-		draw_colored_polygon(arrow, BattleInk.LIT if action.usable else Color(UiTheme.AGED, 0.8))
-		arrow.append(arrow[0])
-		draw_polyline(arrow, UiTheme.SEAL if action.usable else Color(UiTheme.INK, 0.4), 2.5, true)
+		var plate := UiNotch.make({"fill": Color(UiTheme.AMBER, 0.3) if action.usable else UiTheme.TRACK, "line": UiTheme.AMBER if action.usable else UiTheme.SOFT, "width": 2.0, "notch": 9.0})
+		draw_style_box(plate, Rect2(Vector2(0, 1), size - Vector2(0, 2)))
 	else:
-		draw_line(Vector2(4, size.y), Vector2(size.x - 4, size.y), Color(UiTheme.INDIGO, 0.3), 1.0)
-	BattleInk.element(self, Vector2(30, size.y * 0.5), 18, action.get("element", ""), not action.usable)
-	BattleInk.text(self, Vector2(60, 17), I18n.text(action.name), 21, tone, HORIZONTAL_ALIGNMENT_LEFT, null, 250)
-	BattleInk.text(self, Vector2(60, 38), note, 15, UiTheme.SOFT if action.usable else UiTheme.SEAL_TEXT, HORIZONTAL_ALIGNMENT_LEFT, UiTheme.body_font(), 250)
+		draw_line(Vector2(4, size.y), Vector2(size.x - 4, size.y), Color(UiTheme.CYAN, 0.16), 1.0)
+	BattleInk.element(self, Vector2(25, size.y * 0.5), 15, action.get("element", ""), not action.usable)
+	BattleInk.text(self, Vector2(50, 14), I18n.text(action.name), 18, tone, HORIZONTAL_ALIGNMENT_LEFT, null, 215)
+	BattleInk.text(self, Vector2(50, 32), note, 13, UiTheme.SOFT if action.usable else UiTheme.DANGER, HORIZONTAL_ALIGNMENT_LEFT, UiTheme.body_font(), 215)
 	var cost: int = action.get("cost", 0)
 	if action.id == "wind":
-		BattleInk.text(self, Vector2(size.x - 84, size.y * 0.5), "+3", 20, UiTheme.GOOD, HORIZONTAL_ALIGNMENT_RIGHT)
-		BattleInk.coils(self, Vector2(size.x - 66, size.y * 0.5), 22, 3, 3, 20)
+		BattleInk.text(self, Vector2(size.x - 74, size.y * 0.5), "+3", 18, UiTheme.GOOD, HORIZONTAL_ALIGNMENT_RIGHT)
+		BattleInk.coils(self, Vector2(size.x - 58, size.y * 0.5), 18, 3, 3, 17)
 	elif cost > 0:
-		BattleInk.coils(self, Vector2(size.x - 26 - (cost - 1) * 20, size.y * 0.5), 22, cost if action.usable else 0, cost, 20)
+		BattleInk.coils(self, Vector2(size.x - 24 - (cost - 1) * 17, size.y * 0.5), 18, cost if action.usable else 0, cost, 17)

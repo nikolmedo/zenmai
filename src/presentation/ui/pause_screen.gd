@@ -21,6 +21,7 @@ func _build() -> void:
 		button.name = row[0]
 		button.custom_minimum_size.y = 60
 		_menu.add_child(button)
+	loosen_header()
 	_panel = UiTheme.panel({"pad": Vector2(36, 28)})
 	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(_panel)
@@ -54,13 +55,13 @@ func show_section(id: String) -> void:
 	for button in _menu.get_children():
 		if button.name == id and id != "":
 			for state in ["normal", "hover"]:
-				button.add_theme_stylebox_override(state, UiNotch.make({"fill": UiTheme.INDIGO, "drop": Vector2(2, 3)}))
+				button.add_theme_stylebox_override(state, UiNotch.make({"fill": UiTheme.TEXT, "pad": Vector2(22, 9)}))
 		else:
 			for state in ["normal", "hover"]:
 				button.remove_theme_stylebox_override(state)
 		for ink in ["font_color", "font_hover_color", "font_focus_color"]:
 			if button.name == id and id != "":
-				button.add_theme_color_override(ink, UiTheme.SHEET)
+				button.add_theme_color_override(ink, UiTheme.DEEP)
 			else:
 				button.remove_theme_color_override(ink)
 	for child in _content.get_children():
@@ -70,7 +71,7 @@ func show_section(id: String) -> void:
 	if id == "":
 		_home()
 		return
-	_content.add_child(UiTheme.label({"save": "Guardar partida", "load": "Cargar partida", "controls": "Controles", "options": "Opciones", "exit": "Salir"}[id], 32, UiTheme.INDIGO, "heading"))
+	_content.add_child(UiTheme.label({"save": "Guardar partida", "load": "Cargar partida", "controls": "Controles", "options": "Opciones", "exit": "Salir"}[id], 32, UiTheme.TEXT, "heading"))
 	match id:
 		"save":
 			_content.add_child(UiSections.slots(true, _save_asked))
@@ -107,14 +108,14 @@ func _home() -> void:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(words)
-	var who := UiTheme.label("", 36, UiTheme.INK, "heading")
+	var who := UiTheme.label("", 36, UiTheme.TEXT, "heading")
 	who.text = game.state.trainer.name # never translated
 	words.add_child(who)
 	words.add_child(UiTheme.label(UiTheme.t("%s de juego") % UiSections.played(game.state.play_seconds), 20, UiTheme.SOFT))
 	words.add_child(UiTheme.rule())
 	if game.state.tracked != "" and game.quests.is_active(game.state.tracked):
-		words.add_child(UiTheme.label("Ahora", 20, UiTheme.SEAL_TEXT, "bold"))
-		var quest := UiTheme.paragraph(game.catalog.quests[game.state.tracked].name, 27, UiTheme.INDIGO)
+		words.add_child(UiTheme.label("Ahora", 20, UiTheme.AMBER, "bold"))
+		var quest := UiTheme.paragraph(game.catalog.quests[game.state.tracked].name, 27, UiTheme.TEXT)
 		quest.add_theme_font_override("font", UiTheme.heading_font())
 		words.add_child(quest)
 		words.add_child(UiTheme.paragraph(game.quests.step(game.state.tracked).objective, 20))

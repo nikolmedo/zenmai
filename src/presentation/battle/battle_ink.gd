@@ -1,12 +1,11 @@
 class_name BattleInk
 extends RefCounted
-## Drawings shared by the battle interface: springs, element stamps, dimension lines and the robot blueprint.
+## Drawings shared by the battle interface: springs, element stamps and the robot hologram.
 
-const TEAM: Array[Color] = [Color("34508c"), Color("c6402a")]
-const HEALTHY := Color("86bb74")
-const WORN := Color("e8b04c")
-const HURT := Color("e2674b")
-const LIT := Color("ffdf9e")
+const TEAM: Array[Color] = [Color("6cc2ff"), Color("ff7f66")]
+const HEALTHY := UiTheme.GOOD
+const WORN := Color("ffd24d")
+const HURT := UiTheme.DANGER
 
 static var _figure := {}
 
@@ -15,17 +14,17 @@ static func health(ratio: float) -> Color:
 	return HURT if ratio <= 0.3 else (WORN if ratio <= 0.65 else HEALTHY)
 
 
-## One unit of cuerda seen from the side: a brass spring between two seats, or its pencil outline when spent.
+## One unit of cuerda seen from the side: a brass spring between two seats, or its faint outline when spent.
 static func coil(on: CanvasItem, at: Vector2, tall: float, full: bool) -> void:
 	var w := tall * 0.27
 	const TURNS := 4
-	for layer: Array in ([[0.19, UiTheme.INK], [0.1, Color("eebc62")]] if full else [[0.05, Color(UiTheme.INK, 0.3)]]):
+	for layer: Array in ([[0.14, Color("ffcf70")]] if full else [[0.05, Color(UiTheme.TEXT, 0.3)]]):
 		for i in TURNS:
 			var y := tall * (-0.36 + 0.72 * i / (TURNS - 1))
 			on.draw_line(at + Vector2(-w, y + tall * 0.05), at + Vector2(w, y - tall * 0.05), layer[1], maxf(tall * layer[0], 1.2), true)
 	for end: float in [-0.53, 0.53]:
 		var p := at + Vector2(0, end * tall)
-		on.draw_line(p - Vector2(w * 1.1, 0), p + Vector2(w * 1.1, 0), UiTheme.INK if full else Color(UiTheme.INK, 0.35), 2.4 if full else 1.3)
+		on.draw_line(p - Vector2(w * 1.1, 0), p + Vector2(w * 1.1, 0), Color("ffe3a6") if full else Color(UiTheme.TEXT, 0.35), 2.0 if full else 1.3)
 
 
 static func coils(on: CanvasItem, at: Vector2, tall: float, full: int, total: int, gap: float) -> void:
@@ -35,14 +34,14 @@ static func coils(on: CanvasItem, at: Vector2, tall: float, full: int, total: in
 
 ## Hexagonal bolt-head stamp with the sign of the element.
 static func element(on: CanvasItem, at: Vector2, r: float, id: String, faded := false) -> void:
-	var tone: Color = UiTheme.ELEMENTS.get(id, UiTheme.INDIGO)
+	var tone: Color = UiTheme.ELEMENTS.get(id, UiTheme.CYAN)
 	if faded:
-		tone = Color("a9a8b4")
+		tone = Color("5a6b7a")
 	var seal := PackedVector2Array()
 	for p in BattleFx.hexagon(r):
 		seal.append(at + p)
 	on.draw_colored_polygon(seal, tone)
-	var pale := UiTheme.SHEET
+	var pale := UiTheme.DEEP
 	match id:
 		"golpe":
 			for i in 3:
@@ -63,7 +62,7 @@ static func element(on: CanvasItem, at: Vector2, r: float, id: String, faded := 
 			on.draw_line(at - Vector2(0, r * 0.45), at + Vector2(0, r * 0.45), pale, r * 0.2)
 
 
-static func text(on: CanvasItem, at: Vector2, words: String, size: int, tone := UiTheme.INK, align := HORIZONTAL_ALIGNMENT_LEFT, font: Font = null, limit := -1.0) -> void:
+static func text(on: CanvasItem, at: Vector2, words: String, size: int, tone := UiTheme.TEXT, align := HORIZONTAL_ALIGNMENT_LEFT, font: Font = null, limit := -1.0) -> void:
 	var face := font if font else UiTheme.bold_font()
 	while limit > 0.0 and words.length() > 2 and face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > limit:
 		words = words.trim_suffix("…").left(-1) + "…"
@@ -78,25 +77,6 @@ static func short_name(label: String, limit: float, size: int) -> String:
 	if UiTheme.bold_font().get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= limit:
 		return full
 	return full if full.get_slice(" ", full.get_slice_count(" ") - 1).is_valid_int() else full.get_slice(" ", 0)
-
-
-static func graph(on: CanvasItem, rect: Rect2, step := 20.0) -> void:
-	var fine := Color(UiTheme.INDIGO, 0.07)
-	var bold := Color(UiTheme.INDIGO, 0.15)
-	for i in range(1, int(rect.size.x / step)):
-		on.draw_line(rect.position + Vector2(i * step, 0), rect.position + Vector2(i * step, rect.size.y), bold if i % 5 == 0 else fine, 1.0)
-	for i in range(1, int(rect.size.y / step)):
-		on.draw_line(rect.position + Vector2(0, i * step), rect.position + Vector2(rect.size.x, i * step), bold if i % 5 == 0 else fine, 1.0)
-
-
-## Drafting dimension: thin line with slanted end ticks.
-static func dimension(on: CanvasItem, from: Vector2, to: Vector2, tone := UiTheme.INK, tick := 7.0) -> void:
-	var way := (to - from).normalized()
-	var slant := (way + way.orthogonal()).normalized() * tick
-	on.draw_line(from - way * tick, to + way * tick, tone, 1.5, true)
-	for p: Vector2 in [from, to]:
-		on.draw_line(p - slant, p + slant, tone, 2.5, true)
-		on.draw_line(p - way.orthogonal() * tick, p + way.orthogonal() * tick, Color(tone, 0.6), 1.2, true)
 
 
 ## Front elevation of a robot in a 100 x 140 box: slot -> polygons. The viewer sees its right arm on the left.
@@ -124,34 +104,26 @@ static func _flip(shape: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
-## `ratios` holds the health of each slot; `lit` gets a thick contour.
-static func draw_figure(on: CanvasItem, origin: Vector2, scale: float, ratios: Dictionary, lit := "", glass := UiTheme.SEA) -> void:
+## `ratios` holds the health of each slot; `lit` is filled in amber.
+static func draw_figure(on: CanvasItem, origin: Vector2, scale: float, ratios: Dictionary, lit := "", glass := UiTheme.CYAN) -> void:
 	for slot: String in figure():
 		var ratio: float = ratios.get(slot, 1.0)
+		var tone := UiTheme.AMBER if slot == lit else (health(ratio) if ratio > 0.0 else Color(UiTheme.DANGER, 0.55))
 		for shape: PackedVector2Array in figure()[slot]:
 			var points := PackedVector2Array()
 			for p in shape:
 				points.append(origin + p * scale)
-			on.draw_colored_polygon(points, health(ratio) if ratio > 0.0 else Color("b4b2c0"))
-			var middle := Vector2.ZERO
-			for p in points:
-				middle += p / points.size()
+			on.draw_colored_polygon(points, Color(tone, 0.5 if slot == lit else (0.34 if ratio > 0.0 else 0.08)))
 			points.append(points[0])
-			on.draw_polyline(points, UiTheme.SEAL_TEXT if slot == lit else UiTheme.INK, 5.0 if slot == lit else maxf(1.5, scale * 0.85), true)
+			on.draw_polyline(points, tone, 3.5 if slot == lit else maxf(1.3, scale * 0.8), true)
 			if ratio <= 0.0:
+				var middle := Vector2.ZERO
+				for p in shape:
+					middle += (origin + p * scale) / shape.size()
 				for way: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
-					on.draw_line(middle - way * 6.0 * scale, middle + way * 6.0 * scale, UiTheme.SEAL_TEXT, maxf(1.8, scale * 1.4), true)
-	on.draw_rect(Rect2(origin + Vector2(37, 20) * scale, Vector2(26, 7) * scale), UiTheme.INK)
-	on.draw_rect(Rect2(origin + Vector2(40, 22) * scale, Vector2(20, 3) * scale), glass.lightened(0.3))
-	for ring: Array in [[8.0, UiTheme.INK], [6.0, glass]]:
-		var core := PackedVector2Array()
-		for p in BattleFx.hexagon(ring[0] * scale):
-			core.append(origin + Vector2(50, 59) * scale + p)
-		on.draw_colored_polygon(core, ring[1])
-	if scale > 1.5:
-		# Panel lines and hinge pins, only legible at drawing size.
-		var pencil := Color(UiTheme.INK, 0.45)
-		for item: Array in [[37, 47, 63, 47], [44, 82, 56, 82], [44, 86, 56, 86], [10, 80, 23, 80], [77, 80, 90, 80], [10, 90, 22, 90], [78, 90, 90, 90], [35, 116, 47, 116], [53, 116, 65, 116], [44, 32, 56, 32], [46, 35, 54, 35]]:
-			on.draw_line(origin + Vector2(item[0], item[1]) * scale, origin + Vector2(item[2], item[3]) * scale, pencil, 1.5, true)
-		for pin: Vector2 in [Vector2(18, 54), Vector2(82, 54), Vector2(41, 99), Vector2(59, 99)]:
-			on.draw_arc(origin + pin * scale, 3.4 * scale, 0, TAU, 20, pencil, 1.5, true)
+					on.draw_line(middle - way * 6.0 * scale, middle + way * 6.0 * scale, UiTheme.DANGER, maxf(1.6, scale * 1.2), true)
+	on.draw_rect(Rect2(origin + Vector2(38, 21) * scale, Vector2(24, 5) * scale), glass.lightened(0.4))
+	var core := PackedVector2Array()
+	for p in BattleFx.hexagon(7.0 * scale):
+		core.append(origin + Vector2(50, 57) * scale + p)
+	on.draw_colored_polygon(core, glass)

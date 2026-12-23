@@ -46,6 +46,7 @@ func _build() -> void:
 	_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_stage.size_flags_stretch_ratio = 0.8
 	body.add_child(_stage)
+	show_backdrop(_stage)
 	var right := UiTheme.box(true, 14)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_stretch_ratio = 1.5
@@ -136,9 +137,11 @@ func _show_step() -> void:
 
 
 func _person_step() -> void:
-	var column := UiTheme.box(true, 13)
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content.add_child(column)
+	var sheet := UiTheme.panel({"pad": Vector2(30, 24)})
+	sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_child(sheet)
+	var column := UiTheme.box(true, 11)
+	sheet.add_child(column)
 	var row := UiTheme.box(false, 14)
 	row.add_child(name_edit)
 	row.add_child(UiButton.make("Nombre al azar", random_name))
@@ -181,7 +184,7 @@ func _choice_step() -> void:
 			data = {"icon": "kokoro", "tint": Color(kokoro.color), "title": kokoro.name, "note": kokoro.temper, "tag": "Elegido" if id == kokoro_id else ""}
 		else:
 			var torso: Dictionary = Game.catalog.parts[id + "_torso"]
-			data = {"icon": torso.element, "tint": UiTheme.ELEMENTS[torso.element], "title": torso.family_name,
+			data = {"icon": torso.element, "robot": id, "tint": UiTheme.ELEMENTS[torso.element], "title": torso.family_name,
 				"note": UiTheme.ELEMENT_NAMES[torso.element], "tag": "Elegido" if id == starter else ""}
 		var card := UiCard.create(id, data, choose.bind(id))
 		card.custom_minimum_size.y = 104

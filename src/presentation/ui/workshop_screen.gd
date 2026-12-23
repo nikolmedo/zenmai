@@ -25,6 +25,10 @@ func refresh() -> void:
 	stage_note.text = UiTheme.t("Armadura %d   ·   Velocidad %d   ·   Kokoro %s") % [armor, legs.speed, UiTheme.t(game.catalog.kokoros[game.state.kokoro().id].name)]
 
 
+func _open_slot() -> String:
+	return "" if _on_kokoros() else Catalog.SLOTS[tabs.current]
+
+
 func _on_kokoros() -> bool:
 	return tabs.current == Catalog.SLOTS.size()
 
@@ -39,7 +43,7 @@ func _items() -> Array:
 	if _on_kokoros():
 		for item in game.state.kokoros:
 			var data: Dictionary = game.catalog.kokoros[item.id]
-			result.append({"key": item.uid, "item": item, "card": {"icon": "kokoro", "tint": Color(data.color), "title": data.name,
+			result.append({"key": item.uid, "item": item, "card": {"icon": "kokoro", "tile": true, "tint": Color(data.color), "title": data.name,
 				"note": data.temper, "level": item.level, "tag": "En uso" if item.uid == game.state.kokoro_uid else ""}})
 		return result
 	var slot := Catalog.SLOTS[tabs.current]

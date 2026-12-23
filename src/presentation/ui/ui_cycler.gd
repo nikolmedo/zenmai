@@ -69,7 +69,7 @@ func _draw() -> void:
 	var base := size.y * 0.5 + 7.0
 	draw_string(font, Vector2(20, base), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiTheme.SOFT)
 	var left := _left_edge()
-	var ink := UiTheme.SEAL if has_focus() else UiTheme.INK
+	var ink := UiTheme.CYAN if has_focus() else UiTheme.SOFT
 	if options.size() > 1:
 		UiIcon.paint(self, "left", Rect2(left + 12, size.y * 0.5 - 11, 22, 22), ink)
 		UiIcon.paint(self, "right", Rect2(size.x - 36, size.y * 0.5 - 11, 22, 22), ink)
@@ -82,7 +82,7 @@ func _draw() -> void:
 		for i in options.size():
 			var at := Vector2(start + gap * (i + 0.5), size.y * 0.5)
 			var on := i == index
-			draw_circle(at, 15.0 if on else 9.5, UiTheme.INK)
+			draw_circle(at, 15.5 if on else 9.5, UiTheme.AMBER if on else Color(UiTheme.DEEP, 0.9))
 			draw_circle(at, 12.5 if on else 8.0, options[i].swatch)
 	else:
-		draw_string(font, Vector2(area.position.x, base), UiTheme.t(option.label), HORIZONTAL_ALIGNMENT_CENTER, area.size.x, 21, UiTheme.INK)
+		draw_string(font, Vector2(area.position.x, base), UiTheme.t(option.label), HORIZONTAL_ALIGNMENT_CENTER, area.size.x, 20, UiTheme.TEXT)

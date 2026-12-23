@@ -1,12 +1,14 @@
 extends SceneTree
 ## Renders every UI screen with a mid-game session and saves artifacts/ui_*.png.
-## tools/shot.sh res://tools/preview_ui.gd -- [filter] [1280x720]. Shots named en_* are in English.
+## tools/shot.sh res://tools/preview_ui.gd -- [filter] [en] [1280x720]. With en the shots are ui_en_*.png.
+## The argument title_art renders assets/ui/title.webp again from the real city and robot.
 ## Screens are loaded by path: this script compiles before the autoloads exist.
 
 const UI := "res://src/presentation/ui/"
 
 var game: Node
 var filter := ""
+var english := false
 var suffix := ""
 var wanted := Vector2i.ZERO
 
@@ -17,6 +19,8 @@ func _initialize() -> void:
 		if parts.size() == 2 and parts[0].is_valid_int():
 			wanted = Vector2i(int(parts[0]), int(parts[1]))
 			suffix = "_" + arg
+		elif arg == "en":
+			english = true
 		else:
 			filter = arg
 	await process_frame
@@ -24,12 +28,15 @@ func _initialize() -> void:
 		root.mode = Window.MODE_WINDOWED
 		root.size = wanted
 		await process_frame
-	TranslationServer.set_locale("es")
+	if filter == "title_art":
+		await _title_art()
+		quit()
+		return
+	TranslationServer.set_locale("en" if english else "es")
 	game = root.get_node("Game")
 	game.saves = load("res://src/infrastructure/save_repository.gd").new("user://preview_saves")
 	_mid_game()
 	for shot in _shots():
-		TranslationServer.set_locale("en" if shot[0].begins_with("en_") else "es")
 		if filter == "" or filter in shot[0]:
 			await _shoot(shot[0], shot[1])
 	quit()
@@ -96,13 +103,6 @@ func _shots() -> Array:
 		["dialogue_full", func() -> Control: return _screen("dialogue_box")],
 		["hud_city", func() -> Control: return _screen("hud")],
 		["shop_scrolled", func() -> Control: return _long_shop()],
-		["en_title_options", func() -> Control: return _screen("title_screen")],
-		["en_workshop", func() -> Control: return _screen("workshop_screen")],
-		["en_pause_options", func() -> Control: return _screen("pause_screen")],
-		["en_title", func() -> Control: return _screen("title_screen")],
-		["en_shop", func() -> Control: return _shop("bazar", 2)],
-		["en_creation_1", func() -> Control: return _screen("creation_screen")],
-		["en_clinic", func() -> Control: return _screen("clinic_screen")],
 	]
 
 
@@ -114,14 +114,19 @@ func _shop(kind: String, tab: int) -> Control:
 
 
 func _shoot(title: String, build: Callable) -> void:
-	var backdrop := ColorRect.new()
-	backdrop.color = Color("8fc3a8")
+	# The last city render stands in for the game behind the glass.
+	var backdrop := TextureRect.new()
+	var city_shot := Image.load_from_file("res://artifacts/city_plaza.png")
+	if city_shot:
+		backdrop.texture = ImageTexture.create_from_image(city_shot)
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(backdrop)
 	var screen: Control = build.call()
 	root.add_child(screen)
 	await process_frame
-	match title.trim_prefix("en_"):
+	match title:
 		"workshop":
 			screen.tabs.select(2)
 			await process_frame
@@ -164,7 +169,7 @@ func _shoot(title: String, build: Callable) -> void:
 		"stamp_save":
 			screen.show_section("save")
 			await process_frame
-			await _press("ui_accept")
+			screen.save("1")
 		"shop_scrolled":
 			for i in 12:
 				await _press("ui_down")
@@ -183,7 +188,7 @@ func _shoot(title: String, build: Callable) -> void:
 	await create_timer(1.0).timeout
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
-	image.save_png("res://artifacts/ui_%s%s.png" % [title, suffix])
+	image.save_png("res://artifacts/ui_%s%s%s.png" % ["en_" if english else "", title, suffix])
 	print(title, " ", image.get_size())
 	screen.free()
 	backdrop.free()
@@ -222,3 +227,48 @@ func _fill_hud(hud: Control) -> void:
 	hud.set_objective("Lo que late en el Muelle 7", "Investigá el Muelle 7 con Rin y Tobi", 134.0)
 	hud.toast("Partida guardada")
 	hud.toast("Nueva historia: El gato mensajero")
+
+
+## Robot on the quay with the lighthouse behind, on the right half so the menu fits on the left.
+func _title_art() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(2560, 1440)
+	view.own_world_3d = true
+	view.msaa_3d = Viewport.MSAA_4X
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	var world := Node3D.new()
+	view.add_child(world)
+	load("res://src/presentation/shaders/toon.gd").add_daylight(world)
+	var builder: GDScript = load("res://src/presentation/world/city_builder.gd")
+	var city: Node3D = builder.new()
+	world.add_child(city)
+	city.build()
+	for node in world.find_children("*", "WorldEnvironment", true, false):
+		builder.apply_sky(node.environment)
+	var camera := Camera3D.new()
+	camera.fov = 44
+	camera.far = 1400
+	world.add_child(camera)
+	var eye := Vector3(10.5, 0.62, 83)
+	camera.look_at_from_position(eye, eye + Vector3(0.965, 0.18, 0.235) * 40.0)
+	camera.make_current()
+	var robot: Node3D = load("res://src/presentation/actors/karakuri_model.gd").new()
+	world.add_child(robot)
+	robot.build({"head": "tsubame", "torso": "tsubame", "arm_r": "kamado", "arm_l": "tsubame", "legs": "hanabi"}, Color("ff7a4d"))
+	robot.play("idle")
+	var ahead := -camera.global_basis.z
+	ahead.y = 0
+	ahead = ahead.normalized()
+	robot.position = Vector3(eye.x, 0, eye.z) + ahead * 2.15 + ahead.cross(Vector3.UP) * 0.74
+	robot.look_at(Vector3(eye.x, 0, eye.z) - ahead.cross(Vector3.UP) * 1.2)
+	for i in 40:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var picture := view.get_texture().get_image()
+	DirAccess.make_dir_recursive_absolute("res://assets/ui")
+	picture.save_webp("res://assets/ui/title.webp", true, 0.9)
+	picture.resize(1280, 720)
+	picture.save_png("res://artifacts/ui_title_art.png")
+	print("title_art")
+	view.free()
