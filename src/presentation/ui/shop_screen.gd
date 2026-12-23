@@ -68,7 +68,7 @@ func _items() -> Array:
 				continue
 			var owned: bool = item.id in game.state.clothes
 			var price := game.price_of(item.price)
-			var card := {"icon": item.slot, "tile": true, "tint": Color(item.value) if tab == "top_color" else UiTheme.CYAN, "title": item.name}
+			var card := {"icon": item.slot, "garment": item, "look": game.state.look, "tile": true, "tint": Color(item.value) if tab == "top_color" else UiTheme.CYAN, "title": item.name}
 			if owned:
 				card.note = "En tu ropero"
 				if game.state.look.get(item.slot, "") == item.value:
@@ -87,7 +87,7 @@ func _items() -> Array:
 		for data in game.catalog.kokoros_for_sale(game.state.trainer.level):
 			var owned: bool = game.state.kokoros.any(func(k: Dictionary) -> bool: return k.id == data.id)
 			var price := game.price_of(data.price)
-			var card := {"icon": "kokoro", "tile": true, "tint": Color(data.color), "title": data.name, "note": data.temper}
+			var card := {"icon": "kokoro", "kokoro": data.id, "tile": true, "tint": Color(data.color), "title": data.name, "note": data.temper}
 			if owned:
 				card.tag = "Tuyo"
 				card.tag_color = UiTheme.CYAN
@@ -101,6 +101,7 @@ func _items() -> Array:
 			var price := game.price_of(data.price)
 			var item := {"id": data.id, "level": 1, "xp": 0, "damage": 0}
 			var card := part_card(item)
+			card.deltas = deltas_for(item)
 			card.merge({"price": price, "affordable": game.state.ryo >= price, "lack": _lack(price)})
 			var count := game.state.parts.filter(func(p: Dictionary) -> bool: return p.id == data.id).size()
 			if count > 0:
@@ -120,10 +121,10 @@ func _show_entry(entry: Dictionary) -> void:
 		stage_note.text = game.state.trainer.name
 		if entry.owned:
 			var on: bool = game.state.look.get(entry.item.slot, "") == entry.item.value
-			detail.show_clothes(entry.item, true, "" if on else "Ponértelo", "Lo llevás puesto." if on else "")
+			detail.show_clothes(entry.item, game.state.look, true, "" if on else "Ponértelo", "Lo llevás puesto." if on else "")
 		else:
 			var high: bool = game.state.trainer.level >= entry.item.level
-			detail.show_clothes(entry.item, false, "Comprar", _cost_text(entry.price, enough) if high else "Subí de nivel para llevártelo.", enough and high)
+			detail.show_clothes(entry.item, game.state.look, false, "Comprar", _cost_text(entry.price, enough) if high else "Subí de nivel para llevártelo.", enough and high)
 	elif tab == "ryo":
 		preview_karakuri(entry.item.id)
 		stage_note.text = UiTheme.t("Así quedaría puesta")

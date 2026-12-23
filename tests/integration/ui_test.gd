@@ -208,3 +208,28 @@ func test_dialogue_and_results() -> void:
 	results.open({"won": false, "xp": 10, "ryo": 0, "parts": [], "kokoros": [], "levels": {}})
 	equal(results._title.text, "Esta vez no")
 	results.free()
+
+
+func test_technical_sheet_describes_the_robot() -> void:
+	I18n.setup()
+	_start()
+	for language in I18n.LANGUAGES:
+		TranslationServer.set_locale(language)
+		var sheet := UiBlueprint.make(Game.session)
+		equal(sheet._cards.size(), Catalog.SLOTS.size())
+		for slot in Catalog.SLOTS:
+			equal(sheet._parts[slot].item.uid, Game.session.state.equipped[slot])
+		sheet.free()
+	TranslationServer.set_locale("es")
+
+
+func test_cards_compare_with_the_equipped_part() -> void:
+	_start()
+	var bench := WorkshopScreen.new()
+	bench.prepare()
+	var used: Dictionary = Game.session.state.equipped_part("arm_r")
+	equal(bench.deltas_for(used), [])
+	var other := {"uid": -7, "id": "kamado_arm_r", "level": 1, "xp": 0, "damage": 0}
+	var gap: int = Game.session.part_max_hp(other) - Game.session.part_max_hp(used)
+	equal(bench.deltas_for(other)[0], ["shield", gap, false])
+	bench.free()

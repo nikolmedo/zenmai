@@ -124,6 +124,12 @@ static func paint(ci: CanvasItem, icon: String, rect: Rect2, c: Color) -> void:
 		"flag":
 			ci.draw_line(Vector2(0.24, 0.06), Vector2(0.24, 0.96), c, w * 1.4)
 			ci.draw_colored_polygon(_pts([0.24, 0.1, 0.86, 0.14, 0.68, 0.34, 0.86, 0.56, 0.24, 0.56]), c)
+		"shield":
+			_loop(ci, _pts([0.5, 0.06, 0.88, 0.2, 0.84, 0.6, 0.5, 0.94, 0.16, 0.6, 0.12, 0.2]), c, w * 1.4)
+			ci.draw_colored_polygon(_pts([0.5, 0.22, 0.5, 0.76, 0.3, 0.55, 0.28, 0.3]), c)
+		"speed":
+			for x: float in [0.0, 0.36]:
+				ci.draw_polyline(_pts([x + 0.14, 0.16, x + 0.48, 0.5, x + 0.14, 0.84]), c, w * 1.9, true)
 		"level":
 			ci.draw_polyline(_pts([0.14, 0.56, 0.5, 0.2, 0.86, 0.56]), c, w * 1.7, true)
 			ci.draw_polyline(_pts([0.14, 0.84, 0.5, 0.48, 0.86, 0.84]), c, w * 1.7, true)

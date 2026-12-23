@@ -2,15 +2,16 @@ class_name TurnRibbon
 extends Control
 ## Upcoming turns, one glass tag each; the first is the robot acting now.
 
-const TAG := Vector2(112, 30)
+const TAG := Vector2(126, 34)
 const COUNT := 7
 
+var portraits := {} ## fighter id -> UiShot owned by its status card
 var _order: Array[Fighter] = []
 var _slide := 0.0
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(TAG.x * COUNT + 40, 56)
+	custom_minimum_size = Vector2(TAG.x * COUNT + 48, 60)
 	size = custom_minimum_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -37,13 +38,16 @@ func _draw() -> void:
 		draw_style_box(UiNotch.make({"fill": UiTheme.AMBER if first else UiTheme.GLASS, "line": UiTheme.TEXT if first else Color(tone, 0.8), "notch": 8.0}), box)
 		if not first:
 			draw_rect(Rect2(box.position, Vector2(box.size.x - 8, 3)), tone)
-		var hub := Vector2(box.position.x + 15, box.get_center().y)
-		for ring: Array in [[8.0, UiTheme.DEEP], [5.8, Color(who.kokoro.color)]]:
-			var core := PackedVector2Array()
-			for p in BattleFx.hexagon(ring[0]):
-				core.append(hub + p)
-			draw_colored_polygon(core, ring[1])
+		# Family colour behind the head of the robot.
+		var plate := Rect2(box.position + Vector2(0, 3 if not first else 0), Vector2(box.size.y, box.size.y - (3 if not first else 0)))
+		var family: Color = UiTheme.FAMILIES.get(who.families.torso, UiTheme.CYAN)
+		draw_rect(plate, family)
+		if portraits.has(who.id) and portraits[who.id].is_inside_tree():
+			portraits[who.id].paint(self, plate.grow(-1.0))
+		if not first:
+			draw_rect(Rect2(box.position.x, box.end.y - 3, box.size.x, 3), family)
+		var hub := Vector2(plate.end.x - 6, box.get_center().y)
 		var points := 17 if first else 14
-		BattleInk.text(self, hub + Vector2(13, 0), BattleInk.short_name(who.label, box.size.x - 36, points), points, UiTheme.DEEP if first else UiTheme.TEXT,
-			HORIZONTAL_ALIGNMENT_LEFT, null, box.size.x - 36)
+		BattleInk.text(self, hub + Vector2(13, 0), BattleInk.short_name(who.label, box.size.x - plate.size.x - 14, points), points, UiTheme.DEEP if first else UiTheme.TEXT,
+			HORIZONTAL_ALIGNMENT_LEFT, null, box.size.x - plate.size.x - 14)
 		x += box.size.x + 6

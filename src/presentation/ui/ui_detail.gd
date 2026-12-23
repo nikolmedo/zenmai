@@ -128,7 +128,7 @@ func show_part(session: GameSession, item: Dictionary, reference: Dictionary, ca
 func show_kokoro(session: GameSession, item: Dictionary, call := "", footer := "", can := true) -> void:
 	clear()
 	var data: Dictionary = session.catalog.kokoros[item.id]
-	_heading(UiTheme.t("Kokoro %s") % UiTheme.t(data.name), UiTheme.t("Carácter: %s") % UiTheme.t(data.temper).to_lower(), "", Color(data.color))
+	_heading(UiTheme.t("Kokoro %s") % UiTheme.t(data.name), UiTheme.t("Carácter: %s") % UiTheme.t(data.temper).to_lower(), "", Color(data.color), "kokoro", UiShot.kokoro(item.id, Color(data.color)))
 	_column.add_child(UiTheme.paragraph("«%s»" % UiTheme.t(data.desc), 19, UiTheme.SOFT))
 	_column.add_child(UiTheme.rule())
 	var grid := _grid()
@@ -152,10 +152,12 @@ func show_kokoro(session: GameSession, item: Dictionary, call := "", footer := "
 	_call(call, footer, can)
 
 
-func show_clothes(item: Dictionary, owned: bool, call := "", footer := "", can := true) -> void:
+func show_clothes(item: Dictionary, look: Dictionary, owned: bool, call := "", footer := "", can := true) -> void:
 	clear()
 	_heading(item.name, {"top": "Prenda", "hat": "Sombrero", "accessory": "Accesorio", "top_color": "Tinte para la prenda"}[item.slot], "",
 		Color(item.value) if item.slot == "top_color" else UiTheme.CYAN, item.slot)
+	if item.value != "ninguno":
+		_column.add_child(_picture(UiShot.garment(item, look), 200))
 	_column.add_child(UiTheme.rule())
 	_column.add_child(UiTheme.paragraph("Te lo estás probando en el espejo. Ya es tuyo." if owned else "Te lo estás probando en el espejo. Todavía no es tuyo.", 20, UiTheme.SOFT))
 	if item.level > 1 and not owned:
@@ -168,9 +170,13 @@ static func _power(action: Dictionary, level: int) -> int:
 	return roundi(action.power * action.hits * Progression.part_factor(level)) if not action.is_empty() else 0
 
 
-func _heading(title: String, note: String, element: String, tint := UiTheme.CYAN, icon := "kokoro") -> void:
+func _heading(title: String, note: String, element: String, tint := UiTheme.CYAN, icon := "kokoro", shot: UiShot = null) -> void:
 	var row := UiTheme.box(false, 14)
-	row.add_child(UiPlate.make(element if element else icon, UiTheme.ELEMENTS.get(element, tint), 58))
+	if shot:
+		shot.custom_minimum_size = Vector2(92, 76)
+		row.add_child(shot)
+	else:
+		row.add_child(UiPlate.make(element if element else icon, UiTheme.ELEMENTS.get(element, tint), 58))
 	var words := UiTheme.box(true, 0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name_label := UiTheme.paragraph(title, 27)
@@ -212,21 +218,24 @@ func _stat(grid: GridContainer, name_text: String, value: int, reference: Varian
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	number.custom_minimum_size.x = 52
 	grid.add_child(number)
-	var delta := UiTheme.label("", 18, UiTheme.SOFT, "heading")
-	delta.custom_minimum_size.x = 52
+	var delta := UiTheme.label("", 20, UiTheme.SOFT, "heading")
+	delta.custom_minimum_size.x = 60
+	delta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if reference != null:
 		var gap := value - int(reference)
 		var good := gap < 0 if less_is_better else gap > 0
 		delta.text = "=" if gap == 0 else ("▲ %d" if gap > 0 else "▼ %d") % absi(gap)
 		if gap != 0:
-			delta.add_theme_color_override("font_color", UiTheme.GOOD if good else UiTheme.DANGER)
+			var tone := UiTheme.GOOD if good else UiTheme.DANGER
+			delta.add_theme_color_override("font_color", tone)
+			delta.add_theme_stylebox_override("normal", UiNotch.make({"fill": Color(tone, 0.16), "line": Color(tone, 0.6), "notch": 5.0, "pad": Vector2(6, 0)}))
 	grid.add_child(delta)
 
 
-func _picture(shot: UiShot) -> Control:
+func _picture(shot: UiShot, tall := 114.0) -> Control:
 	var frame := UiTheme.chip({"fill": Color(UiTheme.DEEP, 0.55), "pad": Vector2(8, 6)})
-	frame.custom_minimum_size.y = 128
-	shot.custom_minimum_size.y = 116
+	frame.custom_minimum_size.y = tall
+	shot.custom_minimum_size.y = tall - 12
 	frame.add_child(shot)
 	return frame
 

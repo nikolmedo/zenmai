@@ -5,7 +5,7 @@ extends RefCounted
 const BEATS := {"golpe": "disparo", "disparo": "corte", "corte": "golpe"}
 const WIND := {"id": "wind", "name": "Dar cuerda", "kind": "wind", "cost": 0, "desc": "Recupera 3 de cuerda."}
 ## Last resort of a robot without a working weapon, so no duel can get stuck.
-const RAM := {"id": "ram", "name": "Embestida", "kind": "strike", "cost": 0, "value": 11, "desc": "Choca con todo el cuerpo cuando ya no queda otra arma."}
+const RAM := {"id": "ram", "name": "Topetazo", "kind": "strike", "cost": 0, "value": 11, "desc": "Choca con todo el cuerpo cuando ya no queda otra arma."}
 ## Points of accuracy each target slot adds or takes. The torso also hides behind every arm that still works.
 const AIM := {"head": -6.0, "torso": 0.0, "arm_r": 5.0, "arm_l": 5.0, "legs": -4.0}
 const COVER := 12.0

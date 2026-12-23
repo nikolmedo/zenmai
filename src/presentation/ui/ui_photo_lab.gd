@@ -5,9 +5,10 @@ extends SubViewport
 
 signal developed(key: String)
 
-const CELL := Vector2(224, 176)
-const GRID := Vector2i(8, 8)
-const PORTRAITS_FROM := 40 ## the first cells hold the 40 parts; portraits reuse the rest
+const CELL := Vector2(256, 200)
+const GRID := Vector2i(8, 11)
+## First and last cell of each kind. Parts never repeat; the others take turns when their row is full.
+const SHELVES := {"part": [0, 39], "portrait": [40, 63], "item": [64, 87]}
 const KARAKURI := "res://src/presentation/actors/karakuri_model.gd"
 const HUMAN := "res://src/presentation/actors/human_model.gd"
 const OWNERS := {"head": ["head"], "torso": ["chest"], "arm_r": ["arm_r", "fore_r"], "arm_l": ["arm_l", "fore_l"],
@@ -20,8 +21,7 @@ var _ready_keys := {}
 var _faces := {} ## key -> region around the head
 var _queue: Array[Dictionary] = []
 var _subjects := {} ## cell index -> Node3D
-var _next_part := 0
-var _next_portrait := PORTRAITS_FROM
+var _next := {} ## shelf -> next free cell
 var _printing: Array[String] = []
 
 
@@ -39,19 +39,9 @@ func _init() -> void:
 	size = Vector2i(CELL) * GRID
 	own_world_3d = true
 	transparent_bg = true
-	msaa_3d = Viewport.MSAA_4X
+	msaa_3d = Viewport.MSAA_2X
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
-	var world := WorldEnvironment.new()
-	world.environment = Environment.new()
-	world.environment.background_mode = Environment.BG_COLOR
-	world.environment.background_color = Color(0, 0, 0, 0)
-	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	world.environment.ambient_light_color = Color("b4c4e0")
-	world.environment.ambient_light_energy = 0.8
-	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-40, 150, 0)
-	add_child(sun)
+	light(self)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = GRID.y # one unit per cell row
@@ -61,8 +51,28 @@ func _init() -> void:
 	add_child(camera)
 
 
+## Neutral studio light over a transparent ground, shared with the technical sheet.
+static func light(room: Node) -> void:
+	var world := WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.background_mode = Environment.BG_COLOR
+	world.environment.background_color = Color(0, 0, 0, 0)
+	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color = Color("b4c4e0")
+	world.environment.ambient_light_energy = 0.8
+	room.add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40, 150, 0)
+	room.add_child(sun)
+
+
 func is_ready(key: String) -> bool:
 	return _ready_keys.has(key)
+
+
+## False when the picture was never ordered or lost its cell to a newer one.
+func knows(key: String) -> bool:
+	return _cells.has(key)
 
 
 func region(key: String) -> Rect2:
@@ -75,16 +85,14 @@ func face(key: String) -> Rect2:
 	return _faces.get(key, region(key))
 
 
-## job: {key, path, arguments, slot?, bust?, broken?}
+## job: {key, path, arguments, slot?, bust?, broken?, show? (joints), turn? (degrees), shelf?}
 func order(job: Dictionary) -> void:
 	if _cells.has(job.key):
 		return
-	var index := _next_part
-	if job.has("slot") and _next_part < PORTRAITS_FROM:
-		_next_part += 1
-	else:
-		index = _next_portrait
-		_next_portrait = PORTRAITS_FROM + (_next_portrait + 1 - PORTRAITS_FROM) % (GRID.x * GRID.y - PORTRAITS_FROM)
+	var shelf: String = job.get("shelf", "part" if job.has("slot") else "portrait")
+	var limits: Array = SHELVES[shelf]
+	var index: int = _next.get(shelf, limits[0])
+	_next[shelf] = index + 1 if index < limits[1] else limits[0]
 	for old: String in _cells.keys():
 		if _cells[old] == index:
 			_cells.erase(old)
@@ -130,6 +138,10 @@ func _pose(job: Dictionary, index: int) -> void:
 	if job.has("slot"):
 		shown = OWNERS[job.slot]
 		_arrange(joints, job.slot)
+	elif job.has("show"):
+		shown = job.show
+		for side: String in ["r", "l"]:
+			joints["arm_" + side].rotation = Vector3(0, 0, 0.3 if side == "r" else -0.3)
 	elif job.get("bust", false):
 		shown = ["head", "chest", "arm_r", "arm_l"]
 		for side: String in ["r", "l"]:
@@ -138,7 +150,7 @@ func _pose(job: Dictionary, index: int) -> void:
 		for child in joints[id].get_children():
 			if child is Node3D and child not in joints.values():
 				child.visible = id in shown
-	pivot.rotation_degrees = {"arm_r": Vector3(-8, 62, 0), "arm_l": Vector3(-8, -62, 0), "legs": Vector3(-8, -28, 0)}.get(job.get("slot", ""), Vector3(-6, -26, 0))
+	pivot.rotation_degrees = {"arm_r": Vector3(-8, 62, 0), "arm_l": Vector3(-8, -62, 0), "legs": Vector3(-8, -28, 0)}.get(job.get("slot", ""), Vector3(-6, job.get("turn", -26.0), 0))
 	var bounds := Rect2()
 	var head := Rect2()
 	var first := true
@@ -153,7 +165,7 @@ func _pose(job: Dictionary, index: int) -> void:
 				var flat := Vector2(-at.x, at.y) # the camera looks towards +Z
 				bounds = Rect2(flat, Vector2.ZERO) if first else bounds.expand(flat)
 				first = false
-				if node.get_parent() == joints.head:
+				if joints.has("head") and node.get_parent() == joints.head:
 					head = Rect2(flat, Vector2.ZERO) if head_first else head.expand(flat)
 					head_first = false
 	var aspect := CELL.x / CELL.y

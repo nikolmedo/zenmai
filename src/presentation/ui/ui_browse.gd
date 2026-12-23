@@ -139,8 +139,11 @@ func rebuild(keep: Variant = null) -> void:
 		child.queue_free()
 	_cards.clear()
 	_entries = _filtered(_items())
+	var big := _entries.size() <= 6 # short lists get large pictures
+	list.columns = 2 if big else 3
 	for i in _entries.size():
 		var entry: Dictionary = _entries[i]
+		entry.card.big = big
 		var card := UiCard.create(entry.key, entry.card, _activate.bind(entry))
 		card.focus_entered.connect(_show_entry.bind(entry))
 		card.focus_entered.connect(_reveal_ring.bind(_cards.size()), CONNECT_DEFERRED)
@@ -265,6 +268,22 @@ func preview_karakuri(part_id := "", kokoro_id := "") -> void:
 	for slot in Catalog.SLOTS:
 		captions[slot] = UiTheme.t(game.catalog.parts[part_id if part_id != "" and game.catalog.parts[part_id].slot == slot else game.state.equipped_part(slot).id].name)
 	stage.set_callouts(captions, _open_slot())
+
+
+## Change in armor and in the main number of a part against the one in use, for the arrows of its card.
+func deltas_for(item: Dictionary) -> Array:
+	var game := session()
+	var data: Dictionary = game.catalog.parts[item.id]
+	var used := game.state.equipped_part(data.slot)
+	if used.get("uid", -1) == item.get("uid", -2):
+		return []
+	var mine: Dictionary = game.catalog.parts[used.id]
+	var out := [["shield", game.part_max_hp(item) - game.part_max_hp(used), false]]
+	if data.has("speed"):
+		out.append(["speed", data.speed - mine.speed, false])
+	elif data.has("action") and data.action.kind == mine.action.kind:
+		out.append([data.action.element if data.action.element else "key", UiDetail._power(data.action, item.level) - UiDetail._power(mine.action, used.level), false])
+	return out.filter(func(delta: Array) -> bool: return delta[1] != 0)
 
 
 ## Slot highlighted on the robot.

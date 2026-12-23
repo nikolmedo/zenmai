@@ -219,5 +219,22 @@
  "Listo. Encaja perfecto.": "Done. A perfect fit.",
  "Sin sonido": "Muted",
  "Todas": "All",
- "Tenés %d": "Owned: %d"
+ "Tenés %d": "Owned: %d",
+ "Ficha técnica": "Technical sheet",
+ "Frente": "Front",
+ "Perfil": "Side",
+ "Dorso": "Back",
+ "Vistas": "Views",
+ "Núcleo": "Core",
+ "Despiece": "Parts breakdown",
+ "Parte anterior": "Previous part",
+ "Parte siguiente": "Next part",
+ "De serie": "Factory set",
+ "Armado a medida: %d familias": "Custom build: %d families",
+ "Artesano: %s": "Artisan: %s",
+ "Elemento": "Element",
+ "Familia": "Family",
+ "Estado": "Condition",
+ "SI SE ROMPE": "IF IT BREAKS",
+ "Todo el cuerpo": "Whole body"
 }

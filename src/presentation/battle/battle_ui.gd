@@ -37,6 +37,8 @@ func setup(battlers: Array[Battler], view: Camera3D) -> void:
 			var card := StatusCard.make(mine[i])
 			_root.add_child(card)
 			_cards[mine[i].fighter.id] = card
+			_ribbon.portraits[mine[i].fighter.id] = card.portrait
+			card.portrait.draw.connect(_ribbon.queue_redraw) # it develops after the first draw
 			# Rivals stack under the top right corner; the player's team lines up along the bottom, below the robots.
 			card.set_anchors_preset(Control.PRESET_TOP_RIGHT if team == 1 else Control.PRESET_BOTTOM_RIGHT)
 			var place := Vector2(0, EDGE + i * (StatusCard.SIZE.y + 6.0)) if team == 1 \
@@ -206,7 +208,7 @@ func _choose_target(battle: Battle, actor: Fighter, foes: Array[Battler], action
 			Audio.play("accept")
 			_picked.emit(part))
 		diagram.focused.connect(_aim_at.bind(target))
-		_set_sheet(diagram)
+		_set_sheet(diagram, true)
 		diagram.focus_part()
 		var slot: String = await _picked
 		if slot != BACK:
@@ -267,20 +269,35 @@ func _open_targets(foes: Array[Battler], action: Dictionary, last: Battler) -> v
 	var column := UiTheme.box(true, 8)
 	plate.add_child(column)
 	column.add_child(UiTheme.label(I18n.text("Blanco: %s") % I18n.text(action.name), 21, UiTheme.TEXT, "heading"))
-	column.add_child(UiTheme.rule())
+	var line := UiTheme.box(false, 10)
+	column.add_child(line)
+	var rows: Array[Button] = []
 	var focus: Button
 	for foe in foes:
 		var row := UiButton.make(I18n.text(foe.fighter.label), func() -> void: _picked.emit(foe))
-		row.custom_minimum_size = Vector2(372, 48)
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.custom_minimum_size = Vector2(330, 76)
+		row.text = "" # drawn next to the portrait
 		row.focus_entered.connect(_aim_at.bind("torso", foe))
 		row.draw.connect(func() -> void:
 			var ratio: float = float(foe.hp.torso) / foe.fighter.parts.torso.max_hp
-			UiStatBar.paint(row, Rect2(row.size.x - 146, row.size.y * 0.5 - 5, 124, 10), ratio, BattleInk.health(ratio)))
-		column.add_child(row)
+			var face := Rect2(10, 6, 64, 64)
+			row.draw_rect(face, Color(UiTheme.FAMILIES.get(foe.fighter.families.torso, UiTheme.CYAN), 0.35))
+			(_cards[foe.fighter.id] as StatusCard).portrait.paint(row, face)
+			BattleInk.text(row, Vector2(88, 27), I18n.text(foe.fighter.label), 19, UiTheme.TEXT, HORIZONTAL_ALIGNMENT_LEFT, null, 150)
+			BattleInk.text(row, Vector2(row.size.x - 16, 27), "%d/%d" % [foe.hp.torso, foe.fighter.parts.torso.max_hp], 15, UiTheme.SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
+			UiStatBar.paint(row, Rect2(88, 46, row.size.x - 104, 10), ratio, BattleInk.health(ratio)))
+		line.add_child(row)
+		rows.append(row)
 		if focus == null or foe == last:
 			focus = row
-	_set_sheet(plate)
+	_set_sheet(plate, true)
+	for i in rows.size(): # both axes walk the row
+		var before := rows[i].get_path_to(rows[i - 1])
+		var after := rows[i].get_path_to(rows[(i + 1) % rows.size()])
+		rows[i].focus_neighbor_left = before
+		rows[i].focus_neighbor_top = before
+		rows[i].focus_neighbor_right = after
+		rows[i].focus_neighbor_bottom = after
 	focus.grab_focus()
 
 
@@ -300,18 +317,29 @@ func _confirm_surrender() -> bool:
 	return await _picked == "yes"
 
 
-func _set_sheet(node: Control) -> void:
+## `strip` sheets lie along the bottom, where they replace the cards of the player's team.
+func _set_sheet(node: Control, strip := false) -> void:
 	_close_sheet()
+	_own_cards(not strip)
 	_sheet = node
 	_root.add_child(node)
 	node.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	node.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	node.grow_horizontal = Control.GROW_DIRECTION_BOTH if strip else Control.GROW_DIRECTION_END
+	node.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM if strip else Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(EDGE))
 	node.modulate.a = 0.0
 	node.create_tween().tween_property(node, "modulate:a", 1.0, 0.1)
 
 
+func _own_cards(on: bool) -> void:
+	_hint.visible = on and _ribbon.visible
+	for id: int in _cards:
+		if _cards[id].who.fighter.team == 0:
+			_cards[id].visible = on and _ribbon.visible
+
+
 func _close_sheet() -> void:
 	if _sheet:
+		_own_cards(true)
 		_root.remove_child(_sheet)
 		_sheet.queue_free()
 		_sheet = null
@@ -329,6 +357,8 @@ func _unhandled_input(event: InputEvent) -> void:
 static func _origin(actor: Fighter, action: Dictionary) -> String:
 	if action.id == "wind":
 		return I18n.text("Siempre disponible")
+	if action.id == "ram":
+		return I18n.text("Todo el cuerpo")
 	var words := ""
 	if action.has("slot"):
 		words = I18n.text(UiTheme.SLOT_NAMES[action.slot]) + " · "

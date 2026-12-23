@@ -81,6 +81,8 @@ func _shots() -> Array:
 		["boutique", func() -> Control: return _shop("boutique", 1)],
 		["workshop", func() -> Control: return _screen("workshop_screen")],
 		["workshop_kokoro", func() -> Control: return _screen("workshop_screen")],
+		["blueprint", func() -> Control: return _screen("workshop_screen")],
+		["workshop_many", func() -> Control: return _full_workshop()],
 		["clinic", func() -> Control: return _screen("clinic_screen")],
 		["title", func() -> Control: return _screen("title_screen")],
 		["creation_1", func() -> Control: return _screen("creation_screen")],
@@ -131,6 +133,8 @@ func _shoot(title: String, build: Callable) -> void:
 			screen.tabs.select(2)
 			await process_frame
 			screen._cards[1].grab_focus()
+		"blueprint":
+			await _press("workshop")
 		"workshop_kokoro":
 			screen.tabs.select(5)
 			await process_frame
@@ -202,6 +206,15 @@ func _press(action: String) -> void:
 		Input.parse_input_event(event)
 		await process_frame
 	await process_frame
+
+
+func _full_workshop() -> Control:
+	for family in ["shirasagi", "komainu", "kitsune", "namazu", "silente"]:
+		game.session.state.add_part(family + "_arm_r", 3)
+	var screen := _screen("workshop_screen")
+	screen.prepare()
+	screen.tabs.select(2)
+	return screen
 
 
 func _long_shop() -> Control:

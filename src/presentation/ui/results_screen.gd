@@ -56,7 +56,7 @@ func open(report: Dictionary) -> void:
 		loot += 1
 	for id in report.get("kokoros", []):
 		var data: Dictionary = game.catalog.kokoros[id]
-		right.add_child(_prize({"icon": "kokoro", "tint": Color(data.color), "title": UiTheme.t("Kokoro %s") % UiTheme.t(data.name), "note": UiTheme.t("%s · corazón nuevo") % UiTheme.t(data.temper)}))
+		right.add_child(_prize({"icon": "kokoro", "kokoro": id, "tint": Color(data.color), "title": UiTheme.t("Kokoro %s") % UiTheme.t(data.name), "note": UiTheme.t("%s · corazón nuevo") % UiTheme.t(data.temper)}))
 		loot += 1
 	if loot == 0:
 		var hint := UiTheme.panel()

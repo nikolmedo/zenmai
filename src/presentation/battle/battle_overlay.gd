@@ -16,6 +16,9 @@ func _init() -> void:
 func say(at: Vector3, words: String, font_size: int, tone: Color, life := 1.0, delay := 0.0) -> void:
 	# Notices born together on the same spot stack upwards.
 	var row := _notes.filter(func(n: Dictionary) -> bool: return n.age < 0.6 and n.at.distance_to(at) < 0.7).size()
+	if words == I18n.text("Falla"):
+		font_size = 48
+		tone = Color.WHITE
 	_notes.append({"row": row, "at": at, "words": words, "size": font_size, "tone": tone, "life": life, "age": -delay, "drift": randf_range(-16.0, 16.0)})
 
 
@@ -42,10 +45,15 @@ func _draw() -> void:
 		var lift := 1.0 - pow(1.0 - minf(t * 1.6, 1.0), 3.0)
 		var spot := view.unproject_position(note.at) + Vector2(note.drift * lift, -78.0 * lift - 58.0 * note.row)
 		var wide := font.get_string_size(note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size).x
-		spot.x = clampf(spot.x, wide * 0.5 + 24.0, size.x - wide * 0.5 - 24.0)
+		var room := wide * 0.5 * pop + 40.0 # the pop and the plate must fit too
+		spot.x = clampf(spot.x, room, maxf(size.x - room, room))
 		spot.y = clampf(spot.y, 120.0, size.y - 60.0)
 		draw_set_transform(spot, note.drift * 0.002, Vector2.ONE * pop)
 		var base := Vector2(-wide * 0.5, note.size * 0.35)
+		if not note.words.is_valid_int():
+			# Words get a dark plate: they must read over sky, sails or white armor.
+			var plate := Rect2(-wide * 0.5 - 16.0, -note.size * 0.62, wide + 32.0, note.size * 1.24)
+			draw_style_box(UiNotch.make({"fill": Color(UiTheme.DEEP, 0.86 * fade), "line": Color(note.tone, 0.9 * fade), "width": 2.0, "notch": 9.0}), plate)
 		draw_string_outline(font, base, note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size, 14, Color(UiTheme.DEEP, fade))
 		draw_string(font, base, note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size, Color(note.tone, fade))
 	draw_set_transform(Vector2.ZERO)

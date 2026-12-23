@@ -277,9 +277,12 @@ func _broken_arms() -> void:
 	scene.begin("calle_01", battle, 4)
 	await _await_choice(scene)
 	var focus: Variant = root.gui_get_focus_owner()
-	_check(focus != null and focus.action.id == "wind", "only winding is usable and it has focus")
+	_check(focus != null and focus.action.id == "ram", "an unarmed robot can still ram and it has focus")
 	await _press("ui_accept")
-	_check(me.next_time > 0.0, "winding spent the turn")
+	await create_timer(0.5).timeout
+	await _press("ui_accept")
+	await create_timer(1.0).timeout
+	_check(me.next_time > 0.0, "ramming spent the turn")
 	scene.queue_free()
 	await process_frame
 

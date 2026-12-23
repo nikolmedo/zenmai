@@ -1,6 +1,8 @@
 class_name WorkshopScreen
 extends UiBrowse
-## Swap parts and kokoro, compare them and check their levels.
+## Swap parts and kokoro, compare them and check their levels. The workshop key opens the technical sheet.
+
+var blueprint: UiBlueprint
 
 
 func _tab_list() -> Array:
@@ -12,7 +14,7 @@ func _tab_list() -> Array:
 func _build() -> void:
 	super()
 	set_title("Mesa de trabajo", "Cada pieza cuenta. Las rotas, también.")
-	set_hints([["ui_accept", "Colocar"], ["ui_cancel", "Volver"]])
+	set_hints([["ui_accept", "Colocar"], ["workshop", "Ficha técnica", open_blueprint], ["ui_cancel", "Volver"]])
 
 
 func refresh() -> void:
@@ -43,13 +45,14 @@ func _items() -> Array:
 	if _on_kokoros():
 		for item in game.state.kokoros:
 			var data: Dictionary = game.catalog.kokoros[item.id]
-			result.append({"key": item.uid, "item": item, "card": {"icon": "kokoro", "tile": true, "tint": Color(data.color), "title": data.name,
+			result.append({"key": item.uid, "item": item, "card": {"icon": "kokoro", "kokoro": item.id, "tile": true, "tint": Color(data.color), "title": data.name,
 				"note": data.temper, "level": item.level, "tag": "En uso" if item.uid == game.state.kokoro_uid else ""}})
 		return result
 	var slot := Catalog.SLOTS[tabs.current]
 	for item in game.state.parts:
 		if game.catalog.parts[item.id].slot == slot:
 			var card := part_card(item)
+			card.deltas = deltas_for(item)
 			card.tag = "En uso" if game.state.equipped[slot] == item.uid else ""
 			result.append({"key": item.uid, "item": item, "card": card})
 	return result
@@ -87,3 +90,34 @@ func equip(uid: int) -> bool:
 	UiFx.stamp(stage, "En uso")
 	stage.react("wind")
 	return true
+
+
+# --- Technical sheet ---
+
+func open_blueprint() -> void:
+	if blueprint or _confirm:
+		return
+	UiFx.play("accept")
+	var before := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	_page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	_page.visible = false
+	blueprint = UiBlueprint.make(session())
+	add_child(blueprint)
+	blueprint.focus_part(_open_slot() if _open_slot() else "torso")
+	blueprint.closed.connect(func() -> void:
+		blueprint.queue_free()
+		blueprint = null
+		_page.visible = true
+		_page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		if is_instance_valid(before) and before.is_inside_tree():
+			before.grab_focus())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if blueprint or not is_visible_in_tree():
+		return
+	if event.is_action_pressed("workshop") and not _confirm:
+		get_viewport().set_input_as_handled()
+		open_blueprint()
+		return
+	super(event)

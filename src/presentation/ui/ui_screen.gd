@@ -221,7 +221,7 @@ func refresh_wallet() -> void:
 	_level_bar.set_ratio(1.0 if top else float(trainer.xp) / Progression.needed("trainer", trainer.level))
 
 
-## hints: [[action, caption], ...]. The one for ui_cancel is also a touch target.
+## hints: [[action, caption, on_click?], ...]. The one for ui_cancel is always a touch target.
 func set_hints(hints: Array) -> void:
 	for child in _hints.get_children():
 		child.queue_free()
@@ -230,12 +230,12 @@ func set_hints(hints: Array) -> void:
 		row.custom_minimum_size.y = 48
 		row.add_child(UiGlyph.make(hint[0]))
 		row.add_child(UiTheme.label(hint[1], 18, UiTheme.TEXT, "bold"))
-		if hint[0] == "ui_cancel":
+		if hint[0] == "ui_cancel" or hint.size() > 2:
 			row.mouse_filter = Control.MOUSE_FILTER_STOP
 			row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			row.gui_input.connect(func(event: InputEvent) -> void:
 				if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-					_cancel())
+					_cancel() if hint.size() < 3 else hint[2].call())
 		_hints.add_child(row)
 
 

@@ -7,9 +7,9 @@ const APOTHEM := 3.6
 const SIDE := 2.98 ## width of each wall panel
 const TOP := 3.1
 const FLOOR := -0.17
-const WALL := Color("21364a")
-const DARK := Color("121e2c")
-const STEEL := Color("3b5268")
+const WALL := Color("5d8096")
+const DARK := Color("2f485c")
+const STEEL := Color("93adbf")
 const LIGHT := Color("9af4f6")
 const HATCH := Vector3(0, 0.98, 0)
 
@@ -114,8 +114,8 @@ func _quad(tool: SurfaceTool, corners: Array, color: Color) -> void:
 func _shade(color: Color, at: Vector3, normal: Vector3) -> Color:
 	var level := 0.78 + 0.26 * absf(normal.y) - 0.18 * absf(normal.x)
 	var near := clampf(1.0 - at.distance_to(Vector3(0, 0.9, 3.0)) / 3.6, 0.0, 1.0)
-	level *= 0.62 + 0.75 * near
-	return (color * level).lerp(UiTheme.CYAN * 0.55, near * 0.16)
+	level *= 0.96 + 0.46 * near
+	return (color * level).lerp(Color("cdeef2"), near * 0.14)
 
 
 func _box(center: Vector3, size: Vector3, color: Color, tool := _solid) -> void:
@@ -156,17 +156,17 @@ func _rim(center: Vector3, low: float, high: float, bottom: float, top: float, c
 
 func _build_platform() -> void:
 	var up := Vector3.ZERO
-	_band(up, 0.0, 0.60, 0, TAU, Color("56708a"), true)
-	_band(up + Vector3(0, 0.002, 0), 0.40, 0.415, 0, TAU, Color("2c4258"), true)
+	_band(up, 0.0, 0.60, 0, TAU, Color("7f9cb2"), true)
+	_band(up + Vector3(0, 0.002, 0), 0.40, 0.415, 0, TAU, Color("4b687e"), true)
 	for i in 6:
 		_frame = Transform3D(Basis(Vector3.UP, TAU * i / 6.0), Vector3.ZERO)
-		_box(Vector3(0, 0.0, 0.5), Vector3(0.012, 0.004, 0.17), Color("2c4258"))
+		_box(Vector3(0, 0.0, 0.5), Vector3(0.012, 0.004, 0.17), Color("4b687e"))
 	_frame = Transform3D.IDENTITY
-	_rim(up, 0.60, 0.60, -0.03, 0.0, Color("8aa4ba"))
+	_rim(up, 0.60, 0.60, -0.03, 0.0, Color("b4cada"))
 	_band(up + Vector3(0, -0.03, 0), 0.60, 0.70, 0, TAU, LIGHT, true, _lights)
-	_rim(up, 0.76, 0.70, -0.06, -0.03, Color("6c879f"))
-	_band(up + Vector3(0, -0.06, 0), 0.76, 0.86, 0, TAU, Color("3c546a"), true)
-	_rim(up, 0.92, 0.86, FLOOR, -0.06, Color("2b4055"))
+	_rim(up, 0.76, 0.70, -0.06, -0.03, Color("93aec2"))
+	_band(up + Vector3(0, -0.06, 0), 0.76, 0.86, 0, TAU, Color("66849a"), true)
+	_rim(up, 0.92, 0.86, FLOOR, -0.06, Color("4d6b80"))
 	for i in 3:
 		_frame = Transform3D(Basis(Vector3.UP, TAU * i / 3.0 + PI), Vector3.ZERO)
 		_box(Vector3(0, -0.07, 0.84), Vector3(0.3, 0.12, 0.2), STEEL)
@@ -176,11 +176,11 @@ func _build_platform() -> void:
 
 func _build_room() -> void:
 	# Floor: slabs in rings, with the seams of the turntable track.
-	for ring: Array in [[0.9, 1.5, "1f3144"], [1.5, 1.56, "0f1925"], [1.56, 2.6, "1b2b3c"], [2.6, 2.66, "0f1925"], [2.66, 6.5, "182636"]]:
+	for ring: Array in [[0.9, 1.5, "668497"], [1.5, 1.56, "324a5c"], [1.56, 2.6, "587589"], [2.6, 2.66, "324a5c"], [2.66, 6.5, "4d697d"]]:
 		_band(Vector3(0, FLOOR, 0), ring[0], ring[1], 0, TAU, Color(ring[2]), true)
 	for i in 12:
 		_frame = Transform3D(Basis(Vector3.UP, TAU * (i + 0.5) / 12.0), Vector3.ZERO)
-		_box(Vector3(0, FLOOR + 0.002, 2.6), Vector3(0.03, 0.004, 2.0), Color("0f1925"))
+		_box(Vector3(0, FLOOR + 0.002, 2.6), Vector3(0.03, 0.004, 2.0), Color("324a5c"))
 	for i in 5:
 		var turn := (i - 2) * PI * 0.25
 		_frame = Transform3D(Basis(Vector3.UP, turn), Basis(Vector3.UP, turn) * Vector3(0, 0, APOTHEM))

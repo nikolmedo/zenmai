@@ -181,7 +181,7 @@ func _choice_step() -> void:
 		var data := {}
 		if step == 1:
 			var kokoro: Dictionary = Game.catalog.kokoros[id]
-			data = {"icon": "kokoro", "tint": Color(kokoro.color), "title": kokoro.name, "note": kokoro.temper, "tag": "Elegido" if id == kokoro_id else ""}
+			data = {"icon": "kokoro", "kokoro": id, "tint": Color(kokoro.color), "title": kokoro.name, "note": kokoro.temper, "tag": "Elegido" if id == kokoro_id else ""}
 		else:
 			var torso: Dictionary = Game.catalog.parts[id + "_torso"]
 			data = {"icon": torso.element, "robot": id, "tint": UiTheme.ELEMENTS[torso.element], "title": torso.family_name,
