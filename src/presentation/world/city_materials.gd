@@ -5,12 +5,22 @@ extends RefCounted
 static var _surface: ShaderMaterial
 static var _variants := {}
 ## Surfaces that each group of meshes never carries, see the NO_* symbols of city.gdshader.
-const GROUND: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL"]
-const WALLS: Array[String] = ["GLASS", "TOWER", "PAVE", "GROUND", "GRASS", "CLAD", "METAL"]
-const SHEET: Array[String] = ["TOWER", "PAVE", "GROUND", "GRASS", "WALLS"]
+const WALLS: Array[String] = ["GLASS", "TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WOOD", "CLAD", "METAL"]
+const SHEET: Array[String] = ["TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WOOD", "WALLS"]
 const TRIM: Array[String] = ["GLASS", "TOWER", "GROUND", "GRASS", "WALLS", "CLAD", "METAL"]
 const PROPS: Array[String] = ["GLASS", "TOWER", "PAVE", "GROUND", "GRASS", "WALLS", "CLAD"]
-const TRAINS: Array[String] = ["TOWER", "PAVE", "GROUND", "GRASS", "WALLS", "CLAD"]
+const TRAINS: Array[String] = ["TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WALLS", "CLAD"]
+## Plain paint, which is most of what a house shows besides its walls and windows.
+const PAINTED: Array[String] = ["GLASS", "TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WOOD", "WALLS", "CLAD", "METAL"]
+## The symbol of city.gdshader that leaves out the paint of each kind.
+const PAINTS := {CityMesh.GLASS: "GLASS", CityMesh.TOWER: "TOWER", CityMesh.PAVE: "PAVE", CityMesh.SLAB: "SLAB", CityMesh.ASPHALT: "ASPHALT",
+	CityMesh.GRASS: "GRASS", CityMesh.STONE: "STONE", CityMesh.WOOD: "WOOD", CityMesh.CLAD: "CLAD", CityMesh.METAL: "METAL",
+	CityMesh.PLASTER: "WALLS", CityMesh.BRICK: "WALLS", CityMesh.PANEL: "WALLS"}
+## The ground again, one list per kind of floor: the card pays for every surface a material can paint, on every pixel.
+const ROADS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "GRASS", "STONE", "WOOD"]
+const PAVED: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "ASPHALT", "GRASS", "STONE", "WOOD"]
+const LAWNS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "ASPHALT", "STONE", "WOOD"]
+const KERBS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "ASPHALT", "GRASS"]
 const FAR: Array[String] = ["PAVE", "GROUND", "CLAD", "METAL"]
 ## One air colour for shader haze, fog and backdrop, so ridges melt into the sky.
 const HAZE := Color("b4e0f2")
@@ -27,6 +37,7 @@ static func surface() -> ShaderMaterial:
 		_surface.shader = preload("res://src/presentation/world/city.gdshader")
 		_surface.set_shader_parameter("grain", grain())
 		_surface.set_shader_parameter("street", street())
+		_surface.set_shader_parameter("open_places", _open_places())
 	return _surface
 
 
@@ -40,12 +51,37 @@ static func variant(missing: Array[String]) -> ShaderMaterial:
 	return _variants[missing]
 
 
-## Groups of surfaces for CityMesh.to_split_mesh, trim last because it takes the rest.
+## The paint of `missing` less every surface that `kinds`, the bits of CityMesh.kinds(), does not carry either.
+static func fitted(kinds: int, missing: Array[String]) -> ShaderMaterial:
+	var out := missing.duplicate()
+	var kept := {}
+	for id: int in PAINTS:
+		if kinds & (1 << id):
+			kept[PAINTS[id]] = true
+	for id: int in PAINTS:
+		if not kept.has(PAINTS[id]) and PAINTS[id] not in out:
+			out.append(PAINTS[id])
+	out.sort()
+	return variant(out)
+
+
+## Groups of surfaces for CityMesh.to_split_mesh, plain paint last because it takes the rest.
 static func building_groups() -> Array:
 	return [
 		[[CityMesh.PLASTER, CityMesh.BRICK, CityMesh.PANEL], variant(WALLS)],
 		[[CityMesh.GLASS, CityMesh.CLAD, CityMesh.METAL], variant(SHEET)],
-		[[], variant(TRIM)],
+		[[CityMesh.STONE, CityMesh.WOOD, CityMesh.PAVE], variant(TRIM)],
+		[[], variant(PAINTED)],
+	]
+
+
+## Groups of surfaces of the ground for CityMesh.to_split_mesh, kerbs and the rest last.
+static func ground_groups() -> Array:
+	return [
+		[[CityMesh.ASPHALT], variant(ROADS)],
+		[[CityMesh.PAVE, CityMesh.SLAB], variant(PAVED)],
+		[[CityMesh.GRASS], variant(LAWNS)],
+		[[], variant(KERBS)],
 	]
 
 
@@ -63,7 +99,21 @@ static func far_surface() -> ShaderMaterial:
 	m.shader.code = _without(FAR).replace("cull_back,", "cull_back, shadows_disabled,")
 	m.set_shader_parameter("grain", grain())
 	m.set_shader_parameter("street", street())
+	m.set_shader_parameter("open_places", _open_places())
 	return m
+
+
+## Places wide enough for glass to mirror a horizon, as open_places of city.gdshader.
+static func _open_places() -> PackedVector4Array:
+	var canal := CityLayout.PROMENADE
+	# The stadium doors look over the road to their square.
+	var forecourt := CityLayout.FORECOURT.expand(Vector2(CityLayout.GATE_X, CityLayout.STADIUM.z + CityLayout.STADIUM_R))
+	var places: Array[Rect2] = [CityLayout.PLAZA, forecourt, CityLayout.PARK, CityLayout.QUAY,
+		Rect2(-canal, CityLayout.CANAL_START, canal * 2.0, CityLayout.QUAY_Z - CityLayout.CANAL_START)]
+	var packed := PackedVector4Array()
+	for r in places:
+		packed.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+	return packed
 
 
 ## Baked look of the avenue in every direction, for reflections in glass.

@@ -290,8 +290,8 @@ func _frame_command(who: Battler) -> void:
 		camera.frame(who.home + Vector3(-0.1, 1.9, 4.1), who.home + Vector3(-1.05, 0.45, -2.4), 48, false, 5.0)
 		return
 	if BattleArena.kind_for(_rival_id) == "stadium":
-		# Raised and wider: the names on the screen above the stand are part of the picture.
-		camera.frame(who.home + Vector3(0.75, 1.5, 3.1), who.home + Vector3(0.15, 0.82, -2.4), 48, false, 5.0)
+		# Raised and wider: the whole score screen that hangs over the rival is part of the picture.
+		camera.frame(who.home + Vector3(0.75, 1.5, 3.1), who.home + Vector3(0.15, 1.05, -2.4), 52, false, 5.0)
 		return
 	camera.frame(who.home + Vector3(0.75, 1.5, 3.1), who.home + Vector3(0.15, 0.55, -2.4), 44, false, 5.0)
 

@@ -12,6 +12,8 @@ var meetings: Array[Vector3] = [] ## open ground where a group can stand
 var fitted: Array[Vector3] = [] ## where something is made fast to a prop: a line on a bollard or a cleat, cloths on a lamp
 var rings: Array[Vector3] = [] ## centres of the duel rings, the plaza one first
 var _layout := CityLayout.new()
+var _props: CityProps
+var _room: PhysicsShapeQueryParameters3D
 var _chunks := {}
 var _mirror: WaterMirror
 var _built := false
@@ -32,7 +34,7 @@ func build() -> void:
 	CityBuildings.doors.clear()
 	CityBuildings.stalls.clear()
 	CityBuildings.escapes.clear()
-	CityBuildings.flank_openings.clear()
+	CityWalls.reset()
 	var houses := CityBuildings.new()
 	houses.lots = _layout.lots
 	var shops := CityShops.new(houses)
@@ -58,10 +60,16 @@ func build() -> void:
 	for b in _layout.bridges:
 		CityLandmarks.bridge(at(CityLayout.canal_x(b.z), b.z), b)
 	var props := CityProps.new()
+	_props = props
 	CityDressing.new(_layout, props, self).dress()
+	var slopes := CityMesh.new()
+	_outskirts(slopes, props)
+	# What stands proud of the fronts is read off the finished chunks on the side, while their meshes are made.
+	var walls := CityCollision.new(_layout, self)
+	var fronts := WorkerThreadPool.add_task(walls.measure_fronts.bind(_chunks.values()))
 
 	var matte := CityMaterials.building_groups()
-	var floor_paint := CityMaterials.variant(CityMaterials.GROUND)
+	var floor_paint := CityMaterials.ground_groups()
 	for key: Vector2i in _chunks:
 		_add_mesh("Chunk_%d_%d" % [key.x, key.y], _chunks[key], matte, false)
 		_add_caster(key, _chunks[key])
@@ -85,6 +93,7 @@ func build() -> void:
 	_add_mesh("Dials", dials, Toon.material(Color("fff3d4"), {"glow": 0.5, "rim": 0.0}), false)
 	_add_mesh("ArenaTeal", teal, Toon.material(Color("2fc4c4"), {"glow": 0.45, "rim": 0.0}), false)
 	_add_mesh("ArenaCoral", coral, Toon.material(Color("ff7a5c"), {"glow": 0.4, "rim": 0.0}), false)
+	_add_mesh("Outskirts", slopes, matte, false)
 	var land := CityMesh.new()
 	CityGround.new(_layout).terrain(land)
 	_add_mesh("Terrain", land, CityMaterials.far_surface(), false)
@@ -106,13 +115,154 @@ func build() -> void:
 		_mirror.show_flat(node)
 	var solid: Array[CityMesh] = [teal, coral]
 	solid.append_array(_chunks.values())
-	CityCollision.new(_layout, self).build(solid)
+	WorkerThreadPool.wait_for_task_completion(fronts)
+	walls.build(solid)
 	add_child(body)
 	add_child(GondolaLine.new())
 	add_child(trains)
 	add_child(_mirror)
 	_add_occluders()
 	_chunks.clear()
+
+
+## Dressing of the outer slopes that can be seen from close by: one mesh in the house paint, so it carries ink.
+func _outskirts(k: CityMesh, props: CityProps) -> void:
+	for b in CityGround.outskirts():
+		var near := minf(_gap(b.at, Rect2(-116, -70, 232, 146)), _gap(b.at, Rect2(6, -127, 28, 51)))
+		if near < 48.0:
+			_block_foot(k, b)
+	_east_hill(k, props)
+
+
+static func _gap(p: Vector2, r: Rect2) -> float:
+	return p.distance_to(p.clamp(r.position, r.end))
+
+
+## Height of the hills as they are drawn: wide facets, each cut from its south-west to its north-east corner.
+static func _slope(p: Vector2) -> float:
+	var side := CityGround.LAND_STEP
+	if CityGround.FINE_LAND.has_point(p):
+		return CityLayout.hill_y(p) - 0.06
+	var o := Vector2(-280, -250) + ((p - Vector2(-280, -250)) / side).floor() * side
+	var u := (p - o) / side
+	var sw := CityGround.land_y(o + Vector2(0, side))
+	var ne := CityGround.land_y(o + Vector2(side, 0))
+	if u.x + u.y > 1.0:
+		var se := CityGround.land_y(o + Vector2(side, side))
+		return se + (sw - se) * (1.0 - u.x) + (ne - se) * (1.0 - u.y) - 0.06
+	var nw := CityGround.land_y(o)
+	return nw + (ne - nw) * u.x + (sw - nw) * u.y - 0.06
+
+
+## Retaining wall under a block of flats, and quoins and a cornice that draw its edges.
+func _block_foot(k: CityMesh, b: Dictionary) -> void:
+	var s: Vector3 = b.size
+	var floor_y := CityLayout.hill_y(b.at)
+	var t := Transform3D(Basis(Vector3.UP, b.yaw), Vector3(b.at.x, 0, b.at.y))
+	var wide := Vector2(s.x + 2.0, s.z + 2.0)
+	var low := floor_y
+	var high := floor_y
+	for x: float in [-0.5, 0.0, 0.5]:
+		for z: float in [-0.5, 0.0, 0.5]:
+			var c := t * Vector3(x * wide.x, 0, z * wide.y)
+			var y := _slope(Vector2(c.x, c.z))
+			low = minf(low, y)
+			high = maxf(high, y)
+	# On a steep slope the wall stops half way up and the block goes into the hill behind it.
+	var top := minf(high, low + 4.5) + 0.35
+	var stone := Color("a79c90")
+	k.kind = CityMesh.STONE
+	k.box(t, 0, low - 0.6, 0, wide.x, top - low + 0.6, wide.y, stone)
+	k.kind = CityMesh.PAINT
+	k.box(t, 0, top, 0, wide.x + 0.3, 0.22, wide.y + 0.3, CityMesh.shade(stone, 0.3))
+	for x: float in [-0.4, 0.0, 0.4]:
+		for z: float in [-1.0, 1.0]:
+			k.box(t, x * wide.x, low - 0.6, z * wide.y * 0.5, 0.7, top - low + 0.6, 0.35, CityMesh.shade(stone, -0.15))
+	var tint: Color = [Color("d8cfbf"), Color("b98a72"), Color("c3cbd0"), Color("cbb897"), Color("a7746a"), Color("b5bfae")][b.tint]
+	var roof := floor_y + s.y
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			k.box(t, x * (s.x * 0.5 - 0.2), top, z * (s.z * 0.5 - 0.2), 0.56, roof - top, 0.56, CityMesh.shade(tint, -0.12))
+	k.box(t, 0, roof - 0.4, 0, s.x + 0.7, 0.4, s.z + 0.7, CityMesh.shade(tint, 0.25))
+	k.box(t, 0, roof + 0.9, 0, s.x + 0.55, 0.14, s.z + 0.55, CityMesh.shade(tint, -0.4))
+
+
+## The hill over the end of the quay: dry-stone terraces, a stair path up to a wind-key pavilion, and boulders
+## against the sea at its foot.
+func _east_hill(k: CityMesh, props: CityProps) -> void:
+	var stone := Color("b3a797")
+	var blocks := CityGround.far_grounds()
+	for level: float in [3.0, 6.5, 10.5, 15.0, 20.0, 25.0]:
+		# Along the slope that faces the town first, then round the corner along the one that faces the sea.
+		var line: Array[Vector2] = []
+		for i in 19:
+			var p := Vector2(126, i * 4.0)
+			while p.x < 214.0 and _slope(p) < level:
+				p.x += 0.5
+			line.append(p)
+		while line[-1].x < 214.0:
+			var p := Vector2(line[-1].x + 4.0, 74)
+			while _slope(p) > level:
+				p.y += 0.5
+			line.append(p)
+		for i in line.size() - 1:
+			var mid := (line[i] + line[i + 1]) * 0.5
+			var free := _path_gap(mid) > 3.0 and not CityRail.covers(mid, 3.0) and maxf(line[i].x, line[i + 1].x) < 216.0
+			# Gaps keep the rows from reading as rings.
+			if not free or (i + int(level)) % 6 == 0 or line[i].distance_to(line[i + 1]) > 12.0 or blocks.any(func(g: Dictionary) -> bool: return g.at.distance_to(mid) < 12.0):
+				continue
+			var from := Vector3(line[i].x, level, line[i].y)
+			var to := Vector3(line[i + 1].x, level, line[i + 1].y)
+			k.kind = CityMesh.STONE
+			k.strut(from - Vector3(0, 0.1, 0), to - Vector3(0, 0.1, 0), 0.6, 1.7, stone)
+			k.kind = CityMesh.PAINT
+			k.strut(from + Vector3(0, 0.8, 0), to + Vector3(0, 0.8, 0), 0.8, 0.18, CityMesh.shade(stone, 0.3))
+	for i in PATH.size() - 1:
+		var steps := int(PATH[i].distance_to(PATH[i + 1]) / 1.6)
+		for n in steps:
+			var p := PATH[i].lerp(PATH[i + 1], (n + 0.5) / steps)
+			var dir := (PATH[i + 1] - PATH[i]).normalized()
+			k.box(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)), Vector3(p.x, _slope(p) - 0.5, p.y)), 0, 0, 0, 2.0, 0.75, 1.5, Color("d9cbb0") if n % 2 else Color("cbbca2"))
+	var top := PATH[PATH.size() - 1] + Vector2(3.6, 0)
+	var t := Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(top.x, _slope(top), top.y))
+	k.kind = CityMesh.STONE
+	k.cylinder(t.translated(Vector3(0, -2.6, 0)), 3.9, 3.6, 3.2, 8, stone, true)
+	k.kind = CityMesh.PAINT
+	for i in 6:
+		var a := TAU * (i + 0.5) / 6
+		k.box(t, cos(a) * 2.6, 0.6, sin(a) * 2.6, 0.3, 3.0, 0.3, Color("c2503f"))
+	k.cylinder(t.translated(Vector3(0, 3.5, 0)), 3.7, 0.4, 1.7, 6, Color("2f8086"), true)
+	k.wind_key(t.translated(Vector3(0, 5.1, 0)), 2.6, Color("d9a854"))
+	# Boulders from the town's sea wall round to the far side.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = CityLayout.SEED + 77
+	for i in 80:
+		var x := 125.0 + (i / 2) * 2.3 + rng.randf_range(-0.6, 0.6)
+		var z := 74.0
+		while z < 104.0 and _slope(Vector2(x, z)) > -0.9:
+			z += 0.5
+		z += -1.4 if i % 2 else 0.6
+		var size := rng.randf_range(1.3, 2.7)
+		var turn := Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(0, TAU), rng.randf_range(-0.4, 0.4)))
+		k.beam(Transform3D(turn, Vector3(x, _slope(Vector2(x, z)) + 0.25, z)), Vector3(size, size * 0.75, size * 0.85), CityMesh.shade(Color("8f8a88"), rng.randf_range(-0.15, 0.2)))
+	for i in 22:
+		var p := Vector2(rng.randf_range(131, 178), rng.randf_range(30, 82))
+		var kind := "bush" if i % 3 else "hill_%d" % (i / 3 % 3)
+		var size := rng.randf_range(1.2, 1.9)
+		var at := Vector3(p.x, _slope(p) - (0.05 if i % 3 else 2.3 * size), p.y)
+		if at.y > -4.5 and _slope(p) > 0.4 and _path_gap(p) > 5.0 and p.distance_to(top) > 9.0 and not blocks.any(func(g: Dictionary) -> bool: return g.at.distance_to(p) < 14.0) and not CityRail.covers(p, 4.0) and not props.crowds(kind, at, i, size):
+			props.put(kind, at, i, size)
+
+
+## Way up the east hill, bend by bend.
+const PATH: Array[Vector2] = [Vector2(127, 72), Vector2(140, 66), Vector2(150, 76), Vector2(160, 66), Vector2(168, 74), Vector2(177, 65)]
+
+
+static func _path_gap(p: Vector2) -> float:
+	var best := INF
+	for i in PATH.size() - 1:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(p, PATH[i], PATH[i + 1]).distance_to(p))
+	return best
 
 
 func _enter_tree() -> void:
@@ -158,6 +308,34 @@ func solid_box(center: Vector3, size: Vector3, basis := Basis()) -> void:
 	node.shape = shape
 	node.transform = Transform3D(basis, center)
 	body.add_child(node)
+
+
+## True when a round body of that girth would touch a prop at `at`, felt or not.
+func touches(at: Vector3, girth: float) -> bool:
+	return _props.touches(at, girth)
+
+
+## True when somebody that wide can stand at `at`: on firm ground and clear of every prop, wall, rail and counter.
+## Colliders alone cannot tell, since many props have none; the props know where each of them stands.
+func clear(at: Vector3, girth := 0.3) -> bool:
+	if _props.touches(at, girth):
+		return false
+	var flat := Vector2(at.x, at.z)
+	# The floor that is felt runs on under the canal: between its rails there is only water, but for the bridges.
+	if at.y < 0.5 and at.z > CityLayout.CANAL_START and at.z < CityLayout.QUAY_Z and _layout.ground_y(flat) < 0.02 \
+			and absf(CityLayout.canal_distance(flat)) < CityLayout.CANAL_HALF + 0.3 + girth:
+		return false
+	var space := get_world_3d().direct_space_state
+	if _room == null:
+		_room = PhysicsShapeQueryParameters3D.new()
+		_room.shape = CylinderShape3D.new()
+		_room.shape.height = 0.9
+		_room.collision_mask = 1
+	_room.shape.radius = girth + 0.08 # sills, plinths and steps stand a hand proud of the wall that is felt
+	_room.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.8)
+	if not space.intersect_shape(_room, 1).is_empty():
+		return false
+	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 0.5, 1)).is_empty()
 
 
 ## Shop and landmark points look away from their door; -Z is the facing side.
@@ -243,7 +421,7 @@ func global_transform_or_local() -> Transform3D:
 	return global_transform if is_inside_tree() else transform
 
 
-## `paint` is one material or the groups of CityMaterials.building_groups().
+## `paint` is one material or groups such as those of CityMaterials.building_groups().
 func _add_mesh(id: String, k: CityMesh, paint: Variant, shadows: bool) -> MeshInstance3D:
 	if k.is_empty():
 		return null

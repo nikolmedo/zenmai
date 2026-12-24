@@ -21,6 +21,8 @@ var colors := PackedColorArray()
 ## Place on the face (0-1) and face size in metres; a zero axis draws no ink.
 var uvs := PackedVector2Array()
 var sizes := PackedVector2Array()
+## Four numbers for each corner, only filled by CityFlora: the way to the middle of a leaf card or clump.
+var tangents := PackedFloat32Array()
 ## Surface id given to whatever is added next.
 var kind := PAINT
 ## Companion buffer of multiplied occlusion, created on first use.
@@ -92,11 +94,11 @@ func faces_near(center: Vector3, radius: float, low: float, high: float, taken: 
 	return out
 
 
-## Folded leaf: two halves share a midrib, tip bends down.
+## Folded leaf: two halves share a midrib that arches, and the tip bends down a little.
 func leaf(at: Vector3, dir: Vector3, length: float, width: float, low: Color, high: Color) -> void:
 	var side := dir.cross(Vector3.UP).normalized() * width * 0.5
-	var mid := at + dir * length * 0.5
-	var tip := at + dir * length - Vector3(0, length * 0.22, 0)
+	var mid := at + dir * length * 0.52 + Vector3(0, length * 0.05, 0)
+	var tip := at + dir * length - Vector3(0, length * 0.1, 0)
 	var was := kind
 	kind = PLAIN
 	var n: Array[Vector3] = [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
@@ -105,19 +107,30 @@ func leaf(at: Vector3, dir: Vector3, length: float, width: float, low: Color, hi
 	kind = was
 
 
-func flower(at: Vector3, r: float, col: Color) -> void:
+## Cupped flower on a stem that reaches down among the leaves, or to `from` when the plant it grows on is given.
+func flower(at: Vector3, r: float, col: Color, from := Vector3.INF) -> void:
 	var was := kind
 	kind = PLAIN
 	var n: Array[Vector3] = [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
-	var dark := shade(col, -0.18)
+	var dark := shade(col, -0.24)
+	var green := Color("3f8a4c")
+	var turn := at.x * 9.0
+	var foot := at - Vector3(cos(turn) * r * 0.5, r * 2.6, sin(turn) * r * 0.5) if from == Vector3.INF else from
+	for i in 2:
+		var w := Vector3(cos(turn + i * PI), 0, sin(turn + i * PI)).cross(Vector3.UP) * r * 0.09
+		quad_n([foot - w, foot + w, at + w, at - w], n, [green, green, green, green])
 	for i in 5:
-		var a := TAU * i / 5 + at.x * 9.0
-		var d := Vector3(cos(a), 0.25, sin(a)) * r
+		var a := TAU * i / 5 + turn
+		var d := Vector3(cos(a), 0.55, sin(a)) * r
 		var e := Vector3(-sin(a), 0, cos(a)) * r * 0.42
 		quad_n([at, at + d * 0.6 - e, at + d, at + d * 0.6 + e], n, [dark, col, col, col])
-		quad_n([at + d * 0.6 + e, at + d, at + d * 0.6 - e, at], n, [col, col, col, dark])
+		quad_n([at + d * 0.6 + e, at + d, at + d * 0.6 - e, at], n, [dark, col, dark, dark])
+	var eye := Color("ffd45c")
+	var top := at + Vector3(0, r * 0.26, 0)
+	var x := Vector3(r * 0.27, 0, 0)
+	var z := Vector3(0, 0, r * 0.27)
+	quad_n([top - x, top + z, top + x, top - z], n, [eye, eye, eye, eye])
 	kind = was
-	bead(at + Vector3(0, r * 0.12, 0), r * 0.26, Color("ffd45c"), true)
 
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
@@ -367,11 +380,14 @@ func wind_key(t: Transform3D, size: float, col: Color) -> void:
 ## Bakes a text into the buffer, facing -Z and centred on the origin of `t`.
 func text(t: Transform3D, content: String, height: float, col: Color, max_width := 0.0) -> void:
 	var stamp := text_stamp(I18n.text(content))
+	var box := stamp.bounds()
 	if max_width > 0.0:
-		height = minf(height, max_width / stamp.bounds().size.x)
+		height = minf(height, max_width / box.size.x)
+	var drop := accent_fit(box)
+	height *= drop.x
 	var was := kind
 	kind = PLAIN
-	add_tinted(stamp, t * Transform3D(Basis.from_scale(Vector3(height, height, 1)), Vector3.ZERO), col)
+	add_tinted(stamp, t * Transform3D(Basis.from_scale(Vector3(height, height, 1)), Vector3(0, drop.y * height, 0)), col)
 	kind = was
 
 
@@ -385,6 +401,17 @@ func bounds() -> AABB:
 
 
 static var _texts := {}
+
+
+## An accent over a capital stands above the line its board was cut for. Returns by how much such a word shrinks
+## and how far it comes down, in its own heights, so that the accent ends where a plain capital would.
+static func accent_fit(box: AABB) -> Vector2:
+	var plain := text_stamp("H").bounds()
+	var over := box.end.y - plain.end.y
+	# Not the ascenders of small letters, which the boards allow for, nor a second line of text.
+	if over < plain.size.y * 0.2 or over > plain.size.y * 0.6:
+		return Vector2(1, 0)
+	return Vector2(plain.size.y / (plain.size.y + over), -over / 2.0)
 
 static func text_stamp(content: String) -> CityMesh:
 	if _texts.has(content):
@@ -430,8 +457,25 @@ func arrays() -> Array:
 	if uvs.size() == verts.size():
 		data[Mesh.ARRAY_TEX_UV] = uvs
 		data[Mesh.ARRAY_TEX_UV2] = sizes
+	if not tangents.is_empty():
+		pad_tangents()
+		data[Mesh.ARRAY_TANGENT] = tangents
 	data[Mesh.ARRAY_INDEX] = _pattern(verts.size() / 4)
 	return data
+
+
+## Corners added since the last leaf point nowhere in particular.
+func pad_tangents() -> void:
+	while tangents.size() < verts.size() * 4:
+		tangents.append_array([1.0, 0.0, 0.0, 1.0])
+
+
+## The surfaces the mesh carries, one bit for each kind.
+func kinds() -> int:
+	var seen := 0
+	for c: Color in colors:
+		seen |= 1 << c.a8
+	return seen
 
 
 func to_mesh(material: Material) -> ArrayMesh:

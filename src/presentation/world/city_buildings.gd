@@ -5,6 +5,9 @@ extends RefCounted
 
 const GROUND_H := 3.5
 const FLOOR_H := 3.05
+## Panes of the windows of side walls and backs.
+const SMALL := Vector2(0.95, 1.1)
+const SASH := Vector2(1.15, 1.45)
 const WALLS: Array[Color] = [
 	Color("cfc8bc"), Color("bdb5a8"), Color("d9d2c4"), Color("b3b4b0"), Color("c4b39c"), Color("a9aca8"),
 	Color("ddd8cd"), Color("b9a897"), Color("c2c5bd"), Color("a7b0ab"), Color("cbbda6"), Color("b2b79f")]
@@ -34,8 +37,6 @@ static var doors: Array[Vector4] = []
 static var stalls: Array[Vector4] = []
 ## Flanks that carry an escape stair: their middle on the ground (world x, z) and how long they are.
 static var escapes: Array[Vector3] = []
-## Foot of every window and machine on a side wall: what climbs those walls grows round them.
-static var flank_openings: Array[Vector3] = []
 
 var _last_board := -1
 var _last_roof := -1
@@ -50,6 +51,8 @@ var _front: Array[Rect2] = []
 var _units: Array[Vector2] = []
 ## Plots touching the one being built: three depths on its -X side, then three on its +X side.
 var _beside: Array = []
+## Side walls of the building, -X first, and its back: they keep note of what hangs on them.
+var _sides: Array[CityWalls.Wall] = []
 ## Plots around the one being built.
 var _near: Array = []
 var _hoarding := false
@@ -125,19 +128,19 @@ func _ends(floors: int, reach: float) -> Vector2:
 
 ## Flank window, unless the house next door covers its height. Over a low neighbour it depends on
 ## the roof there: when that one is still to be built, the window waits for it.
-func _flank_window(k: CityMesh, at: Transform3D, stamp: CityMesh, y: float, by: CityLayout.Lot) -> void:
+func _flank_window(k: CityMesh, at: Transform3D, stamp: CityMesh, y: float, by: CityLayout.Lot, wall: CityWalls.Wall) -> void:
 	if by:
 		var over := y - 0.2 - (GROUND_H + (by.floors - 1) * FLOOR_H)
 		if over < 0.6:
 			return
 		if over < 1.9 and by.floors < 4 and by.kind in ["store", "house"]:
 			if not _flat.has(by.id):
-				_waiting.get_or_add(by.id, []).append([k, stamp, at])
+				_waiting.get_or_add(by.id, []).append([k, stamp, at, wall])
 				return
 			if not _flat[by.id]:
 				return
 	k.add(stamp, at)
-	flank_openings.append(at.origin)
+	wall.window(at.origin, SMALL)
 
 
 func _roof_known(lot: CityLayout.Lot, flat: bool) -> void:
@@ -145,7 +148,7 @@ func _roof_known(lot: CityLayout.Lot, flat: bool) -> void:
 	if flat:
 		for wait: Array in _waiting.get(lot.id, []):
 			(wait[0] as CityMesh).add(wait[1], wait[2])
-			flank_openings.append((wait[2] as Transform3D).origin)
+			(wait[3] as CityWalls.Wall).window((wait[2] as Transform3D).origin, SMALL)
 	_waiting.erase(lot.id)
 
 
@@ -202,6 +205,11 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var quiet := Color.from_hsv(accent.h, accent.s * 0.55, accent.v * 0.72)
 
 	body(k, t, w, d, h, wall, trim, style, lot.floors)
+	var skin := CityMesh.BRICK if style == 2 else (CityMesh.PANEL if style == 0 else CityMesh.PLASTER)
+	_sides.clear()
+	for s: float in [-1.0, 1.0]:
+		_sides.append(CityWalls.note(t * Transform3D(Basis(Vector3.UP, -s * PI / 2), Vector3(s * w / 2, 0, d / 2)), d, h, skin, wall))
+	_sides.append(CityWalls.note(t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, d)), w, h, skin, wall))
 	var shop := lot.kind == "store"
 	var word := SIGNS[rng.randi() % SIGNS.size()]
 	# What climbs the flank is settled before the windows, so an escape stair gets a bay of its own.
@@ -235,7 +243,38 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 	if shop and lot.floors > 1 and not covered:
 		_blade_sign(k, t, w * (0.5 if rng.randf() < 0.5 else -0.5), accent, word)
 	_hang_units(k, t, w, lot.floors)
+	if not covered:
+		_front_fittings(k, t, w, lot.floors, shop)
 	_climb(k, t, w, h, lot, flat)
+
+
+## Small things on the wall between the windows of a front, one or two to a storey, and a lamp near the door of a
+## home. They have dice of their own, so the town keeps its plan.
+func _front_fittings(k: CityMesh, t: Transform3D, w: float, floors: int, shop: bool) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([CityLayout.SEED + 31, t.origin])
+	var last := ""
+	for f in range(1 if shop else 0, mini(floors, 6)):
+		var foot := GROUND_H + (f - 1) * FLOOR_H
+		var kit: Array[String] = ["panel", "tie", "hood", "vent", "flue", "dish"]
+		if f == 0:
+			kit = ["lamp", "plate"]
+			foot = 0.0
+		elif f == 1 and shop:
+			kit.erase("panel") # it would argue with the name board under it
+		CityWalls.shuffle(kit, dice)
+		var left := 1 if w < 7.0 else 2
+		for id in kit:
+			if left == 0:
+				break
+			var size: Vector3 = CityWalls.KIT[id] if f == 0 else CityWalls.UPPER[id]
+			var x := _bare(dice.randf_range(-0.4, 0.4) * w, foot + size.z, size.x + 0.1, size.y, w / 2 - 0.75)
+			if id == last or is_nan(x):
+				continue
+			last = id
+			left -= 1
+			_claim(x, foot + size.z, size.x, size.y)
+			CityWalls.hang(k, "%s%d" % [id, dice.randi() % 3], t.translated_local(Vector3(x, foot + size.z, 0)))
 
 
 ## Rain marks on the walls. They draw from their own dice, so the town keeps its plan; the dice go on to
@@ -299,6 +338,7 @@ func _climb(k: CityMesh, t: Transform3D, w: float, h: float, lot: CityLayout.Lot
 	var x := 0.0
 	var steel := Color("a9aeb0")
 	var run := _run
+	var wall := _sides[1 if _run_flank > 0.0 else 0]
 	if lot.floors >= 5 and run < 2:
 		# Window bands fill these walls, so pipes keep to the strip beside them.
 		run = 1
@@ -312,6 +352,7 @@ func _climb(k: CityMesh, t: Transform3D, w: float, h: float, lot: CityLayout.Lot
 		0:
 			# Over a parapet the duct bends down to the roof; under a gable it ends below the eave, in the wall.
 			var top := h + 0.8 if flat else h - 0.5
+			wall.mark(side * Vector3(x, 0, 0), 0.7, 2.5, h)
 			k.kind = CityMesh.METAL
 			k.trim_box(side, x, 2.6, -0.2, 0.46, top - 2.6, 0.4, steel)
 			if flat:
@@ -322,6 +363,7 @@ func _climb(k: CityMesh, t: Transform3D, w: float, h: float, lot: CityLayout.Lot
 				k.trim_box(side, x, 3.2 + n * 1.5, -0.22, 0.54, 0.07, 0.46, Color("7e8386"))
 			k.dim(side * Vector3(x + 0.55, 2.6, -0.02), side * Vector3(x + 0.2, 2.6, -0.02), side * Vector3(x + 0.2, h - 0.2, -0.02), side * Vector3(x + 0.55, h - 0.2, -0.02), 0.4, 0.4)
 		1:
+			wall.mark(side * Vector3(x, 0, 0), 0.55, 0.2, h)
 			for n in 3:
 				# Each pipe enters the wall through a collar, all of them below the eave.
 				var tint: Color = [Color("b9774f"), Color("d0a245"), steel][n]
@@ -339,6 +381,7 @@ func _climb(k: CityMesh, t: Transform3D, w: float, h: float, lot: CityLayout.Lot
 			var lo: float = ends.min()
 			var hi: float = ends.max()
 			var iron := Color("565a5e")
+			wall.mark(side * Vector3((lo + hi) / 2, 0, 0), hi - lo + 0.3, GROUND_H - 1.1, h)
 			for n in lot.floors - 1:
 				var y := GROUND_H + n * FLOOR_H - 0.1
 				k.box(side, (lo + hi) / 2, y, -0.3, hi - lo, 0.1, 0.5, iron)
@@ -498,12 +541,12 @@ func _services(k: CityMesh, t: Transform3D, w: float, h: float, floors: int, sho
 			f.box(t, at - 0.1, 0.1, -0.1, 0.05, my - 0.1, 0.05, steel)
 			f.box(t, at + 0.1, 0.1, -0.1, 0.05, my - 0.1, 0.05, accent)
 		for q in 2:
-			var paper: Color = [Color("fff6e2"), Color("ffd98a"), Color("bfe6e4"), Color("ffc3b4")][rng.randi() % 4]
+			var design := rng.randi()
 			var py := 1.25 + rng.randf() * 0.25
 			var px := _bare(mx + s * (0.5 + q * 0.42), py, 0.36, 0.48, w / 2 - 0.35, 1.5)
 			if not is_nan(px): # notices go on bare wall or not at all
 				_claim(px, py, 0.36, 0.48)
-				f.box(t, px, py, -0.07, 0.34, 0.46, 0.02, paper)
+				f.add(CityWalls.notice(design), t * Transform3D(Basis(Vector3.BACK, (design % 5 - 2) * 0.02), Vector3(px, py, -0.065)))
 	else:
 		# Brackets and a front bar carry the awning; a lamp lights the board.
 		for q: float in [-1.0, 1.0]:
@@ -515,8 +558,16 @@ func _services(k: CityMesh, t: Transform3D, w: float, h: float, floors: int, sho
 		var hx := -s * (w / 2 - 0.55)
 		f.box(t, hx, 2.0, -0.78, 0.05, 0.5, 0.5, accent)
 		f.box(t, hx, 2.08, -0.78, 0.07, 0.34, 0.34, Color("fff6e2"))
+		for q: float in [-1.0, 1.0]:
+			CityArena._crest(f, t * Transform3D(Basis(Vector3.UP, q * PI / 2), Vector3(hx - q * 0.042, 2.25, -0.78)), 0.1, int(w * 10.0), accent)
 		for q in 2:
-			f.box(t, -w * 0.3 + q * w * 0.62, 1.9, -0.17, 0.3, 0.22, 0.02, [Color("ffd98a"), Color("ff9d86"), Color("9fe3df")][rng.randi() % 3])
+			# Card in the window: the mark of the house over two lines.
+			var tint := rng.randi() % 3
+			var card := t.translated_local(Vector3(-w * 0.3 + q * w * 0.62, 1.9, -0.18))
+			CityProps._plate(f, card, 0, 0, 0, 0.3, 0.24, [Color("ffd98a"), Color("ff9d86"), Color("9fe3df")][tint])
+			CityArena._crest(f, card.translated_local(Vector3(0.08, 0.13, -0.006)), 0.042, tint + q, dark)
+			for n in 3:
+				CityProps._plate(f, card, -0.05 if n < 2 else 0.0, 0.16 - n * 0.055, -0.006, 0.13 if n < 2 else 0.22, 0.02, dark)
 
 
 func _home_front(k: CityMesh, t: Transform3D, w: float, trim: Color, accent: Color, rng: RandomNumberGenerator) -> void:
@@ -536,8 +587,9 @@ func _home_front(k: CityMesh, t: Transform3D, w: float, trim: Color, accent: Col
 	# Small tiled canopy over the entrance.
 	k.beam(t * Transform3D(Basis(Vector3.RIGHT, -0.35), Vector3(door_x, 2.95, -0.55)), Vector3(2.1, 0.1, 1.2), CityMesh.shade(trim, -0.1))
 	_face_dim(k, t, door_x, 2.0, 1.5, 2.85, -0.19, 0.0, 0.75)
-	k.box(t, door_x - 0.95, 2.5, -0.25, 0.08, 0.4, 0.5, trim)
-	k.box(t, door_x + 0.95, 2.5, -0.25, 0.08, 0.4, 0.5, trim)
+	# A slim brace under each end: a solid cheek reads as a blank board from along the street.
+	for s: float in [-1.0, 1.0]:
+		k.beam(t * Transform3D(Basis(Vector3.RIGHT, 0.555), Vector3(door_x + s * 0.95, 2.585, -0.42)), Vector3(0.07, 0.07, 0.9), trim)
 	# Letter box beside the openings; where windows fill the wall it hangs under the sill.
 	var ly := 1.2
 	var lx := _bare(w / 2 - 0.6, ly, 0.49, 0.62, w / 2 - 0.6, 0.8)
@@ -547,6 +599,13 @@ func _home_front(k: CityMesh, t: Transform3D, w: float, trim: Color, accent: Col
 	if not is_nan(lx):
 		_claim(lx, ly, 0.49, 0.62)
 		k.box(t, lx, ly, -0.12, 0.45, 0.6, 0.22, Color("b9c3cf"))
+		var f := k.fine()
+		var face := t.translated_local(Vector3(lx, ly, -0.236))
+		CityProps._plate(f, face, 0, 0.42, 0, 0.33, 0.07, Color("3f3a45"))
+		CityProps._plate(f, face, 0, 0.49, -0.004, 0.37, 0.02, Color("e6ebf0"))
+		CityProps._plate(f, face, 0, 0.06, 0, 0.35, 0.28, Color("a3aebb"))
+		CityProps._plate(f, face, 0.05, 0.22, -0.004, 0.18, 0.06, Color("fff6e2"))
+		CityProps._plate(f, face, -0.12, 0.14, -0.004, 0.035, 0.06, Color("e3c274"))
 
 
 func _openings(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, trim: Color, accent: Color, style: int, rng: RandomNumberGenerator, shop: bool, unit_floor: int) -> void:
@@ -564,6 +623,8 @@ func _openings(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, tri
 		for i in bays:
 			var x := -w / 2 + 0.4 + step * (i + 0.5)
 			k.add(_stamp(kind, accent, trim), t.translated_local(Vector3(x, y + (0.12 if balcony else 0.85), 0)))
+			if not balcony:
+				_claim(x, y + 0.6, {"sash": 1.6, "shutter": 2.15}.get(kind, 2.1), 1.9)
 			if not balcony and rng.randf() < 0.22:
 				_flower_box(k, t.translated_local(Vector3(x, y + 0.55, -0.32)), rng)
 				_claim(x, y + 0.55, 1.2, 0.6)
@@ -575,31 +636,34 @@ func _openings(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, tri
 		var y := 1.2 if f == 0 else GROUND_H + (f - 1) * FLOOR_H + 0.85
 		for s: float in [-1.0, 1.0]:
 			var side := t * Transform3D(Basis(Vector3.UP, -s * PI / 2), Vector3(s * w / 2, y, 0))
+			var wall := _sides[1 if s > 0.0 else 0]
 			# Beside an escape stair the front bay stays bare for its flights, and every landing has its window.
 			var escape := _run == 2 and s == _run_flank and f > 0
 			for z: float in [d * 0.3, d * 0.72]:
 				if rng.randf() < 0.8 and not (escape and z < d * 0.5):
-					_flank_window(k, side.translated_local(Vector3(s * z, 0, 0)), _stamp("small", accent, trim), y, _neighbour(s, 0 if z < d * 0.5 else 2))
+					_flank_window(k, side.translated_local(Vector3(s * z, 0, 0)), _stamp("small", accent, trim), y, _neighbour(s, 0 if z < d * 0.5 else 2), wall)
 			var unit := rng.randf() < 0.35
 			var by := _neighbour(s, 1)
 			if escape:
-				_flank_window(k, side.translated_local(Vector3(s * d * 0.5, 0, 0)), _stamp("small", accent, trim), y, by)
+				_flank_window(k, side.translated_local(Vector3(s * d * 0.5, 0, 0)), _stamp("small", accent, trim), y, by, wall)
 			elif unit:
 				# It stands out further than the gap to a house next door, so it stays above that roof.
 				if by == null or by.floors < f:
 					_ac_unit(k, side.translated_local(Vector3(s * d * 0.5, -0.4, 0)))
-					flank_openings.append(side.translated_local(Vector3(s * d * 0.5, -0.4, 0)).origin)
+					wall.mark(side * Vector3(s * d * 0.5, -0.4, 0), 1.1, -0.15, 0.8)
 			elif f > 0 and d >= 8.0: # a deep flank is a wall of its own: it gets a middle window
-				_flank_window(k, side.translated_local(Vector3(s * d * 0.51, 0, 0)), _stamp("small", accent, trim), y, by)
+				_flank_window(k, side.translated_local(Vector3(s * d * 0.51, 0, 0)), _stamp("small", accent, trim), y, by, wall)
 		var back := t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, y, d))
 		for i in bays:
 			if rng.randf() < 0.7:
 				k.add(_stamp("small" if i % 2 else "sash", accent, trim), back.translated_local(Vector3(-w / 2 + 0.4 + step * (i + 0.5), 0, 0)))
+				_sides[2].window(back * Vector3(-w / 2 + 0.4 + step * (i + 0.5), 0, 0), SMALL if i % 2 else SASH)
 	var pipe := w / 2 - 0.28 if rng.randf() < 0.5 else -w / 2 + 0.28
 	k.box(t, pipe, 0.1, -0.09, 0.11, GROUND_H + (floors - 1) * FLOOR_H, 0.11, Color("a39e97"))
 	if floors > 2: # downpipes on the flanks, held by a clip at every floor
 		for s: float in [-1.0, 1.0]:
 			k.box(t, s * (w / 2 + 0.07), 0.1, d * 0.9, 0.1, GROUND_H + (floors - 1) * FLOOR_H - 0.1, 0.1, Color("a39e97"))
+			_sides[1 if s > 0.0 else 0].mark(t * Vector3(s * w / 2, 0, d * 0.9), 0.3, 0.0, floors * GROUND_H)
 			for f in range(1, floors):
 				k.box(t, s * (w / 2 + 0.06), GROUND_H + (f - 1) * FLOOR_H + 0.3, d * 0.9, 0.14, 0.06, 0.16, Color("7d7873"))
 	_claim(pipe, 0.1, 0.15, GROUND_H + (floors - 1) * FLOOR_H)
@@ -629,6 +693,10 @@ func _ribbons(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, wall
 		var span := wide / parts
 		for level in range(1, floors):
 			var y := GROUND_H + (level - 1) * FLOOR_H + 0.95
+			if n > 0:
+				_sides[[2, 1, 0][n - 1]].mark(f * Vector3(shift, y, 0), wide + 0.3, -0.3, 1.75)
+			else:
+				_claim(shift, y - 0.2, wide + 0.3, 1.9)
 			for i in parts:
 				var x := shift - wide / 2 + span * (i + 0.5)
 				var half := span / 2 - (0.0 if parts == 1 else 0.3)
@@ -797,7 +865,7 @@ func storefront(k: CityMesh, t: Transform3D, w: float, accent: Color, trim: Colo
 	k.box(t, 0, 3.1, -0.2, w - 0.7, 0.62, 0.08, board)
 	if rng.randf() < 0.4:
 		_neon(k, t, 0, 3.8, -0.24, w - 0.7, 0.05)
-	k.text(t.translated_local(Vector3(0, 3.41, -0.27)), word, 0.42, Color("fff8e8") if board == accent else Color("2f2730"), w - 1.1)
+	_board_print(k, t.translated_local(Vector3(0, 3.1, -0.25)), w - 0.7, word, Color("fff8e8") if board == accent else Color("2f2730"), Color("fff8e8") if board == accent else accent)
 	if rng.randf() < 0.6:
 		var row := Vector2(INF, -INF)
 		for i in 3:
@@ -813,6 +881,17 @@ func storefront(k: CityMesh, t: Transform3D, w: float, accent: Color, trim: Colo
 			var a := t * Vector3(row.x, 0, -0.27)
 			var b := t * Vector3(row.y, 0, -0.27)
 			stalls.append(Vector4(a.x, a.z, b.x, b.z))
+
+
+## Print of a name board `w` wide, from end to end: the mark of the house at both, two lines, and the trade once
+## in the middle. The same word twice on one board reads as a mistake.
+func _board_print(k: CityMesh, t: Transform3D, w: float, word: String, ink: Color, mark: Color) -> void:
+	var f := k.fine()
+	for s: float in [-1.0, 1.0]:
+		CityArena._crest(f, t.translated_local(Vector3(s * (w / 2 - 0.4), 0.31, -0.02)), 0.15, hash(word) % 4, mark)
+	for y: float in [0.05, 0.545]:
+		CityProps._plate(f, t, 0, y, -0.012, w - 0.12, 0.022, mark)
+	CityWalls.lettering(k, t.translated_local(Vector3(0, 0.31, -0.02)), word, 0.42, ink, w - 1.5)
 
 
 ## Window display on the glass line, matched to the trade on the board. `w` is the clear width.
@@ -1072,7 +1151,9 @@ func _blade_sign(k: CityMesh, t: Transform3D, x: float, col: Color, word: String
 	var y := GROUND_H + 0.7
 	var inset := x - signf(x) * 0.3
 	# Long trades do not fit upright, so those shops hang a plain one.
-	var letters := word if word.length() <= 6 else "WORKSHOP"
+	var letters := I18n.text(word)
+	if letters.length() > 6:
+		letters = I18n.text("WORKSHOP")
 	var h := letters.length() * 0.44 + 0.3
 	_claim(inset, y - 0.1, 0.24, h + 0.2)
 	var side := t.translated_local(Vector3(inset, y, -0.62))
@@ -1083,7 +1164,7 @@ func _blade_sign(k: CityMesh, t: Transform3D, x: float, col: Color, word: String
 	k.box(side, 0, h * 0.2, 0.42, 0.06, 0.06, 0.4, Color("493d4c"))
 	for i in letters.length():
 		for s: float in [-1.0, 1.0]:
-			k.fine().text(side * Transform3D(Basis(Vector3.UP, s * PI / 2), Vector3(-s * 0.09, h - 0.36 - i * 0.44, 0)), letters[i], 0.36, col)
+			CityWalls.lettering(k.fine(), side * Transform3D(Basis(Vector3.UP, s * PI / 2), Vector3(-s * 0.09, h - 0.36 - i * 0.44, 0)), letters[i], 0.36, col, 0.5)
 
 
 ## Tiled gable, ridge parallel to the facade. Rows overlap like real tiles.
@@ -1581,11 +1662,11 @@ func _stamp(kind: String, accent: Color, trim: Color) -> CityMesh:
 	var frame := trim if trim.get_luminance() > 0.5 else trim.lerp(Color("fbf5e6"), 0.12)
 	match kind:
 		"sash":
-			_window(k, 1.15, 1.45, 2, 2, frame)
+			_window(k, SASH.x, SASH.y, 2, 2, frame)
 		"wide":
 			_window(k, 1.65, 1.3, 3, 1, frame)
 		"small":
-			_window(k, 0.95, 1.1, 2, 1, frame)
+			_window(k, SMALL.x, SMALL.y, 2, 1, frame)
 		"shutter":
 			_window(k, 1.0, 1.45, 2, 2, frame)
 			for s: float in [-1.0, 1.0]:

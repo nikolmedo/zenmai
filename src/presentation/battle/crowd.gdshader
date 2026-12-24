@@ -1,12 +1,13 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
 // Spectators drawn in two flat tones. One mesh: UV2.x picks the layer, UV.x marks an arm and its side,
-// UV.y > 0 hair that hangs in long styles, < 0 tufts of short ones. INSTANCE_CUSTOM = skin, hair colour, phase, temper.
+// UV.y > 0 hair that hangs in long styles, < 0 tufts of short ones. Layer 6 is a forearm, bare or sleeved; 7 a face, 8 the front of the top. INSTANCE_CUSTOM = skin, hair colour, phase, temper.
 uniform vec3 ink : source_color = vec3(0.169, 0.141, 0.188);
 uniform vec3 haze : source_color = vec3(0.706, 0.878, 0.949);
 uniform float air = 0.0;
 varying flat vec3 paint;
 varying flat float depth; // 0 for onlookers on the street, up to 1 in the top row of a stand
+varying flat vec3 shade; // what the unlit side is multiplied by: warm on skin, cool on cloth
 varying vec3 world_normal;
 
 const vec3 SKIN[4] = { vec3(0.96, 0.76, 0.60), vec3(0.87, 0.62, 0.45), vec3(0.62, 0.39, 0.26), vec3(0.42, 0.25, 0.17) };
@@ -36,22 +37,26 @@ void vertex() {
 	VERTEX.x += sin(beat * 0.3) * 0.012 * VERTEX.y;
 	int layer = int(UV2.x + 0.5);
 	paint = COLOR.rgb;
-	if (layer == 1) paint = SKIN[int(who.x * 3.99)];
+	bool bare = layer == 1 || layer == 7 || (layer == 6 && who.z < 0.5);
+	shade = bare ? vec3(0.70, 0.52, 0.52) : vec3(0.46, 0.48, 0.66);
+	if (bare) paint = SKIN[int(who.x * 3.99)];
 	if (layer == 2) paint = HAIR[int(who.y * 5.99)];
 	if (layer == 3) paint = ink;
-	if (layer == 4) paint = mix(vec3(0.17, 0.21, 0.32), vec3(0.55, 0.49, 0.40), step(0.6, who.z));
-	if (layer == 5) paint = vec3(0.93, 0.92, 0.88);
-	if (layer != 0 && layer != 3) paint = pow(paint, vec3(2.2));
-	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	if (layer == 4) paint = mix(vec3(0.20, 0.25, 0.42), who.w < 0.4 ? vec3(0.66, 0.55, 0.41) : vec3(0.36, 0.27, 0.23), step(0.55, who.z));
+	float open = fract(who.z * 5.0);
+	if (layer == 8 && open > 0.4 && open < 0.6) paint *= 0.35;
+	if (layer == 5 || (layer == 8 && open <= 0.4)) paint = vec3(0.93, 0.92, 0.88);
+	if (layer == 1 || layer == 7 || layer == 6 && bare || layer == 2 || layer == 4 || layer == 5 || layer == 8 && open <= 0.4) paint = pow(paint, vec3(2.2));
+	// Faces are lit almost flat, as those of the cast are.
+	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL + (layer == 7 ? vec3(0.15, 0.75, 0.2) : vec3(0.0)));
 }
 
 void fragment() {
 	float turn = dot(normalize(world_normal), normalize(vec3(0.37, 0.82, 0.44)));
-	vec3 col = paint * mix(vec3(0.42, 0.44, 0.62), vec3(1.0), smoothstep(0.22, 0.27, turn));
+	vec3 col = paint * mix(shade, vec3(1.0), smoothstep(0.22, 0.27, turn));
 	float edge = dot(NORMAL, VIEW);
 	col = mix(mix(col * 0.3, ink, 0.5), col, smoothstep(0.16, 0.30, edge));
-	col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))), 0.22); // robots keep the strongest colours
-	// Higher rows sit under the roof and behind more air, so the fighters own the frame.
-	col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))), 0.3 * depth) * mix(vec3(1.0), vec3(0.62, 0.68, 0.86), depth);
-	ALBEDO = mix(col, haze * 0.92, air + 0.09 * depth);
+	// Higher rows sit under the roof and behind more air: less colour and less light, so the fighters own the frame.
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))), 0.10 + 0.14 * depth) * mix(vec3(1.0), vec3(0.76, 0.81, 0.93), depth);
+	ALBEDO = mix(col, haze * 0.92, air * (0.5 + 0.7 * depth));
 }

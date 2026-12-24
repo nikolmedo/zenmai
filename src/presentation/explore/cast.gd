@@ -6,22 +6,87 @@ const SHOPS := {"bazaar": "Gearwork Bazaar", "boutique": "Thread & Steam", "clin
 
 const HOSTS := {
 	"workshop": {"name": "Grandma Hisa", "rival": "tutorial"},
-	"bazaar": {"name": "Don Baltasar", "look": {"skin": "d9a377", "hair": "buzz", "hair_color": "2a2a30", "top_color": "c9984a", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "apron", "hat": "cap", "accessory": "glasses"}},
-	"boutique": {"name": "Orie the Dressmaker", "look": {"skin": "f0c8a0", "hair": "bun", "hair_color": "7a1f2e", "top_color": "f58f6c", "bottom_color": "1f2440", "shoes_color": "3a3a48", "top": "haori", "hat": "none", "accessory": "scarf"}},
-	"clinic": {"name": "Doctor Mori", "look": {"skin": "b57b50", "hair": "ponytail", "hair_color": "1f1f26", "top_color": "f6ead2", "bottom_color": "2f9fa8", "shoes_color": "3a3a48", "top": "haori", "hat": "none", "accessory": "glasses"}},
+	"bazaar": {"name": "Don Baltasar", "look": {"skin": "d9a377", "hair": "buzz", "hair_color": "2a2a30", "top_color": "c9984a", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "apron", "hat": "cap", "accessory": "glasses", "build": "sturdy"}},
+	"boutique": {"name": "Orie the Dressmaker", "look": {"skin": "f0c8a0", "hair": "bun", "hair_color": "7a1f2e", "top_color": "f58f6c", "bottom_color": "1f2440", "shoes_color": "3a3a48", "top": "haori", "hat": "none", "accessory": "scarf", "build": "adult"}},
+	"clinic": {"name": "Doctor Mori", "look": {"skin": "b57b50", "hair": "ponytail", "hair_color": "1f1f26", "top_color": "f6ead2", "bottom_color": "2f9fa8", "shoes_color": "3a3a48", "top": "haori", "hat": "none", "accessory": "glasses", "build": "adult"}},
 	"ramen": {"name": "Tobi Hamada", "ally": "tobi", "lines": ["My mom says a rushed broth is just sad water.", "If you're about to fight hungry, tell me. That's an emergency."]},
 	"plaza": {"name": "Rin Kurose", "ally": "rin", "lines": ["I know every shortcut. Some are even legal.", "There are people on the street itching for a duel. Ask them."]},
-	"stadium": {"name": "Announcer Banzo", "look": {"skin": "f0c8a0", "hair": "spiky", "hair_color": "d9a55c", "top_color": "e2543b", "bottom_color": "1f2440", "shoes_color": "f6ead2", "top": "haori", "hat": "headband", "accessory": "none"}, "lines": ["The High Tide Cup! You win it one duel at a time."]},
+	"stadium": {"name": "Announcer Banzo", "look": {"skin": "f0c8a0", "hair": "spiky", "hair_color": "d9a55c", "top_color": "e2543b", "bottom_color": "1f2440", "shoes_color": "f6ead2", "top": "haori", "hat": "headband", "accessory": "none", "build": "sturdy"}, "lines": ["The High Tide Cup! You win it one duel at a time."]},
 	"shrine": {"name": "Sister Seiran", "rival": "cup_2", "lines": ["Listen. Something happens between two chimes, too."]},
-	"cable_car": {"name": "Operator Chiro", "look": {"skin": "f0c8a0", "hair": "short", "hair_color": "8a5a3c", "top_color": "34508c", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "uniform", "hat": "cap", "accessory": "none"}, "lines": ["From up there the canal looks like a coiled spring."]},
+	"cable_car": {"name": "Operator Chiro", "look": {"skin": "f0c8a0", "hair": "short", "hair_color": "8a5a3c", "top_color": "34508c", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "uniform", "hat": "cap", "accessory": "none", "build": "adult"}, "lines": ["From up there the canal looks like a coiled spring."]},
 }
 
 const NEIGHBOURS := [
-	["npc_13", "Kid with a Kite", "short", "6fae58", ["Have you seen the lighthouse? It's said 11:11 since before I was born."]],
-	["npc_14", "Neighbor Tomoe", "bun", "f58f6c", ["Strike breaks shot, shot stops slash, slash splits strike. I know it as a song."]],
-	["npc_15", "Retired Mail Carrier", "buzz", "2f9fa8", ["Break a karakuri's legs and it loses half its turns."]],
-	["npc_16", "Clockmaking Student", "long", "6b5a9a", ["Run out of winding and you're stuck. Watch the six coils."]],
+	["npc_13", "Kid with a Kite", "short", "6fae58", ["Have you seen the lighthouse? It's said 11:11 since before I was born."], {"build": "child"}],
+	["npc_14", "Neighbor Tomoe", "bun", "f58f6c", ["Strike breaks shot, shot stops slash, slash splits strike. I know it as a song."], {"build": "sturdy"}],
+	["npc_15", "Retired Mail Carrier", "buzz", "2f9fa8", ["Break a karakuri's legs and it loses half its turns."], {"build": "elder", "hair_color": "a9a6b4", "hold": "none"}],
+	["npc_16", "Clockmaking Student", "long", "6b5a9a", ["Run out of winding and you're stuck. Watch the six coils."], {"build": "young"}],
 ]
+
+
+## People who keep the quieter streets company: where, which way they face in degrees, pose, what they hold
+## ("" leaves it to chance), whether a karakuri stands to their right and, if
+## need be, what they wear. Each spot is clear of props, doors,
+## the points of the story and the lines strollers follow.
+const COMPANY: Array = [
+	# The lane, east and west of the canal.
+	[Vector3(39.55, 0.05, -30.42), 102, "talk", "", false], [Vector3(38.45, 0.05, -30.18), 282, "idle", "bag", true],
+	[Vector3(-31.45, 0.05, -30.42), 102, "talk", "cup", false], [Vector3(-32.55, 0.05, -30.18), 282, "talk", "", true],
+	# Middle road: before the bridge and its west half.
+	[Vector3(-12.55, 0.05, 6.68), 258, "idle", "phone", false], [Vector3(-11.45, 0.05, 6.92), 78, "idle", "", true],
+	[Vector3(-38.95, 0.05, 5.28), 102, "talk", "", false], [Vector3(-40.05, 0.05, 5.52), 282, "idle", "cup", true],
+	[Vector3(-79.55, 0.05, 5.68), 258, "talk", "", false], [Vector3(-78.45, 0.05, 5.92), 18, "idle", "phone", true],
+	# The avenue, south and north.
+	[Vector3(-54.52, 0.05, -10.55), 192, "idle", "bag", false], [Vector3(-54.28, 0.05, -9.45), 12, "talk", "", true],
+	[Vector3(-54.92, 0.05, 37.55), 348, "talk", "", false], [Vector3(-54.68, 0.05, 36.45), 198, "idle", "none", true],
+	[Vector3(-54.52, 0.05, -28.05), 192, "idle", "phone", false], [Vector3(-54.28, 0.05, -26.95), 342, "idle", "", true],
+	# North road.
+	[Vector3(-1.55, 0.05, -61.12), 258, "talk", "", false], [Vector3(-0.45, 0.05, -60.88), 78, "idle", "cup", true],
+	[Vector3(34.1, 0.05, -60.72), 102, "talk", "bag", false], [Vector3(33.0, 0.05, -60.48), 282, "talk", "", true],
+	[Vector3(-41.45, 0.05, -71.98), 60, "idle", "phone", true], [Vector3(-42.55, 0.05, -72.21), 258, "talk", "", false],
+	# West road.
+	[Vector3(-107.12, 0.05, 37.55), 348, "talk", "none", false], [Vector3(-106.88, 0.05, 36.45), 198, "idle", "", true],
+	[Vector3(-117.72, 0.05, -32.55), 192, "idle", "cup", false], [Vector3(-117.48, 0.05, -31.45), 12, "idle", "none", true],
+	[Vector3(-105.0 - HumanModel.LEAN, 0.05, 48.5), 90, "lean", "none", false],
+	# East quay.
+	[Vector3(21.45, 0.05, 81.82), 282, "idle", "cup", true], [Vector3(22.56, 0.05, 81.98), 82, "talk", "", false],
+	# On the bridge at the mouth of the canal, and where the promenade leaves the square.
+	[Vector3(0.0, 1.07, 85.5), 180, "talk", "none", false], [Vector3(0.0, 1.07, 86.62), 0, "idle", "bag", false],
+	[Vector3(-7.75, 0.05, 30.5), 180, "idle", "cup", true], [Vector3(-7.75, 0.05, 31.62), 0, "talk", "", false],
+	# On the kerb by the long sides of the stadium, waiting for the gates.
+	[Vector3(107.75, 0.05, -36.5), 0, "talk", "", false], [Vector3(107.75, 0.05, -37.62), 180, "idle", "bag", true],
+	[Vector3(60.25, 0.05, -30.75), 0, "idle", "phone", true], [Vector3(60.25, 0.05, -31.87), 180, "talk", "none", false],
+	# Before the shrine, the lighthouse and the window of the bazaar.
+	[Vector3(14.95, 12.0, -108.12), 258, "talk", "", false], [Vector3(16.05, 12.0, -107.88), 78, "idle", "none", true],
+	[Vector3(104.9, 0.05, 101.98), 258, "talk", "none", false], [Vector3(106.0, 0.05, 102.22), 78, "idle", "phone", true],
+	[Vector3(107.62, 0.05, 97.55), 12, "wave", "", true],
+	[Vector3(92.0, 0.05, 104.0), 180, "talk", "", false], [Vector3(92.0, 0.05, 105.12), 0, "idle", "phone", true],
+	[Vector3(31.8, 0.05, 27.88), 102, "talk", "", false], [Vector3(30.7, 0.05, 28.12), 312, "idle", "bag", true],
+	# Yards behind the houses: the washing by the canal, a flower bed, a crate and the back lot. Somebody has
+	# dropped by at each.
+	[Vector3(-14.7, 0.05, 53.9), 320, "talk", "none", false], [Vector3(-14.7, 0.05, 52.78), 180, "idle", "", true],
+	[Vector3(-41.85, 0.05, 51.9), 150, "talk", "none", false], [Vector3(-41.85, 0.05, 53.02), 0, "idle", "cup", true],
+	[Vector3(-77.3, 0.05, 52.4), 110, "idle", "none", false], [Vector3(-78.4, 0.05, 52.59), 280, "talk", "", true],
+	[Vector3(-83.5, 0.05, 43.0), 270, "talk", "cup", false], [Vector3(-82.38, 0.05, 43.0), 90, "idle", "", true],
+	# On the way up to the shrine (no karakuri on the steps: it would stand a tread too high or too low), on the
+	# deck of the cable car behind its barrier and on the west pier.
+	[Vector3(21.9, 3.2, -82.2), 120, "idle", "none", false], [Vector3(20.78, 3.2, -82.2), 240, "talk", "none", false],
+	[Vector3(18.3, 8.1, -92.0), 270, "talk", "", false], [Vector3(19.42, 8.1, -92.0), 90, "idle", "bag", false],
+	[Vector3(92.6, 5.85, 70.7), 300, "idle", "none", false, {"top": "uniform", "hat": "cap"}],
+	[Vector3(-77.2, 0.1, 104.5), 320, "idle", "none", false], [Vector3(-77.2, 0.1, 103.38), 180, "talk", "", true],
+	# Outer roads: north, west, beside the stadium and before the station.
+	[Vector3(-34.0, 0.05, -59.95), 60, "idle", "cup", true], [Vector3(-81.0, 0.05, -59.25), 210, "talk", "", true],
+	[Vector3(75.5, 0.05, -57.5), 330, "talk", "", true], [Vector3(-117.4, 0.05, -19.0), 270, "idle", "phone", true],
+	[Vector3(-106.2, 0.05, 54.6), 30, "wave", "none", false], [Vector3(104.95, 0.05, -42.5), 300, "talk", "", true],
+	[Vector3(63.0, 0.05, -54.0), 100, "idle", "bag", false], [Vector3(79.6, 0.05, 51.3), 150, "idle", "bag", false],
+	# Both long sides of the stadium, south of the duellists' doors, and the end of the east pier.
+	[Vector3(61.5, 0.05, -27.2), 192, "talk", "", false], [Vector3(61.7, 0.05, -26.1), 12, "idle", "cup", true],
+	[Vector3(106.5, 0.05, -27.2), 192, "idle", "phone", true], [Vector3(106.3, 0.05, -26.1), 12, "talk", "", false],
+	[Vector3(-29.4, 0.05, 108.0), 270, "idle", "none", true],
+]
+
+## Loop along the lane for a couple of strollers, on the side the groups leave free.
+const LANE_WALK: PackedVector3Array = [Vector3(3, 0.05, -32.3), Vector3(26, 0.05, -32.3), Vector3(49, 0.05, -32.3), Vector3(49, 0.05, -33.3), Vector3(26, 0.05, -33.3), Vector3(3, 0.05, -33.3)]
 
 
 static func look_for(host: Dictionary, catalog: Catalog) -> Dictionary:

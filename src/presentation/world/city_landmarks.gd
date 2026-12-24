@@ -67,6 +67,7 @@ static func lighthouse(k: CityMesh, dials: CityMesh) -> void:
 			var q := rim[i + 1]
 			_face(k, t * Vector3(a, p.y, p.x), t * Vector3(b, p.y, p.x), t * Vector3(b, q.y, q.x), t * Vector3(a, q.y, q.x), Vector3(0, 1, -1), CityMesh.shade(STONE, 0.2))
 		_face(k, t * Vector3(a, 0, -9.0), t * Vector3(b, 0, -9.0), t * Vector3(b, 1.9, -9.0), t * Vector3(a, 1.9, -9.0), Vector3.BACK, pale)
+	_lighthouse_finish(k, t)
 	# Clock house with one dial per side and exposed clockwork below.
 	var top := t.translated(Vector3(0, 31.4, 0)) * Transform3D(Basis(Vector3.UP, PI / 4), Vector3.ZERO)
 	k.box(top, 0, 0, 0, 13.4, 0.8, 13.4, WOOD)
@@ -144,6 +145,436 @@ static func _dial(k: CityMesh, dials: CityMesh, t: Transform3D, r: float) -> voi
 	k.gear(t.translated_local(Vector3(0, 0, -0.55)), 0.7, 8, 0.2, BRASS, CREAM)
 
 
+## Radius of the lowest storey of the clock tower at a height above the grass.
+static func _lighthouse_r(y: float) -> float:
+	return 7.0 - 0.62 * (y - 1.6) / 6.0
+
+
+## Everything a passer-by sees from close up. Nearly all of it is fine trim, which neither collides nor shows from afar,
+## so the plain drums and boxes behind it stay the shape of the tower. Windows, hatch and pipes stand clear of the
+## door and are drawn at any distance, or the wall would visibly lose them.
+static func _lighthouse_finish(k: CityMesh, t: Transform3D) -> void:
+	var f := k.fine()
+	_lighthouse_foot(k, f, t)
+	_lighthouse_courses(k, f, t)
+	for i: int in [2, 7, 12, 17]:
+		_lighthouse_window(k, _drum_face(t, 20, i, 3.55))
+	_lighthouse_hatch(k, _drum_face(t, 20, 9, 1.62))
+	_lighthouse_gear(k, f, t)
+	_lighthouse_stair(k, f, t)
+	_lighthouse_porch(k, f, t.translated(Vector3(0, 1.6, -6.9)))
+	_lighthouse_door(k, f, t.translated(Vector3(0, 1.6, -6.9)))
+
+
+## Part of side `i` of a drum, from `u0` to `u1` along it, shaded round like the drum itself.
+static func _drum_stone(k: CityMesh, t: Transform3D, sides: int, i: int, u0: float, u1: float, low: Vector2, high: Vector2, col: Color, top: Color) -> void:
+	var a := TAU * i / sides
+	var b := TAU * (i + 1) / sides
+	var da := Vector3(cos(a), 0, sin(a))
+	var db := Vector3(cos(b), 0, sin(b))
+	var p := da.lerp(db, u0)
+	var q := da.lerp(db, u1)
+	var lean := Vector3.UP * (low.x - high.x) / maxf(high.y - low.y, 0.01)
+	var np := (t.basis * (p.normalized() + lean)).normalized()
+	var nq := (t.basis * (q.normalized() + lean)).normalized()
+	k.quad_n([t * (q * low.x + Vector3.UP * low.y), t * (p * low.x + Vector3.UP * low.y), t * (p * high.x + Vector3.UP * high.y), t * (q * high.x + Vector3.UP * high.y)],
+		[nq, np, np, nq], [col, col, top, top], Vector2(p.distance_to(q) * low.x, Vector2(low.x, low.y).distance_to(high)))
+
+
+## Level flagstone on side `i` of a drum, between two radii.
+static func _drum_flag(k: CityMesh, t: Transform3D, sides: int, i: int, inner: float, outer: float, y: float, col: Color) -> void:
+	var a := TAU * i / sides
+	var b := TAU * (i + 1) / sides
+	var da := Vector3(cos(a), 0, sin(a))
+	var db := Vector3(cos(b), 0, sin(b))
+	var up := Vector3.UP * y
+	_face(k, t * (da * inner + up), t * (db * inner + up), t * (db * outer + up), t * (da * outer + up), Vector3.UP, col)
+
+
+## Frame on the middle of side `i` of the lowest storey, leaning with the wall; it looks out along -Z.
+static func _drum_face(t: Transform3D, sides: int, i: int, y: float) -> Transform3D:
+	var a := TAU * (i + 0.5) / sides
+	var out := Vector3(cos(a), 0, sin(a))
+	var up := (Vector3.UP - out * 0.62 / 6.0).normalized()
+	var back := up.cross(Vector3(-out.z, 0, out.x)).normalized()
+	if back.dot(out) > 0.0:
+		back = -back
+	return t * Transform3D(Basis(up.cross(back), up, back), out * _lighthouse_r(y) * cos(PI / sides) + Vector3.UP * y)
+
+
+## Tone of one stone among its neighbours: four steps, never the same twice in a row.
+static func _stone_tone(i: int) -> float:
+	return [-0.02, -0.13, 0.08, -0.07, 0.03, -0.17, -0.04][posmod(i * 5 + i / 7, 7)]
+
+
+## Rain marks under something that sticks out of a wall.
+static func _streak(k: CityMesh, f: Transform3D, x: float, y: float, w: float, h: float, z: float, amount := 0.45) -> void:
+	k.drip(f * Vector3(x + w / 2, y - h, z), f * Vector3(x - w / 2, y - h, z), f * Vector3(x - w / 2, y, z), f * Vector3(x + w / 2, y, z), amount)
+
+
+## Flat irregular patch of lichen on a stone.
+static func _lichen(k: CityMesh, at: Vector3, right: Vector3, up: Vector3, r: float, seed_id: int, col: Color) -> void:
+	var was := k.kind
+	k.kind = CityMesh.PLAIN
+	var rim: Array[Vector3] = []
+	for i in 7:
+		var a := TAU * i / 7
+		var reach := r * (0.7 + 0.45 * absf(sin(seed_id * 2.3 + i * 1.9)))
+		rim.append(at + right * cos(a) * reach * 1.35 + up * sin(a) * reach)
+	for i in 7:
+		k.tri(at, rim[i], rim[(i + 1) % 7], col)
+	k.kind = was
+
+
+## Ring of `n` flat-sided pieces, `w` thick, standing off a wall; the side towards the wall is left out.
+static func _hoop(k: CityMesh, f: Transform3D, c: Vector3, r: float, w: float, n: int, cols: Array[Color]) -> void:
+	var deep := Vector3(0, 0, w)
+	for i in n:
+		var a := TAU * i / n
+		var b := TAU * (i + 1) / n
+		var da := Vector3(cos(a), sin(a), 0)
+		var db := Vector3(cos(b), sin(b), 0)
+		var at := c - deep / 2
+		var pa := at + da * (r - w / 2)
+		var pb := at + db * (r - w / 2)
+		var qa := at + da * (r + w / 2)
+		var qb := at + db * (r + w / 2)
+		var col := cols[i % cols.size()]
+		# Inked along the rims only: with a stroke at every joint a thin ring falls to pieces.
+		k.quad(f * pa, f * pb, f * qb, f * qa, col)
+		k._rims_only()
+		k.quad(f * qa, f * qb, f * (qb + deep), f * (qa + deep), col)
+		k._rims_only()
+		k.quad(f * pb, f * pa, f * (pa + deep), f * (pb + deep), col)
+		k._rims_only()
+
+
+## Dressed stone over both tiers of the foot: a skirting, courses that break joint, a moulded edge and flags on top.
+static func _lighthouse_foot(k: CityMesh, f: CityMesh, t: Transform3D) -> void:
+	var damp := STONE.lerp(Color("77805f"), 0.34)
+	for i in 24:
+		if i == 17 or i == 18: # under the stair
+			continue
+		for tier: Array in [[Vector2(11.0, 0.0), Vector2(10.2, 0.96), 2, 0.2], [Vector2(9.2, 0.96), Vector2(8.8, 1.6), 1, 0.1]]:
+			var low: Vector2 = tier[0]
+			var high: Vector2 = tier[1]
+			var rows: int = tier[2]
+			var skirt: float = tier[3]
+			var edge := 1.0 - 0.15 / (high.y - low.y)
+			var proud := Vector2(0.03, 0.0)
+			_drum_stone(f, t, 24, i, 0, 1, low + proud * 2.0, low.lerp(high, skirt) + proud * 2.0, CityMesh.shade(damp, -0.2), CityMesh.shade(damp, -0.08))
+			for row in rows:
+				var a := low.lerp(high, lerpf(skirt, edge, float(row) / rows)) + proud
+				var b := low.lerp(high, lerpf(skirt, edge, float(row + 1) / rows)) + proud
+				var cuts: Array[float] = [0.0, 0.5, 1.0]
+				if (i + row) % 2:
+					cuts = [0.0, 0.27, 0.76, 1.0]
+				for s in cuts.size() - 1:
+					var tone := CityMesh.shade(STONE, _stone_tone(i * 3 + row * 11 + s))
+					_drum_stone(f, t, 24, i, cuts[s], cuts[s + 1], a, b, tone.lerp(damp, 0.45) if row == 0 else tone, tone)
+			var lip := low.lerp(high, edge)
+			_drum_stone(f, t, 24, i, 0, 1, Vector2(high.x + 0.1, lip.y), Vector2(high.x + 0.1, high.y + 0.012), CityMesh.shade(STONE, 0.12), CityMesh.shade(STONE, 0.3))
+			# The moulding throws a short shade on the course under it.
+			var under := low.lerp(high, edge - 0.16)
+			var d0 := Vector3(cos(TAU * i / 24), 0, sin(TAU * i / 24))
+			var d1 := Vector3(cos(TAU * (i + 1) / 24), 0, sin(TAU * (i + 1) / 24))
+			k.dim(t * (d1 * (under.x + 0.045) + Vector3.UP * under.y), t * (d0 * (under.x + 0.045) + Vector3.UP * under.y), t * (d0 * (lip.x + 0.045) + Vector3.UP * lip.y), t * (d1 * (lip.x + 0.045) + Vector3.UP * lip.y), 0.05, 0.6)
+		_drum_flag(f, t, 24, i, 9.2, 10.3, 0.972, CityMesh.shade(STONE, 0.1 + _stone_tone(i)))
+		_drum_flag(f, t, 24, i, 7.9, 8.9, 1.612, CityMesh.shade(STONE, 0.1 + _stone_tone(i + 3)))
+		_drum_flag(f, t, 24, i, 6.9, 7.9, 1.612, CityMesh.shade(STONE, _stone_tone(i + 5)))
+		# Dust and damp sit in the corner of each ledge.
+		for ledge: Vector3 in [Vector3(9.22, 9.6, 0.985), Vector3(7.0, 7.45, 1.625)]:
+			var d0 := Vector3(cos(TAU * i / 24), 0, sin(TAU * i / 24))
+			var d1 := Vector3(cos(TAU * (i + 1) / 24), 0, sin(TAU * (i + 1) / 24))
+			var up := Vector3.UP * ledge.z
+			k.dim(t * (d1 * ledge.y + up), t * (d0 * ledge.y + up), t * (d0 * ledge.x + up), t * (d1 * ledge.x + up), 0.0, 0.5)
+	# Lichen on the side of the open sea, in clusters close to the tone of the stone.
+	var tints: Array[Color] = [STONE.lerp(Color("8f8f5c"), 0.6), STONE.lerp(Color("7f8a64"), 0.65), STONE.lerp(Color("a8a070"), 0.6)]
+	for i in 21:
+		var side := 1 + (i / 3) * 5 / 3
+		var a := TAU * (side + 0.2 + 0.4 * fposmod((i / 3) * 0.37, 1.0) + 0.09 * (i % 3)) / 24
+		var mid := TAU * (side + 0.5) / 24
+		var y := 0.26 + 0.3 * fposmod((i / 3) * 0.62, 1.0) + 0.1 * (i % 2)
+		var normal := (Vector3(cos(mid), 0, sin(mid)) + Vector3.UP * 0.8 / 0.96).normalized()
+		var right := Vector3.UP.cross(normal).normalized()
+		# A flat side lies nearer to the axis than its corners.
+		var reach := (11.0 - 0.8 * y / 0.96) * cos(PI / 24) / cos(a - mid)
+		_lichen(f, t * (Vector3(cos(a), 0, sin(a)) * reach + Vector3.UP * y + normal * 0.036), right, normal.cross(right), [0.13, 0.08, 0.05][i % 3], i, tints[i % 3])
+
+
+## The wall of the lowest storey: a stone dado with a moulding, limewashed blocks above it and a riveted iron band.
+static func _lighthouse_courses(k: CityMesh, f: CityMesh, t: Transform3D) -> void:
+	var rows := 6
+	for i in 20:
+		if i == 14 or i == 15: # behind the porch
+			continue
+		var cuts: Array[float] = [0.0, 0.5, 1.0]
+		for s in 2:
+			var tone := CityMesh.shade(STONE, _stone_tone(i * 2 + s) - 0.05)
+			_drum_stone(f, t, 20, i, cuts[s], cuts[s + 1], Vector2(_lighthouse_r(1.6) + 0.09, 1.6), Vector2(_lighthouse_r(2.25) + 0.09, 2.25), CityMesh.shade(tone, -0.16), tone)
+		var r := _lighthouse_r(2.25)
+		_drum_stone(f, t, 20, i, 0, 1, Vector2(r + 0.15, 2.25), Vector2(r + 0.15, 2.36), STONE, CityMesh.shade(STONE, 0.15))
+		_drum_stone(f, t, 20, i, 0, 1, Vector2(r + 0.15, 2.36), Vector2(r + 0.01, 2.43), CityMesh.shade(STONE, 0.25), CityMesh.shade(STONE, 0.25))
+		for row in rows:
+			var y0 := lerpf(2.4, 7.4, float(row) / rows)
+			var y1 := lerpf(2.4, 7.4, float(row + 1) / rows)
+			var split: Array[float] = [0.0, 1.0]
+			if (i + row) % 2:
+				split = [0.0, 0.5, 1.0]
+			for s in split.size() - 1:
+				var worn := _stone_tone(i * 3 + row * 5 + s) * 0.42
+				var c := CityMesh.shade(CREAM, minf(worn, 0.0)).lerp(STONE, 0.24 * (1.0 - row / 5.0))
+				_drum_stone(f, t, 20, i, split[s], split[s + 1], Vector2(_lighthouse_r(y0) + 0.02, y0), Vector2(_lighthouse_r(y1) + 0.02, y1), CityMesh.shade(c, -0.05), c)
+		var face := _drum_face(t, 20, i, 7.4)
+		_streak(k, face, 0, 0, 2.0, 0.5 + 0.7 * fposmod(i * 0.62, 1.0), -0.035, 0.3)
+		if i == 9: # the hatch
+			continue
+		_drum_stone(f, t, 20, i, 0, 1, Vector2(_lighthouse_r(2.74) + 0.05, 2.74), Vector2(_lighthouse_r(2.9) + 0.05, 2.9), INDIGO, INDIGO)
+		var band := _drum_face(t, 20, i, 2.74)
+		for x: float in [-0.55, 0.55]:
+			_plate(f, band, x - 0.04, x + 0.04, 0.04, 0.12, -0.06, BRASS, CityMesh.PAINT)
+		_streak(k, band, 0, 0, 1.9, 0.24, -0.04, 0.4)
+
+
+## Small window with a stone frame, a sill and a pair of louvred shutters laid back against the wall.
+static func _lighthouse_window(k: CityMesh, w: Transform3D) -> void:
+	var pale := CityMesh.shade(STONE, 0.16)
+	k.glass(w * Vector3(0.4, 0, -0.05), w * Vector3(-0.4, 0, -0.05), w * Vector3(-0.4, 1.4, -0.05), w * Vector3(0.4, 1.4, -0.05))
+	for s: float in [-1.0, 1.0]:
+		k.trim_box(w, s * 0.48, 0, -0.1, 0.16, 1.4, 0.2, pale)
+		k.trim_box(w, s * 0.8, -0.02, -0.06, 0.42, 1.46, 0.08, CityMesh.shade(TEAL, -0.12))
+		for i in 4:
+			_plate(k, w, s * 0.8 - 0.15, s * 0.8 + 0.15, 0.1 + i * 0.32, 0.3 + i * 0.32, -0.105, CityMesh.shade(TEAL, 0.12), CityMesh.PAINT)
+	k.trim_box(w, 0, 0, -0.07, 0.05, 1.4, 0.06, CREAM)
+	k.trim_box(w, 0, 0.88, -0.07, 0.8, 0.05, 0.06, CREAM)
+	k.trim_box(w, 0, 1.4, -0.11, 1.2, 0.2, 0.22, pale)
+	k.trim_box(w, 0, 1.38, -0.12, 0.2, 0.28, 0.24, CityMesh.shade(STONE, 0.32))
+	k.trim_box(w, 0, -0.14, -0.12, 1.24, 0.14, 0.24, pale)
+	# Shade of the lintel on the panes, and what the sill lets run down the wall.
+	k.dim(w * Vector3(0.4, 0.95, -0.105), w * Vector3(-0.4, 0.95, -0.105), w * Vector3(-0.4, 1.4, -0.105), w * Vector3(0.4, 1.4, -0.105), 0.1, 0.7)
+	_streak(k, w, 0, -0.14, 1.2, 0.5, -0.035)
+
+
+## Iron service hatch with a hand wheel, on the side away from the door.
+static func _lighthouse_hatch(k: CityMesh, w: Transform3D) -> void:
+	var pale := CityMesh.shade(STONE, 0.1)
+	for s: float in [-1.0, 1.0]:
+		for i in 4:
+			k.trim_box(w, s * 0.68, i * 0.5, -0.1, 0.26 if i % 2 else 0.34, 0.5, 0.2, CityMesh.shade(pale, _stone_tone(i + int(s))))
+	k.trim_box(w, 0, 2.0, -0.11, 1.7, 0.24, 0.22, pale)
+	k.kind = CityMesh.METAL
+	k.trim_box(w, 0, 0.1, -0.07, 1.04, 1.9, 0.12, INDIGO)
+	k.kind = CityMesh.PAINT
+	for y: float in [0.45, 1.6]:
+		k.trim_box(w, -0.2, y, -0.145, 0.62, 0.09, 0.03, INK)
+	for i in 3:
+		for s: float in [-1.0, 1.0]:
+			k.trim_box(w, s * 0.46, 0.22 + i * 0.8, -0.14, 0.05, 0.05, 0.03, BRASS)
+	_hoop(k, w, Vector3(0.12, 1.12, -0.19), 0.2, 0.045, 8, [VERMILION])
+	for a: float in [0.4, 0.4 + PI / 2]:
+		var d := Vector3(cos(a), sin(a), 0) * 0.2
+		k.strut(w * (Vector3(0.12, 1.12, -0.18) - d), w * (Vector3(0.12, 1.12, -0.18) + d), 0.04, 0.03, VERMILION, w.basis.z)
+	_streak(k, w, 0, 2.0, 0.9, 0.5, -0.137, 0.4)
+
+
+## What hangs on the wall: rain pipes, a life ring with its line, mooring rings and the board of the tides.
+static func _lighthouse_gear(k: CityMesh, f: CityMesh, t: Transform3D) -> void:
+	for corner: int in [11, 19]:
+		var a := TAU * corner / 20
+		var out := Vector3(cos(a), 0, sin(a))
+		var head := t * (out * (_lighthouse_r(7.0) + 0.13) + Vector3.UP * 7.0)
+		var foot := t * (out * (_lighthouse_r(1.9) + 0.18) + Vector3.UP * 1.9)
+		var side := Vector3(-out.z, 0, out.x)
+		k.strut(foot, head, 0.13, 0.13, CityMesh.shade(TEAL, -0.2), side)
+		k.beam(Transform3D(Basis(side, Vector3.UP, -out), head + Vector3.UP * 0.1), Vector3(0.34, 0.3, 0.24), CityMesh.shade(TEAL, -0.1))
+		k.strut(foot + Vector3.UP * 0.03, foot + out * 0.1 - Vector3.UP * 0.2, 0.14, 0.14, CityMesh.shade(TEAL, -0.2), side)
+		for y: float in [2.6, 4.2, 5.8]:
+			k.beam(Transform3D(Basis(side, Vector3.UP, -out), t * (out * (_lighthouse_r(y) + 0.12) + Vector3.UP * y)), Vector3(0.26, 0.07, 0.18), BRASS)
+	for i: int in [4, 11, 18]:
+		var w := _drum_face(t, 20, i, 1.95)
+		f.trim_box(w, 0, 0.0, -0.11, 0.2, 0.2, 0.05, INK)
+		_hoop(f, w, Vector3(0, -0.06, -0.17), 0.14, 0.04, 6, [Color("6f7378")])
+		_streak(k, w, 0, -0.1, 0.3, 0.24, -0.1, 0.7)
+	var ring := _drum_face(t, 20, 13, 3.75)
+	f.trim_box(ring, 0, -0.62, -0.04, 1.1, 1.24, 0.06, CityMesh.shade(TEAL, -0.1))
+	f.trim_box(ring, 0, 0.62, -0.08, 1.2, 0.08, 0.16, BRASS)
+	_hoop(f, ring, Vector3(0, 0, -0.14), 0.36, 0.15, 12, [VERMILION, VERMILION, CREAM])
+	var board := _drum_face(t, 20, 16, 3.2)
+	f.trim_box(board, 0, 0, -0.05, 1.0, 1.3, 0.08, INDIGO)
+	f.trim_box(board, 0, 1.3, -0.09, 1.12, 0.09, 0.18, BRASS)
+	_plate(f, board, -0.42, 0.42, 0.08, 1.22, -0.095, CREAM)
+	_plate(f, board, -0.42, 0.42, 1.0, 1.22, -0.1, TEAL)
+	# Two weeks of tides, a column for each day against the mean level.
+	for i in 12:
+		var h := 0.2 * sin(i * 0.85)
+		_plate(f, board, -0.37 + i * 0.064, -0.33 + i * 0.064, 0.7 + minf(h, 0.0), 0.71 + maxf(h, 0.0), -0.1, TEAL if h > 0.0 else VERMILION)
+	for i in 3:
+		_plate(f, board, -0.34, 0.2 - 0.12 * (i % 2), 0.17 + i * 0.09, 0.2 + i * 0.09, -0.1, INDIGO)
+
+
+## Slabs and rounded noses on the steps, copings and brass rails on the cheeks, a mat before the door.
+static func _lighthouse_stair(k: CityMesh, f: CityMesh, t: Transform3D) -> void:
+	var fronts := LIGHTHOUSE_STEPS
+	for i in 5:
+		var top := (5 - i) * LIGHTHOUSE_RISE
+		var front := fronts[i + 1]
+		var back := fronts[i]
+		var cuts: Array[float] = [-2.48, -0.95, 0.8, 2.48]
+		if i % 2:
+			cuts = [-2.48, -1.3, 0.35, 1.6, 2.48]
+		for s in cuts.size() - 1:
+			var tone := CityMesh.shade(STONE, 0.1 + _stone_tone(i * 4 + s) * 0.8)
+			_face(f, t * Vector3(cuts[s], top - LIGHTHOUSE_RISE, front - 0.008), t * Vector3(cuts[s + 1], top - LIGHTHOUSE_RISE, front - 0.008), t * Vector3(cuts[s + 1], top - 0.07, front - 0.008), t * Vector3(cuts[s], top - 0.07, front - 0.008), Vector3.FORWARD, CityMesh.shade(tone, -0.08))
+			if i > 0:
+				_face(f, t * Vector3(cuts[s], top + 0.005, front), t * Vector3(cuts[s + 1], top + 0.005, front), t * Vector3(cuts[s + 1], top + 0.005, back), t * Vector3(cuts[s], top + 0.005, back), Vector3.UP, tone)
+		# The nose is paler where feet have worn it, in the middle.
+		for part: Vector3 in [Vector3(-1.79, 1.38, 0.12), Vector3(0, 2.2, 0.34), Vector3(1.79, 1.38, 0.12)]:
+			f.trim_box(t, part.x, top - 0.07, front - 0.012, part.y, 0.078, 0.05, CityMesh.shade(STONE, part.z))
+		k.dim(t * Vector3(2.48, top - 0.2, front - 0.014), t * Vector3(-2.48, top - 0.2, front - 0.014), t * Vector3(-2.48, top - 0.07, front - 0.014), t * Vector3(2.48, top - 0.07, front - 0.014), 0.0, 0.55)
+	var deck := LIGHTHOUSE_RISE * 5
+	for row in 2:
+		for s in 4:
+			var shift := 0.3 if row else 0.0
+			var x0 := -2.48 if s == 0 else -2.48 + s * 1.24 - shift
+			var x1 := 2.48 if s == 3 else -2.48 + (s + 1) * 1.24 - shift
+			var z0 := -8.0 - row * 0.85
+			_face(f, t * Vector3(x0, deck + 0.005, z0), t * Vector3(x1, deck + 0.005, z0), t * Vector3(x1, deck + 0.005, z0 - 0.85), t * Vector3(x0, deck + 0.005, z0 - 0.85), Vector3.UP, CityMesh.shade(STONE, 0.1 + _stone_tone(row * 4 + s) * 0.8))
+	f.box(t, 0, deck, -8.95, 1.7, 0.02, 0.72, Color("5b4a4a"))
+	for z: float in [-8.67, -9.23]:
+		_face(f, t * Vector3(-0.78, deck + 0.023, z - 0.03), t * Vector3(0.78, deck + 0.023, z - 0.03), t * Vector3(0.78, deck + 0.023, z + 0.03), t * Vector3(-0.78, deck + 0.023, z + 0.03), Vector3.UP, BRASS)
+	var mortar := CityMesh.shade(STONE, -0.42)
+	var coping := CityMesh.shade(STONE, 0.24)
+	for s: float in [-1.0, 1.0]:
+		var x := s * 2.67
+		f.strut(t * Vector3(x, 1.915, -8.96), t * Vector3(x, 1.915, -9.72), 0.48, 0.07, coping)
+		f.strut(t * Vector3(x, 1.905, -9.7), t * Vector3(x, 0.555, -11.25), 0.48, 0.07, coping)
+		f.box(t, x, 0, -11.27, 0.46, 0.1, 0.1, CityMesh.shade(STONE, -0.12))
+		# Joints on the outer side of the cheek, each course ending where the slope cuts it.
+		f.kind = CityMesh.PLAIN
+		for y: float in [0.45, 0.9, 1.35]:
+			var end := -9.7 - 1.55 * (1.9 - y) / 1.35 if y > 0.55 else -11.25
+			var out := s * 2.866
+			_face(f, t * Vector3(out, y, -9.0), t * Vector3(out, y, end), t * Vector3(out, y + 0.025, end), t * Vector3(out, y + 0.025, -9.0), Vector3(s, 0, 0), mortar)
+			var z := -9.65 - 0.55 * fposmod(y * 3.3, 1.0)
+			_face(f, t * Vector3(out, y - 0.45, z), t * Vector3(out, y - 0.45, z - 0.025), t * Vector3(out, y, z - 0.025), t * Vector3(out, y, z), Vector3(s, 0, 0), mortar)
+		f.kind = CityMesh.PAINT
+		var posts: Array[Vector2] = [Vector2(-9.15, 1.93), Vector2(-9.75, 1.88), Vector2(-10.45, 1.27), Vector2(-11.12, 0.69)] # z, y
+		for i in 4:
+			var p := posts[i]
+			f.box(t, x, p.y, p.x, 0.07, 0.62, 0.07, INDIGO)
+			if i < 3:
+				f.strut(t * Vector3(x, p.y + 0.64, p.x), t * Vector3(x, posts[i + 1].y + 0.64, posts[i + 1].x), 0.09, 0.08, BRASS)
+				f.strut(t * Vector3(x, p.y + 0.34, p.x), t * Vector3(x, posts[i + 1].y + 0.34, posts[i + 1].x), 0.04, 0.04, INDIGO)
+		for end: int in [0, 3]:
+			f.box(t, x, posts[end].y + 0.57, posts[end].x, 0.15, 0.15, 0.15, BRASS)
+
+
+## Walls of the porch: the dado and blocks of the tower carried round it, brackets and brass edges on its cornice.
+static func _lighthouse_porch(k: CityMesh, f: CityMesh, d: Transform3D) -> void:
+	for s: float in [-1.0, 1.0]:
+		var side := d * Transform3D(Basis(Vector3.UP, -s * PI / 2), Vector3(s * 2.2, 0, 0))
+		# x runs along the wall from the front corner; the front strip beside the door is narrower than the flank.
+		f.trim_box(d, s * 1.93, 0, -1.14, 0.7, 0.66, 0.08, CityMesh.shade(STONE, -0.06))
+		f.trim_box(d, s * 1.93, 0.66, -1.17, 0.74, 0.1, 0.14, CityMesh.shade(STONE, 0.18))
+		f.trim_box(side, -s * 0.35, 0, -0.04, 1.5, 0.66, 0.08, CityMesh.shade(STONE, -0.1))
+		f.trim_box(side, -s * 0.35, 0.66, -0.07, 1.6, 0.1, 0.14, CityMesh.shade(STONE, 0.18))
+		for row in 5:
+			var y := 0.76 + row * 0.768
+			var tone := CityMesh.shade(CREAM, minf(_stone_tone(row * 3 + int(s)) * 0.42, 0.0)).lerp(STONE, 0.24 * (1.0 - row / 4.0))
+			_plate(f, d, minf(s * 1.4, s * 2.2), maxf(s * 1.4, s * 2.2), y, y + 0.768, -1.115, tone, CityMesh.PAINT)
+			var cut := 0.55 if row % 2 else -0.1
+			for span: Vector2 in [Vector2(-1.1, -cut), Vector2(-cut, 0.6)]:
+				# Both flanks share the pattern, mirrored about the door.
+				_plate(f, side, span.x if s > 0 else -span.y, span.y if s > 0 else -span.x, y, y + 0.768, -0.015, CityMesh.shade(tone, -0.05 * (row % 2)), CityMesh.PAINT)
+		for x: float in [1.42, 1.98]:
+			f.trim_box(d, s * x, 4.28, -1.26, 0.17, 0.32, 0.3, INDIGO)
+			f.trim_box(d, s * x, 4.2, -1.2, 0.17, 0.1, 0.18, BRASS)
+		f.box(d, s * 2.61, 4.6, 0, 0.05, 0.08, 3.06, BRASS)
+		_streak(k, side, -s * 0.2, 4.5, 1.5, 0.8, -0.03, 0.4)
+	f.box(d, 0, 4.6, -1.51, 5.26, 0.08, 0.05, BRASS)
+	k.dim(d * Vector3(2.2, 4.0, -1.13), d * Vector3(-2.2, 4.0, -1.13), d * Vector3(-2.2, 4.6, -1.13), d * Vector3(2.2, 4.6, -1.13), 0.0, 0.6)
+
+
+## The entrance: jambs and an arch of cut stone round a fanlight, iron-bound leaves, two lanterns, a plaque and a letter slot.
+static func _lighthouse_door(k: CityMesh, f: CityMesh, d: Transform3D) -> void:
+	var pale := CityMesh.shade(STONE, 0.16)
+	for s: float in [-1.0, 1.0]:
+		for i in 6:
+			var w := 0.36 if i % 2 else 0.24
+			f.trim_box(d, s * (1.3 + w / 2), i * 0.6, -1.22, w, 0.6, 0.24, CityMesh.shade(pale, _stone_tone(i + int(s) * 2) * 0.7))
+	var n := 9
+	for i in n:
+		var a := PI * i / n
+		var b := PI * (i + 1) / n
+		var key := i == n / 2
+		var rise := 0.95 if key else 0.86
+		var z := -1.4 if key else -1.34
+		var pa := Vector3(cos(a) * 1.3, 3.6 + sin(a) * 0.6, z)
+		var pb := Vector3(cos(b) * 1.3, 3.6 + sin(b) * 0.6, z)
+		var qa := Vector3(cos(a) * 1.58, 3.6 + sin(a) * rise, z)
+		var qb := Vector3(cos(b) * 1.58, 3.6 + sin(b) * rise, z)
+		var deep := Vector3(0, 0, -1.1 - z)
+		var tone := CityMesh.shade(STONE, 0.34) if key else CityMesh.shade(pale, _stone_tone(i) * 0.7)
+		var mid := Vector3(cos((a + b) / 2), sin((a + b) / 2), 0)
+		_face(f, d * pa, d * pb, d * qb, d * qa, Vector3.FORWARD, tone)
+		_face(f, d * qa, d * qb, d * (qb + deep), d * (qa + deep), mid, tone)
+		_face(f, d * pa, d * pb, d * (pb + deep), d * (pa + deep), -mid, CityMesh.shade(tone, -0.25))
+		if key:
+			for edge: Array in [[pa, qa, 1.0], [pb, qb, -1.0]]:
+				_face(f, d * edge[0], d * edge[1], d * (edge[1] + deep), d * (edge[0] + deep), Vector3(edge[2], 0, 0), tone)
+		# Fanlight: a pane under each stone of the arch and a brass bar between them.
+		f.glass(d * Vector3(pa.x, 3.6, -1.13), d * Vector3(pb.x, 3.6, -1.13), d * Vector3(pb.x, pb.y, -1.13), d * Vector3(pa.x, pa.y, -1.13))
+		if i > 0:
+			var across := Vector3(-pa.y + 3.6, pa.x, 0).normalized() * 0.03
+			var foot := Vector3(0, 3.6, -1.15)
+			var tip := Vector3(pa.x, pa.y, -1.15)
+			_face(f, d * (foot - across), d * (tip - across), d * (tip + across), d * (foot + across), Vector3.FORWARD, BRASS)
+	f.trim_box(d, 0, 3.56, -1.2, 2.6, 0.12, 0.2, INDIGO)
+	for s: float in [-1.0, 1.0]:
+		for x: float in [0.36, 0.67, 0.98]:
+			_plate(f, d, s * x - 0.012, s * x + 0.012, 0.55, 3.5, -1.204, CityMesh.shade(WOOD, -0.6))
+		f.trim_box(d, s * 0.68, 0.24, -1.215, 1.16, 0.3, 0.03, BRASS)
+		for y: float in [0.86, 3.2]:
+			f.trim_box(d, s * 0.8, y, -1.22, 0.96, 0.11, 0.04, INK)
+			f.trim_box(d, s * 0.32, y - 0.04, -1.22, 0.1, 0.19, 0.04, INK)
+			for i in 3:
+				var bolt := s * (0.5 + i * 0.3)
+				_plate(f, d, bolt - 0.028, bolt + 0.028, y + 0.027, y + 0.083, -1.244, BRASS)
+		f.trim_box(d, s * 0.2, 1.0, -1.22, 0.14, 0.32, 0.04, BRASS)
+		_hoop(f, d, Vector3(s * 0.2, 1.08, -1.27), 0.1, 0.03, 6, [BRASS])
+		# Lantern on a bracket, clear of heads.
+		var x := s * 1.93
+		f.trim_box(d, x, 2.72, -1.13, 0.16, 0.6, 0.05, INK)
+		f.box(d, x, 3.24, -1.24, 0.05, 0.05, 0.26, INK)
+		f.box(d, x, 2.68, -1.27, 0.24, 0.06, 0.24, INK)
+		f.box(d, x, 3.1, -1.27, 0.28, 0.07, 0.28, CityMesh.shade(TEAL, -0.2))
+		f.box(d, x, 3.17, -1.27, 0.14, 0.08, 0.14, BRASS)
+		f.kind = CityMesh.NEON
+		f.box(d, x, 2.74, -1.27, 0.17, 0.36, 0.17, Color("ffe2a0"))
+		f.kind = CityMesh.PAINT
+		_streak(k, d, x, 2.68, 0.24, 0.5, -1.13, 0.5)
+	# Plaque of the tower: a winding key that rises like a sun over two waves.
+	f.trim_box(d, -1.93, 1.5, -1.14, 0.46, 0.66, 0.05, BRASS)
+	_plate(f, d, -2.12, -1.74, 1.54, 2.12, -1.17, CityMesh.shade(TEAL, -0.25))
+	_plate(f, d, -1.95, -1.91, 1.74, 1.95, -1.175, CREAM)
+	for s: float in [-1.0, 1.0]:
+		var bow := d * Transform3D(Basis(Vector3.BACK, PI / 4), Vector3(-1.93 + s * 0.08, 1.98, 0))
+		_plate(f, bow, -0.058, 0.058, -0.058, 0.058, -1.175, CREAM)
+		_plate(f, bow, -0.026, 0.026, -0.026, 0.026, -1.18, CityMesh.shade(TEAL, -0.25))
+	for i in 6:
+		var x := -2.09 + i * 0.053
+		for y: float in [1.6, 1.67]:
+			var up := 0.03 if i % 2 else 0.0
+			f.kind = CityMesh.PLAIN
+			_face(f, d * Vector3(x, y + up, -1.175), d * Vector3(x + 0.053, y + 0.03 - up, -1.175), d * Vector3(x + 0.053, y + 0.055 - up, -1.175), d * Vector3(x, y + up + 0.025, -1.175), Vector3.FORWARD, CREAM)
+			f.kind = CityMesh.PAINT
+	f.trim_box(d, 1.93, 1.35, -1.14, 0.42, 0.24, 0.05, BRASS)
+	_plate(f, d, 1.79, 2.07, 1.44, 1.49, -1.17, INK)
+	f.trim_box(d, 1.93, 1.5, -1.18, 0.32, 0.04, 0.05, CityMesh.shade(BRASS, 0.25))
+	f.trim_box(d, 1.93, 1.78, -1.13, 0.14, 0.2, 0.04, INK)
+	f.trim_box(d, 1.93, 1.85, -1.16, 0.06, 0.06, 0.04, VERMILION)
+
+
 ## Round stadium of the Tide Cup, see CityArena.
 static func stadium(k: CityMesh, teal: CityMesh, coral: CityMesh) -> void:
 	CityArena.build(k, teal, coral)
@@ -168,20 +599,26 @@ static func stair_lanterns() -> Array[Vector3]:
 static func shrine(k: CityMesh) -> void:
 	var y := CityLayout.PLATEAU_Y
 	# Steps and side walls.
+	k.kind = CityMesh.STONE
 	var n := 60
 	for i in n:
 		var u := (i + 0.5) / n
 		var z := lerpf(CityLayout.STAIR_Z0, CityLayout.STAIR_Z1, u)
 		var h := y * float(i + 1) / n
-		k.box(Transform3D.IDENTITY, CityLayout.STAIR_X, h - 0.35, z, 6.0, 0.35, 0.44, Color("c4beb1") if i % 2 else Color("b8b2a5"))
+		# A hair of difference in depth and size gives each step its own joints, see STONE in city.gdshader.
+		var odd := i % 7 * 0.004
+		k.box(Transform3D.IDENTITY, CityLayout.STAIR_X, h - 0.35 - odd, z, 6.0, 0.35 + odd, 0.44 + odd, Color("c4beb1") if i % 2 else Color("b8b2a5"))
 	for s: float in [-1.0, 1.0]:
 		var x := CityLayout.STAIR_X + s * 3.4
-		k.strut(Vector3(x, 0.2, CityLayout.STAIR_Z0), Vector3(x, y + 0.2, CityLayout.STAIR_Z1), 0.8, 1.4, Color("bab6b2"))
-		k.strut(Vector3(x, 0.95, CityLayout.STAIR_Z0), Vector3(x, y + 0.95, CityLayout.STAIR_Z1), 0.95, 0.2, STONE)
+		_course(k, Vector3(x, 0.2, CityLayout.STAIR_Z0), Vector3(x, y + 0.2, CityLayout.STAIR_Z1), 0.8, 1.4, Color("bab6b2"))
+		_course(k, Vector3(x, 0.95, CityLayout.STAIR_Z0), Vector3(x, y + 0.95, CityLayout.STAIR_Z1), 0.95, 0.2, STONE)
 		# Masonry under the flight, down into the slope: without it the stair is a ramp in the air.
 		var face := CityLayout.STAIR_X + s * 3.74
 		_face(k, Vector3(face, -0.4, CityLayout.STAIR_Z0), Vector3(face, -0.4, CityLayout.STAIR_Z1), Vector3(face, y, CityLayout.STAIR_Z1), Vector3(face, 0.0, CityLayout.STAIR_Z0),
 			Vector3(s, 0, 0), Color("a9a5a1"))
+		# No size: its courses run level instead of following the slant.
+		for i in range(k.sizes.size() - 4, k.sizes.size()):
+			k.sizes[i] = Vector2.ZERO
 	# The lanterns beside the stair stand on the grass, each on a plinth let into the slope.
 	for at in stair_lanterns():
 		k.box(Transform3D.IDENTITY, at.x, at.y - 1.3, at.z, 0.9, 1.22, 0.9, Color("bab6b2"))
@@ -189,7 +626,9 @@ static func shrine(k: CityMesh) -> void:
 	for i in 3:
 		var z := STAIR_GATE_Z - i * STAIR_GATE_GAP
 		var foot := maxf(0.0, (z - CityLayout.STAIR_Z0) / (CityLayout.STAIR_Z1 - CityLayout.STAIR_Z0) * y)
+		k.kind = CityMesh.PAINT
 		_gate(k, Vector3(CityLayout.STAIR_X, foot, z), 4.1, 5.6)
+		k.kind = CityMesh.STONE
 		# The posts stand outside the stair walls, so up the flight each gets a pier built out of the slope.
 		for s: float in [-1.0, 1.0]:
 			var x := CityLayout.STAIR_X + s * 4.1
@@ -197,47 +636,201 @@ static func shrine(k: CityMesh) -> void:
 			if foot - low > 0.9:
 				k.box(Transform3D.IDENTITY, x, low, z, 1.1, foot - low - 0.1, 1.1, Color("bab6b2"))
 				k.box(Transform3D.IDENTITY, x, foot - 0.1, z, 1.26, 0.1, 1.26, STONE)
+	k.kind = CityMesh.PAINT
 	_gate(k, Vector3(CityLayout.STAIR_X, y, -101.5), 4.6, 6.6)
 	# Paved court inside a kerb of dressed stone, with a processional way of long slabs to the hall.
 	var court := Rect2(6, -126, 28, 26)
 	var top := y + 0.01
 	k.kind = CityMesh.PAVE
 	k.quad(Vector3(court.position.x, top, court.end.y), Vector3(court.end.x, top, court.end.y), Vector3(court.end.x, top, court.position.y), Vector3(court.position.x, top, court.position.y), PAVING)
-	k.kind = CityMesh.PAINT
+	k.kind = CityMesh.STONE
 	for s: float in [-1.0, 1.0]:
 		k.box(Transform3D.IDENTITY, court.get_center().x + s * court.size.x / 2, y - 0.3, court.get_center().y, 0.4, 0.36, court.size.y + 0.4, STONE)
 		k.box(Transform3D.IDENTITY, court.get_center().x, y - 0.3, court.get_center().y + s * court.size.y / 2, court.size.x, 0.33, 0.4, STONE)
 	for i in 6:
 		for s: float in [-1.0, 1.0]:
 			k.box(Transform3D.IDENTITY, 20 + s * 0.86, y - 0.3, -100.8 - i * 1.7, 1.68, 0.335, 1.66, CityMesh.shade(STONE, -0.24 if (i + int(s)) % 2 else -0.16))
-	# Hall: stilted timber platform, deep curved roof, rope and bell.
-	var t := Transform3D(Basis(Vector3.UP, PI), Vector3(20, y, -113.5))
+	_hall(k, Transform3D(Basis(Vector3.UP, PI), Vector3(20, y, -113.5)))
+
+
+## The hall of the shrine: a timber frame with white panels on a stone platform, under a deep curved roof. The way
+## in, between the two middle posts, stays open from the steps to the doors.
+static func _hall(k: CityMesh, t: Transform3D) -> void:
+	var f := k.fine()
+	var frame := Color("6e4636")
+	var tip := Color("fbf3df")
+	k.kind = CityMesh.STONE
 	k.box(t, 0, 0, 4, 13, 0.9, 10, Color("aaa6a2"))
 	for i in 3:
 		k.box(t, 0, 0, -1.2 - i * 0.45, 5.0, 0.9 - (i + 1) * 0.22, 0.5, STONE)
-	k.walls(t, 0, 0.9, 4.6, 9.6, 4.2, 6.6, Color("d9c4a2"), CREAM)
-	# The deep eave keeps the wall, the doorway and the deck behind the columns in shade.
-	k.dim(t * Vector3(4.8, 3.2, 1.26), t * Vector3(-4.8, 3.2, 1.26), t * Vector3(-4.8, 5.1, 1.26), t * Vector3(4.8, 5.1, 1.26), 0.0, 0.8)
-	k.dim(t * Vector3(6.4, 0.92, -0.4), t * Vector3(-6.4, 0.92, -0.4), t * Vector3(-6.4, 0.92, 1.3), t * Vector3(6.4, 0.92, 1.3), 0.0, 0.75)
-	for i in 5:
-		var x := -5.6 + i * 2.8
-		k.cylinder(t.translated_local(Vector3(x, 0.9, -0.4)), 0.24, 0.22, 4.4, 8, VERMILION)
-		k.box(t, x, 5.0, -0.4, 0.8, 0.35, 0.9, WOOD)
-	k.box(t, 0, 5.2, -0.4, 12.4, 0.35, 0.4, VERMILION)
-	for x: float in [-3.4, 3.4]:
-		for i in 8:
-			k.box(t, x - 0.95 + i * 0.27, 1.2, 1.22, 0.09, 3.2, 0.08, WOOD)
-		k.box(t, x, 2.7, 1.2, 2.2, 0.12, 0.1, WOOD)
-	k.box(t, 0, 0.95, 1.22, 2.8, 3.6, 0.1, INDIGO)
-	k.wind_key(t.translated_local(Vector3(0, 1.4, 1.1)), 2.5, BRASS)
+	k.kind = CityMesh.PAINT
+	k.walls(t, 0, 0.9, 4.6, 9.6, 4.2, 6.6, Color("efe6d2"), Color("fffaf0"), CityMesh.PAINT)
+	# The deep eave keeps the top of the wall and the deck behind the columns in shade.
+	k.dim(t * Vector3(4.8, 3.9, 1.26), t * Vector3(-4.8, 3.9, 1.26), t * Vector3(-4.8, 5.1, 1.26), t * Vector3(4.8, 5.1, 1.26), 0.0, 0.45)
+	k.dim(t * Vector3(6.4, 0.92, -0.4), t * Vector3(-6.4, 0.92, -0.4), t * Vector3(-6.4, 0.92, 1.3), t * Vector3(6.4, 0.92, 1.3), 0.0, 0.6)
+	# Deck boards between the kerb of the platform and the wall.
+	k.kind = CityMesh.WOOD
+	for n in 5:
+		k.box(t, 0, 0.88, -0.62 + n * 0.4, 12.6, 0.06, 0.385, Color("b08a64") if n % 2 else Color("a57f5b"))
+	# Frame: posts, a sill, a rail over the openings and a head beam, on the front and on both flanks.
+	for turn: Array in [[t.translated_local(Vector3(0, 0, 1.3)), 9.6, [-4.7, -1.75, 1.75, 4.7]],
+			[t * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(4.8, 0, 4.6)), 6.6, [-3.2, -1.1, 1.1, 3.2]],
+			[t * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-4.8, 0, 4.6)), 6.6, [-3.2, -1.1, 1.1, 3.2]]]:
+		var side: Transform3D = turn[0]
+		for x: float in turn[2]:
+			k.trim_box(side, x, 0.9, -0.08, 0.26, 4.2, 0.2, frame)
+		k.trim_box(side, 0, 0.92, -0.07, turn[1], 0.2, 0.18, frame)
+		k.trim_box(side, 0, 3.78, -0.07, turn[1], 0.2, 0.18, frame)
+		k.trim_box(side, 0, 4.72, -0.09, turn[1] + 0.2, 0.3, 0.24, frame)
+		for n in 3:
+			f.trim_box(side, (turn[2][n] + turn[2][n + 1]) / 2, 3.98, -0.05, 0.12, 0.74, 0.1, frame)
+	k.kind = CityMesh.PAINT
+	var wall := t.translated_local(Vector3(0, 0, 1.3))
+	for s: float in [-1.0, 1.0]:
+		_paper_window(k, f, wall.translated_local(Vector3(s * 3.225, 1.12, 0)), frame)
+	_hall_doors(k, f, wall)
+	# Carving over the doors: the waves of the bay on either side of the kokoro of the town.
+	k.trim_box(wall, 0, 3.98, -0.06, 3.2, 0.72, 0.08, TEAL.lerp(INDIGO, 0.4))
+	for s: float in [-1.0, 1.0]:
+		CityArena._crest(f, wall.translated_local(Vector3(s * 1.05, 4.32, -0.112)), 0.3, 1, tip)
+		CityArena._crest(f, wall.translated_local(Vector3(s * 0.52, 4.24, -0.112)), 0.2, 1, Color("9fd3cf"))
+	k.gear(wall.translated_local(Vector3(0, 4.34, -0.18)), 0.3, 8, 0.08, BRASS, VERMILION)
+	# Columns with a stone foot, brass collars and brackets stepping out to the beam.
+	for x: float in [-5.6, -2.45, 2.45, 5.6]:
+		k.cylinder(t.translated_local(Vector3(x, 0.9, -0.4)), 0.36, 0.32, 0.16, 8, STONE)
+		k.cylinder(t.translated_local(Vector3(x, 1.06, -0.4)), 0.24, 0.22, 3.5, 8, VERMILION)
+		k.cylinder(t.translated_local(Vector3(x, 1.06, -0.4)), 0.265, 0.265, 0.16, 8, BRASS, false)
+		k.cylinder(t.translated_local(Vector3(x, 4.1, -0.4)), 0.25, 0.25, 0.12, 8, BRASS, false)
+		k.box(t, x, 4.5, -0.4, 0.5, 0.2, 0.5, frame)
+		for n in 2:
+			var long := 0.95 + n * 0.55
+			k.box(t, x, 4.7 + n * 0.24, -0.4, long, 0.16, 0.24, VERMILION)
+			k.box(t, x, 4.7 + n * 0.24, -0.4, 0.24, 0.16, long, VERMILION)
+			for s: float in [-1.0, 1.0]:
+				f.box(t, x + s * (long / 2 + 0.01), 4.71 + n * 0.24, -0.4, 0.03, 0.14, 0.2, tip)
+			f.box(t, x, 4.71 + n * 0.24, -0.41 - long / 2, 0.2, 0.14, 0.03, tip)
+	k.box(t, 0, 4.36, -0.4, 11.6, 0.2, 0.18, VERMILION)
+	k.box(t, 0, 5.18, -0.4, 12.6, 0.24, 0.36, VERMILION)
+	for s: float in [-1.0, 1.0]:
+		f.box(t, s * 5.83, 4.34, -0.4, 0.06, 0.24, 0.22, BRASS)
+	# Rafters under the eave, their ends painted white.
+	for n in 25:
+		var x := -6.6 + n * 0.55
+		f.box(t, x, 5.2, -1.45, 0.14, 0.16, 2.6, Color("8a4a38"))
+		f.box(t, x, 5.19, -2.77, 0.15, 0.18, 0.03, tip)
+	_veranda(k, f, t)
+	_hall_hangings(k, f, t)
 	var roof := CityBuildings.new()
 	roof.hip_roof(k, t.translated_local(Vector3(0, 0, -1.4)), 12.4, 11.0, 5.5, 3.6, 1.6, Color("3f7f86"))
 	k.box(t, 0, 9.3, 4.1, 3.6, 0.5, 0.7, BRASS)
 	for s: float in [-1.0, 1.0]:
 		k.beam(t * Transform3D(Basis(Vector3.BACK, s * 0.9), Vector3(s * 1.9, 9.9, 4.1)), Vector3(1.8, 0.24, 0.3), BRASS)
-	k.box(t, 0, 0.68, -1.2, 1.8, 0.9, 0.46, WOOD) # the offering box, on the top step
-	k.cylinder(t.translated_local(Vector3(0, 1.9, -0.9)), 0.09, 0.09, 3.0, 6, CREAM)
+
+
+## Sliding window of paper over a boarded foot: warm light behind a fine lattice.
+static func _paper_window(k: CityMesh, f: CityMesh, t: Transform3D, frame: Color) -> void:
+	k.kind = CityMesh.WOOD
+	for n in 8:
+		k.trim_box(t, -1.19 + n * 0.34, 0, -0.03, 0.325, 0.72, 0.06, Color("8f6048") if n % 2 else Color("9a694f"))
+	k.trim_box(t, 0, 0.72, -0.07, 2.7, 0.12, 0.16, frame)
+	k.kind = CityMesh.NEON
+	CityProps._plate(k, t, 0, 0.84, -0.02, 2.66, 1.84, Color("c4a268"))
+	k.kind = CityMesh.PAINT
+	k.trim_box(t, 0, 0.84, -0.06, 0.12, 1.84, 0.1, frame)
+	for n in 8:
+		if n != 0 and n != 4:
+			f.trim_box(t, -1.33 + n * 0.3325, 0.84, -0.045, 0.035, 1.84, 0.05, frame)
+	for n in 5:
+		f.trim_box(t, 0, 1.14 + n * 0.31, -0.045, 2.66, 0.035, 0.05, frame)
+
+
+## The two leaves: lacquered panels in brass straps, the winding key across the seam and waves along the foot.
+static func _hall_doors(k: CityMesh, f: CityMesh, t: Transform3D) -> void:
+	var lacquer := Color("a83d2e")
+	for s: float in [-1.0, 1.0]:
+		k.trim_box(t, s * 0.8, 1.12, -0.07, 1.56, 2.66, 0.1, lacquer)
+		k.trim_box(t, s * 0.8, 1.2, -0.13, 1.36, 0.74, 0.04, INDIGO)
+		CityArena._crest(f, t.translated_local(Vector3(s * 0.8 + 0.3, 1.56, -0.158)), 0.24, 1, Color("9fd3cf"))
+		CityArena._crest(f, t.translated_local(Vector3(s * 0.8 - 0.3, 1.56, -0.158)), 0.24, 1, CREAM)
+		k.trim_box(t, s * 0.8, 2.08, -0.13, 1.36, 1.6, 0.04, CityMesh.shade(lacquer, 0.12))
+		for y: float in [1.98, 3.7]:
+			f.trim_box(t, s * 0.8, y, -0.15, 1.56, 0.08, 0.06, BRASS)
+		for y: float in [1.14, 3.6]:
+			f.trim_box(t, s * 1.44, y, -0.15, 0.26, 0.18, 0.07, BRASS)
+		for n in 3:
+			f.bead(t * Vector3(s * 1.42, 2.3 + n * 0.5, -0.16), 0.05, BRASS, true)
+	k.wind_key(t.translated_local(Vector3(0, 1.98, -0.2)), 1.5, BRASS)
+
+
+## Low rail along the edge of the deck, open at the steps, with brass caps on its posts.
+static func _veranda(k: CityMesh, f: CityMesh, t: Transform3D) -> void:
+	for s: float in [-1.0, 1.0]:
+		for run: Array in [[Vector3(s * 2.75, 0.9, -0.84), Vector3(s * 6.36, 0.9, -0.84)], [Vector3(s * 6.36, 0.9, -0.84), Vector3(s * 6.36, 0.9, 7.6)]]:
+			var a: Vector3 = run[0]
+			var b: Vector3 = run[1]
+			for y: float in [0.24, 0.44, 0.68]:
+				k.strut(t * (a + Vector3(0, y, 0)), t * (b + Vector3(0, y, 0)), 0.09, 0.09 if y > 0.6 else 0.06, VERMILION)
+			var posts := roundi(a.distance_to(b) / 1.2)
+			for n in posts + 1:
+				var p := a.lerp(b, float(n) / posts)
+				k.box(t, p.x, p.y, p.z, 0.13, 0.8, 0.13, VERMILION)
+				f.box(t, p.x, p.y + 0.8, p.z, 0.17, 0.07, 0.17, BRASS)
+				f.bead(t * (p + Vector3(0, 0.93, 0)), 0.075, BRASS, true)
+
+
+## What hangs under the beam, and the box for offerings: paper lanterns, plaques with wishes, the bell and its rope.
+static func _hall_hangings(k: CityMesh, f: CityMesh, t: Transform3D) -> void:
+	for s: float in [-1.0, 1.0]:
+		for x: float in [3.35, 4.7]:
+			var at := t.translated_local(Vector3(s * x, 3.0, -0.4))
+			f.box(at, 0, 1.12, 0, 0.03, 0.28, 0.03, INK)
+			for ring: Vector2 in [Vector2(0.0, 0.17), Vector2(1.05, 0.17)]:
+				f.cylinder(at.translated_local(Vector3(0, ring.x, 0)), ring.y, ring.y, 0.09, 10, INK)
+			f.kind = CityMesh.NEON
+			for n in 4:
+				var r: Array[float] = [0.2, 0.31, 0.34, 0.31, 0.2]
+				f.cylinder(at.translated_local(Vector3(0, 0.09 + n * 0.24, 0)), r[n], r[n + 1], 0.24, 10, Color("d9b67c") if n % 2 else Color("c9a067"), false)
+			f.kind = CityMesh.PAINT
+			CityArena._crest(f, at.translated_local(Vector3(0, 0.57, -0.35)), 0.15, 0, VERMILION)
+		# Wishes on little boards, hung in two rows from a rack at the end of the deck.
+		var rack := t.translated_local(Vector3(s * 5.35, 0.94, 0.75))
+		for x: float in [-0.7, 0.7]:
+			k.box(rack, x, 0, 0, 0.09, 1.72, 0.09, WOOD)
+		for y: float in [0.92, 1.56]:
+			k.box(rack, 0, y, 0, 1.5, 0.07, 0.07, WOOD)
+		k.beam(rack * Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(0, 1.8, -0.06)), Vector3(1.8, 0.06, 0.5), Color("3f7f86"))
+		for n in 10:
+			var plaque := rack * Transform3D(Basis(Vector3.BACK, sin(n * 2.3 + s) * 0.09), Vector3(-0.54 + n % 5 * 0.27, 0.62 + n / 5 * 0.64, -0.06))
+			f.box(plaque, 0, 0, 0, 0.22, 0.24, 0.02, Color("e0bd85") if n % 3 else Color("d0a66c"))
+			CityArena._crest(f, plaque.translated_local(Vector3(0, 0.13, -0.014)), 0.06, n, [VERMILION, INDIGO, TEAL][n % 3])
+	# The bell and the rope that rings it, in bands of red and white with a tassel.
 	k.ball(t.translated_local(Vector3(0, 4.9, -0.9)), Vector3.ONE * 0.34, 10, 6, BRASS, CityMesh.shade(BRASS, 0.4))
+	f.cylinder(t.translated_local(Vector3(0, 4.84, -0.9)), 0.36, 0.36, 0.07, 10, CityMesh.shade(BRASS, -0.3), false)
+	for n in 9:
+		k.cylinder(t.translated_local(Vector3(0, 2.36 + n * 0.25, -0.9)), 0.07, 0.085, 0.25, 6, VERMILION if n % 2 else CREAM, false)
+	k.cylinder(t.translated_local(Vector3(0, 1.98, -0.9)), 0.15, 0.07, 0.4, 8, VERMILION)
+	f.cylinder(t.translated_local(Vector3(0, 2.34, -0.9)), 0.1, 0.1, 0.08, 8, BRASS)
+	# Offering box on the top step: a slatted lid in a brass-bound chest.
+	k.kind = CityMesh.WOOD
+	k.box(t, 0, 0.68, -1.2, 1.76, 0.12, 0.46, CityMesh.shade(WOOD, -0.25))
+	k.box(t, 0, 0.8, -1.2, 1.66, 0.62, 0.4, Color("8f5f45"))
+	k.box(t, 0, 1.42, -1.2, 1.8, 0.1, 0.46, CityMesh.shade(WOOD, -0.25))
+	k.kind = CityMesh.PAINT
+	for n in 7:
+		f.box(t, -0.72 + n * 0.24, 1.52, -1.2, 0.09, 0.05, 0.4, Color("a8765a"))
+	for s: float in [-1.0, 1.0]:
+		for y: float in [0.8, 1.27]:
+			f.box(t, s * 0.76, y, -1.2, 0.17, 0.15, 0.43, BRASS)
+	f.gear(t.translated_local(Vector3(0, 1.11, -1.43)), 0.2, 8, 0.03, BRASS, VERMILION)
+	for s: float in [-1.0, 1.0]:
+		CityArena._crest(f, t.translated_local(Vector3(s * 0.46, 1.1, -1.41)), 0.13, 1, CREAM)
+
+
+## Sloping wall between two points that keeps its length, so its stones are cut along the slope.
+static func _course(k: CityMesh, a: Vector3, b: Vector3, w: float, h: float, col: Color) -> void:
+	var z := (b - a).normalized()
+	var x := Vector3.UP.cross(z).normalized()
+	k.beam(Transform3D(Basis(x, z.cross(x), z), (a + b) * 0.5), Vector3(w, h, a.distance_to(b)), col)
 
 
 ## Stepped gate of our own: twin posts, brass collars and a hanging glass heart.
@@ -745,41 +1338,350 @@ static func _bull_wheel(k: CityMesh, t: Transform3D, floor_y: float, y: float) -
 static func _station(k: CityMesh) -> void:
 	var c := CityLayout.CABLE[0]
 	var t := Transform3D(Basis(), Vector3(c.x, 0, c.z))
-	k.walls(t, 0, 0, 0, 15, 5.4, 11, Color("e4c79a"), CREAM)
-	k.box(t, 0, 0, 0, 15.2, 0.8, 11.2, TEAL)
-	k.box(t, 0, 5.4, 0, 16.4, 0.4, 12.6, INDIGO)
-	for x: float in [-5.0, 5.0]:
-		k.box(t, x, 1.2, -5.55, 3.4, 2.8, 0.2, Color.WHITE)
-		k.glass(t * Vector3(x + 1.5, 1.35, -5.68), t * Vector3(x - 1.5, 1.35, -5.68), t * Vector3(x - 1.5, 3.85, -5.68), t * Vector3(x + 1.5, 3.85, -5.68))
-		k.box(t, x, 1.35, -5.7, 0.12, 2.5, 0.1, Color.WHITE)
-	k.box(t, 0, 0.05, -5.55, 3.6, 3.6, 0.3, TEAL)
-	k.glass(t * Vector3(1.5, 0.2, -5.73), t * Vector3(-1.5, 0.2, -5.73), t * Vector3(-1.5, 3.4, -5.73), t * Vector3(1.5, 3.4, -5.73))
-	k.box(t, 0, 0.2, -5.78, 0.1, 3.2, 0.1, Color.WHITE)
-	k.box(t, 0, 4.15, -5.8, 11.0, 1.1, 0.3, VERMILION)
-	k.text(t.translated_local(Vector3(0, 4.7, -6.0)), "CABLE CAR", 0.75, CREAM, 10.0)
-	# Open boarding deck with a swooping double roof.
-	# The corner the cabins leave through stays open: its post stands between both cables instead.
-	for post: Vector3 in [Vector3(-7.2, 14.75, 5.2), Vector3(7.2, 14.75, 5.2), Vector3(7.2, 14.75, -5.2), Vector3(-7.2, 14.75, -0.8), Vector3(-4.83, 13.87, -5.2)]:
-		k.box(t, post.x, 5.8, post.z, 0.4, post.y - 5.8, 0.4, INDIGO)
-		k.box(t, post.x, 5.8, post.z, 0.6, 0.3, 0.6, INK)
-	# Eaves beams under the raised wings and ties that carry the valley.
-	for x: float in [-7.2, 7.2]:
-		k.box(t, x, 14.32, 0, 0.3, 0.36, 10.8, INDIGO)
-		k.strut(t * Vector3(x, 12.9, -0.8 if x < 0.0 else -5.1), t * Vector3(x, 14.4, -2.4 if x < 0.0 else -3.5), 0.22, 0.22, INDIGO)
-		k.strut(t * Vector3(x, 12.9, 5.1), t * Vector3(x, 14.4, 3.5), 0.22, 0.22, INDIGO)
-	k.box(t, 0, 12.86, 5.2, 14.4, 0.36, 0.26, INDIGO)
-	k.box(t, 1.185, 12.86, -5.2, 12.03, 0.36, 0.26, INDIGO)
-	for i in 7:
-		k.box(t, -7.2 + i * 2.4, DECK_Y, 5.2, 0.1, 1.0, 0.1, INDIGO)
-	k.box(t, 0, 6.8, 5.2, 14.4, 0.14, 0.14, BRASS)
-	for s: float in [-1.0, 1.0]:
-		for i in 5:
-			var a := 0.1 + i * 0.1
-			k.beam(t * Transform3D(Basis(Vector3.BACK, s * a), Vector3(s * (0.95 + i * 1.85), 13.3 + i * i * 0.13, 0)), Vector3(2.0, 0.22, 13.0), CityMesh.shade(Color("f58f6c"), 0.08 if i % 2 else -0.04))
+	_station_hall(k, t)
+	_station_canopy(k, t)
 	_bull_wheel(k, t, DECK_Y, c.y + CABLE_RISE)
-	CityBuildings._note_door(t.translated_local(Vector3(0, 0, -5.7)), 0, 3.0)
+	_station_drive(k, t, c.y + CABLE_RISE)
+	_station_saddles(k)
+	_station_booth(k, t.translated_local(Vector3(-5.8, DECK_Y, 3.32)))
 	_station_stair(k, t)
 	_station_rails(k, t)
+	_station_gallery(k, t)
+
+
+## Flat plate on a front that looks towards -Z, without ink so that small signs stay clean.
+static func _plate(k: CityMesh, f: Transform3D, x0: float, x1: float, y0: float, y1: float, z: float, col: Color, id := CityMesh.PLAIN) -> void:
+	var was := k.kind
+	k.kind = id
+	k.quad(f * Vector3(x1, y0, z), f * Vector3(x0, y0, z), f * Vector3(x0, y1, z), f * Vector3(x1, y1, z), col)
+	k.kind = was
+
+
+## The sign of the line: a cabin on its hanger, `s` wide, standing on (x, y).
+static func _cabin_mark(k: CityMesh, f: Transform3D, x: float, y: float, s: float, z: float, col: Color, pane: Color) -> void:
+	_plate(k, f, x - s * 0.36, x + s * 0.36, y, y + s * 0.14, z, col)
+	_plate(k, f, x - s * 0.5, x + s * 0.5, y + s * 0.14, y + s * 0.66, z, col)
+	_plate(k, f, x - s * 0.36, x + s * 0.36, y + s * 0.66, y + s * 0.76, z, col)
+	_plate(k, f, x - s * 0.05, x + s * 0.05, y + s * 0.76, y + s * 1.1, z, col)
+	_plate(k, f, x - s * 0.6, x + s * 0.6, y + s * 1.1, y + s * 1.18, z, col)
+	for side: float in [-1.0, 1.0]:
+		_plate(k, f, x + side * s * 0.23 - s * 0.17, x + side * s * 0.23 + s * 0.17, y + s * 0.32, y + s * 0.58, z - 0.012, pane)
+
+
+## Ground floor. Its fronts look at the avenue, the promenade and the back street; the stair covers the fourth side.
+static func _station_hall(k: CityMesh, t: Transform3D) -> void:
+	k.walls(t, 0, 0, 0, 15, 5.4, 11, Color("e4c79a"), CREAM)
+	k.box(t, 0, 0, 0, 15.2, 0.8, 11.2, TEAL)
+	k.box(t, 0, 0, 0, 15.3, 0.16, 11.3, CityMesh.shade(TEAL, -0.4))
+	k.box(t, 0, 0.8, 0, 15.3, 0.1, 11.3, STONE)
+	k.box(t, 0, 5.14, 0, 15.36, 0.26, 11.36, CityMesh.shade(CREAM, -0.1))
+	k.box(t, 0, 5.4, 0, 16.4, 0.4, 12.6, INDIGO)
+	k.box(t, 0, 5.5, 0, 16.48, 0.07, 12.68, BRASS)
+	var south := t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 5.5))
+	var west := t * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-7.5, 0, 0))
+	var north := t.translated_local(Vector3(0, 0, -5.5))
+	for f: Transform3D in [south, north]:
+		_station_piers(k, f, [-7.3, -2.3, 2.3, 7.3])
+		_station_door(k, f, 0, 3.0)
+		_station_name(k, f, 0, 4.5, 8.4, 0.98)
+		for x: float in [-4.8, 4.8]:
+			_station_window(k, f, x, 1.3, 3.7, 2.4, 4)
+	for x: float in [-4.8, 4.8]:
+		_station_bench(k, south.translated_local(Vector3(x, 0, -0.5)))
+	_station_piers(k, west, [-5.3, -0.75, 5.3])
+	_station_door(k, west, -3.0, 2.6)
+	_station_name(k, west, 0, 4.5, 8.4, 0.98)
+	_station_tickets(k, west, 1.75)
+	_station_notice(k, west, 4.45, 1.25, 1.05, 1.9, true)
+
+
+## Pilasters of a front, each with the bracket that carries the edge of the deck.
+static func _station_piers(k: CityMesh, f: Transform3D, xs: Array[float]) -> void:
+	for x in xs:
+		k.trim_box(f, x, 0.9, -0.08, 0.4, 4.24, 0.16, CREAM)
+		k.trim_box(f, x, 0, -0.12, 0.5, 0.94, 0.24, CityMesh.shade(TEAL, -0.18))
+		k.trim_box(f, x, 4.86, -0.13, 0.5, 0.12, 0.26, BRASS)
+		k.strut(f * Vector3(x, 4.98, -0.12), f * Vector3(x, 5.44, -0.6), 0.16, 0.16, INDIGO)
+
+
+static func _station_door(k: CityMesh, f: Transform3D, x: float, w: float) -> void:
+	var pale := Color.WHITE
+	k.trim_box(f, x, 0, -0.12, w + 0.5, 3.45, 0.24, INDIGO)
+	_plate(k, f, x - w / 2, x + w / 2, 0.06, 3.25, -0.245, pale, CityMesh.GLASS)
+	for side: float in [-1.0, 1.0]:
+		k.trim_box(f, x + side * w / 4, 0.06, -0.26, w / 2 - 0.06, 0.34, 0.04, BRASS)
+		k.trim_box(f, x + side * (w / 2 - 0.05), 0.06, -0.27, 0.1, 3.2, 0.06, pale)
+		k.trim_box(f, x + side * 0.06, 0.06, -0.27, 0.09, 2.44, 0.06, pale)
+		k.box(f, x + side * 0.2, 0.95, -0.34, 0.05, 0.7, 0.05, BRASS)
+	k.trim_box(f, x, 2.5, -0.28, w, 0.12, 0.08, pale)
+	_cabin_mark(k, f, x, 2.68, 0.42, -0.262, CREAM, INDIGO)
+	# Porch: a thin roof on two brackets, with a light under it.
+	k.box(f, x, 3.5, -0.66, w + 1.0, 0.12, 1.3, VERMILION)
+	k.box(f, x, 3.47, -1.3, w + 1.06, 0.2, 0.08, CREAM)
+	for side: float in [-1.0, 1.0]:
+		k.strut(f * Vector3(x + side * (w / 2 + 0.17), 2.9, -0.24), f * Vector3(x + side * (w / 2 + 0.17), 3.48, -1.0), 0.1, 0.1, INDIGO)
+	_glow(k, f, x, 3.43, -0.7, w * 0.6, 0.16)
+	k.box(f, x, 0.075, -0.75, w, 0.02, 0.9, Color("55525a"))
+	CityBuildings._note_door(f, x, w)
+
+
+## Strip light facing down.
+static func _glow(k: CityMesh, f: Transform3D, x: float, y: float, z: float, w: float, d: float) -> void:
+	var was := k.kind
+	k.kind = CityMesh.NEON
+	k.box(f, x, y, z, w, 0.07, d, Color("fff0c2"))
+	k.kind = was
+
+
+static func _station_window(k: CityMesh, f: Transform3D, x: float, y: float, w: float, h: float, panes: int) -> void:
+	k.trim_box(f, x, y - 0.1, -0.06, w + 0.28, h + 0.22, 0.12, INDIGO)
+	_plate(k, f, x - w / 2, x + w / 2, y, y + h, -0.125, Color.WHITE, CityMesh.GLASS)
+	for i in range(1, panes):
+		k.trim_box(f, x - w / 2 + w * i / panes, y, -0.14, 0.07, h, 0.06, CREAM)
+	k.trim_box(f, x, y + h * 0.7, -0.15, w, 0.08, 0.06, CREAM)
+	k.trim_box(f, x, y - 0.18, -0.15, w + 0.5, 0.12, 0.3, STONE)
+	k.trim_box(f, x, y + h + 0.08, -0.12, w + 0.5, 0.14, 0.24, CREAM)
+
+
+## Name board between two cabins, centred on (x, y).
+static func _station_name(k: CityMesh, f: Transform3D, x: float, y: float, w: float, h: float) -> void:
+	k.trim_box(f, x, y - h / 2, -0.12, w, h, 0.24, BRASS)
+	k.trim_box(f, x, y - h / 2 + 0.07, -0.15, w - 0.14, h - 0.14, 0.26, VERMILION)
+	k.text(f.translated_local(Vector3(x, y - h * 0.05, -0.31)), "CABLE CAR", h * 0.62, CREAM, w - h * 2.1)
+	for side: float in [-1.0, 1.0]:
+		_cabin_mark(k, f, x + side * (w / 2 - h * 0.62), y - h * 0.33, h * 0.56, -0.3, CREAM, VERMILION)
+
+
+## Two ticket windows under one striped awning, over a shared counter.
+static func _station_tickets(k: CityMesh, f: Transform3D, x: float) -> void:
+	k.trim_box(f, x, 0.9, -0.1, 3.7, 2.3, 0.2, INDIGO)
+	k.box(f, x, 1.02, -0.32, 3.8, 0.1, 0.5, Color("c99a63"))
+	for side: float in [-1.0, 1.0]:
+		var at := x + side * 0.9
+		_plate(k, f, at - 0.75, at + 0.75, 1.14, 3.0, -0.205, Color.WHITE, CityMesh.GLASS)
+		k.trim_box(f, at, 2.42, -0.22, 1.5, 0.07, 0.06, CREAM)
+		# Speaking hole, and the hatch money goes through.
+		k.cylinder(f * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(at, 1.85, -0.2)), 0.17, 0.17, 0.05, 10, BRASS)
+		k.trim_box(f, at, 1.13, -0.22, 0.56, 0.2, 0.06, INK)
+		k.strut(f * Vector3(x + side * 1.7, 0.45, -0.1), f * Vector3(x + side * 1.7, 1.02, -0.5), 0.08, 0.08, INK)
+	_glow(k, f, x, 3.06, -0.26, 3.2, 0.12)
+	var n := 10
+	for i in n:
+		var a := x - 2.0 + 4.0 * i / n
+		var b := a + 4.0 / n
+		var col := CREAM if i % 2 else TEAL
+		_face(k, f * Vector3(a, 3.96, -0.05), f * Vector3(b, 3.96, -0.05), f * Vector3(b, 3.26, -1.0), f * Vector3(a, 3.26, -1.0), f.basis * Vector3(0, 1, -0.7), col)
+		_face(k, f * Vector3(a, 3.94, -0.05), f * Vector3(b, 3.94, -0.05), f * Vector3(b, 3.24, -1.0), f * Vector3(a, 3.24, -1.0), f.basis * Vector3(0, -1, 0.7), CityMesh.shade(col, -0.3))
+		_plate(k, f, a, b, 3.02, 3.26, -1.0, col, CityMesh.PAINT)
+
+
+## Framed sheet on a wall: the timetable, or a poster of the ride over the hills.
+static func _station_notice(k: CityMesh, f: Transform3D, x: float, y: float, w: float, h: float, times: bool) -> void:
+	k.trim_box(f, x, y, -0.06, w, h, 0.12, INDIGO)
+	k.trim_box(f, x, y + h, -0.1, w + 0.12, 0.08, 0.2, BRASS)
+	var l := x - w / 2 + 0.07
+	var r := x + w / 2 - 0.07
+	if times:
+		_plate(k, f, l, r, y + 0.07, y + h - 0.07, -0.125, CREAM)
+		_plate(k, f, l, r, y + h - 0.5, y + h - 0.07, -0.135, VERMILION)
+		_cabin_mark(k, f, x, y + h - 0.45, 0.28, -0.145, CREAM, VERMILION)
+		for i in 6:
+			var line := y + 0.18 + i * (h - 0.74) / 6
+			_plate(k, f, r - 0.32, r - 0.08, line, line + 0.08, -0.135, TEAL)
+			_plate(k, f, l + 0.08, r - 0.42, line, line + 0.08, -0.135, INDIGO)
+		return
+	_plate(k, f, l, r, y + 0.07, y + h - 0.07, -0.125, Color("8fd3e0"))
+	_plate(k, f, l, r, y + 0.07, y + h * 0.3, -0.135, TEAL)
+	k.tri(f * Vector3(r, y + h * 0.3, -0.135), f * Vector3(l, y + h * 0.3, -0.135), f * Vector3(lerpf(l, r, 0.7), y + h * 0.62, -0.135), Color("6fae6b"))
+	_cabin_mark(k, f, lerpf(l, r, 0.56), y + h * 0.42, w * 0.36, -0.15, VERMILION, CREAM)
+
+
+## Slatted bench that looks towards -Z.
+static func _station_bench(k: CityMesh, f: Transform3D) -> void:
+	for i in 3:
+		k.box(f, 0, 0.42, -0.18 + i * 0.16, 1.9, 0.05, 0.13, Color("c98a58"))
+	for y: float in [0.62, 0.8]:
+		k.box(f, 0, y, 0.25, 1.9, 0.13, 0.05, Color("b97a4c"))
+	for x: float in [-0.75, 0.75]:
+		k.box(f, x, 0, 0.0, 0.08, 0.42, 0.44, INK)
+		k.box(f, x, 0.42, 0.29, 0.08, 0.5, 0.05, INK)
+
+
+## Height of the underside of the canopy, whose wings rise from a gutter over the axis.
+static func _canopy_y(x: float) -> float:
+	return 13.2 + 0.03 * x * x
+
+
+## Butterfly roof on three trusses. The corner the cabins leave through stays open: its post stands between both
+## cables instead.
+static func _station_canopy(k: CityMesh, t: Transform3D) -> void:
+	for post: Vector2 in [Vector2(-7.2, 5.2), Vector2(7.2, 5.2), Vector2(7.2, -5.2), Vector2(7.2, -0.8), Vector2(-7.2, -0.8), Vector2(-4.83, -5.2)]:
+		k.box(t, post.x, DECK_Y, post.y, 0.4, _canopy_y(post.x) - DECK_Y, 0.4, INDIGO)
+		k.box(t, post.x, DECK_Y, post.y, 0.6, 0.3, 0.6, INK)
+		k.box(t, post.x, DECK_Y + 2.7, post.y, 0.48, 0.1, 0.48, BRASS)
+		# The cabins brush past the middle post of the west side, so it carries no lamp.
+		if post != Vector2(-7.2, -0.8):
+			_post_lamp(k, t.translated_local(Vector3(post.x, DECK_Y + 3.1, post.y)), -signf(post.x))
+	var knots: Array[float] = [0.0, 1.9, 3.75, 5.6, 7.45, 9.3]
+	var coral := Color("f58f6c")
+	var bays := 8
+	var was := k.kind
+	for s: float in [-1.0, 1.0]:
+		for i in knots.size() - 1:
+			var a := Vector3(s * knots[i], _canopy_y(knots[i]), 0)
+			var b := Vector3(s * knots[i + 1], _canopy_y(knots[i + 1]), 0)
+			var up := Vector3(0, 0.22, 0)
+			for n in bays:
+				var z0 := Vector3(0, 0, -6.5 + 13.0 * n / bays)
+				var z1 := Vector3(0, 0, -6.5 + 13.0 * (n + 1) / bays)
+				_face(k, t * (a + up + z0), t * (b + up + z0), t * (b + up + z1), t * (a + up + z1), Vector3.UP, CityMesh.shade(coral, 0.1 if n % 2 else -0.05))
+			var end := Vector3(0, 0, 6.5)
+			k.kind = CityMesh.WOOD
+			_face(k, t * (a - end), t * (b - end), t * (b + end), t * (a + end), Vector3.DOWN, Color("f4c98f"))
+			k.kind = was
+			for z: float in [-6.5, 6.5]:
+				k.strut(t * (a + up * 0.6 + Vector3(0, 0, z)), t * (b + up * 0.6 + Vector3(0, 0, z)), 0.14, 0.36, CREAM)
+			if i > 0 and i < 4:
+				_bar(k, t * (a - Vector3(0, 0.07, 6.4)), t * (a + Vector3(0, -0.07, 6.4)), 0.16, INDIGO)
+		# Eaves: the beam over the posts and the gutter along the tip.
+		k.box(t, s * 7.2, 14.38, 0, 0.3, 0.36, 12.6, INDIGO)
+		k.box(t, s * 9.36, _canopy_y(9.3) - 0.04, 0, 0.2, 0.32, 13.2, INDIGO)
+		k.strut(t * Vector3(s * 7.2, 12.9, 5.1), t * Vector3(s * 7.2, 14.4, 3.5), 0.2, 0.2, INDIGO)
+		k.strut(t * Vector3(s * 7.2, 12.9, -0.9), t * Vector3(s * 7.2, 14.4, -2.4), 0.2, 0.2, INDIGO)
+	k.box(t, 0, 13.36, 0, 0.6, 0.12, 13.2, CityMesh.shade(INDIGO, -0.2))
+	for z: float in [-5.2, -0.8, 5.2]:
+		_station_truss(k, t.translated_local(Vector3(0, 0, z)), knots, -4.83 if z < -5.0 else -7.2)
+	# The gutter drains through a pipe along the south truss, down the corner post and the wall of the hall.
+	var pipe: Array[Vector3] = [Vector3(0, 13.3, 5.46), Vector3(0, 12.66, 5.46), Vector3(-6.9, 12.56, 5.46), Vector3(-6.9, 5.8, 5.46)]
+	for i in pipe.size() - 1:
+		_bar(k, t * pipe[i], t * pipe[i + 1], 0.13, TEAL)
+	_bar(k, t * Vector3(-6.9, 5.4, 5.62), t * Vector3(-6.9, 0.1, 5.62), 0.13, TEAL)
+	for y: float in [1.4, 3.6]:
+		k.box(t, -6.9, y, 5.6, 0.22, 0.07, 0.2, BRASS)
+	_station_clock(k, t.translated_local(Vector3(0, 11.72, 5.2)), 0.85)
+	# Blade sign on the corner of the avenue, read by whoever comes along it.
+	var blade := t.translated_local(Vector3(-8.35, 7.0, 5.2))
+	for y: float in [0.3, 2.2]:
+		k.box(blade, 0.55, y, 0, 1.0, 0.1, 0.1, INK)
+	k.box(blade, 0, 0, 0, 1.5, 2.6, 0.16, BRASS)
+	k.box(blade, 0, 0.08, 0, 1.34, 2.44, 0.22, TEAL)
+	for side: Transform3D in [blade, blade * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)]:
+		_cabin_mark(k, side, 0, 0.95, 0.95, -0.125, CREAM, TEAL)
+		_plate(k, side, -0.5, 0.5, 0.55, 0.65, -0.125, BRASS)
+		_plate(k, side, -0.5, 0.5, 0.33, 0.43, -0.125, BRASS)
+
+
+## Truss under the canopy: a level tie from `west` to the east post, and a rib that follows the roof to both tips.
+static func _station_truss(k: CityMesh, t: Transform3D, knots: Array[float], west: float) -> void:
+	k.box(t, (west + 7.2) / 2, 12.8, 0, 7.2 - west, 0.26, 0.24, INDIGO)
+	for s: float in [-1.0, 1.0]:
+		for i in range(1, knots.size() - 1):
+			_bar(k, t * Vector3(s * knots[i], _canopy_y(knots[i]) - 0.12, 0), t * Vector3(s * knots[i + 1], _canopy_y(knots[i + 1]) - 0.12, 0), 0.2, INDIGO)
+		if s * 7.2 < west:
+			continue
+		for i in [2, 3]:
+			var x: float = knots[i]
+			_bar(k, t * Vector3(s * x, 12.95, 0), t * Vector3(s * x, _canopy_y(x) - 0.1, 0), 0.12, INDIGO)
+			_bar(k, t * Vector3(s * x, 12.95, 0), t * Vector3(s * minf(knots[i + 1], 7.2), _canopy_y(minf(knots[i + 1], 7.2)) - 0.15, 0), 0.12, INDIGO)
+		k.strut(t * Vector3(s * 7.2, 13.3, 0), t * Vector3(s * 9.1, 15.5, 0), 0.18, 0.18, INDIGO)
+		_glow(k, t, s * 3.0, 12.74, 0, 2.4, 0.14)
+
+
+## Lamp on an arm that reaches over the deck.
+static func _post_lamp(k: CityMesh, t: Transform3D, side: float) -> void:
+	k.strut(t * Vector3(side * 0.18, 0, 0), t * Vector3(side * 0.85, 0.3, 0), 0.07, 0.07, INK)
+	k.cylinder(t.translated_local(Vector3(side * 0.85, 0.06, 0)), 0.27, 0.07, 0.24, 8, TEAL)
+	_glow(k, t, side * 0.85, -0.02, 0, 0.24, 0.24)
+
+
+## Clock with a dial on both sides, hung from the tie above it.
+static func _station_clock(k: CityMesh, t: Transform3D, r: float) -> void:
+	k.box(t, 0, r - 0.05, 0, 0.12, 0.35, 0.12, INK)
+	for f: Transform3D in [t, t * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)]:
+		var axle := f * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO)
+		k.cylinder(axle, r, r, 0.16, 16, BRASS)
+		k.cylinder(axle.translated_local(Vector3(0, 0.16, 0)), r * 0.88, r * 0.88, 0.02, 16, CREAM)
+		for i in 12:
+			var spoke := f * Transform3D(Basis(Vector3.BACK, TAU * i / 12), Vector3.ZERO)
+			_plate(k, spoke, -0.03, 0.03, r * (0.62 if i % 3 == 0 else 0.72), r * 0.82, -0.19, INDIGO)
+		for hand: Vector2 in [Vector2(137.5, 0.45), Vector2(210.0, 0.7)]:
+			_plate(k, f * Transform3D(Basis(Vector3.BACK, deg_to_rad(hand.x)), Vector3.ZERO), -0.04, 0.04, -0.1, r * hand.y, -0.2, INK)
+
+
+## What turns the wheel: a slim gear case below it, inside the way of the cabins, and the motor that hangs over it.
+static func _station_drive(k: CityMesh, t: Transform3D, y: float) -> void:
+	k.cylinder(t.translated_local(Vector3(0, DECK_Y, 0)), 0.88, 0.84, 0.38, 12, Color("f2b33d"))
+	k.cylinder(t.translated_local(Vector3(0, DECK_Y + 0.38, 0)), 0.72, 0.66, 2.22, 8, TEAL, false)
+	k.cylinder(t.translated_local(Vector3(0, DECK_Y + 2.6, 0)), 0.76, 0.76, 0.12, 8, BRASS)
+	k.cylinder(t.translated_local(Vector3(0, y - 1.35, 0)), 0.38, 1.6, 0.55, 12, INDIGO, false)
+	k.cylinder(t.translated_local(Vector3(0, y - 0.8, 0)), 1.6, 1.6, 0.34, 12, TEAL)
+	for i in 4:
+		var f := t * Transform3D(Basis(Vector3.UP, PI / 8 + i * PI / 2), Vector3.ZERO)
+		for n in 4:
+			k.box(f, 0, DECK_Y + 1.5 + n * 0.2, -0.64, 0.36, 0.08, 0.08, INK)
+	var motor := t.translated_local(Vector3(0, y + 0.3, 0))
+	k.cylinder(motor, 0.42, 0.42, 0.95, 10, VERMILION)
+	for n in 2:
+		k.cylinder(motor.translated_local(Vector3(0, 0.2 + n * 0.35, 0)), 0.52, 0.52, 0.1, 10, CityMesh.shade(VERMILION, -0.2))
+	k.box(motor, 0, 0.95, 0, 1.1, 0.14, 1.1, INDIGO)
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		_bar(k, motor * Vector3(corner.x * 0.48, 1.0, corner.y * 0.48), t * Vector3(corner.x * 1.9, 13.2, corner.y * 0.8), 0.1, INDIGO)
+
+
+## Rollers that hold both cables down where they climb out, on an arm across the post that stands between them.
+## They ride above the grip of a passing cabin.
+static func _station_saddles(k: CityMesh) -> void:
+	var u := 0.187
+	var over := Vector3(0, 0.62, 0)
+	k.strut(cable_at(0, u, -CABLE_SIDE - 0.2) + over, cable_at(0, u, CABLE_SIDE + 0.2) + over, 0.2, 0.12, INDIGO)
+	for side: float in [-CABLE_SIDE, CABLE_SIDE]:
+		var a := cable_at(0, u - 0.02, side)
+		var b := cable_at(0, u + 0.02, side)
+		k.strut(a + over * 0.9, b + over * 0.9, 0.22, 0.1, INK)
+		for i in 3:
+			k.strut(a.lerp(b, i * 0.5) + over * 0.78 - Vector3(0.16, 0, 0), a.lerp(b, i * 0.5) + over * 0.78 + Vector3(0.16, 0, 0), 0.12, 0.12, BRASS)
+
+
+## Cabin of the operator, in the corner of the deck the cabins never sweep.
+static func _station_booth(k: CityMesh, t: Transform3D) -> void:
+	k.box(t, 0, 0, 0, 2.3, 1.0, 3.2, CREAM)
+	k.box(t, 0, 0, 0, 2.36, 0.22, 3.26, TEAL)
+	k.box(t, 0, 1.0, 0, 2.4, 0.08, 3.3, BRASS)
+	k.box(t, 0, 1.08, 0, 2.1, 1.3, 3.0, INDIGO)
+	for i in 4:
+		var wide := 2.3 if i % 2 == 0 else 3.2
+		var out := 1.6 if i % 2 == 0 else 1.15
+		var turn := Basis(Vector3.UP, i * PI / 2)
+		var f := t * Transform3D(turn, turn * Vector3(0, 0, -out))
+		_plate(k, f, -wide / 2 + 0.12, wide / 2 - 0.12, 1.08, 2.38, 0.02, Color.WHITE, CityMesh.GLASS)
+		for x: float in [-wide / 2 + 0.07, 0.0]:
+			k.box(f, x, 1.08, 0.06, 0.12, 1.3, 0.12, CREAM)
+	k.box(t, 0, 2.38, 0, 2.8, 0.16, 3.6, VERMILION)
+	k.box(t, 0, 2.54, 0, 2.0, 0.1, 2.8, CityMesh.shade(VERMILION, -0.15))
+	k.strut(t * Vector3(0.7, 2.6, 1.0), t * Vector3(0.7, 3.9, 1.0), 0.05, 0.05, INK)
+
+
+## Fittings where people wait: a bench, readers beside the gate, the edge of the platform and the turning circle.
+static func _station_gallery(k: CityMesh, t: Transform3D) -> void:
+	_station_bench(k, t * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(GALLERY_BENCH.x, DECK_Y, GALLERY_BENCH.y)))
+	k.box(t, GALLERY_X + 0.42, DECK_Y + 0.02, 0, 0.3, 0.02, 10.0, BRASS)
+	for s: float in [-1.0, 1.0]:
+		var reader := t.translated_local(Vector3(GALLERY_X + 0.18, DECK_Y, s * 1.05))
+		k.box(reader, 0, 0, 0, 0.26, 1.05, 0.3, TEAL)
+		k.box(reader, 0, 1.05, 0, 0.32, 0.08, 0.36, CREAM)
+		k.box(reader, 0.14, 0.7, 0, 0.04, 0.2, 0.18, BRASS)
+	# Switch cabinet, clear of the cabins on their way out.
+	k.box(t, 3.1, DECK_Y, -4.75, 1.3, 1.5, 0.55, TEAL)
+	k.box(t, 3.1, DECK_Y + 1.5, -4.75, 1.4, 0.08, 0.65, CREAM)
+	for x: float in [2.8, 3.4]:
+		k.box(t, x, DECK_Y + 0.15, -4.46, 0.54, 1.2, 0.04, CityMesh.shade(TEAL, 0.15))
+	var n := 24
+	for i in n:
+		var a := Vector3(cos(TAU * i / n), 0, sin(TAU * i / n))
+		var b := Vector3(cos(TAU * (i + 1) / n), 0, sin(TAU * (i + 1) / n))
+		var up := Vector3(0, DECK_Y + 0.02, 0)
+		k.quad(t * (b * 1.1 + up), t * (b * 3.95 + up), t * (a * 3.95 + up), t * (a * 1.1 + up), CityMesh.shade(INDIGO, 0.22 if i % 2 else 0.16))
+		k.quad(t * (b * 3.95 + up), t * (b * 4.1 + up), t * (a * 4.1 + up), t * (a * 3.95 + up), Color("f2b33d"))
 
 
 ## Boarding deck of the cable-car station, and the stair up its east flank in the station's frame: the x of its
@@ -793,6 +1695,8 @@ const STAIR_TOP := 3.3
 const STAIR_REST := 1.4
 const STAIR_HEAD := 1.8
 const GALLERY_X := 4.4
+## Bench of the gallery, as x and z in the same frame.
+const GALLERY_BENCH := Vector2(6.72, -3.0)
 ## Height of a parapet over the treads.
 const PARAPET := 0.95
 
@@ -834,6 +1738,7 @@ static func _station_stair(k: CityMesh, t: Transform3D) -> void:
 	k.box(t, mid, DECK_Y + PARAPET, end - thick / 2, STAIR_W + 0.1, 0.08, 0.26, INDIGO)
 	k.box(t, x1 + 0.02, 0, (STAIR_FOOT + end) / 2, 0.05, 0.8, end - STAIR_FOOT, TEAL)
 	k.box(t, mid, 0, end + 0.02, STAIR_W + 0.1, 0.8, 0.05, TEAL)
+	k.box(t, (7.5 + x0) / 2, 0, end + 0.02, x0 - 7.5, 0.8, 0.05, TEAL)
 	for x: float in [x0 + thick / 2, x1 - thick / 2]:
 		k.box(t, x, 0, STAIR_FOOT - 0.06, 0.3, PARAPET + 0.25, 0.3, CREAM)
 		k.box(t, x, PARAPET + 0.25, STAIR_FOOT - 0.06, 0.38, 0.08, 0.38, INDIGO)
@@ -842,9 +1747,30 @@ static func _station_stair(k: CityMesh, t: Transform3D) -> void:
 	for flight in 2:
 		var from := line[flight * 2]
 		for i in 16:
-			k.box(t, mid, from.y + i * half / 16, from.x + (i + 0.5) * run / 16, STAIR_W - thick * 2, half / 16, run / 16, CityMesh.shade(step, -0.05 if i % 2 else 0.0))
+			# Riser and tread only: the parapets hide the rest of the block.
+			var a := t * Vector3(x0 + thick, from.y + i * half / 16, from.x + i * run / 16)
+			var across := t.basis * Vector3(STAIR_W - thick * 2, 0, 0)
+			var rise := t.basis * Vector3(0, half / 16, 0)
+			var tread := t.basis * Vector3(0, 0, run / 16)
+			var col := CityMesh.shade(step, -0.05 if i % 2 else 0.0)
+			_face(k, a, a + across, a + across + rise, a + rise, -tread, col)
+			_face(k, a + rise, a + rise + across, a + rise + across + tread, a + rise + tread, rise, col)
 	k.box(t, mid, half - 0.2, line[1].x + STAIR_REST / 2, STAIR_W - thick * 2, 0.2, STAIR_REST, step)
 	k.box(t, mid - thick / 2, DECK_Y - 0.2, STAIR_TOP + STAIR_HEAD / 2 - thick / 2, STAIR_W - thick, 0.2, STAIR_HEAD - thick, step)
+	# Outer face, towards the side street: piers, the name with the way to the first step, posters and store windows.
+	var side := t * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(x1, 0, 0))
+	for pier: Vector2 in [Vector2(-3.25, 3.72), Vector2(end - 0.2, 6.6)]:
+		k.trim_box(side, pier.x, 0.8, -0.05, 0.36, pier.y - 0.8, 0.1, CREAM)
+	_station_name(k, side, -1.15, 2.6, 3.4, 0.72)
+	for i in 3:
+		var tip := -2.4 + i * 0.32
+		for s: float in [-1.0, 1.0]:
+			k.strut(side * Vector3(tip, 1.8, -0.04), side * Vector3(tip + 0.24, 1.8 + s * 0.26, -0.04), 0.08, 0.1, VERMILION, side.basis.z)
+	_station_notice(k, side, -4.7, 1.0, 0.95, 1.3, false)
+	_station_notice(k, side, 3.6, 1.1, 1.05, 1.45, true)
+	_station_notice(k, t * Transform3D(Basis(Vector3.UP, PI), Vector3(mid, 0, end)), 0, 1.2, 1.2, 1.7, false)
+	for z: float in [1.7, 3.6]:
+		_station_window(k, side, z, 3.3, 1.1, 0.9, 2)
 	# Store under the upper flight: a ledged door with a lamp over it.
 	k.box(t, x1 + 0.03, 0.8, 1.7, 0.06, 1.42, 1.14, INDIGO)
 	k.box(t, x1 + 0.06, 0.8, 1.7, 0.04, 1.34, 0.98, CityMesh.shade(TEAL, -0.18))

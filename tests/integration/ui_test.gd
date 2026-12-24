@@ -261,3 +261,15 @@ func test_story_answer_stands_out() -> void:
 	var marked := box._options.get_children().filter(func(b: Node) -> bool: return b.has_theme_stylebox_override("normal"))
 	equal(marked.size(), 2)
 	box.free()
+
+
+func test_picture_trades_edge_samples_for_pixels() -> void:
+	var window := UiSettings.picture(1600.0 * 900.0, true)
+	equal([window.scale, window.msaa, window.step], [1.0, Viewport.MSAA_4X, 1.0], "a small window is drawn whole")
+	equal(UiSettings.picture(2560.0 * 1440.0, true).msaa, Viewport.MSAA_2X)
+	var dense := UiSettings.picture(2880.0 * 1920.0, true)
+	equal([dense.scale, dense.msaa], [1.0, Viewport.MSAA_DISABLED], "a dense screen keeps every pixel")
+	check(dense.step > 1.7 and dense.step < 1.8, "detail steps do not follow the pixels")
+	var smooth := UiSettings.picture(2880.0 * 1920.0, false)
+	check(absf(smooth.scale * smooth.scale * 2880.0 * 1920.0 - UiSettings.SMOOTH_PIXELS) < 1.0, "the smooth picture is over its pixels")
+	equal([smooth.msaa, smooth.step], [Viewport.MSAA_4X, 1.0])

@@ -92,6 +92,8 @@ func _init() -> void:
 	_kind("hedge_box", _hedge_box(), _toon, 90, false, Vector3(1.25, 0.45, 0.48))
 	_kind("hedge", CityFlora.hedge(91), _leaf, 90, true)
 	_kind("ivy", CityFlora.ivy(95), _leaf, 80, false)
+	for n in CityFlora.CREEPERS.size():
+		_kind("creeper_%d" % n, CityFlora.creeper(120 + n, CityFlora.CREEPERS[n]), _leaf, 80, false)
 	_kind("tiers", _tiers(), _toon, 90, true, Vector3(1.6, 0.45, 0.85))
 	_kind("kiosk", _kiosk(), _toon, 110, true, Vector3(1.25, 1.35, 0.85))
 	_kind("bins", _bins(), _toon, 60, false, Vector3(0.6, 0.5, 0.3))
@@ -119,7 +121,7 @@ static func _copy(from: Kind) -> Kind:
 
 ## The part of a kind that other things keep out of, in its own frame; of no size when it has none.
 static func footprint(kind: String) -> AABB:
-	if kind in SOFT or kind.begins_with("holo_") or kind.begins_with("hill_") or kind.begins_with("rig_") or _built.has(kind + "_trunk"):
+	if kind in SOFT or kind.begins_with("holo_") or kind.begins_with("hill_") or kind.begins_with("rig_") or kind.begins_with("creeper_") or _built.has(kind + "_trunk"):
 		return AABB()
 	var box: AABB = _built[kind].mesh.get_aabb()
 	if kind.ends_with("_trunk") or kind in POSTS:
@@ -164,10 +166,34 @@ func crowds(kind: String, at: Vector3, yaw := 0.0, scale := 1.0) -> bool:
 	return not mine.is_empty() and _crowded(mine)
 
 
-## The same for street kit that is no prop of its own: the middle of its box on the ground, half its size, its
-## heading and the heights it spans.
+## Notes where street kit stands that is no prop of its own: the middle of its box on the ground, half its size,
+## its heading and the heights it spans.
+func hold(centre: Vector2, half: Vector2, yaw: float, low: float, high: float) -> void:
+	var key := Vector2i(floori(centre.x / 8.0), floori(centre.y / 8.0))
+	if not _stood.has(key):
+		_stood[key] = []
+	_stood[key].append([centre, half, yaw, low, high, false])
+
+
+## True when a box put there would stand inside a prop, see `hold`.
 func crowds_box(centre: Vector2, half: Vector2, yaw: float, low: float, high: float) -> bool:
 	return _crowded([centre, half, yaw, low, high, false])
+
+
+## True when a round body of that girth, standing at `at`, would touch a prop. Stricter than `crowds_box`, which
+## lets street kit lean a hand into its neighbour: a person may not.
+func touches(at: Vector3, girth: float, tall := 1.2) -> bool:
+	var cell := Vector2i(floori(at.x / 8.0), floori(at.z / 8.0))
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for other: Array in _stood.get(cell + Vector2i(dx, dz), []):
+				if other[3] > at.y + tall or other[4] < at.y + 0.2:
+					continue
+				var to: Vector2 = (Vector2(at.x, at.z) - (other[0] as Vector2)).rotated(other[2])
+				var half: Vector2 = other[1]
+				if absf(to.x) < half.x + girth and absf(to.y) < half.y + girth:
+					return true
+	return false
 
 
 func _crowded(mine: Array) -> bool:
@@ -284,7 +310,8 @@ func flush(parent: Node3D, body: StaticBody3D) -> void:
 
 func _kind(id: String, k: CityMesh, material: Material, view_range: float, shadows: bool, solid := Vector3.ZERO) -> void:
 	var out := Kind.new()
-	out.mesh = k.to_mesh(material)
+	# Each prop is painted by a material that knows only the surfaces it carries.
+	out.mesh = k.to_mesh(CityMaterials.fitted(k.kinds(), CityMaterials.PROPS) if material == _toon else material)
 	out.view_range = view_range
 	out.shadows = shadows
 	out.solid = solid
@@ -532,27 +559,7 @@ static func greens(k: CityMesh, t: Transform3D, r: float, n: int, bloom: int) ->
 		var c := Color("2f7f4c").lerp(Color("62b04c"), fmod(i * 0.37, 1.0))
 		k.leaf(root, t.basis * d, r * (1.0 + 0.35 * fmod(i * 0.61, 1.0)), r * 0.5, c, c.lerp(Color("c4e86a"), 0.55))
 		if bloom < 4 and i % 3 == 1:
-			_flower(k, root + t.basis * d * r * 1.12, r * 0.3, tints[bloom] if i % 2 else tints[bloom].lerp(Color.WHITE, 0.35))
-
-
-## Five petals round a flat eye.
-static func _flower(k: CityMesh, at: Vector3, r: float, col: Color) -> void:
-	var was := k.kind
-	k.kind = CityMesh.PLAIN
-	var up: Array[Vector3] = [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
-	var dark := CityMesh.shade(col, -0.18)
-	for i in 5:
-		var a := TAU * i / 5 + at.x * 9.0
-		var d := Vector3(cos(a), 0.25, sin(a)) * r
-		var e := Vector3(-sin(a), 0, cos(a)) * r * 0.45
-		k.quad_n([at, at + d * 0.6 - e, at + d, at + d * 0.6 + e], up, [dark, col, col, col])
-		k.quad_n([at + d * 0.6 + e, at + d, at + d * 0.6 - e, at], up, [col, col, col, dark])
-	var eye := Color("ffd45c")
-	var top := at + Vector3(0, r * 0.2, 0)
-	var x := Vector3(r * 0.27, 0, 0)
-	var z := Vector3(0, 0, r * 0.27)
-	k.quad_n([top - x, top + z, top + x, top - z], up, [eye, eye, eye, eye])
-	k.kind = was
+			k.flower(root + t.basis * d * r, r * 0.3, tints[bloom] if i % 2 else tints[bloom].lerp(Color.WHITE, 0.35), root)
 
 
 func _pots() -> CityMesh:
@@ -954,6 +961,104 @@ func _shed() -> CityMesh:
 	k.strut(Vector3(-1.1, 0.2, 0.36), Vector3(-1.02, 1.45, 0.28), 0.045, 0.045, Color("d49a68"))
 	k.box(t, -1.1, 0.02, 0.36, 0.09, 0.2, 0.3, Color("e0bd85"))
 	return k
+
+
+## Low store against the wall: one slope of rusty sheet, a sliding door in bright paint, firewood under the same roof.
+static func _lean_to(k: CityMesh) -> void:
+	var t := Transform3D.IDENTITY
+	var board := Color("9c8a78")
+	var post := Color("6b5546")
+	var door := Color("c9694a")
+	var rust := Color("a06a4e")
+	k.kind = CityMesh.STONE
+	k.box(t, 0, 0, 0, 1.96, 0.12, 1.2, Color("b0aaa0"))
+	k.kind = CityMesh.WOOD
+	_extrude(k, t, PackedVector2Array([Vector2(-0.46, 0.12), Vector2(-0.46, 1.42), Vector2(0.56, 1.8), Vector2(0.56, 0.12)]), -0.3, 0.92, board)
+	for x: float in [-0.92, -0.3, 0.92]:
+		k.box(t, x, 0.12, -0.5, 0.1, 1.34, 0.1, post)
+	k.box(t, -0.92, 0.12, 0.5, 0.1, 1.66, 0.1, post)
+	k.trim_box(_face(PI), 0.6, 0.12, -0.52, 0.66, 1.62, 0.04, CityMesh.shade(board, -0.2))
+	for n in 3:
+		k.trim_box(_face(-PI / 2), -0.3 + n * 0.3, 0.14, -0.935, 0.05, 1.32 + n * 0.1, 0.03, CityMesh.shade(board, -0.18))
+	# Logs, sawn ends out.
+	for row in 5:
+		for n in 3 - row % 2:
+			var at := Vector3(-0.78 + n * 0.19 + (row % 2) * 0.095, 0.22 + row * 0.165, -0.42)
+			k.cylinder(Transform3D(Basis(Vector3.RIGHT, PI / 2), at), 0.088, 0.088, 0.8, 6, Color("7d5f49"), false)
+			k.kind = CityMesh.PLAIN
+			CityArena._disc(k, Transform3D(Basis(), at + Vector3(0, 0, -0.004)), 0.088, 6, Color("d9b98c") if (row + n) % 3 else Color("c79f72"))
+			k.kind = CityMesh.WOOD
+	k.kind = CityMesh.PAINT
+	k.trim_box(t, 0.3, 0.2, -0.53, 1.06, 1.14, 0.06, door)
+	for n in 5:
+		k.trim_box(t, -0.1 + n * 0.2, 0.24, -0.565, 0.03, 1.06, 0.02, CityMesh.shade(door, -0.25))
+	k.trim_box(t, 0.3, 1.36, -0.57, 1.3, 0.06, 0.06, INK)
+	k.trim_box(t, -0.12, 0.7, -0.59, 0.05, 0.26, 0.05, Color("fff6e2"))
+	_key_mark(k, t.translated(Vector3(0.42, 0.86, -0.58)), 0.34, Color("fff6e2"))
+	k.kind = CityMesh.METAL
+	k.strut(Vector3(0, 1.45, -0.74), Vector3(0, 1.95, 0.64), 2.1, 0.05, rust)
+	k.kind = CityMesh.PAINT
+	for n in 8:
+		k.strut(Vector3(-0.98 + n * 0.28, 1.49, -0.74), Vector3(-0.98 + n * 0.28, 1.99, 0.64), 0.06, 0.04, CityMesh.shade(rust, 0.14 if n % 3 else -0.2))
+	k.box(t, 0.62, 1.68, 0.05, 0.34, 0.12, 0.3, Color("8a8f94"))
+	k.box(t, 0.62, 1.8, 0.05, 0.24, 0.1, 0.2, Color("c9694a"))
+
+
+## Small glasshouse on a brick foot: white bars, seedlings on two shelves and a vent propped open.
+static func _glasshouse(k: CityMesh) -> void:
+	var t := Transform3D.IDENTITY
+	var bar := Color("f1ede2")
+	var pane := Color("bfe0dc")
+	k.kind = CityMesh.STONE
+	k.box(t, 0, 0, 0, 1.92, 0.42, 1.16, Color("a5735f"))
+	k.box(t, 0, 0.42, 0, 2.0, 0.06, 1.24, Color("c6c3c0"))
+	k.kind = CityMesh.PLAIN
+	# What grows inside is seen as shapes on the far side of misted glass, so the panes stay solid.
+	for turn: float in [0.0, PI]:
+		var f := _face(turn)
+		_plate(k, f, 0, 0.48, -0.54, 1.84, 0.95, pane)
+		for n in 6:
+			_seedling(k, f.translated_local(Vector3(-0.75 + n * 0.3, 0.5, -0.545)), 0.42 + 0.14 * (n * 5 % 4), n)
+	for turn: float in [PI / 2, -PI / 2]:
+		var f := _face(turn)
+		_plate(k, f, 0, 0.48, -0.92, 1.08, 0.95, pane)
+		k.tri(f * Vector3(0.54, 1.43, -0.92), f * Vector3(-0.54, 1.43, -0.92), f * Vector3(0, 1.9, -0.92), pane)
+		for n in 3:
+			_seedling(k, f.translated_local(Vector3(-0.32 + n * 0.32, 0.5, -0.925)), 0.5 + 0.16 * (n % 2), n + 2)
+	for s: float in [-1.0, 1.0]:
+		k.strut(Vector3(0, 1.42, s * 0.58), Vector3(0, 1.91, 0), 1.9, 0.03, pane.lerp(Color("8fc9e0"), 0.4))
+	k.kind = CityMesh.PAINT
+	for x: float in [-0.93, -0.31, 0.31, 0.93]:
+		for s: float in [-1.0, 1.0]:
+			k.box(t, x, 0.48, s * 0.55, 0.06, 0.96, 0.06, bar)
+			k.strut(Vector3(x, 1.45, s * 0.6), Vector3(x, 1.95, 0), 0.06, 0.05, bar)
+	for s: float in [-1.0, 1.0]:
+		k.box(t, 0, 1.4, s * 0.56, 1.96, 0.07, 0.07, bar)
+		k.box(t, 0, 0.92, s * 0.555, 1.86, 0.04, 0.04, bar)
+		k.box(t, s * 0.93, 1.4, 0, 0.06, 0.06, 1.1, bar)
+		k.box(t, s * 0.93, 0.48, 0, 0.05, 1.42, 0.05, bar)
+	k.box(t, 0, 1.92, 0, 1.98, 0.07, 0.1, bar)
+	k.strut(Vector3(0.62, 1.94, -0.04), Vector3(0.62, 1.86, -0.6), 0.56, 0.035, bar)
+	k.strut(Vector3(0.62, 1.62, -0.4), Vector3(0.62, 1.86, -0.56), 0.03, 0.03, INK)
+
+
+## Plant pressed flat behind misted glass: a stem, pairs of leaves that shrink upwards and a fruit or two.
+static func _seedling(k: CityMesh, t: Transform3D, high: float, n: int) -> void:
+	var green: Color = [Color("6fa868"), Color("86b86e"), Color("569064")][n % 3]
+	_plate(k, t, 0, 0, 0, 0.02, high, CityMesh.shade(green, -0.2))
+	_ink_last(k, 0, 0)
+	for row in 3:
+		var y := high * (0.12 + row * 0.29)
+		var wide := 0.17 - row * 0.035
+		for s: float in [-1.0, 1.0]:
+			var leaf: Array[Vector3] = [t * Vector3(0, y, -0.002), t * Vector3(-s * wide * 0.7, y + 0.02, -0.002), t * Vector3(-s * wide, y + 0.13, -0.002), t * Vector3(-s * wide * 0.3, y + 0.12, -0.002)]
+			if s < 0.0:
+				leaf.reverse()
+			k.quad(leaf[0], leaf[1], leaf[2], leaf[3], CityMesh.shade(green, 0.1 * row))
+			_ink_last(k, 0, 0)
+		if n % 2 and row < 2:
+			_plate(k, t, 0.07 - row * 0.12, y + 0.1, -0.004, 0.06, 0.06, [Color("e2543b"), Color("ffc94a"), Color("f58f6c")][n / 2 % 3])
+			_ink_last(k, 0, 0)
 
 
 func _laundry() -> CityMesh:
@@ -1374,6 +1479,13 @@ static func kit(id: String) -> CityMesh:
 			"rack": _rack(k)
 			"cover": _cover(k)
 			"bird": _bird(k)
+			"lean_to": _lean_to(k)
+			"glasshouse": _glasshouse(k)
+			"timetable": _timetable(k)
+			"ticket_post": _ticket_post(k)
+			"hoops": _hoops(k)
+			"litter": _litter(k)
+			"tub": _tub(k)
 		_kit[id] = k
 	return _kit[id]
 
@@ -1431,6 +1543,99 @@ static func _cabinet(k: CityMesh) -> void:
 	k.strut(Vector3(-0.255, 0.85, -0.22), Vector3(-0.21, 0.85, -0.22), 0.025, 0.008, INK, Vector3.BACK)
 	k.strut(Vector3(-0.21, 0.85, -0.22), Vector3(-0.255, 0.77, -0.22), 0.025, 0.008, INK, Vector3.BACK)
 	k.trim_box(t, 0.26, 0.88, -0.205, 0.2, 0.09, 0.015, Color("fff6e2"))
+
+
+## Times of the trams on a post with a small roof, the same on both sides: rows of figures, the next one in amber.
+static func _timetable(k: CityMesh) -> void:
+	var t := Transform3D.IDENTITY
+	var navy := Color("23405e")
+	for x: float in [-0.36, 0.36]:
+		k.box(t, x, 0, 0, 0.07, 1.86, 0.07, INK)
+		k.box(t, x, 0, 0, 0.18, 0.06, 0.24, INK)
+	k.box(t, 0, 0.72, 0, 0.7, 1.0, 0.07, navy)
+	k.box(t, 0, 1.84, 0, 0.98, 0.06, 0.3, Color("2f8086"))
+	for turn: float in [0.0, PI]:
+		var f := _face(turn)
+		_plate(k, f, 0, 0.76, -0.04, 0.6, 0.72, Color("f4efe4"))
+		_plate(k, f, 0, 1.5, -0.04, 0.6, 0.18, Color("2f8086"))
+		CityArena._crest(k, f * Transform3D(Basis(), Vector3(0.2, 1.585, -0.046)), 0.055, 1, Color("fff6e2"))
+		_plate(k, f, -0.08, 1.57, -0.046, 0.3, 0.04, Color("fff6e2"))
+		for n in 6:
+			if n == 1:
+				_plate(k, f, 0, 1.37 - n * 0.11, -0.044, 0.56, 0.09, Color("ffb83d"))
+			for c in 3:
+				_plate(k, f, 0.18 - c * 0.18, 1.4 - n * 0.11, -0.05, 0.12, 0.03, navy)
+
+
+## Reader for the cards of the cup: a leaning head with a lit slot on a coral post, and a ring to hold the queue rope.
+static func _ticket_post(k: CityMesh) -> void:
+	var t := Transform3D.IDENTITY
+	var coral := Color("d9603f")
+	k.box(t, 0, 0, 0, 0.44, 0.06, 0.4, INK)
+	k.box(t, 0, 0.06, 0.04, 0.24, 0.86, 0.18, coral)
+	k.box(t, 0, 0.3, 0.04, 0.26, 0.08, 0.2, Color("fff6e2"))
+	var head := Transform3D(Basis(Vector3.RIGHT, 0.35), Vector3(0, 1.04, 0))
+	k.beam(head, Vector3(0.42, 0.46, 0.2), Color("e9ecee"))
+	k.beam(head, Vector3(0.46, 0.06, 0.24), coral)
+	_plate(k, head, 0, 0.05, -0.105, 0.32, 0.14, Color("23405e"))
+	_plate(k, head * _face(PI), 0, 0.05, -0.105, 0.34, 0.13, Color("23405e"))
+	for n in 3:
+		_plate(k, head * _face(PI), 0, -0.19 + n * 0.045, -0.105, 0.24, 0.02, Color("8b949c"))
+	k.kind = CityMesh.NEON
+	_plate(k, head, 0, 0.09, -0.11, 0.24, 0.05, Color("5fe0e6"))
+	_plate(k, head, 0, -0.15, -0.105, 0.22, 0.035, Color("ffb83d"))
+	k.kind = CityMesh.PAINT
+	for turn: float in [0.0, PI]:
+		_key_mark(k, _face(turn) * Transform3D(Basis(), Vector3(0, 0.62, -0.135 if turn > 0.0 else -0.055)), 0.18, Color("fff6e2"))
+
+
+## Three hoops to lock a bike to, on one rail, with the brass caps the town gives its ironwork.
+static func _hoops(k: CityMesh) -> void:
+	var t := Transform3D.IDENTITY
+	var teal := Color("2f8086")
+	k.box(t, 0, 0, 0, 1.5, 0.05, 0.1, INK)
+	for n in 3:
+		var x := (n - 1) * 0.6
+		var last := Vector3(x, 0.05, -0.3)
+		for i in 7:
+			var a := PI * i / 6
+			var next := Vector3(x, 0.52 + sin(a) * 0.28, -cos(a) * 0.3)
+			k.strut(last, next, 0.055, 0.055, teal, Vector3.RIGHT)
+			last = next
+		k.strut(last, Vector3(x, 0.05, 0.3), 0.055, 0.055, teal, Vector3.RIGHT)
+		k.box(t, x, 0.3, 0, 0.04, 0.05, 0.6, Color("d9a854"))
+		for z: float in [-0.3, 0.3]:
+			k.box(t, x, 0, z, 0.13, 0.05, 0.13, INK)
+
+
+## Litter drum of the stadium: slatted belly, coral lid with a mouth on each side.
+static func _litter(k: CityMesh) -> void:
+	var t := Transform3D.IDENTITY
+	k.cylinder(t, 0.3, 0.3, 0.07, 10, INK)
+	k.cylinder(t.translated(Vector3(0, 0.07, 0)), 0.26, 0.28, 0.68, 10, Color("4d5a63"), false)
+	for n in 10:
+		var a := TAU * (n + 0.5) / 10
+		k.box(Transform3D(Basis(Vector3.UP, a), Vector3(sin(a), 0, cos(a)) * 0.275), 0, 0.1, 0, 0.1, 0.62, 0.035, Color("c98a58"))
+	k.cylinder(t.translated(Vector3(0, 0.75, 0)), 0.31, 0.31, 0.05, 10, INK, false)
+	k.cylinder(t.translated(Vector3(0, 0.8, 0)), 0.29, 0.29, 0.2, 10, Color("d9603f"), false)
+	k.cylinder(t.translated(Vector3(0, 1.0, 0)), 0.32, 0.12, 0.12, 10, Color("d9603f"))
+	for turn: float in [0.0, PI]:
+		_plate(k, _face(turn), 0, 0.84, -0.292, 0.26, 0.11, INK)
+
+
+## Round concrete tub with a small clipped tree-form of leaves and a band in the colours of the cup.
+static func _tub(k: CityMesh) -> void:
+	var t := Transform3D.IDENTITY
+	k.cylinder(t, 0.34, 0.46, 0.5, 10, Color("a9a39a"), false, Color("cfcac0"))
+	k.cylinder(t.translated(Vector3(0, 0.5, 0)), 0.49, 0.49, 0.08, 10, Color("d8d3c9"), false)
+	k.cylinder(t.translated(Vector3(0, 0.26, 0)), 0.415, 0.435, 0.09, 10, Color("d9603f"), false)
+	k.kind = CityMesh.PLAIN
+	k.cylinder(t.translated(Vector3(0, 0.44, 0)), 0.46, 0.46, 0.08, 10, Color("5e4a40"))
+	k.kind = CityMesh.PAINT
+	for n in 3:
+		var a := TAU * n / 3
+		CityBuildings.greens(k, t.translated(Vector3(cos(a) * 0.2, 0.52, sin(a) * 0.2)), 0.42, 10, n)
+	CityBuildings.greens(k, t.translated(Vector3(0, 0.62, 0)), 0.5, 10, 9)
 
 
 ## Twin columns of capsule machines: a globe of toys above, crank and chute below.

@@ -85,14 +85,32 @@ func _cycle(_speed: float) -> float:
 var every := 1
 var _owed := 0.0
 
+const COARSE := 0.1 ## how soon the copies that cast drop to fewer triangles, against the usual 1
+const INK_REACH := 30.0 ## metres past which the line round a figure of the street is under half a pixel wide
+var _casting: Array[MeshInstance3D] = [] ## parts still owed a copy, see cast_coarse()
+var _coarse: Array[MeshInstance3D] = []
 
-## Bodies behind the camera are posed now and then; whoever is on screen moves every frame.
+
+## Bodies behind the camera are posed now and then, and those far down the street on every second or third
+## frame: at that size nobody tells the steps apart. Whoever is near and on screen moves every frame.
 static func every_for(camera: Camera3D, at: Vector3) -> int:
 	if camera == null:
 		return 1
 	var away := at - camera.global_position
 	var distance := away.length()
-	return 8 if distance > 6.0 and away.dot(-camera.global_basis.z) < distance * 0.45 else 1
+	if distance > 6.0 and away.dot(-camera.global_basis.z) < distance * 0.45:
+		return 8
+	return 3 if distance > 40.0 else 2 if distance > 20.0 else 1
+
+
+## Whether a figure there is owed a shadow: near, and either in front of the camera or so close that
+## the shadow could reach into view from behind it.
+static func shadow_for(camera: Camera3D, at: Vector3) -> bool:
+	if camera == null:
+		return false
+	var away := at - camera.global_position
+	var distance := away.length()
+	return distance < 20.0 and (distance < 5.0 or away.dot(-camera.global_basis.z) > distance * 0.4)
 
 
 func _process(delta: float) -> void:
@@ -161,12 +179,50 @@ func _mesh(parent: Node3D, mesh: Mesh, material: Material, at := Vector3.ZERO, s
 	return node
 
 
+## Figures of the street cast through coarse copies of their parts, and through nothing when `on` is false.
+## Every split of the shadow map draws its casters again, so a crowd in full detail costs more there than on
+## screen, and nobody reads the shadow of a passer-by that closely.
+func cast_coarse(on: bool) -> void:
+	if _casting.is_empty() and _coarse.is_empty():
+		for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+			if part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				_coarse.append(part)
+			elif part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and part.mesh:
+				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_casting.append(part)
+	if on: # the copies wait until somebody first comes near
+		for part in _casting:
+			var copy := MeshInstance3D.new()
+			var plain: ArrayMesh = (part.mesh as ArrayMesh).shadow_mesh if part.mesh is ArrayMesh else null
+			copy.mesh = plain if plain else part.mesh
+			copy.lod_bias = COARSE
+			copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			part.add_child(copy)
+			_coarse.append(copy)
+		_casting.clear()
+	for copy in _coarse:
+		copy.visible = on
+
+
+## Draws every figure under `root` with or without its ink line. The line is a second draw of each part:
+## past INK_REACH it is too thin to see, and a street full of people is drawn in half the calls without it.
+static func ink(root: Node, on: bool) -> void:
+	for part: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var mat := part.get_surface_override_material(0) as ShaderMaterial if part.mesh and part.mesh.get_surface_count() > 0 else null
+		if mat and on and mat.has_meta("inked"):
+			part.set_surface_override_material(0, mat.get_meta("inked"))
+		elif mat and not on:
+			part.set_surface_override_material(0, Toon.bare(mat))
+
+
 func _clear() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
 	joints.clear()
 	_rest.clear()
+	_casting.clear()
+	_coarse.clear()
 
 
 ## Adds the turns made by `part` scaled by `weight`.

@@ -12,6 +12,16 @@ var _climb := 0.0 ## vertical speed of a hop
 var _delay := -1.0 ## hops a moment after the player does
 var _hopping := false
 var _player_up := false
+## Tells whether somebody of a girth can stand at a point: `room.call(point, girth, who asks, mind people)`.
+var room := Callable()
+## Tells whether a round body of a girth would touch street kit at a point: `kit.call(point, girth)`.
+var kit := Callable()
+
+## Where it may be set down beside the player, best first: at their right, their left, then behind them.
+const SIDES: Array[Vector3] = [Vector3(1.35, 0, -0.5), Vector3(-1.35, 0, -0.5), Vector3(0.9, 0, 0.9), Vector3(-0.9, 0, 0.9), Vector3(0, 0, 1.2)]
+const REACH := 0.42 ## how far its arms and wings stand out from the middle
+
+var _side := 0 ## which of SIDES it keeps to
 
 
 func setup(target: Node3D) -> void:
@@ -46,8 +56,24 @@ func refresh() -> void:
 	model.play("move")
 
 
+## Set down beside the player at once, on the first side that has room and no wall between them. In a tight
+## corner it comes closer, and with no room at all it stands where the player does: that ground, at least, is free.
 func snap() -> void:
 	global_position = _spot()
+	if room.is_valid() and is_inside_tree():
+		var chest := _target.global_position + Vector3.UP * 0.7
+		var found := false
+		for near: float in [1.0, 0.65, 0.4]:
+			for side in SIDES:
+				var at := _target.global_position + (side * near).rotated(Vector3.UP, _target.model.rotation.y)
+				var between := PhysicsRayQueryParameters3D.create(chest, at + Vector3.UP * 0.7, 1)
+				# At arm's length it also keeps its wings off the street kit; closer in, a clear footing is enough.
+				if not found and room.call(at, 0.3, self, near >= 1.0) and not (near >= 1.0 and kit.is_valid() and kit.call(at, REACH + 0.1)) \
+						and get_world_3d().direct_space_state.intersect_ray(between).is_empty():
+					global_position = at
+					found = true
+		if not found:
+			global_position = _target.global_position
 	_ground = global_position.y
 	_find_ground(1.0)
 	global_position.y = _ground
@@ -80,12 +106,30 @@ func _process(delta: float) -> void:
 
 ## Slides along whatever is in the way.
 func _slide_by(step: Vector3) -> void:
+	step = _round_kit(step)
 	for attempt in 3:
 		var hit := move_and_collide(step)
 		if hit == null:
 			return
 		step = hit.get_remainder().slide(hit.get_normal())
 		step.y = 0.0
+
+
+## Leaves, rims and seats are drawn wider than what is felt: it goes round them, not through. Once among them
+## (set down there for want of a better place) it is free to walk out.
+func _round_kit(step: Vector3) -> Vector3:
+	var pace := step.length()
+	if pace < 0.0005 or not kit.is_valid() or kit.call(global_position, 0.2):
+		return step
+	# With room to spare it keeps its arms and wings off the kit as well; in a narrow place its body is enough.
+	var girth := 0.2 if kit.call(global_position, REACH) else REACH
+	var ahead := step / pace
+	if not kit.call(global_position + ahead * (pace + 0.1), girth):
+		return step
+	for side: Vector3 in [Vector3(ahead.z, 0, -ahead.x), Vector3(-ahead.z, 0, ahead.x)]:
+		if not kit.call(global_position + side * (pace + 0.1), girth):
+			return side * pace
+	return Vector3.ZERO
 
 
 func _find_ground(weight: float) -> void:
@@ -120,5 +164,13 @@ func _hop(delta: float) -> void:
 
 
 func _spot() -> Vector3:
-	var side := Vector3(1.35, 0, -0.5).rotated(Vector3.UP, _target.model.rotation.y)
-	return _target.global_position + side
+	var turn: float = _target.model.rotation.y
+	if kit.is_valid():
+		# At the player's right whenever that is free of street kit by the reach of its arms and wings; if not,
+		# on the side it already keeps, then on the next best.
+		for i: int in [0, _side, 1, 2, 3, 4]:
+			var at := _target.global_position + SIDES[i].rotated(Vector3.UP, turn)
+			if not kit.call(at, REACH + 0.1):
+				_side = i
+				return at
+	return _target.global_position + SIDES[0].rotated(Vector3.UP, turn)

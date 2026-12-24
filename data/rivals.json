@@ -58,7 +58,7 @@
   },
   "intro": "Nothing's biting today. Let's fight a while.",
   "defeat": "You took the bait, and I got the hook.",
-  "look": {
+  "look": {"build": "sturdy", 
    "skin": "c98f63",
    "hair": "buzz",
    "hair_color": "2a2a30",
@@ -169,7 +169,7 @@
   },
   "intro": "Hold still. In this light you're going to lose beautifully.",
   "defeat": "That defeat came out blurry.",
-  "look": {
+  "look": {"build": "adult", 
    "skin": "f0c8a0",
    "hair": "bun",
    "hair_color": "22222c",
@@ -206,7 +206,7 @@
   },
   "intro": "I build walls. Today I'm building one in front of you.",
   "defeat": "Looks like the wall had a door.",
-  "look": {
+  "look": {"build": "sturdy", 
    "skin": "b57b50",
    "hair": "buzz",
    "hair_color": "1f1f26",
@@ -243,7 +243,7 @@
   },
   "intro": "These flowers need to see something exciting.",
   "defeat": "They're applauding you. I am too, a little.",
-  "look": {
+  "look": {"build": "adult", 
    "skin": "f0c8a0",
    "hair": "spiky",
    "hair_color": "b5533c",
@@ -317,7 +317,7 @@
   },
   "intro": "Come here, sweetheart. It won't hurt a bit.",
   "defeat": "Oh, how lovely! I hadn't lost in forty years.",
-  "look": {
+  "look": {"build": "elder", 
    "skin": "f0c8a0",
    "hair": "bun",
    "hair_color": "d8d8e0",
@@ -391,7 +391,7 @@
   },
   "intro": "Act one: your downfall.",
   "defeat": "Act two: mine. What a twist.",
-  "look": {
+  "look": {"build": "adult", 
    "skin": "f0c8a0",
    "hair": "long",
    "hair_color": "7a1f2e",
@@ -428,7 +428,7 @@
   },
   "intro": "I load ships. You weigh less.",
   "defeat": "You unloaded me completely.",
-  "look": {
+  "look": {"build": "sturdy", 
    "skin": "a86f48",
    "hair": "buzz",
    "hair_color": "2a2a30",
@@ -465,7 +465,7 @@
   },
   "intro": "Show me how strong that heart beats.",
   "defeat": "It beats strong. Just like your mother's.",
-  "look": {
+  "look": {"build": "elder", 
    "skin": "f0c8a0",
    "hair": "bun",
    "hair_color": "e4e4ea",
@@ -539,7 +539,7 @@
   },
   "intro": "The shrine is watching. Fight with respect.",
   "defeat": "With all due respect: what a beating.",
-  "look": {
+  "look": {"build": "adult", 
    "skin": "f0c8a0",
    "hair": "long",
    "hair_color": "1f2440",
@@ -616,7 +616,7 @@
   },
   "intro": "I've already stolen something from you. Guess what.",
   "defeat": "It was your time. Here, have it back.",
-  "look": {
+  "look": {"build": "adult", 
    "skin": "f0c8a0",
    "hair": "short",
    "hair_color": "3a2a4a",
@@ -656,7 +656,7 @@
   },
   "intro": "The world is tired of winding. I offer it rest.",
   "defeat": "It's beating. After all this time... it still beats.",
-  "look": {
+  "look": {"build": "adult", 
    "skin": "f0c8a0",
    "hair": "short",
    "hair_color": "e8e8f0",
@@ -718,7 +718,7 @@
   },
   "intro": "Private area. These hearts already have an owner.",
   "defeat": "They're waking up! Fall back!",
-  "look": {
+  "look": {"build": "adult", 
    "skin": "f0c8a0",
    "hair": "short",
    "hair_color": "2a2a30",
@@ -780,7 +780,7 @@
   },
   "intro": "The shrine is sitting on a resonance vein. Move, or I'll move you.",
   "defeat": "I will report that the mountain... resisted.",
-  "look": {
+  "look": {"build": "sturdy", 
    "skin": "b57b50",
    "hair": "buzz",
    "hair_color": "1f1f26",
@@ -842,7 +842,7 @@
   },
   "intro": "...",
   "defeat": "...tick?",
-  "look": {
+  "look": {"build": "adult", 
    "skin": "f0c8a0",
    "hair": "short",
    "hair_color": "e8e8f0",

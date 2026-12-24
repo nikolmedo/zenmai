@@ -11,23 +11,32 @@ var partner: KarakuriModel ## their own karakuri, if any
 var _route := PackedVector3Array()
 var _next := 0
 var _speed := 1.2
-var _shaded := true
+var _shaded := false
+var _inked := true
 var _go := 1.0 ## share of the walking pace; less while somebody is in the way
 var _held := 0.0 ## seconds spent waiting for the way to clear
 var _dodge := 0.0 ## seconds left of walking round whoever would not move
 var _side := 1.0 ## and the side taken for it
+var _tight := 0.0 ## seconds the karakuri keeps behind them, for want of room at their side
+var _looked := 0.0 ## seconds until the room at their side is looked at again
+## Tells whether somebody of a girth can stand at a point: `room.call(point, girth, who asks, mind people)`.
+var room := Callable()
 var _body_shape: CollisionShape3D
 var _partner_shape: CollisionShape3D
 
 const REACH := 2.6 ## metres ahead a stroller minds
 const STOP := 1.0 ## and the distance kept from whoever stands there
 const PATIENCE := 1.4 ## seconds before walking round them
+## Where their karakuri may stand, best first: at their right, at their left, then behind either shoulder.
+const SIDES: Array[Vector3] = [Vector3(0.95, 0, 0.15), Vector3(-0.95, 0, 0.15), Vector3(0.6, 0, 0.95), Vector3(-0.6, 0, 0.95), Vector3(0.1, 0, 1.15)]
+const BEHIND := Vector3(0.25, 0.0, 1.3) ## clear of the heel that swings back and of its own arms
 
 
 func setup(display_name: String, look: Dictionary) -> void:
 	npc_name = display_name
 	add_child(model)
 	model.build(look)
+	model.cast_coarse(false)
 	model.play("idle")
 	_body_shape = _add_collider(self, 0.28, 1.6, 0.8)
 
@@ -37,6 +46,8 @@ func bring(families: Dictionary, color: Color) -> void:
 	partner = KarakuriModel.new()
 	add_child(partner)
 	partner.build(families, color)
+	partner.cast_coarse(false)
+	ActorRig.ink(partner, _inked)
 	partner.play("move" if _route.size() > 1 else "idle")
 	_partner_shape = _add_collider(partner, 0.26, 1.1, 0.55)
 	_place_partner(1.0)
@@ -57,13 +68,37 @@ func _add_collider(parent: Node3D, radius: float, height: float, y: float) -> Co
 	return shape
 
 
-## The karakuri keeps to their right, or falls in behind while they squeeze past somebody.
+## Call once this person stands where they belong: their karakuri takes a side that is free.
+func settle() -> void:
+	_place_partner(1.0)
+
+
+## True for somebody who keeps to one spot.
+func stays() -> bool:
+	return _route.size() <= 1
+
+
+## True when a body of that girth has room at `spot`, given in this person's own frame. On the move only the town
+## is looked at: people are minded by giving way.
+func _room(spot: Vector3, girth: float, people := true) -> bool:
+	return not room.is_valid() or room.call(to_global(spot), girth, self, people)
+
+
+## The karakuri keeps to their right, or falls in behind while they squeeze past somebody or a wall is in the way.
+## Set down at once (`weight` 1), it takes the first side with room for it.
 func _place_partner(weight: float, behind := false) -> void:
 	if partner == null:
 		return
 	var turn := model.rotation.y
-	var slot := (Vector3(0.2, 0.0, 1.0) if behind else Vector3(0.95, 0.0, 0.15)).rotated(Vector3.UP, turn)
-	if weight < 1.0 and Traffic.near(global_position + slot, 0.9): # somebody stands where it would go
+	var slot := (BEHIND if behind else SIDES[0]).rotated(Vector3.UP, turn)
+	if weight >= 1.0 and not behind:
+		var found := false
+		for side in SIDES:
+			if not found and _room(side.rotated(Vector3.UP, turn), 0.3):
+				slot = side.rotated(Vector3.UP, turn)
+				found = true
+		partner.visible = found or _route.size() > 1 # no room on any side of somebody who stays: it waits elsewhere
+	if weight < 1.0 and Traffic.near(to_global(slot), 0.9): # somebody stands where it would go
 		return
 	partner.position = partner.position.lerp(slot, weight)
 	partner.rotation.y = lerp_angle(partner.rotation.y, turn, weight)
@@ -76,6 +111,11 @@ func stroll(route: PackedVector3Array, offset: int) -> void:
 	_speed = randf_range(1.0, 1.5)
 	position = route[offset % route.size()]
 	model.play("move")
+	Traffic.walk(self)
+
+
+func _exit_tree() -> void:
+	Traffic.leave(self)
 
 
 func face(point: Vector3) -> void:
@@ -92,13 +132,16 @@ func _process(delta: float) -> void:
 	if _body_shape:
 		_body_shape.disabled = not near
 	if _partner_shape:
-		_partner_shape.disabled = not near
-	# Far away nobody misses their shadow, and it costs as much as drawing them again.
-	if near and _shaded != (distance < 20.0):
-		_shaded = distance < 20.0
-		for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-			if part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and not part.has_meta("no_shadow"):
-				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shaded else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_partner_shape.disabled = not near or not partner.visible
+	# Far away or behind the camera nobody misses their shadow, and it costs as much as drawing them again.
+	if near and _shaded != ActorRig.shadow_for(camera, global_position):
+		_shaded = not _shaded
+		model.cast_coarse(_shaded)
+		if partner:
+			partner.cast_coarse(_shaded)
+	if near and _inked != (distance < ActorRig.INK_REACH):
+		_inked = not _inked
+		ActorRig.ink(self, _inked)
 	model.set_process(near)
 	model.every = ActorRig.every_for(camera, global_position)
 	if partner:
@@ -148,7 +191,16 @@ func _process(delta: float) -> void:
 	model.travel(delta, pace, turning)
 	if partner:
 		partner.travel(delta, pace, turning)
-		_place_partner(minf(1.0, delta * 4.0), _dodge > 0.0)
+		# A planter, a lamp or a rail on their right, here or a few steps on: the karakuri falls in behind in time.
+		_looked -= delta
+		if _looked <= 0.0:
+			_looked = 0.15
+			var blocked := false
+			for on: float in [-0.7, 0.0, 0.7, 1.4]:
+				blocked = blocked or not _room((SIDES[0] + Vector3(0, 0, -on)).rotated(Vector3.UP, model.rotation.y), 0.3, false)
+			# Through a corner it tucks in as well: its side would sweep over ground nobody looked at.
+			_tight = 0.5 if blocked or absf(turning) > 0.6 else maxf(_tight - 0.15, 0.0)
+		_place_partner(minf(1.0, delta * (6.0 if _tight > 0.0 else 4.0)), _dodge > 0.0 or _tight > 0.0)
 
 
 ## Heading that passes whoever stands ahead on one side: +1 to the left.
@@ -156,11 +208,13 @@ func _round(ahead: Vector3, side: float) -> Vector3:
 	return (ahead * 0.2 + Vector3(ahead.z, 0, -ahead.x) * side).normalized()
 
 
-## True when no wall, railing or shop front stands within a step that way.
+## True when no wall, railing or shop front stands within a step that way, nor a post or a planter half a step on.
 func _open(heading: Vector3) -> bool:
 	var from := global_position + Vector3(0, 0.6, 0)
 	var ray := PhysicsRayQueryParameters3D.create(from, from + heading * 1.1, 1)
-	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		return false
+	return not room.is_valid() or room.call(global_position + heading * 0.55, 0.28, self, false)
 
 
 ## Metres clear ahead of this person and of the karakuri at their side.

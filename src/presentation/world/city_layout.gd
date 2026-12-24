@@ -440,10 +440,11 @@ func _place_walks() -> void:
 	_walk(PackedVector2Array([Vector2(21, 30.5), Vector2(55, 30.5), Vector2(55, 57), Vector2(21, 57)]))
 	var loop := PackedVector2Array()
 	for z in range(-56, 80, 4):
-		loop.append(canal_offset(z, 10.75))
+		# A step off the house fronts, clear of their bays and sills, and round the end posts of the middle bridge.
+		loop.append(canal_offset(z, 10.35 if z != 0 else 11.3))
 	loop.append_array([Vector2(16, 84), Vector2(-9, 84)])
 	for z in range(76, -60, -4):
-		loop.append(canal_offset(z, -10.75))
+		loop.append(canal_offset(z, -10.35 if z != 0 else -11.3))
 	loop.append_array([Vector2(-32, -66), Vector2(-7, -66)])
 	_walk(loop)
 	_walk(PackedVector2Array([Vector2(-104, 29), Vector2(-10, 29), Vector2(-10, 31), Vector2(-104, 31)]))

@@ -4,6 +4,7 @@ extends RefCounted
 
 static var _heeded: Array[Node3D] = []
 static var _riders: Array[Node3D] = []
+static var _walkers: Array[Node3D] = []
 
 
 static func heed(bodies: Array[Node3D]) -> void:
@@ -32,6 +33,26 @@ static func way(from: Vector3, ahead: Vector3, reach: float, half: float) -> flo
 		if along > -0.15 and along < free and absf(to.x * ahead.z - to.z * ahead.x) < half:
 			free = maxf(along, 0.0)
 	return free
+
+
+static func walk(walker: Node3D) -> void:
+	_walkers.append(walker)
+
+
+static func leave(walker: Node3D) -> void:
+	_walkers.erase(walker)
+
+
+## True when a stroller is crossing within `radius` of `point`. They walk on, so whoever rides only has to wait;
+## hidden ones stand still, and nobody waits for them.
+static func walker_near(point: Vector3, radius: float) -> bool:
+	for other in _walkers:
+		if not other.visible:
+			continue
+		var to := other.global_position - point
+		if to.x * to.x + to.z * to.z < radius * radius:
+			return true
+	return false
 
 
 static func ride(rider: Node3D) -> void:

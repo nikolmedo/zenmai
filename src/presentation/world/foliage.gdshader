@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 // Leaf clumps in three flat tones. Faces with UV2 = 1 are cards cut by the leaf texture
 // (r: leaf tone, a: shape); everything else is the solid core behind them.
+// TANGENT points to the middle of the card or clump, UV2.y metres away.
 uniform sampler2D leaves : repeat_disable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 haze : source_color = vec3(0.706, 0.878, 0.949);
@@ -11,6 +12,12 @@ varying vec3 place;
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	place = w;
+	// Whatever comes within a step or two of the eye draws in towards its own middle, so no leaf fills the view.
+	// The shadow map looks from far off, so shadows keep the whole crown.
+	vec3 inward = TANGENT * UV2.y;
+	vec3 middle = (MODEL_MATRIX * vec4(VERTEX + inward, 1.0)).xyz;
+	float away = distance(middle, INV_VIEW_MATRIX[3].xyz) - (UV2.x > 0.99 ? 0.0 : UV2.y);
+	VERTEX += inward * (1.0 - smoothstep(0.9, 2.8, away)) * step(0.001, UV2.y);
 	float k = clamp(VERTEX.y * 0.35, 0.0, 1.0);
 	VERTEX.xz += vec2(sin(TIME * 1.3 + w.x * 0.6 + w.y), cos(TIME * 1.1 + w.z * 0.7)) * sway * k;
 }
@@ -19,7 +26,14 @@ void fragment() {
 	float tone = 0.5;
 	if (UV2.x > 0.99) {
 		vec4 leaf = texture(leaves, UV, -0.7);
-		if (leaf.a < 0.42) {
+		float cut = 0.42;
+		if (PROJECTION_MATRIX[3][3] == 0.0 && VERTEX.z > -20.0) {
+			// A card seen along its plane is only a smear: close by it gives way to its neighbours.
+			vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+			float edge_on = 1.0 - smoothstep(0.14, 0.30, abs(dot(face, normalize(VERTEX))));
+			cut += 0.62 * edge_on * (1.0 - smoothstep(12.0, 20.0, -VERTEX.z));
+		}
+		if (leaf.a < cut) {
 			discard;
 		}
 		tone = leaf.r / max(leaf.a, 0.01);

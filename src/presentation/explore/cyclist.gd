@@ -1,6 +1,6 @@
 class_name Cyclist
 extends Node3D
-## A person riding a bicycle along a closed route. Corners are rounded inside the route, never outside it.
+## A person riding a bicycle or a cargo trike along a closed route. Corners are rounded inside the route, never outside it.
 
 const SIGHT := 60.0 ## metres from the camera beyond which it is neither drawn nor moved
 const WHEEL := 0.31
@@ -11,6 +11,8 @@ const CORNER := 3.0 ## metres before a corner where the turn begins
 const LOOK := 7.0 ## metres of road ahead that have to be clear to keep the pace
 const HALT := 1.8 ## distance kept from whoever stands on it
 const BRAKE := 3.0 ## metres per second squared of an unhurried stop
+const TRIKE_FRONT := Vector3(0.4, WHEEL, -0.8) ## right front wheel of a trike, either side of its box
+const TRIKE_ROOM := 0.7 ## metres a trike reaches further ahead than a bicycle, box and all
 
 static var _cache := {}
 static var _lock := Mutex.new()
@@ -25,26 +27,32 @@ var _along := 0.0
 var _pace := 0.0
 var _heading := 0.0
 var _lean := 0.0
-var _shaded := true
+var _shaded := false
+var _inked := true
+var _cargo := false
 var _body_shape: CollisionShape3D
 
 
 ## Builds the meshes ahead of time. Safe on a worker thread.
-static func prepare(look: Dictionary, color: Color) -> void:
+static func prepare(look: Dictionary, color: Color, cargo := false) -> void:
 	HumanModel.prepare(look)
-	for part: String in ["frame", "wheel", "crank"]:
+	for part: String in ["trike" if cargo else "frame", "wheel", "crank"]:
 		_part(part, color)
 
 
-func setup(look: Dictionary, route: PackedVector3Array, color: Color) -> void:
+func setup(look: Dictionary, route: PackedVector3Array, color: Color, cargo := false) -> void:
+	_cargo = cargo
+	if cargo:
+		speed = randf_range(2.7, 3.2)
 	add_child(model)
 	model.build(look)
+	model.cast_coarse(false)
 	model.play("ride")
 	var size: float = model.joints.rig.scale.y
 	add_child(_bike)
 	_bike.scale = Vector3.ONE * size
-	_attach(_bike, "frame", color)
-	for at: Vector3 in [REAR, FRONT]:
+	_attach(_bike, "trike" if cargo else "frame", color)
+	for at: Vector3 in [REAR, TRIKE_FRONT, TRIKE_FRONT * Vector3(-1, 1, 1)] if cargo else [REAR, FRONT]:
 		var wheel := Node3D.new()
 		wheel.position = at
 		_bike.add_child(wheel)
@@ -61,9 +69,9 @@ func setup(look: Dictionary, route: PackedVector3Array, color: Color) -> void:
 	body.collision_mask = 0
 	_body_shape = CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.55, 1.5, 1.55)
+	box.size = Vector3(0.95, 1.5, 2.1) if cargo else Vector3(0.55, 1.5, 1.55)
 	_body_shape.shape = box
-	_body_shape.position = Vector3(0, 0.78, -0.05)
+	_body_shape.position = Vector3(0, 0.78, -0.25 if cargo else -0.05)
 	body.add_child(_body_shape)
 	add_child(body)
 	Traffic.ride(self)
@@ -109,11 +117,14 @@ func _process(delta: float) -> void:
 		_body_shape.disabled = not near
 	model.set_process(near)
 	model.every = ActorRig.every_for(camera, global_position)
-	if near and _shaded != (distance < 20.0):
-		_shaded = distance < 20.0
-		for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-			if part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and not part.has_meta("no_shadow"):
-				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shaded else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if near and _shaded != ActorRig.shadow_for(camera, global_position):
+		_shaded = not _shaded
+		model.cast_coarse(_shaded)
+		for part: MeshInstance3D in _bike.find_children("*", "MeshInstance3D", true, false):
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shaded else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if near and _inked != (distance < ActorRig.INK_REACH):
+		_inked = not _inked
+		ActorRig.ink(self, _inked)
 	# Keeps riding while hidden, at no cost, or it would wait out of sight for ever.
 	if near:
 		_place(delta)
@@ -134,7 +145,7 @@ func _place(delta: float) -> void:
 	var bend := absf(angle_difference(want, atan2(-further.x, -further.z)))
 	_pace = lerpf(_pace, speed * clampf(1.0 - bend * 0.55, 0.45, 1.0), 1.0 - exp(-delta * 2.5))
 	# Brakes for whoever is on the road ahead, and waits until they move.
-	var room := _room(length)
+	var room := _room(length) - (TRIKE_ROOM if _cargo else 0.0)
 	if room < LOOK:
 		var limit := sqrt(2.0 * BRAKE * maxf(room - HALT, 0.0))
 		_pace = 0.0 if room < HALT - 0.4 else minf(_pace, maxf(limit, _pace - 9.0 * delta))
@@ -142,7 +153,8 @@ func _place(delta: float) -> void:
 	_heading = lerp_angle(from, want, 1.0 - exp(-delta * 9.0)) if delta > 0.0 else want
 	var turning := angle_difference(from, _heading) / delta if delta > 0.0 else 0.0
 	# A turning bike leans until gravity balances the turn.
-	_lean = lerpf(_lean, clampf(atan(_pace * turning / 9.8), -0.4, 0.4), 1.0 - exp(-delta * 5.0))
+	if not _cargo:
+		_lean = lerpf(_lean, clampf(atan(_pace * turning / 9.8), -0.4, 0.4), 1.0 - exp(-delta * 5.0))
 	var slope := atan2(ahead.y, Vector2(ahead.x, ahead.z).length())
 	position = here
 	rotation = Vector3(slope, _heading, _lean)
@@ -156,13 +168,13 @@ func _place(delta: float) -> void:
 
 ## Metres of the route ahead with nobody on them.
 func _room(length: float) -> float:
-	if not Traffic.near(position, LOOK + 1.0) and not Traffic.rider_near(self, position, LOOK + 2.5):
+	if not Traffic.near(position, LOOK + 1.0) and not Traffic.rider_near(self, position, LOOK + 2.5) and not Traffic.walker_near(position, LOOK + 1.0):
 		return INF
 	var d := 0.4
 	while d < LOOK:
 		var spot := _path.sample_baked(fposmod(_along + d, length), true)
 		# A bike waiting ahead is as long as this one, so it is given more room than a person.
-		if Traffic.near(spot, 0.8) or Traffic.rider_near(self, spot, 1.3):
+		if Traffic.near(spot, 1.0 if _cargo else 0.8) or Traffic.rider_near(self, spot, 1.3) or Traffic.walker_near(spot, 0.9):
 			return d
 		d += 0.4
 	return INF
@@ -172,11 +184,12 @@ func _attach(parent: Node3D, part: String, color: Color) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = _part(part, color)
 	node.set_surface_override_material(0, Toon.material(Color.WHITE, {"outline": 1.8, "calm": 0.03, "gloss": 0.35, "rim": 0.1}))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # until somebody is near enough to see its shadow
 	parent.add_child(node)
 
 
 static func _part(part: String, color: Color) -> ArrayMesh:
-	var key := part + (color.to_html() if part == "frame" else "")
+	var key := part + (color.to_html() if part in ["frame", "trike"] else "")
 	_lock.lock()
 	var known: ArrayMesh = _cache.get(key)
 	_lock.unlock()
@@ -186,6 +199,8 @@ static func _part(part: String, color: Color) -> ArrayMesh:
 	match part:
 		"frame":
 			_frame(k, color)
+		"trike":
+			_trike(k, color)
 		"wheel":
 			_wheel(k)
 		"crank":
@@ -204,11 +219,10 @@ static func _bar(k: MeshKit, points: PackedVector3Array, r: float, color: Color)
 	k.tube(points, radii, color, 1.0, Vector3.RIGHT if absf((points[1] - points[0]).normalized().x) < 0.9 else Vector3.UP, 8, 3 if points.size() > 2 else 1)
 
 
-## City bike: low step-through frame, mudguards, rack, basket and lamp.
-static func _frame(k: MeshKit, color: Color) -> void:
+## What a bike and a trike share: the frame from the head tube back, saddle, rack, rear mudguard and chain guard.
+static func _rear_half(k: MeshKit, color: Color) -> void:
 	var dark := Color("322e38")
 	var steel := Color("c3ccdb")
-	var cream := Color("f6ead2")
 	var crank := HumanModel.CRANK
 	var seat := HumanModel.SADDLE + Vector3(0, -0.13, 0.03)
 	var neck := Vector3(0, 0.74, -0.4)
@@ -221,28 +235,47 @@ static func _frame(k: MeshKit, color: Color) -> void:
 		var side := Vector3(s * 0.045, 0, 0)
 		_bar(k, [crank + side * 0.6, REAR + side], 0.0095, color)
 		_bar(k, [seat + Vector3(s * 0.012, -0.16, -0.02), REAR + side], 0.0085, color)
+		var grip := HumanModel.GRIP * Vector3(s, 1, 1)
+		_bar(k, [grip + Vector3(0, 0.006, -0.05), grip + Vector3(s * 0.004, -0.004, 0.06)], 0.0155, dark)
+		_bar(k, [REAR + side + Vector3(0, 0.0, 0.02), REAR + Vector3(s * 0.05, 0.36, 0.1)], 0.006, steel)
+		_bar(k, [REAR + Vector3(s * 0.05, 0.36, -0.12), REAR + Vector3(s * 0.05, 0.36, 0.2)], 0.007, steel)
+	for z: float in [-0.1, 0.0, 0.1, 0.19]:
+		_bar(k, [REAR + Vector3(-0.055, 0.362, z), REAR + Vector3(0.055, 0.362, z)], 0.006, steel)
+	_guard(k, REAR, -40.0, 100.0, color)
+	# Saddle: wide at the back, narrow nose.
+	k.rbox(seat + Vector3(0, 0.012, 0.045), Vector3(0.17, 0.05, 0.13), 0.022, dark, Vector3.ZERO, Vector2(0.84, 0.86))
+	k.rbox(seat + Vector3(0, 0.014, -0.06), Vector3(0.062, 0.042, 0.17), 0.019, dark)
+	k.ball(REAR + Vector3(0, 0.33, 0.215), Vector3(0.022, 0.022, 0.014), Color("e2543b"), Vector3.ZERO, 10)
+	# Chain guard on the right.
+	k.rbox(Vector3(0.05, 0.3, 0.2), Vector3(0.012, 0.075, 0.44), 0.005, Color("f6ead2"))
+
+
+## Mudguard hugging a wheel between two angles, measured from the top backwards.
+static func _guard(k: MeshKit, hub: Vector3, from: float, to: float, color: Color) -> void:
+	var arc := PackedVector3Array()
+	var size := PackedFloat32Array()
+	for i in 9:
+		var a := deg_to_rad(lerpf(from, to, i / 8.0))
+		arc.append(hub + Vector3(0, cos(a), sin(a)) * (WHEEL + 0.03))
+		size.append(0.03)
+	k.tube(arc, size, color, 0.28, Vector3.UP, 8, 1)
+
+
+## City bike: low step-through frame, mudguards, rack, basket and lamp.
+static func _frame(k: MeshKit, color: Color) -> void:
+	var dark := Color("322e38")
+	var steel := Color("c3ccdb")
+	var cream := Color("f6ead2")
+	var neck := Vector3(0, 0.74, -0.4)
+	_rear_half(k, color)
+	_guard(k, FRONT, -65.0, 75.0, color)
+	for s: float in [-1.0, 1.0]:
+		var side := Vector3(s * 0.045, 0, 0)
 		_bar(k, [neck + side + Vector3(0, -0.1, -0.02), FRONT + side + Vector3(0, 0.12, 0.045), FRONT + side], 0.011, steel)
 		# Handlebar swept back to the grips.
 		var grip := HumanModel.GRIP * Vector3(s, 1, 1)
 		_bar(k, [neck + Vector3(0, 0.2, 0.02), Vector3(s * 0.12, grip.y + 0.015, neck.z - 0.01), grip + Vector3(0, 0.006, -0.05), grip], 0.0095, steel)
-		_bar(k, [grip + Vector3(0, 0.006, -0.05), grip + Vector3(s * 0.004, -0.004, 0.06)], 0.0155, dark)
-		_bar(k, [REAR + side + Vector3(0, 0.0, 0.02), REAR + Vector3(s * 0.05, 0.36, 0.1)], 0.006, steel)
-		_bar(k, [REAR + Vector3(s * 0.05, 0.36, -0.12), REAR + Vector3(s * 0.05, 0.36, 0.2)], 0.007, steel)
 	_bar(k, [neck, neck + Vector3(0, 0.21, 0.02)], 0.013, steel)
-	for z: float in [-0.1, 0.0, 0.1, 0.19]:
-		_bar(k, [REAR + Vector3(-0.055, 0.362, z), REAR + Vector3(0.055, 0.362, z)], 0.006, steel)
-	# Mudguards hug the wheels.
-	for guard: Array in [[REAR, -40.0, 100.0], [FRONT, -65.0, 75.0]]:
-		var arc := PackedVector3Array()
-		var size := PackedFloat32Array()
-		for i in 9:
-			var a := deg_to_rad(lerpf(guard[1], guard[2], i / 8.0))
-			arc.append(guard[0] + Vector3(0, cos(a), sin(a)) * (WHEEL + 0.03))
-			size.append(0.03)
-		k.tube(arc, size, color, 0.28, Vector3.UP, 8, 1)
-	# Saddle: wide at the back, narrow nose.
-	k.rbox(seat + Vector3(0, 0.012, 0.045), Vector3(0.17, 0.05, 0.13), 0.022, dark, Vector3.ZERO, Vector2(0.84, 0.86))
-	k.rbox(seat + Vector3(0, 0.014, -0.06), Vector3(0.062, 0.042, 0.17), 0.019, dark)
 	# Basket with a cream lining band, lamp below it.
 	var basket := Vector3(0, 0.86, -0.57)
 	k.rbox(basket, Vector3(0.29, 0.19, 0.2), 0.026, Color("a9733f"), Vector3.ZERO, Vector2(1.14, 1.12))
@@ -252,9 +285,51 @@ static func _frame(k: MeshKit, color: Color) -> void:
 		k.rbox(basket + Vector3(0, y, 0), Vector3(0.31 + y * 0.2, 0.014, 0.219 + y * 0.13), 0.006, Color("7c5230"))
 	k.ball(Vector3(0, 0.68, -0.49), Vector3(0.036, 0.036, 0.034), steel, Vector3.ZERO, 12)
 	k.ball(Vector3(0, 0.68, -0.512), Vector3(0.027, 0.027, 0.02), cream, Vector3.ZERO, 12)
-	k.ball(REAR + Vector3(0, 0.33, 0.215), Vector3(0.022, 0.022, 0.014), Color("e2543b"), Vector3.ZERO, 10)
-	# Chain guard on the right.
-	k.rbox(Vector3(0.05, 0.3, 0.2), Vector3(0.012, 0.075, 0.44), 0.005, cream)
+
+
+## Delivery trike: a slatted wooden box of parcels between two front wheels, pushed by its handlebar.
+static func _trike(k: MeshKit, color: Color) -> void:
+	var dark := Color("322e38")
+	var steel := Color("c3ccdb")
+	var cream := Color("f6ead2")
+	var wood := Color("cf9152")
+	var hold := Vector3(0, 0.62, -0.82)
+	_rear_half(k, color)
+	_bar(k, [Vector3(0, 0.66, -0.4), Vector3(0, 0.4, -0.52)], 0.022, color)
+	_bar(k, [TRIKE_FRONT * Vector3(-1, 1, 1), TRIKE_FRONT], 0.017, dark)
+	k.rbox(hold + Vector3(0, -0.2, 0), Vector3(0.62, 0.05, 0.74), 0.014, dark)
+	k.rbox(hold, Vector3(0.6, 0.36, 0.72), 0.02, wood, Vector3.ZERO, Vector2(1.08, 1.06))
+	for y: float in [-0.07, 0.05]:
+		k.rbox(hold + Vector3(0, y, 0), Vector3(0.625 + y * 0.12, 0.012, 0.745 + y * 0.1), 0.004, wood.darkened(0.35))
+	k.rbox(hold + Vector3(0, 0.17, 0), Vector3(0.68, 0.045, 0.79), 0.016, color)
+	k.rbox(hold + Vector3(0, 0.186, 0), Vector3(0.6, 0.02, 0.71), 0.006, dark)
+	# Painted panel with a parcel tied in a cross, on both flanks and on the front.
+	for face: Array in [[Vector3(0.312, -0.01, 0), 90.0], [Vector3(-0.312, -0.01, 0), -90.0], [Vector3(0, -0.01, -0.374), 180.0]]:
+		var turn := Vector3(0, face[1], 0)
+		var out: Vector3 = Vector3(0, 0, 0.007).rotated(Vector3.UP, deg_to_rad(face[1]))
+		k.rbox(hold + face[0], Vector3(0.4, 0.22, 0.012), 0.005, cream, turn)
+		k.rbox(hold + face[0] + out, Vector3(0.13, 0.13, 0.01), 0.004, color, turn)
+		k.rbox(hold + face[0] + out * 1.7, Vector3(0.13, 0.018, 0.01), 0.003, cream, turn)
+		k.rbox(hold + face[0] + out * 1.7, Vector3(0.018, 0.13, 0.01), 0.003, cream, turn)
+	# Load: parcels, a crate of oranges and a roll of cloth.
+	k.rbox(hold + Vector3(-0.14, 0.27, 0.16), Vector3(0.28, 0.2, 0.3), 0.012, Color("b98a5a"), Vector3(0, 6, 0))
+	k.rbox(hold + Vector3(-0.14, 0.27, 0.16), Vector3(0.05, 0.206, 0.306), 0.004, cream, Vector3(0, 6, 0))
+	k.rbox(hold + Vector3(-0.13, 0.42, 0.17), Vector3(0.2, 0.11, 0.2), 0.01, Color("d9b98a"), Vector3(0, -12, 0))
+	k.rbox(hold + Vector3(0.15, 0.24, -0.17), Vector3(0.24, 0.13, 0.28), 0.01, wood.darkened(0.2))
+	for i in 6:
+		k.ball(hold + Vector3(0.09 + 0.115 * (i % 2), 0.325, -0.26 + 0.09 * (i / 2)), Vector3.ONE * 0.05, Color("f0913c"), Vector3.ZERO, 10)
+	k.tube([hold + Vector3(-0.24, 0.24, -0.24), hold + Vector3(0.0, 0.25, -0.27)], [0.055, 0.055], Color("5b86a8"), 1.0, Vector3.UP, 10, 1)
+	k.tube([hold + Vector3(0.12, 0.25, 0.2), hold + Vector3(0.24, 0.25, 0.2)], [0.07, 0.07], cream, 1.0, Vector3.UP, 10, 1)
+	for s: float in [-1.0, 1.0]:
+		_guard(k, TRIKE_FRONT * Vector3(s, 1, 1), -70.0, 80.0, color)
+		var grip := HumanModel.GRIP * Vector3(s, 1, 1)
+		_bar(k, [Vector3(s * 0.24, 0.72, -0.43), Vector3(s * 0.23, grip.y - 0.03, -0.41), grip + Vector3(0, 0.006, -0.05), grip], 0.0115, steel)
+		k.ball(hold + Vector3(s * 0.24, -0.13, -0.385), Vector3(0.036, 0.036, 0.024), cream, Vector3.ZERO, 12)
+	_bar(k, [Vector3(-0.23, 0.9, -0.415), Vector3(0.23, 0.9, -0.415)], 0.0095, steel)
+	# Pennant on a whip, so it is seen over parked things.
+	_bar(k, [Vector3(-0.24, 0.5, 0.42), Vector3(-0.24, 1.75, 0.46)], 0.006, steel)
+	_bar(k, [Vector3(-0.24, 0.52, 0.42), Vector3(-0.05, 0.6, 0.42)], 0.006, steel)
+	k.plate([Vector2(0, 0), Vector2(0, 0.17), Vector2(0.24, 0.085)], 0.008, color, MeshKit.at(Vector3(-0.24, 1.57, 0.46), Vector3(0, -90, 0)), 1, 0.003)
 
 
 static func _wheel(k: MeshKit) -> void:

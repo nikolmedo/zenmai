@@ -8,6 +8,11 @@ var _layout: CityLayout
 var _city: CityBuilder
 
 
+const STEP := 0.4 ## width of the strips a front is read in
+
+var _fronts: Array[Dictionary] = []
+
+
 func _init(layout: CityLayout, city: CityBuilder) -> void:
 	_layout = layout
 	_city = city
@@ -30,6 +35,96 @@ func build(drawn: Array[CityMesh]) -> void:
 	_shrine()
 	_limits()
 	_match_drawn(drawn)
+	_front_kit()
+
+
+## What a building shows proud of its front stands in the way as a whole: the sill of a showcase, a counter of
+## stock, a plinth with a robot on it, a bay window, the pilasters. Each stretch of it gets a box from the pavement
+## to above the head, read off the drawn front itself, so nobody ends up among the goods or behind the glass line.
+## The reading takes a while and touches nothing but the finished meshes: CityBuilder runs it on a worker thread
+## while it makes them, and `build` then only sets the boxes down.
+func measure_fronts(drawn: Array) -> void:
+	# The town on a coarse grid: which fronts each square of it may show something of.
+	const SQUARE := 2.0
+	const ACROSS := 140
+	var fronts := _fronts
+	var seen := PackedByteArray()
+	seen.resize(ACROSS * 130)
+	var by_square := {}
+	for lot in _layout.lots:
+		if lot.kind != "ramen": # its counter is the stall itself, and people sit at it
+			var t := lot.transform()
+			var proud := PackedFloat32Array()
+			proud.resize(ceili(lot.width / STEP))
+			var half := lot.width * 0.5
+			for along in range(-ceili(half) - 1, ceili(half) + 2):
+				for out: float in [-1.9, -0.9, 0.1, 0.8]:
+					var p := t * Vector3(clampf(along, -half - 0.8, half + 0.8), 0, out)
+					var square := clampi(int((p.x + 140.0) / SQUARE), 0, ACROSS - 1) + clampi(int((p.z + 120.0) / SQUARE), 0, 129) * ACROSS
+					if not by_square.has(square):
+						by_square[square] = PackedInt32Array()
+						seen[square] = 1
+					if not fronts.size() in by_square[square]:
+						by_square[square].append(fronts.size())
+			fronts.append({"at": t, "back": t.affine_inverse(), "half": half, "proud": proud, "open": lot.kind in ["workshop", "bazaar", "boutique", "clinic"]})
+	for k in drawn:
+		for mesh: CityMesh in [k, k.fine_mesh]:
+			if mesh == null:
+				continue
+			var verts := mesh.verts
+			# Face by face: a long sill has corners at its ends only, and stands in the way all along.
+			for q in range(0, verts.size() - 3, 4):
+				var first := verts[q]
+				if first.y > 2.4 or first.x < -139.0 or first.x > 139.0 or first.z < -119.0 or first.z > 139.0:
+					continue
+				var square := int((first.x + 140.0) / SQUARE) + int((first.z + 120.0) / SQUARE) * ACROSS
+				if seen[square] == 0:
+					continue
+				for index: int in by_square[square]:
+					var front := fronts[index]
+					var low := Vector3(INF, INF, INF)
+					var high := -low
+					for c in 4:
+						var at: Vector3 = front.back * verts[q + c]
+						low = low.min(at)
+						high = high.max(at)
+					var half: float = front.half
+					# Only what grows out of the wall: a rail or a kerb a step away leaves a way through.
+					if high.y < 0.3 or low.y > 1.5 or low.z > -0.12 or low.z < -1.3 or high.z < -0.1 or high.x < -half or low.x > half:
+						continue
+					var proud: PackedFloat32Array = front.proud
+					for i in range(maxi(int((low.x + half) / STEP), 0), mini(int((high.x + half) / STEP), proud.size() - 1) + 1):
+						proud[i] = maxf(proud[i], -low.z)
+					front.proud = proud
+	for front in fronts:
+		var half: float = front.half
+		var proud: PackedFloat32Array = front.proud
+		# The doorways of the shops stay as wide as they are drawn: whoever goes in walks up the middle. Nobody
+		# goes into a house: its frame is felt, its step and its mat are walked over.
+		var kept := 0.0 if front.open else 0.25
+		for door in CityBuildings.doors:
+			var at: Vector3 = front.back * Vector3(door.x, 0, door.y)
+			if absf(at.z) < 2.0 and absf(at.x) < half + 1.0:
+				for i in proud.size():
+					if absf((i + 0.5) * STEP - half - at.x) < 0.95:
+						proud[i] = minf(proud[i], kept)
+		front.proud = proud
+
+
+func _front_kit() -> void:
+	for front in _fronts:
+		var t: Transform3D = front.at
+		var half: float = front.half
+		var proud: PackedFloat32Array = front.proud
+		var from := 0
+		for i in range(1, proud.size() + 1):
+			if i < proud.size() and absf(proud[i] - proud[from]) < 0.12:
+				proud[from] = maxf(proud[from], proud[i])
+				continue
+			if proud[from] > 0.0:
+				var deep := proud[from] + 0.3
+				_city.solid_box(t * Vector3((from + i) * STEP * 0.5 - half, 1.2, 0.3 - deep * 0.5), Vector3((i - from) * STEP, 2.4, deep), t.basis)
+			from = i
 
 
 ## Boxes are coarse, so near each contract point the drawn faces collide as well:
@@ -81,6 +176,10 @@ func _landmarks() -> void:
 		_city.solid_box(s + Vector3(x, 5, 20.0), Vector3(2.6, 10, 6.6))
 	for x: float in [-19.2, 19.2]:
 		_city.solid_box(s + Vector3(x, 2, 22.8), Vector3(0.6, 4, 0.6))
+	# Gates and what else stands on the pavement around the drum.
+	for row in CityArena.STREET_SOLIDS:
+		var turn := Basis(Vector3.UP, TAU * row[0] / 8 + PI)
+		_city.solid_box(s + turn * Vector3(row[1], row[4] / 2, row[2] - CityLayout.STADIUM_R - 0.2), Vector3(row[3], row[4], row[5]), turn)
 	_lighthouse(CityLayout.LIGHTHOUSE)
 	var c := CityLayout.CABLE[0]
 	_station(Vector3(c.x, 0, c.z))
@@ -131,6 +230,13 @@ func _station(at: Vector3) -> void:
 	_city.solid_box(at + Vector3(0, (deck - 0.4) / 2, 0), Vector3(15.2, deck - 0.4, 11.2))
 	_city.solid_box(at + Vector3(0, deck - 0.2, 0), Vector3(16.4, 0.4, 12.6))
 	_city.solid_box(at + Vector3(0, deck + 2.5, 0), Vector3(1.6, 5, 1.6))
+	# Benches of the promenade front and of the gallery, and the ticket readers beside the gate.
+	for x: float in [-4.8, 4.8]:
+		_city.solid_box(at + Vector3(x, 0.46, 6.0), Vector3(1.9, 0.92, 0.6))
+	var bench := CityLandmarks.GALLERY_BENCH
+	_city.solid_box(at + Vector3(bench.x, deck + 0.46, bench.y), Vector3(0.6, 0.92, 1.9))
+	for s: float in [-1.0, 1.0]:
+		_city.solid_box(at + Vector3(bar + 0.18, deck + 1.85, s * 1.05), Vector3(0.3, 3.7, 0.36))
 	# Each ramp runs through the middle of its treads, half a tread before the drawn flight.
 	var tread := run / 16
 	for flight: Vector2 in [Vector2(foot, 0), Vector2(top - run, deck / 2)]:
@@ -169,6 +275,9 @@ func _bridges() -> void:
 			_city.solid_box((a + e) / 2 - up * 0.25, Vector3(a.distance_to(e) + 0.05, 0.5, b.width), Basis(x, up, Vector3.BACK))
 		for s: float in [-1.0, 1.0]:
 			_city.solid_box(Vector3(c, 2.5, b.z + s * (b.width / 2 + 0.05)), Vector3(b.half_length * 2, 5, 0.25))
+			# The end posts are stouter than the parapet they close.
+			for end: float in [-1.0, 1.0]:
+				_city.solid_box(Vector3(c + end * b.half_length, 0.7, b.z + s * b.width / 2), Vector3(0.46, 1.4, 0.46))
 
 
 func _shrine() -> void:
