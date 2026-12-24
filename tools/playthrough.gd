@@ -402,6 +402,8 @@ func _story(game: Node, main: Node, _city: Node) -> void:
 		_expect(game.session.quests.is_active(id), "does not activate " + id)
 		await _quest(game, main, id)
 	Engine.time_scale = 1.0
+	# The duels took the city off the stage while it was still filling: everybody comes all the same.
+	await _until_full(main._explore)
 	await _shot("story_%s" % args[2])
 
 

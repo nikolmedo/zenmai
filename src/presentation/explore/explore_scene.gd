@@ -337,6 +337,7 @@ func _arrive(pair: Array, route := PackedVector3Array(), start := 0) -> Npc:
 	if not pair[1].is_empty():
 		person.bring(pair[1], _any_tint())
 	await Engine.get_main_loop().process_frame
+	await _on_stage()
 	return person if is_inside_tree() else null
 
 
@@ -363,6 +364,19 @@ func _aside(work: Callable) -> void:
 	while not WorkerThreadPool.is_task_completed(task):
 		await Engine.get_main_loop().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
+	await _on_stage()
+
+
+## A duel takes the city off the stage. Whoever was still on the way waits until it is back and its walls are felt
+## again, or the street would be left half empty, and asked for room where nothing can answer.
+func _on_stage() -> void:
+	if is_inside_tree():
+		return
+	while not is_inside_tree():
+		await Engine.get_main_loop().process_frame
+	await Engine.get_main_loop().physics_frame
+	await Engine.get_main_loop().physics_frame
+	await _on_stage()
 
 
 ## The same for many people at once, on a few threads so the game keeps the rest.
@@ -371,6 +385,7 @@ func _prepare_crowd(pairs: Array) -> void:
 	while not WorkerThreadPool.is_group_task_completed(crew):
 		await Engine.get_main_loop().process_frame
 	WorkerThreadPool.wait_for_group_task_completion(crew)
+	await _on_stage()
 
 
 static func _prepare_one(i: int, pairs: Array) -> void:
