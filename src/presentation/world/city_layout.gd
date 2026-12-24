@@ -10,6 +10,7 @@ const CANAL_HALF := 6.0
 const PROMENADE := 11.0
 const CANAL_START := -78.0
 const QUAY_Z := 92.0
+const MOUTH_Z := 87.6 ## where the canal starts squaring up to the quay
 const WATER_Y := -1.5
 const PLATEAU_Y := 12.0
 const STAIR_X := 20.0
@@ -42,7 +43,7 @@ const ROADS: Array[Rect2] = [
 const QUAY := Rect2(-118, 76, 236, 16)
 ## Cable car stops and pylons: x, cable height, z.
 const CABLE: Array[Vector3] = [
-	Vector3(92, 9, 66), Vector3(66, 31, 38), Vector3(17.6, 28, -15), Vector3(-34, 31, -72), Vector3(-66, 26, -106),
+	Vector3(92, 9, 66), Vector3(66.4, 31, 38), Vector3(17.6, 28, -15), Vector3(-34, 31, -73), Vector3(-66, 26, -106),
 ]
 
 class Lot:
@@ -105,8 +106,10 @@ static func canal_x(z: float) -> float:
 	return 14.0 * sin(z * 0.028) - 6.0
 
 
+## Across the canal. Past the last bridge it turns square to the quay, so both banks end on its edge.
 static func canal_normal(z: float) -> Vector2:
-	return Vector2(1.0, -14.0 * 0.028 * cos(z * 0.028)).normalized()
+	var square := clampf((z - MOUTH_Z) / (QUAY_Z - MOUTH_Z), 0.0, 1.0)
+	return Vector2(1.0, -14.0 * 0.028 * cos(z * 0.028) * (1.0 - square)).normalized()
 
 
 static func canal_offset(z: float, offset: float) -> Vector2:

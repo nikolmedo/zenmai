@@ -2,13 +2,12 @@ class_name UiCard
 extends UiButton
 ## Item on a list. `create` makes a wide row; with data.tile it is a grid card led by a picture of the item.
 
-const TILE := Vector2(164, 178)
-const BIG_TILE := Vector2(254, 214) ## for short lists, two across
+const TILE := Vector2(166, 208)
 
 var key: Variant ## uid or id, used to restore focus after a rebuild
 
 
-## data: icon, tint, title, note, family?, slot?, garment?, kokoro?, tile?, big?, deltas? ([[icon, change, less_is_better]]), level?, count?, health? (0-1), tag?, tag_color?, chosen?, price?, affordable?, locked?, lack?
+## data: icon, tint, title, note, family?, slot?, garment?, kokoro?, tile?, story?, deltas? ([[icon, change, less_is_better]]), level?, count?, health? (0-1), tag?, tag_color?, chosen?, price?, affordable?, locked?, lack?
 static func create(item_key: Variant, data: Dictionary, action: Callable) -> UiCard:
 	var card := UiCard.new()
 	card.key = item_key
@@ -47,69 +46,83 @@ static func picture(data: Dictionary, side: float) -> Control:
 	return UiPlate.make(data.get("icon", "gear"), data.get("tint", UiTheme.CYAN), side)
 
 
+## Name, a picture as large as the card allows, what it would change and one marker of its state.
 func _fill_tile(data: Dictionary, locked: bool) -> void:
-	var big: bool = data.get("big", false)
-	custom_minimum_size = BIG_TILE if big else TILE
+	custom_minimum_size = TILE
 	var column := UiTheme.box(true, 1)
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	column.offset_left = 11
-	column.offset_right = -11
-	column.offset_top = 7
-	column.offset_bottom = -7
+	column.offset_left = 9
+	column.offset_right = -9
+	column.offset_top = 6
+	column.offset_bottom = -6
 	add_child(column)
-	var title := UiTheme.paragraph(data.title, 18 if big else 15, UiTheme.SOFT if locked else UiTheme.TEXT)
+	var title := UiTheme.paragraph(data.title, 15, UiTheme.SOFT if locked else UiTheme.TEXT)
 	title.add_theme_font_override("font", UiTheme.bold_font())
 	title.add_theme_constant_override("line_spacing", -3)
 	title.max_lines_visible = 2
 	column.add_child(title)
 	if data.get("note", "") != "":
-		column.add_child(_line(data.note, 14 if big else 13, UiTheme.SOFT))
-	var art := picture(data, 96 if big else 66)
+		column.add_child(_line(data.note, 12, UiTheme.SOFT))
+	var art := picture(data, 76)
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if locked:
 		art.modulate = Color(1, 1, 1, 0.45)
 	column.add_child(art)
 	if not data.get("deltas", []).is_empty():
-		_changes(art, data.deltas, big)
+		column.add_child(_changes(data.deltas))
 	if data.has("health"):
-		var gauge := UiStatBar.make(data.health, UiStatBar.health_color(data.health), 6)
+		var gauge := UiStatBar.make(data.health, UiStatBar.health_color(data.health), 5)
 		column.add_child(gauge)
+	column.add_child(_foot(data, locked))
+
+
+## Level or stock on the left, price or state on the right. What is in use turns the whole line amber.
+func _foot(data: Dictionary, locked: bool) -> Control:
+	var chosen: bool = data.get("tag", "") != "" and data.get("tag_color", UiTheme.AMBER) == UiTheme.AMBER
 	var foot := UiTheme.box(false, 6)
 	foot.custom_minimum_size.y = 22
-	column.add_child(foot)
 	if data.has("level"):
-		foot.add_child(UiTheme.label(UiTheme.t("Lv. %d") % data.level, 15, UiTheme.CYAN, "heading"))
+		foot.add_child(UiTheme.label(UiTheme.t("Lv. %d") % data.level, 15, UiTheme.DEEP if chosen else UiTheme.CYAN, "heading"))
 	elif data.has("count"):
-		foot.add_child(UiTheme.label(UiTheme.t("Owned: %d") % data.count, 13, UiTheme.SOFT, "bold"))
+		foot.add_child(UiTheme.label(UiTheme.t("Owned: %d") % data.count, 12, UiTheme.DEEP if chosen else UiTheme.SOFT, "bold"))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
-	if data.get("tag", "") != "":
-		var tag := UiSeal.make(data.tag, data.get("tag_color", UiTheme.AMBER), 13)
+	if chosen:
+		foot.add_child(UiIcon.make("check", 14, UiTheme.DEEP))
+		foot.add_child(UiTheme.label(UiTheme.t(data.tag).to_upper(), 14, UiTheme.DEEP, "heading"))
+	elif data.get("tag", "") != "":
+		var tag := UiSeal.make(data.tag, data.tag_color, 13)
 		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		foot.add_child(tag)
 	if data.has("price"):
 		foot.add_child(_price(data, locked, 17))
+	if not chosen:
+		return foot
+	var band := PanelContainer.new()
+	band.add_theme_stylebox_override("panel", UiNotch.make({"fill": UiTheme.AMBER, "line": UiTheme.AMBER, "notch": 6.0, "pad": Vector2(6, 0)}))
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_child(foot)
+	return band
 
 
-## Coloured arrows over the picture: what would be won or lost by wearing the part.
-func _changes(over: Control, deltas: Array, big: bool) -> void:
-	var stack := UiTheme.box(true, 3)
-	over.add_child(stack)
-	stack.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	stack.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+## Coloured arrows under the picture: what would be won or lost by wearing the part.
+func _changes(deltas: Array) -> Control:
+	var line := UiTheme.box(false, 4)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	for delta: Array in deltas:
 		var tone := UiTheme.GOOD if (delta[1] > 0) != delta[2] else UiTheme.DANGER
-		var plate := UiTheme.chip({"fill": Color(UiTheme.DEEP, 0.82), "line": Color(tone, 0.7), "notch": 5.0, "pad": Vector2(6, 0)})
-		plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		var row := UiTheme.box(false, 4)
-		row.add_child(UiIcon.make(delta[0], 17 if big else 14, UiTheme.TEXT))
-		row.add_child(UiTheme.label(("▲ %d" if delta[1] > 0 else "▼ %d") % absi(delta[1]), 17 if big else 14, tone, "heading"))
+		var plate := UiTheme.chip({"fill": Color(UiTheme.DEEP, 0.7), "line": Color(tone, 0.7), "notch": 5.0, "pad": Vector2(5, 0)})
+		var row := UiTheme.box(false, 3)
+		row.add_child(UiIcon.make(delta[0], 13, UiTheme.TEXT))
+		row.add_child(UiTheme.label(("▲ %d" if delta[1] > 0 else "▼ %d") % absi(delta[1]), 14, tone, "heading"))
 		plate.add_child(row)
-		stack.add_child(plate)
+		line.add_child(plate)
+	return line
 
 
 func _fill_row(data: Dictionary, locked: bool) -> void:
+	var story: bool = data.get("story", false)
 	custom_minimum_size = Vector2(300, 84)
 	var row := UiTheme.box(false, 16)
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -124,13 +137,29 @@ func _fill_row(data: Dictionary, locked: bool) -> void:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(words)
-	words.add_child(_line(data.title, 21, UiTheme.SOFT if locked else UiTheme.TEXT, "bold"))
-	if data.get("note", "") != "":
-		words.add_child(_line(data.note, 17, UiTheme.SOFT))
+	var seal: UiSeal = null
 	if data.get("tag", "") != "":
-		var seal := UiSeal.make(data.tag, data.get("tag_color", UiTheme.AMBER), 15)
+		seal = UiSeal.make(data.tag, data.get("tag_color", UiTheme.AMBER), 15)
 		seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(seal)
+	if story: # names and objectives are read whole, so they wrap and the row grows with them
+		var title := UiTheme.paragraph(data.title, 21)
+		title.add_theme_font_override("font", UiTheme.bold_font())
+		words.add_child(title)
+		var note := UiTheme.paragraph(data.note, 17, UiTheme.SOFT)
+		note.max_lines_visible = 3
+		words.add_child(note)
+		if seal:
+			seal.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			words.add_child(seal)
+		words.minimum_size_changed.connect(func() -> void:
+			custom_minimum_size.y = maxf(100.0, words.get_combined_minimum_size().y + 24.0), CONNECT_DEFERRED)
+		custom_minimum_size.y = 100
+	else:
+		words.add_child(_line(data.title, 21, UiTheme.SOFT if locked else UiTheme.TEXT, "bold"))
+		if data.get("note", "") != "":
+			words.add_child(_line(data.note, 17, UiTheme.SOFT))
+		if seal:
+			row.add_child(seal)
 	if data.has("level"):
 		row.add_child(UiTheme.label(UiTheme.t("Lv. %d") % data.level, 19, UiTheme.CYAN, "heading"))
 	if data.has("price"):

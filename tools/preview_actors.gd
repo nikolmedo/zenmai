@@ -102,6 +102,28 @@ func _initialize() -> void:
 			a.only = slot
 			slots.append(a)
 		await _sheet("slots_" + fam, slots, 155.0)
+	# Every arm alone, right ones first: the weapon has to read from its outline.
+	for slot: String in ["arm_r", "arm_l"]:
+		var arms := []
+		for i in 8:
+			var a := _same(fams[i], HEARTS[i])
+			a.only = slot
+			arms.append(a)
+		await _sheet("all_" + slot, arms, 140.0 if slot == "arm_r" else 220.0)
+	# The companion as the walking camera sees it: from behind, five metres away.
+	await _sheet("follow_0", crowd.slice(0, 4), 340.0)
+	await _sheet("follow_1", crowd.slice(4, 8), 340.0)
+	# Static display figures: every family, then mixes.
+	var shown := []
+	for i in 8:
+		shown.append({"figure": crowd[i].families, "heart": HEARTS[i]})
+	await _sheet("figures", shown, 160.0)
+	await _sheet("figures_back", shown, 330.0)
+	var shown_mixes := []
+	for mix: Dictionary in mixes:
+		shown_mixes.append({"figure": mix.families, "heart": mix.heart})
+	print("figure, worst of 200 mixes: %d tris" % _heaviest())
+	await _sheet("figures_mixed", shown_mixes, 155.0)
 	await _sheet("silhouettes", crowd, 162.0)
 	for part in 2:
 		var town := []
@@ -168,6 +190,15 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 			rider.rotation_degrees.y = [90.0, 70.0, 25.0, 200.0][i]
 			labels.append("%d draws" % (rider.model.draw_calls() + 8))
 			continue
+		if spec.has("figure"):
+			var still := MeshInstance3D.new()
+			still.mesh = KarakuriModel.figure(spec.figure, Color(spec.heart))
+			still.material_override = Toon.material(Color.WHITE, KarakuriModel.FIGURE)
+			stage.add_child(still)
+			still.position.x = (i - (group.size() - 1) * 0.5) * gap
+			still.rotation_degrees.y = yaw
+			labels.append("%d tris" % (still.mesh.surface_get_array_index_len(0) / 3))
+			continue
 		var actor: ActorRig
 		var started := Time.get_ticks_usec()
 		if spec.has("families"):
@@ -179,13 +210,16 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 				for slot: String in KarakuriParts.SLOTS:
 					for node: MeshInstance3D in k._meshes[slot]:
 						node.visible = slot == spec.only
+				if title.begins_with("all_"):
+					k._eyes.hide()
+					k._heart.hide()
 			actor = k
 		else:
 			var h := HumanModel.new()
 			h.habit = spec.get("habit", 0)
 			h.build(spec.look)
 			actor = h
-		labels.append("%d draws/%.0f ms" % [actor.draw_calls(), (Time.get_ticks_usec() - started) / 1000.0])
+		labels.append("%d draws/%d tris/%.0f ms" % [actor.draw_calls(), _triangles(actor), (Time.get_ticks_usec() - started) / 1000.0])
 		stage.add_child(actor)
 		actor.position.x = (i - (group.size() - 1) * 0.5) * gap
 		actor.rotation_degrees.y = yaw
@@ -213,6 +247,11 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		var metres := title.trim_prefix("away_").to_float()
 		camera.fov = 62.0
 		camera.look_at_from_position(Vector3(0, 1.6, metres), Vector3(0, 0.7, 0))
+	if title.begins_with("all_"):
+		camera.look_at_from_position(Vector3(0, 0.9, 11.5), Vector3(0, 0.6, 0))
+	if title.begins_with("follow"):
+		camera.fov = 62.0
+		camera.look_at_from_position(Vector3(0, 1.7, 5.0), Vector3(0, 0.75, 0))
 	if title.begins_with("mid"):
 		camera.look_at_from_position(Vector3(0, 2.2, 12), Vector3(0, 0.7, 0))
 	if title == "far":
@@ -234,6 +273,10 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 	if title.begins_with("play"):
 		# Middle of the frame at its real size.
 		shot = shot.get_region(Rect2i(400, 380, 800, 340))
+	if title.begins_with("follow"):
+		# As many pixels per robot as in play, where the frame is 1920 high.
+		shot = shot.get_region(Rect2i(400, 300, 800, 300))
+		shot.resize(1600, 600, Image.INTERPOLATE_LANCZOS)
 	if title.begins_with("away"):
 		# Real pixels around the group, enlarged for looking at.
 		var span := int(4800.0 / title.trim_prefix("away_").to_float())
@@ -242,3 +285,24 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 	shot.save_png("res://artifacts/actors_%s.png" % title)
 	camera.fov = 15.5
 	print(title, " ", root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME), " prims: ", ", ".join(labels))
+
+
+func _triangles(actor: Node3D) -> int:
+	var total := 0
+	for node: MeshInstance3D in actor.find_children("*", "MeshInstance3D", true, false):
+		for i in node.mesh.get_surface_count():
+			total += node.mesh.surface_get_array_index_len(i) / 3
+	return total
+
+
+## Triangles of the heaviest static figure among random builds.
+func _heaviest() -> int:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	var worst := 0
+	for i in 200:
+		var mix := {}
+		for slot in KarakuriParts.SLOTS:
+			mix[slot] = KarakuriParts.FAMILIES[dice.randi() % 8]
+		worst = maxi(worst, KarakuriModel.figure(mix, Color.WHITE).surface_get_array_index_len(0) / 3)
+	return worst

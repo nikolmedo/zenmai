@@ -28,6 +28,16 @@ func _ready() -> void:
 		name_plate.position = Vector3(0, 1.98, 0.05 * side)
 		name_plate.rotation.y = 0.0 if side > 0.0 else PI
 		add_child(name_plate)
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 2.7, 0.5)
+	shape.shape = box
+	shape.position = Vector3(0, 1.35, 0)
+	body.add_child(shape)
+	add_child(body)
 
 
 func _box(size: Vector3) -> BoxMesh:

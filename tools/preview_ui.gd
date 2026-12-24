@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders every UI screen with a mid-game session and saves artifacts/ui_*.png.
-## tools/shot.sh res://tools/preview_ui.gd -- [filter] [es] [1280x720]. With es the shots are ui_es_*.png.
+## tools/shot.sh res://tools/preview_ui.gd -- [filter] [es] [pad] [1280x720]. With es the shots are ui_es_*.png.
 ## The argument title_art renders assets/ui/title.webp again from the real city and robot.
 ## Screens are loaded by path: this script compiles before the autoloads exist.
 
@@ -9,6 +9,7 @@ const UI := "res://src/presentation/ui/"
 var game: Node
 var filter := ""
 var spanish := false
+var pad := false ## shows gamepad glyphs
 var suffix := ""
 var wanted := Vector2i.ZERO
 
@@ -21,6 +22,8 @@ func _initialize() -> void:
 			suffix = "_" + arg
 		elif arg == "es":
 			spanish = true
+		elif arg == "pad":
+			pad = true
 		else:
 			filter = arg
 	await process_frame
@@ -104,6 +107,9 @@ func _shots() -> Array:
 		["confirm_save", func() -> Control: return _screen("pause_screen")],
 		["dialogue_full", func() -> Control: return _screen("dialogue_box")],
 		["hud_city", func() -> Control: return _screen("hud")],
+		["hud_long", func() -> Control: return _screen("hud")],
+		["dialogue_swap", func() -> Control: return _screen("dialogue_box")],
+		["dialogue_note", func() -> Control: return _screen("dialogue_box")],
 		["shop_scrolled", func() -> Control: return _long_shop()],
 	]
 
@@ -155,7 +161,15 @@ func _shoot(title: String, build: Callable) -> void:
 		"dialogue":
 			screen.play([["Rin", "You made it, {name}! I ran seven blocks to tell you something and now I can't catch my breath. It's about Pier 7."]])
 		"dialogue_ask":
-			screen.ask("Up for a duel right now? I've got three minutes between deliveries.", ["Dale, vamos", "Repair first", "Not now"])
+			screen.ask("Up for a duel right now? I've got three minutes between deliveries.", ["You're on!", "Repair first", "Not now"], [], "Rin")
+		"dialogue_swap":
+			screen.play([["Rin", "Ready?"], ["Tobi", "Not before lunch."]])
+			await create_timer(1.0).timeout
+			screen._next()
+			screen._next()
+		"dialogue_note":
+			screen.play([["", "Your karakuri's torso is broken. Grandma Hisa patches it up for free at Three Chimes."]])
+			await create_timer(3.0).timeout
 		"dialogue_full":
 			screen.play([["Rin", "You made it, {name}! I ran seven blocks to tell you something and now I can't catch my breath. It's about Pier 7."]])
 			await create_timer(4.0).timeout
@@ -186,14 +200,30 @@ func _shoot(title: String, build: Callable) -> void:
 			screen.update_player(city.point("plaza").origin, 0.7)
 		"hud":
 			_fill_hud(screen)
+		"hud_long":
+			_fill_hud(screen)
+			screen.set_objective("The Second Chime of the Morning", "Talk to Grandma Hisa at Three Chimes before the noon bell rings", 134.0)
 		"results":
 			screen.open({"won": true, "xp": 132, "ryo": 210, "parts": ["kamado_head"], "kokoros": ["rock"],
 				"levels": {"trainer": 1, "kokoro": 0, "head": 1, "torso": 0, "arm_r": 2, "arm_l": 0, "legs": 1}})
+	var views: Array[RID] = [root.get_viewport_rid()]
+	for view in root.find_children("*", "SubViewport", true, false):
+		views.append(view.get_viewport_rid())
+	for view in views:
+		RenderingServer.viewport_set_measure_render_time(view, true)
+	if pad:
+		var press := InputEventJoypadButton.new()
+		press.button_index = JOY_BUTTON_LEFT_STICK
+		Input.parse_input_event(press)
 	await create_timer(1.0).timeout
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
-	image.save_png("res://artifacts/ui_%s%s%s.png" % ["es_" if spanish else "", title, suffix])
-	print(title, " ", image.get_size())
+	image.save_png("res://artifacts/ui_%s%s%s%s.png" % ["es_" if spanish else "", "pad_" if pad else "", title, suffix])
+	var gpu := 0.0
+	for view in views:
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(view)
+	print("%s %s draws=%d prims=%d gpu=%.2f" % [title, image.get_size(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), gpu])
 	screen.free()
 	backdrop.free()
 

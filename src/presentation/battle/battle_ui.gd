@@ -10,6 +10,7 @@ const EDGE := 22.0
 
 var overlay := BattleOverlay.new()
 var choosing := false
+var compact_ribbon := false ## set before entering the tree, where an arena screen needs the centre
 var _root := Control.new()
 var _ribbon := TurnRibbon.new()
 var _cards := {} ## fighter id -> StatusCard
@@ -26,11 +27,16 @@ func _init() -> void:
 	add_child(_root)
 	_root.add_child(overlay)
 	_root.add_child(_ribbon)
-	_ribbon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE)
 
 
 func setup(battlers: Array[Battler], view: Camera3D) -> void:
 	overlay.view = view
+	_ribbon.fit(compact_ribbon)
+	if compact_ribbon:
+		_ribbon.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_KEEP_SIZE)
+		_ribbon.position = Vector2(EDGE, EDGE - 4.0)
+	else:
+		_ribbon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE)
 	for team in 2:
 		var mine := battlers.filter(func(b: Battler) -> bool: return b.fighter.team == team)
 		for i in mine.size():
@@ -285,7 +291,11 @@ func _open_targets(foes: Array[Battler], action: Dictionary, last: Battler) -> v
 			(_cards[foe.fighter.id] as StatusCard).portrait.paint(row, face)
 			BattleInk.text(row, Vector2(88, 27), I18n.text(foe.fighter.label), 19, UiTheme.TEXT, HORIZONTAL_ALIGNMENT_LEFT, null, 150)
 			BattleInk.text(row, Vector2(row.size.x - 16, 27), "%d/%d" % [foe.hp.torso, foe.fighter.parts.torso.max_hp], 15, UiTheme.SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
-			UiStatBar.paint(row, Rect2(88, 46, row.size.x - 104, 10), ratio, BattleInk.health(ratio)))
+			UiStatBar.paint(row, Rect2(88, 46, row.size.x - 104, 10), ratio, BattleInk.health(ratio))
+			if row.has_focus(): # amber marks the current choice, as in the workshop
+				var edge := UiNotch.outline(Rect2(Vector2.ZERO, row.size), 10.0)
+				edge.append(edge[0])
+				row.draw_polyline(edge, UiTheme.AMBER, 2.5, true))
 		line.add_child(row)
 		rows.append(row)
 		if focus == null or foe == last:

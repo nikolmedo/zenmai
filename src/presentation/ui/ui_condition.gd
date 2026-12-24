@@ -1,9 +1,10 @@
 class_name UiCondition
 extends Control
-## Player and robot, each with a portrait, a level and one bar: experience above, armour below.
+## Player and robot, each with a portrait, a level and one marked bar: experience above, armour below.
 
 const FACE := Vector2(62, 58)
 const ROW := 64.0
+const BAR := 100.0 ## where both bars start, after their sign
 
 var _player: UiShot
 var _robot: UiShot
@@ -50,18 +51,32 @@ func read(game: GameSession) -> void:
 
 func _draw() -> void:
 	_row(0.0, _name, _level, UiTheme.TEXT)
-	UiStatBar.paint(self, Rect2(80, 43, size.x - 96, 7), _xp, UiTheme.CYAN)
+	var length := size.x - BAR - 52.0
+	_sign("level", "XP", 0.0, UiTheme.CYAN)
+	UiStatBar.paint(self, Rect2(BAR, 43, length, 8), _xp, UiTheme.CYAN)
 	var top := ROW + 6
 	_row(top, _kokoro, _kokoro_level, _color.lightened(0.45))
+	var armor := 0.0
+	for slot: String in _health:
+		armor += _health[slot] / _health.size()
+	_sign("shield", "%d%%" % roundi(armor * 100.0), top, UiStatBar.health_color(armor))
 	# One segment per part, so a broken arm shows at a glance.
-	var wide := (size.x - 96 + 4) / 5.0
+	var wide := (length + 4) / 5.0
 	var i := 0
 	for slot: String in ["head", "torso", "arm_r", "arm_l", "legs"]:
-		var at := Rect2(80 + wide * i, top + 43, wide - 4, 7)
+		var at := Rect2(BAR + wide * i, top + 43, wide - 4, 8)
 		UiStatBar.paint(self, at, _health[slot], UiStatBar.health_color(_health[slot]), 1)
 		if _health[slot] <= 0.0:
-			draw_line(at.position + Vector2(2, 6), at.position + Vector2(at.size.x - 2, 1), UiTheme.DANGER, 2.0, true)
+			draw_line(at.position + Vector2(2, 7), at.position + Vector2(at.size.x - 2, 1), UiTheme.DANGER, 2.0, true)
 		i += 1
+
+
+## What a bar measures: its sign before it and its reading after it.
+func _sign(icon: String, reading: String, top: float, ink: Color) -> void:
+	UiIcon.paint(self, icon, Rect2(81, top + 40, 14, 14), ink)
+	var font := UiTheme.heading_font()
+	var wide := font.get_string_size(reading, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	draw_string(font, Vector2(size.x - 12 - wide, top + 52), reading, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiTheme.SOFT)
 
 
 func _row(top: float, title: String, level: int, ink: Color) -> void:

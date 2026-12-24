@@ -76,6 +76,8 @@ func _ready() -> void:
 		player.place(Transform3D(Basis.IDENTITY, Vector3(state.position[0], state.position[1], state.position[2])))
 	companion.setup(player)
 	companion.snap()
+	var minded: Array[Node3D] = [player] # the karakuri at their heels is never pushed, and would block half the pavement
+	Traffic.heed(minded)
 	Game.notice.connect(func(text: String): hud.toast(text))
 	resume()
 
@@ -457,7 +459,7 @@ func _visit(point: String, npc: Npc) -> void:
 	elif actions.size() > 1:
 		options.append(tr("Nothing, thanks"))
 		_set_busy(true)
-		var choice: int = await _dialogue.ask(tr("%s is listening.") % (tr(npc.npc_name) if npc else "Shiokaze"), options, kinds)
+		var choice: int = await _dialogue.ask(tr("%s is listening.") % (tr(npc.npc_name) if npc else "Shiokaze"), options, kinds, npc.npc_name if npc else "")
 		_set_busy(false)
 		if choice >= 0 and choice < actions.size():
 			actions[choice].call()
@@ -573,7 +575,7 @@ func _offer_duel(npc: Npc) -> void:
 		say([[npc.npc_name, "The way it is, your karakuri would fall apart if I sneezed. Stop by Three Chimes."]])
 		return
 	_set_busy(true)
-	var choice: int = await _dialogue.ask("%s: «%s»" % [tr(npc.npc_name), tr(Game.catalog.rivals[npc.rival_id].intro)], [tr("You're on!"), tr("Not now")] as Array[String])
+	var choice: int = await _dialogue.ask("«%s»" % tr(Game.catalog.rivals[npc.rival_id].intro), [tr("You're on!"), tr("Not now")] as Array[String], [], npc.npc_name)
 	_set_busy(false)
 	if choice == 0:
 		battle_requested.emit(npc.rival_id, "")

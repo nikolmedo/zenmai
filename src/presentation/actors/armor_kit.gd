@@ -12,6 +12,14 @@ const BRASS := Color("d9a650")
 const SHADE_LOW := Color(0.88, 0.87, 0.94)
 const SHADE_HIGH := Color(1.05, 1.04, 1.02)
 
+## Solids smaller than this (diagonal, metres) are left out of plain kits.
+const PLAIN_LEAST := 0.115
+
+## Bare blocks without bevels, seams or small parts, for display figures that stand far away.
+var plain := false
+var least := PLAIN_LEAST
+
+
 ## Flat area of a solid: details are placed in metres from its centre, x right, y up, z outwards.
 class Face:
 	var xf: Transform3D
@@ -44,6 +52,8 @@ func solid(points: PackedVector3Array, faces: Array[PackedInt32Array], color: Co
 		var y := (full * p).y
 		floor_y = minf(floor_y, y)
 		roof_y = maxf(roof_y, y)
+	if plain:
+		return _bare(points, faces, color, xf, volume < 0.0, concave)
 	var out: Array[Face] = []
 	var corner_at := {}
 	var corner_n := {}
@@ -130,6 +140,50 @@ func solid(points: PackedVector3Array, faces: Array[PackedInt32Array], color: Co
 	return out
 
 
+## Same solid as flat faces only.
+func _bare(points: PackedVector3Array, faces: Array[PackedInt32Array], color: Color, xf: Transform3D, flip: bool, concave: bool) -> Array[Face]:
+	var full := base * xf
+	var normals_xf := full.basis.inverse().transposed()
+	var direct := full.basis.determinant() < 0.0
+	var box := AABB(full * points[0], Vector3.ZERO)
+	for p in points:
+		box = box.expand(full * p)
+	var seen := box.size.length() >= least
+	var out: Array[Face] = []
+	for source in faces:
+		var f := source.duplicate()
+		if flip:
+			f.reverse()
+		var normal := Vector3.ZERO
+		var center := Vector3.ZERO
+		for i in f.size():
+			normal += points[f[i]].cross(points[f[(i + 1) % f.size()]])
+			center += points[f[i]] / f.size()
+		normal = normal.normalized()
+		out.append(_face(points, f, center, normal, xf))
+		if not seen:
+			continue
+		var world_n := (normals_xf * normal).normalized()
+		var ax := (points[f[1]] - points[f[0]]).normalized()
+		var ay := normal.cross(ax)
+		var first := verts.size()
+		var flat := PackedVector2Array()
+		for i in f:
+			var w := full * points[i]
+			verts.append(w)
+			norms.append(world_n)
+			cols.append(_painted(color, inverse_lerp(box.position.y, box.end.y, w.y), world_n))
+			flat.append(Vector2(points[i].dot(ax), points[i].dot(ay)))
+		if concave and f.size() > 4:
+			var tris := Geometry2D.triangulate_polygon(flat)
+			for i in range(0, tris.size(), 3):
+				_tri(first + tris[i], first + tris[i + 1], first + tris[i + 2])
+		else:
+			for i in range(1, f.size() - 1):
+				_wind(first, first + i, first + i + 1, direct)
+	return out
+
+
 static func _painted(color: Color, height: float, normal: Vector3) -> Color:
 	var shade := SHADE_LOW.lerp(SHADE_HIGH, clampf(height * 1.25, 0.0, 1.0))
 	var under := 1.0 - 0.26 * smoothstep(0.15, 0.7, -normal.y)
@@ -176,6 +230,10 @@ func armor(center: Vector3, size: Vector3, color: Color, o := {}) -> Dictionary:
 	ch = minf(ch, minf(w, d) * 0.3)
 	cap = minf(cap, h * 0.17)
 	foot = minf(foot, h * 0.17)
+	if plain:
+		ch = 0.0
+		cap = 0.0
+		foot = 0.0
 	var line := PackedVector2Array()
 	if ch > 0.0:
 		line = [Vector2(-w + ch, -d), Vector2(w - ch, -d), Vector2(w, -d + ch), Vector2(w, d - ch), Vector2(w - ch, d), Vector2(-w + ch, d), Vector2(-w, d - ch), Vector2(-w, -d + ch)]
@@ -211,6 +269,8 @@ func armor(center: Vector3, size: Vector3, color: Color, o := {}) -> Dictionary:
 ## Second armour layer on a face: raised plate with two cut corners, an ink seam around it and a painted glint.
 ## Returns the new outer face, so details land on top.
 func tier(face: Face, color: Color) -> Face:
+	if plain:
+		return face
 	var inset := minf(face.w, face.h) * 0.11
 	var x := face.w * 0.5 - inset
 	var y := face.h * 0.5 - inset
@@ -260,6 +320,9 @@ func slab(outline: PackedVector2Array, thick: float, color: Color, xf := Transfo
 
 ## Machined round part: every profile corner is a crisp bevel. Profile is (radius, height), bottom to top.
 func turn(profile: PackedVector2Array, color: Color, xf := Transform3D.IDENTITY, segs := 14, bands: Array = [], bevel := 0.004) -> void:
+	if plain:
+		_bare_turn(profile, color, xf, bands)
+		return
 	var rows := PackedVector2Array()
 	var tilt := PackedVector2Array()
 	var tone: Array[Color] = []
@@ -284,6 +347,68 @@ func turn(profile: PackedVector2Array, color: Color, xf := Transform3D.IDENTITY,
 	grid(pts, nrm, rows.size(), segs + 1, color, xf, tones)
 
 
+## Six-sided version of a turned part. Short steps of the profile are skipped.
+func _bare_turn(profile: PackedVector2Array, color: Color, xf: Transform3D, bands: Array) -> void:
+	var widest := 0.0
+	for p in profile:
+		widest = maxf(widest, p.x)
+	# Long thin pipes stay: they draw the outline.
+	var tall := absf(profile[profile.size() - 1].y - profile[0].y)
+	if Vector2(widest * 2.0, tall).length() < least * 1.25:
+		return
+	var from := profile[0]
+	for i in profile.size() - 1:
+		var to := profile[i + 1]
+		if from.distance_to(to) < 0.018 and i < profile.size() - 2:
+			continue
+		var t := (to - from).normalized()
+		var pts := PackedVector3Array()
+		var nrm := PackedVector3Array()
+		for p: Vector2 in [from, to]:
+			for j in 7:
+				var a := TAU * j / 6.0
+				pts.append(Vector3(sin(a) * p.x, p.y, cos(a) * p.x))
+				nrm.append(Vector3(sin(a) * t.y, -t.x, cos(a) * t.y))
+		var first := idx.size()
+		grid(pts, nrm, 2, 7, MeshKit._tone(bands, i, color), xf)
+		if from.x <= 0.0 or to.x <= 0.0:
+			_drop_flat(first)
+		from = to
+
+
+func rbox(center: Vector3, size: Vector3, radius: float, color: Color, degrees := Vector3.ZERO, top := Vector2.ONE) -> void:
+	if not plain:
+		super(center, size, radius, color, degrees, top)
+		return
+	var w := size.x * 0.5
+	var d := size.z * 0.5
+	var c := minf(radius, minf(w, d) * 0.6)
+	var line: PackedVector2Array = [Vector2(-w + c, -d), Vector2(w - c, -d), Vector2(w, -d + c), Vector2(w, d - c), Vector2(w - c, d), Vector2(-w + c, d), Vector2(-w, d - c), Vector2(-w, -d + c)]
+	loft(line, [[-size.y * 0.5, 0.94, 0.94, 0, 0], [size.y * 0.5 - c * 0.7, lerpf(1.0, top.x, 0.7), lerpf(1.0, top.y, 0.7), 0, 0], [size.y * 0.5, top.x * 0.7, top.y * 0.7, 0, 0]], color, MeshKit.at(center, degrees))
+
+
+## Removes the empty triangles a cap leaves around its centre.
+func _drop_flat(first: int) -> void:
+	var kept := idx.slice(0, first)
+	for i in range(first, idx.size(), 3):
+		var a := verts[idx[i]]
+		if (verts[idx[i + 1]] - a).cross(verts[idx[i + 2]] - a).length_squared() > 1e-14:
+			kept.append_array(idx.slice(i, i + 3))
+	idx = kept
+
+
+func tube(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, flat := 1.0,
+		thin := Vector3.BACK, segs := 10, div := 4, xf := Transform3D.IDENTITY) -> void:
+	if not plain:
+		super(points, radii, color, flat, thin, segs, div, xf)
+
+
+func ball(center: Vector3, radii: Vector3, color: Color, degrees := Vector3.ZERO, segs := 18) -> Surf:
+	if not plain:
+		return super(center, radii, color, degrees, segs)
+	return null
+
+
 ## Frame at `from` whose Y axis points to `to`.
 static func along(from: Vector3, to: Vector3) -> Transform3D:
 	var d := (to - from).normalized()
@@ -305,6 +430,8 @@ func piston(from: Vector3, to: Vector3, r: float, sleeve := FRAME_LIGHT) -> void
 
 ## Stepped disc facing `axis`: joints, hubs, wheels.
 func disc(center: Vector3, axis: Vector3, r: float, h: float, color: Color, hub := FRAME_LIGHT, segs := 14) -> void:
+	if plain and r < least * 0.6:
+		return
 	turn([Vector2(0, -h * 0.5), Vector2(r, -h * 0.5), Vector2(r, h * 0.35), Vector2(r * 0.68, h * 0.35), Vector2(r * 0.68, h * 0.5), Vector2(0, h * 0.5)],
 			color, along(center, center + axis) * Transform3D.IDENTITY, segs, [color, color, color, hub, hub])
 
@@ -318,6 +445,9 @@ func nozzle(from: Vector3, axis: Vector3, r: float, l: float, color := FRAME_LIG
 ## Helical-looking winding: a stack of rings on a core.
 func coil(from: Vector3, to: Vector3, r: float, rings: int, wire: Color, core := PANEL) -> void:
 	var l := from.distance_to(to)
+	if plain:
+		turn([Vector2(r, 0), Vector2(r, l), Vector2(0, l)], wire, along(from, to))
+		return
 	var profile := PackedVector2Array([Vector2(0, 0)])
 	var bands: Array = [core]
 	for i in rings:
@@ -332,6 +462,8 @@ func coil(from: Vector3, to: Vector3, r: float, rings: int, wire: Color, core :=
 ## Painted or recessed flat detail on a face. No thickness, so it takes no outline.
 ## Alpha 0 tells the shader it may fade with distance.
 func patch(face: Face, outline: PackedVector2Array, color: Color, lift := 0.0015) -> void:
+	if plain:
+		return
 	var full := base * face.xf
 	var n := (full.basis.inverse().transposed() * Vector3.BACK).normalized()
 	var first := verts.size()
@@ -372,6 +504,8 @@ func vent(face: Face, at: Vector2, size: Vector2, count: int, frame := FRAME, up
 
 
 func bolts(face: Face, places: PackedVector2Array, r := 0.007, color := STEEL) -> void:
+	if plain:
+		return
 	for p in places:
 		var seat := face.xf * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(p.x, p.y, 0.0))
 		turn([Vector2(r, -0.002), Vector2(r, 0.004), Vector2(0, 0.004)], color, seat, 6, [], 0.0015)

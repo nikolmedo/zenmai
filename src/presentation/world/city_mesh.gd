@@ -173,6 +173,13 @@ func dim(a: Vector3, b: Vector3, c: Vector3, d: Vector3, low: float, high: float
 	shadow.quad2(a, b, c, d, tone(low), tone(high))
 
 
+## Rain marks below a sill, pipe or sign: `c` and `d` are the upper corners they hang from.
+func drip(a: Vector3, b: Vector3, c: Vector3, d: Vector3, amount := 0.6) -> void:
+	if shadow == null:
+		shadow = CityMesh.new()
+	shadow.quad(a, b, c, d, Color(amount, 1.0, 0.0))
+
+
 static func tone(amount: float) -> Color:
 	return Color(amount, amount, amount)
 
@@ -369,6 +376,8 @@ func text(t: Transform3D, content: String, height: float, col: Color, max_width 
 
 
 func bounds() -> AABB:
+	if verts.is_empty(): # a chunk that holds nothing but fine trim
+		return AABB()
 	var box := AABB(verts[0], Vector3.ZERO)
 	for v in verts:
 		box = box.expand(v)

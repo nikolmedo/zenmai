@@ -18,7 +18,7 @@ float band(float edge, float value) {
 void vertex() {
 	if (COLOR.a < 0.5 && PROJECTION_MATRIX[3][3] < 0.5) {
 		float reach = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z / PROJECTION_MATRIX[1][1];
-		VERTEX -= NORMAL * 0.012 * smoothstep(3.4, 4.8, reach);
+		VERTEX -= NORMAL * 0.012 * smoothstep(2.5, 3.7, reach);
 	}
 }
 
@@ -31,15 +31,18 @@ void fragment() {
 
 void light() {
 	float facing = dot(NORMAL, LIGHT);
-	float open = smoothstep(0.4, 0.6, ATTENUATION);
-	float lit = band(0.04, facing) * open;
-	// The core shadow only separates forms that already look away from the sun.
-	float mid = band(-0.45, facing);
-	DIFFUSE_LIGHT += (lit * 0.30 + mid * 0.03) * LIGHT_COLOR;
+	float open = smoothstep(0.38, 0.62, ATTENUATION);
+	float lit = band(0.05, facing) * open;
+	// Mid-tone separates planes facing away from the sun; core shadow stays cool and clean.
+	float mid = band(-0.38, facing);
+	vec3 shadow_fill = vec3(0.84, 0.90, 1.06) * (0.04 + 0.04 * mid);
+	DIFFUSE_LIGHT += (lit * 0.36 + shadow_fill * (1.0 - lit)) * LIGHT_COLOR;
+	// Crisp anime rim light on sunlit edges to pop characters and robots off the background.
 	float fresnel = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float edge = band(0.74, fresnel) * band(-0.1, facing) * mix(0.35, 1.0, open);
-	DIFFUSE_LIGHT += edge * rim * LIGHT_COLOR * 0.6;
+	float edge = band(0.70, fresnel) * band(-0.18, facing) * mix(0.4, 1.0, open);
+	DIFFUSE_LIGHT += edge * max(rim, 0.18) * LIGHT_COLOR * 0.72;
+	// Dual-band anime specular: bright tight highlight plus a softer secondary streak.
 	float spec = dot(NORMAL, normalize(LIGHT + VIEW));
-	float shine = band(0.965, spec) + band(0.90, spec) * (1.0 - band(0.93, spec)) * 0.25;
-	SPECULAR_LIGHT += shine * gloss * lit * LIGHT_COLOR * 0.17;
+	float shine = band(0.955, spec) + band(0.88, spec) * (1.0 - band(0.92, spec)) * 0.32;
+	SPECULAR_LIGHT += shine * gloss * lit * LIGHT_COLOR * 0.34;
 }

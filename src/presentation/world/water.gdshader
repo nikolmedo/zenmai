@@ -44,18 +44,34 @@ void fragment() {
 	}
 	if (mirrored > 0.0) {
 		vec3 eye = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
+		bool is_canal = COLOR.g > 0.5;
 		float calm = 1.0 / (1.0 + dist * 0.045);
-		vec2 bend = vec2(n * 0.0055 + s * 0.004, s * 0.013 + n * 0.007) * (0.35 + calm);
-		vec2 uv = clamp(vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + bend, 0.002, 0.998);
+		// Horizontal anime water ripples soften the reflection so it reads as painted water, not glass.
+		vec2 bend = vec2(n * 0.008 + s * 0.009, s * 0.018 + n * 0.009) * (0.4 + calm);
+		vec2 uv = clamp(vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + bend, 0.004, 0.996);
 		vec3 seen = texture(mirror, uv).rgb;
-		// Brush strokes: tones snap to a few steps and stretch along the ripples.
+		seen = mix(seen, texture(mirror, clamp(uv + vec2(0.006, 0.0), 0.004, 0.996)).rgb, 0.35);
+		seen = mix(seen, texture(mirror, clamp(uv - vec2(0.006, 0.0), 0.004, 0.996)).rgb, 0.35);
+		// Desaturate and tint reflections into emerald-teal water tones.
 		float tone = max(dot(seen, vec3(0.3, 0.59, 0.11)), 0.001);
-		seen *= mix(1.0, (floor(sqrt(tone) * 9.0 + 0.5) / 9.0) * (floor(sqrt(tone) * 9.0 + 0.5) / 9.0) / tone, 0.55);
-		float glance = mix(0.34, 0.86, pow(1.0 - abs(eye.y), 2.2));
-		glance *= COLOR.g > 0.5 ? 1.0 : 0.82;
-		vec3 bed = COLOR.g > 0.5 ? vec3(0.02, 0.17, 0.20) : col;
-		vec3 water = mix(bed, seen * vec3(0.80, 0.93, 0.95), glance);
-		water *= 1.0 - 0.10 * smoothstep(0.25, 0.3, s);
+		seen = mix(vec3(tone), seen, is_canal ? 0.55 : 0.78);
+		seen *= mix(1.0, (floor(sqrt(tone) * 7.0 + 0.5) / 7.0) * (floor(sqrt(tone) * 7.0 + 0.5) / 7.0) / tone, 0.5);
+		float fresnel = pow(1.0 - abs(eye.y), 2.4);
+		float glance = is_canal ? mix(0.18, 0.48, fresnel) : mix(0.28, 0.72, fresnel);
+		vec3 bed = is_canal ? mix(vec3(0.04, 0.24, 0.28), vec3(0.08, 0.35, 0.38), smoothstep(-0.6, 0.8, m)) : col;
+		vec3 water = mix(bed, seen * vec3(0.72, 0.92, 0.93), glance);
+		// Soft horizontal ripple bands and subtle sunlit streaks on the canal surface.
+		float streak = smoothstep(0.25, 0.35, s) * 0.11;
+		float shimmer = 0.0;
+		if (is_canal && dist < 60.0) {
+			// Short pale dashes across the stream, gathered in patches.
+			float wave = ripple(world.xz * vec2(1.3, 4.6) + n * 0.4, t * 1.7);
+			shimmer = smoothstep(1.42, 1.50 + dist * 0.006, wave) * smoothstep(-0.2, 0.3, m) * smoothstep(5.0, 20.0, dist) * (1.0 - smoothstep(30.0, 60.0, dist));
+		} else if (!is_canal) {
+			shimmer = smoothstep(1.15, 1.32, s + n * 0.35) * (1.0 - smoothstep(12.0, 55.0, dist));
+		}
+		water *= 1.0 - streak;
+		water = mix(water, vec3(0.68, 0.89, 0.90), shimmer * (is_canal ? 0.28 : 0.18));
 		col = mix(col, water, mirrored);
 	}
 	float aa = 0.05 + dist * 0.0022;
@@ -70,9 +86,11 @@ void fragment() {
 		float glint = smoothstep(1.30, 1.38, g1 + g2) * step(0.0, m);
 		col = mix(col, vec3(0.55, 0.80, 0.84), glint * mix(0.6, 0.2, mirrored) * (1.0 - smoothstep(8.0, 25.0, dist)));
 	}
+	// The wall's own shade lies on the water at its foot.
+	col *= 1.0 - 0.26 * smoothstep(0.50, 0.54, COLOR.r) * (1.0 - fade * 0.2);
 	float bank = COLOR.r + 0.09 * sin(world.x * 1.7 + world.z * 1.3 + TIME * 1.4) * COLOR.r;
 	float edge = smoothstep(0.86, 0.89, bank) + smoothstep(0.62, 0.64, bank) * (1.0 - smoothstep(0.67, 0.69, bank)) * 0.5;
-	col = mix(col, foam, clamp(edge, 0.0, 1.0) * mix(0.55, 0.34, mirrored));
+	col = mix(col, foam, clamp(edge, 0.0, 1.0) * mix(0.60, 0.50, mirrored));
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

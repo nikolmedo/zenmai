@@ -27,7 +27,7 @@ void fragment() {
 		tone = texture(grain, (place.xy + place.zz * 0.7) * 0.8).r - 0.08;
 	}
 	vec3 col = COLOR.rgb;
-	col = tone < 0.40 ? col * vec3(0.66, 0.76, 0.82) : (tone > 0.72 ? col * vec3(1.24, 1.15, 0.92) : col);
+	col = tone < 0.40 ? col * vec3(0.56, 0.72, 0.80) : (tone > 0.70 ? col * vec3(1.28, 1.22, 0.86) : col * vec3(1.02, 1.04, 0.96));
 	float air = (1.0 - exp(-max(length(VERTEX) - 34.0, 0.0) * mix(0.0044, 0.0030, smoothstep(2.0, 45.0, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y)))) * 0.86;
 	ALBEDO = col * (1.0 - air);
 	EMISSION = haze * air;
@@ -40,7 +40,9 @@ void fragment() {
 
 void light() {
 	float d = dot(NORMAL, LIGHT);
-	float open = smoothstep(0.3, 0.7, ATTENUATION);
-	float lit = smoothstep(0.02, 0.08, d) * 0.7 + smoothstep(0.52, 0.58, d) * 0.3;
-	DIFFUSE_LIGHT += (lit * open * 0.25 + 0.02) * LIGHT_COLOR;
+	float open = smoothstep(0.28, 0.70, ATTENUATION);
+	float lit = smoothstep(0.0, 0.08, d) * 0.65 + smoothstep(0.48, 0.56, d) * 0.35;
+	float fresnel = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float rim = smoothstep(0.68, 0.78, fresnel) * smoothstep(-0.1, 0.2, d) * open;
+	DIFFUSE_LIGHT += (lit * open * 0.32 + rim * 0.18 + 0.03) * LIGHT_COLOR;
 }

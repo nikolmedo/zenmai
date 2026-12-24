@@ -8,13 +8,15 @@ const DARK := ArmorKit.PANEL
 const LIGHT := ArmorKit.FRAME_LIGHT
 const STEEL := ArmorKit.STEEL
 const OUT := Vector3.RIGHT
+## Paint of the upper arm: bare metal there breaks the colour blocks from afar.
+const SLEEVE := {"tsubame": 1, "kamado": 1, "hanabi": 2, "shirasagi": 0, "komainu": 1, "kitsune": 1, "namazu": 0, "silent": 0}
 const BULK := {"kamado": 1.25, "komainu": 1.3, "namazu": 1.1, "hanabi": 1.05, "shirasagi": 0.88, "kitsune": 0.88, "silent": 0.92}
 
 
 static func build(family: String, left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 	var b: float = BULK.get(family, 1.0)
 	u.ball(Vector3.ZERO, Vector3.ONE * 0.044 * b, FRAME, Vector3.ZERO, 12)
-	u.armor(Vector3(0, -0.07, 0), Vector3(0.05, 0.1, 0.056) * Vector3(b, 1, b), LIGHT, {"ch": 0.012})
+	u.armor(Vector3(0, -0.07, 0), Vector3(0.05, 0.1, 0.056) * Vector3(b, 1, b), c[SLEEVE[family]], {"ch": 0.012, "tier": false})
 	u.piston(Vector3(0, -0.03, 0.034 * b), Vector3(0, -0.13, 0.03 * b), 0.011)
 	u.disc(Vector3(0.026 * b, -0.13, 0), OUT, 0.036 * b, 0.022, FRAME, STEEL, 10)
 	u.disc(Vector3(-0.026 * b, -0.13, 0), -OUT, 0.036 * b, 0.022, FRAME, LIGHT, 10)
@@ -35,11 +37,15 @@ static func build(family: String, left: bool, u: ArmorKit, f: ArmorKit, c: Array
 		"namazu":
 			_dynamo(left, u, f, c)
 		"silent":
-			_silente(u, f, c)
+			_silente(left, u, f, c)
 
 
 ## Articulated mechanical hand: wrist, palm plate, three two-joint fingers and a thumb.
 static func _hand(f: ArmorKit, y: float, s: float, plate: Color) -> void:
+	if f.plain:
+		f.armor(Vector3(0.002, y - 0.03 * s, 0), Vector3(0.05, 0.075, 0.075) * s, plate)
+		f.armor(Vector3(-0.004, y - 0.09 * s, -0.004), Vector3(0.036, 0.06, 0.07) * s, FRAME, {"deg": Vector3(0, 0, -16)})
+		return
 	# Wrist: ribbed collar and two tendons running into the palm.
 	f.coil(Vector3(0, y + 0.036 * s, 0), Vector3(0, y - 0.006 * s, 0), 0.024 * s, 3, LIGHT)
 	for z: float in [-0.02, 0.02]:
@@ -76,9 +82,9 @@ static func _vector(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 	f.seam(guard.front, [Vector2(-0.02, -0.03), Vector2(0.02, -0.044)])
 	_hand(f, -0.19, 1.05, c[1])
 	# Scabbard fairing with the retractable blade: out on the right arm, half stowed on the left.
-	f.slab([Vector2(-0.036, 0.0), Vector2(-0.024, 0.052), Vector2(0.026, 0.04), Vector2(0.04, -0.03), Vector2(0.03, -0.15), Vector2(-0.026, -0.15)], 0.036, c[1], Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.068, -0.05, 0)), 0.009)
+	f.slab([Vector2(-0.036, 0.0), Vector2(-0.024, 0.052), Vector2(0.026, 0.04), Vector2(0.04, -0.03), Vector2(0.03, -0.15), Vector2(-0.026, -0.15)], 0.044, c[1], Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.068, -0.05, 0)), 0.01)
 	var reach := 0.0 if not left else 0.13
-	f.slab([Vector2(-0.024, 0.0), Vector2(0.024, 0.0), Vector2(0.03, -0.24), Vector2(-0.006, -0.35), Vector2(-0.026, -0.26)], 0.015, STEEL, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.072, -0.13 + reach, 0)), 0.005)
+	f.slab([Vector2(-0.036, 0.0), Vector2(0.034, 0.0), Vector2(0.046, -0.22), Vector2(-0.006, -0.35), Vector2(-0.038, -0.25)], 0.024, STEEL, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.072, -0.13 + reach, 0)), 0.005)
 
 
 static func _bastion(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
@@ -89,7 +95,8 @@ static func _bastion(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 		var guard := f.armor(Vector3(0.01, -0.095, 0), Vector3(0.13, 0.15, 0.14), c[0], {"ch": 0.028, "base": 0.02, "cap": 0.024, "top": Vector2(0.84, 0.86)})
 		f.seam(guard.right, [Vector2(-0.03, -0.02), Vector2(0.03, -0.02)])
 		f.armor(Vector3(0.012, -0.158, 0), Vector3(0.146, 0.03, 0.156), c[1], {"ch": 0.032})
-		_hand(f, -0.19, 1.5, c[0])
+		# Pneumatic ram: a fat sleeve drives one round striking drum.
+		f.turn([Vector2(0, -0.2), Vector2(0.056, -0.2), Vector2(0.08, -0.18), Vector2(0.08, -0.105), Vector2(0.068, -0.092), Vector2(0.048, -0.092), Vector2(0.048, 0), Vector2(0, 0)], c[0], MeshKit.at(Vector3(0.006, -0.165, 0)), 14, [STEEL, STEEL, c[0], c[0], LIGHT, LIGHT, LIGHT])
 	else:
 		# Hydraulic fist: exposed rams drive one solid striking block.
 		f.armor(Vector3(0.006, -0.066, 0), Vector3(0.12, 0.09, 0.13), c[1], {"ch": 0.026, "cap": 0.02})
@@ -126,24 +133,21 @@ static func _salvo(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 
 
 static func _lance(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
-	# Layered pauldron with a raked upper blade.
-	u.armor(Vector3(0.04, 0.02, 0), Vector3(0.1, 0.1, 0.13), c[0], {"ch": 0.026, "cap": 0.04, "top": Vector2(0.84, 0.84), "deg": Vector3(0, 0, -14)})
-	u.slab([Vector2(-0.07, 0.03), Vector2(0.07, 0.03), Vector2(0.056, -0.05), Vector2(0.0, -0.105), Vector2(-0.056, -0.05)], 0.018, c[1], Transform3D(Basis.from_euler(Vector3(0, PI / 2, 0.0)).rotated(Vector3.BACK, 0.16), Vector3(0.094, 0.01, 0)))
-	u.hexagon(Vector3(0.106, 0.0, 0), Vector3(1, 0.16, 0), 0.016, 0.012, STEEL, 0.003)
-	var guard := f.armor(Vector3(0.004, -0.1, 0), Vector3(0.074, 0.15, 0.086), c[0], {"ch": 0.02, "base": 0.02, "cap": 0.03, "top": Vector2(0.84, 0.84)})
-	f.seam(guard.front, [Vector2(-0.014, 0.0), Vector2(0.014, 0.0)])
+	# Pauldron under one folded wing plate.
+	u.armor(Vector3(0.042, 0.02, 0), Vector3(0.112, 0.11, 0.14), c[0], {"ch": 0.026, "cap": 0.04, "top": Vector2(0.84, 0.84), "deg": Vector3(0, 0, -14)})
+	u.slab([Vector2(-0.076, 0.04), Vector2(0.076, 0.04), Vector2(0.062, -0.05), Vector2(0.0, -0.11), Vector2(-0.062, -0.05)], 0.032, c[1], Transform3D(Basis.from_euler(Vector3(0, PI / 2, 0.0)).rotated(Vector3.BACK, 0.16), Vector3(0.102, 0.01, 0)), 0.008)
+	f.armor(Vector3(0.004, -0.1, 0), Vector3(0.096, 0.156, 0.112), c[0], {"ch": 0.024, "base": 0.02, "cap": 0.03, "top": Vector2(0.8, 0.8)})
 	if left:
-		# Duelling buckler: narrow faceted shield on the forearm.
-		_hand(f, -0.186, 0.88, c[1])
-		var shield := Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.066, -0.09, 0))
-		f.slab([Vector2(-0.056, 0.09), Vector2(0.0, 0.13), Vector2(0.056, 0.09), Vector2(0.066, -0.04), Vector2(0.0, -0.18), Vector2(-0.066, -0.04)], 0.02, c[1], shield, 0.007)
-		f.slab([Vector2(-0.03, 0.06), Vector2(0.0, 0.085), Vector2(0.03, 0.06), Vector2(0.036, -0.03), Vector2(0.0, -0.11), Vector2(-0.036, -0.03)], 0.034, c[0], shield, 0.005)
+		# Short blade: broad leaf-shaped sword under a blue hilt guard.
+		_hand(f, -0.186, 0.96, c[1])
+		var side := Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.072, -0.09, 0))
+		f.slab([Vector2(-0.03, 0.0), Vector2(0.03, 0.0), Vector2(0.046, -0.12), Vector2(0.0, -0.235), Vector2(-0.046, -0.12)], 0.024, STEEL, side, 0.007)
+		f.slab([Vector2(-0.05, 0.05), Vector2(0.0, 0.09), Vector2(0.05, 0.05), Vector2(0.056, -0.05), Vector2(0.0, -0.085), Vector2(-0.056, -0.05)], 0.042, c[1], side, 0.008)
 	else:
 		# Lance: guard cone and a square-section point.
-		f.turn([Vector2(0, -0.09), Vector2(0.03, -0.09), Vector2(0.05, -0.03), Vector2(0.084, 0.012), Vector2(0.076, 0.026), Vector2(0.03, 0.034), Vector2(0, 0.034)], c[1], MeshKit.at(Vector3(0.002, -0.18, 0)), 8, [c[2], c[1], c[1], STEEL])
-		var section: PackedVector2Array = [Vector2(0, -0.03), Vector2(0.021, 0), Vector2(0, 0.03), Vector2(-0.021, 0)]
-		f.loft(section, [[-0.36, 0.02, 0.02, 0, 0], [-0.27, 0.6, 0.6, 0, 0], [0.0, 1.15, 1.15, 0, 0]], STEEL, MeshKit.at(Vector3(0.002, -0.21, 0)), 0.003)
-		f.loft(section, [[-0.06, 1.12, 1.12, 0, 0], [0.0, 1.35, 1.35, 0, 0]], c[0], MeshKit.at(Vector3(0.002, -0.21, 0)), 0.004)
+		f.turn([Vector2(0, -0.09), Vector2(0.036, -0.09), Vector2(0.056, -0.03), Vector2(0.088, 0.012), Vector2(0.08, 0.028), Vector2(0.036, 0.036), Vector2(0, 0.036)], c[1], MeshKit.at(Vector3(0.002, -0.18, 0)), 10, [c[2], c[1], c[1], STEEL])
+		var section: PackedVector2Array = [Vector2(0, -0.036), Vector2(0.029, 0), Vector2(0, 0.036), Vector2(-0.029, 0)]
+		f.loft(section, [[-0.36, 0.04, 0.04, 0, 0], [-0.25, 0.74, 0.74, 0, 0], [0.0, 1.15, 1.15, 0, 0]], STEEL, MeshKit.at(Vector3(0.002, -0.21, 0)), 0.003)
 
 
 static func _colossus(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
@@ -181,17 +185,19 @@ static func _specter(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 	# Shingled shoulder: three raked scales.
 	for i in 3:
 		u.armor(Vector3(0.032 + i * 0.012, 0.04 - i * 0.034, 0), Vector3(0.1 - i * 0.008, 0.034, 0.142 - i * 0.012), [c[0], c[1], c[0]][i], {"ch": 0.03, "top": Vector2(0.8, 0.84), "deg": Vector3(0, 0, -20 - i * 4)})
-	var guard := f.armor(Vector3(0.004, -0.1, 0), Vector3(0.076, 0.15, 0.09), c[1], {"ch": 0.022, "base": 0.03, "cap": 0.03, "top": Vector2(0.82, 0.84)})
-	f.seam(guard.front, [Vector2(-0.012, 0.02), Vector2(0.012, -0.01)])
-	f.slab([Vector2(-0.034, 0.05), Vector2(0.03, 0.03), Vector2(0.036, -0.06), Vector2(-0.01, -0.1), Vector2(-0.05, 0.13)], 0.016, c[0], Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(0.05, -0.1, 0.0)))
+	f.armor(Vector3(0.004, -0.096, 0), Vector3(0.096, 0.15, 0.114), c[1], {"ch": 0.026, "base": 0.03, "cap": 0.03, "top": Vector2(0.78, 0.8)})
+	f.armor(Vector3(0.004, -0.158, 0), Vector3(0.108, 0.034, 0.126), c[0], {"ch": 0.028})
 	if left:
-		_hand(f, -0.186, 0.9, c[0])
+		# Horseshoe magnet with bare steel poles.
+		for z: float in [-1.0, 1.0]:
+			var half := KarakuriHeads.side_xf(Vector3(0.004, -0.17, 0), -45) * Transform3D(Basis.from_scale(Vector3(z, 1, 1)), Vector3.ZERO)
+			f.slab([Vector2(0, 0.0), Vector2(0.046, -0.006), Vector2(0.074, -0.04), Vector2(0.076, -0.104), Vector2(0.036, -0.104), Vector2(0.034, -0.062), Vector2(0.02, -0.044), Vector2(0, -0.042)], 0.056, c[2], half, 0.007)
+			f.slab([Vector2(0.034, -0.104), Vector2(0.078, -0.104), Vector2(0.078, -0.15), Vector2(0.034, -0.15)], 0.06, STEEL, half, 0.005)
 	else:
 		# Arc emitter: twin prongs around an induction stack.
-		f.coil(Vector3(0.002, -0.172, 0), Vector3(0.002, -0.225, 0), 0.034, 3, c[2])
+		f.coil(Vector3(0.002, -0.172, 0), Vector3(0.002, -0.236, 0), 0.044, 3, c[2])
 		for z: float in [-1.0, 1.0]:
-			f.slab([Vector2(0.018, 0.0), Vector2(0.046, -0.004), Vector2(0.05, -0.08), Vector2(0.022, -0.15), Vector2(0.03, -0.076)], 0.026, c[1], KarakuriHeads.side_xf(Vector3(0.002, -0.17, 0)) * Transform3D(Basis.from_scale(Vector3(z, 1, 1)), Vector3.ZERO), 0.004)
-			f.armor(Vector3(0.002, -0.306, z * -0.024), Vector3(0.018, 0.026, 0.016), STEEL, {"base": 0.012, "bevel": 0.003})
+			f.slab([Vector2(0.022, 0.0), Vector2(0.06, -0.004), Vector2(0.07, -0.08), Vector2(0.026, -0.15), Vector2(0.042, -0.076)], 0.044, STEEL, KarakuriHeads.side_xf(Vector3(0.002, -0.17, 0)) * Transform3D(Basis.from_scale(Vector3(z, 1, 1)), Vector3.ZERO), 0.006)
 
 
 static func _dynamo(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
@@ -203,7 +209,8 @@ static func _dynamo(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 		var guard := f.armor(Vector3(0.006, -0.095, 0), Vector3(0.108, 0.15, 0.12), c[0], {"ch": 0.032, "base": 0.024, "cap": 0.03, "top": Vector2(0.84, 0.86)})
 		f.seam(guard.right, [Vector2(-0.024, 0.0), Vector2(0.024, 0.0)])
 		f.armor(Vector3(0.006, -0.152, 0), Vector3(0.12, 0.022, 0.132), c[1], {"ch": 0.036})
-		_hand(f, -0.186, 1.15, c[1])
+		# Tidal piston: copper rod and a broad lime plunger.
+		f.turn([Vector2(0, -0.17), Vector2(0.05, -0.166), Vector2(0.076, -0.138), Vector2(0.076, -0.1), Vector2(0.062, -0.084), Vector2(0.034, -0.084), Vector2(0.034, 0), Vector2(0, 0)], c[1], MeshKit.at(Vector3(0.006, -0.16, 0)), 14, [c[0], c[0], c[1], c[1], c[2], c[2], c[2]])
 	else:
 		# Discharge gauntlet: exposed windings between two flanges, three contact claws.
 		f.armor(Vector3(0.004, -0.056, 0), Vector3(0.112, 0.06, 0.124), c[0], {"ch": 0.034, "cap": 0.026})
@@ -214,9 +221,17 @@ static func _dynamo(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 			f.slab([Vector2(0.03, 0.0), Vector2(0.06, 0.0), Vector2(0.066, -0.05), Vector2(0.03, -0.1), Vector2(0.038, -0.048)], 0.026, STEEL, Transform3D(turn_by, Vector3(0.004, -0.194, 0)), 0.004)
 
 
-static func _silente(u: ArmorKit, f: ArmorKit, c: Array) -> void:
-	u.armor(Vector3(0.04, 0.02, 0), Vector3(0.11, 0.11, 0.14), c[1], {"ch": 0.03, "cap": 0.045, "base": 0.02, "top": Vector2(0.86, 0.86), "deg": Vector3(0, 0, -10)})
-	var guard := f.armor(Vector3(0.004, -0.1, 0), Vector3(0.08, 0.16, 0.096), c[1], {"ch": 0.026, "base": 0.03, "cap": 0.03, "top": Vector2(0.84, 0.86)})
-	f.seam(guard.front, [Vector2(0, 0.04), Vector2(0, -0.04)])
-	f.armor(Vector3(0.004, -0.164, 0), Vector3(0.076, 0.024, 0.09), c[0], {"ch": 0.024})
-	_hand(f, -0.188, 0.94, c[0])
+static func _silente(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
+	u.armor(Vector3(0.042, 0.02, 0), Vector3(0.12, 0.12, 0.15), c[1], {"ch": 0.03, "cap": 0.045, "base": 0.02, "top": Vector2(0.86, 0.86), "deg": Vector3(0, 0, -10)})
+	f.armor(Vector3(0.004, -0.092, 0), Vector3(0.1, 0.15, 0.116), c[1], {"ch": 0.028, "base": 0.03, "cap": 0.03, "top": Vector2(0.8, 0.82)})
+	if left:
+		# Hollow arm: an open ring instead of a hand, with steel contacts at the gap.
+		f.armor(Vector3(0.004, -0.17, 0), Vector3(0.06, 0.03, 0.08), c[0], {"ch": 0.018})
+		for i in 5:
+			var turn_by := KarakuriHeads.side_xf(Vector3(0.004, -0.246, 0), -50) * Transform3D(Basis(Vector3.BACK, (i - 2) * PI / 3.0), Vector3.ZERO)
+			f.slab([Vector2(-0.026, 0.045), Vector2(0.026, 0.045), Vector2(0.0445, 0.077), Vector2(-0.0445, 0.077)], 0.056, c[0], turn_by, 0.004)
+		for z: float in [-1.0, 1.0]:
+			f.slab([Vector2(z * 0.024, -0.036), Vector2(z * 0.058, -0.036), Vector2(z * 0.05, -0.07), Vector2(z * 0.02, -0.07)], 0.064, STEEL, KarakuriHeads.side_xf(Vector3(0.004, -0.246, 0), -50))
+	else:
+		# Mute arm: a fat silencer with a narrow dark bore.
+		f.turn([Vector2(0, -0.15), Vector2(0.022, -0.15), Vector2(0.022, -0.172), Vector2(0.048, -0.172), Vector2(0.058, -0.158), Vector2(0.058, -0.03), Vector2(0.044, -0.018), Vector2(0.044, 0), Vector2(0, 0)], c[0], MeshKit.at(Vector3(0.004, -0.15, 0)), 14, [DARK, DARK, STEEL, STEEL, c[0], c[0], LIGHT, LIGHT])

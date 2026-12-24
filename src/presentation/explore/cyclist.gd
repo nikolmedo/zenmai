@@ -8,6 +8,9 @@ const REAR := Vector3(0, WHEEL, 0.5)
 const FRONT := Vector3(0, WHEEL, -0.58)
 const GEAR := 3.4 ## metres per turn of the pedals
 const CORNER := 3.0 ## metres before a corner where the turn begins
+const LOOK := 7.0 ## metres of road ahead that have to be clear to keep the pace
+const HALT := 1.8 ## distance kept from whoever stands on it
+const BRAKE := 3.0 ## metres per second squared of an unhurried stop
 
 static var _cache := {}
 static var _lock := Mutex.new()
@@ -23,6 +26,7 @@ var _pace := 0.0
 var _heading := 0.0
 var _lean := 0.0
 var _shaded := true
+var _body_shape: CollisionShape3D
 
 
 ## Builds the meshes ahead of time. Safe on a worker thread.
@@ -52,6 +56,21 @@ func setup(look: Dictionary, route: PackedVector3Array, color: Color) -> void:
 	_attach(_crank, "crank", color)
 	_follow(route)
 	model.snap("ride", 0.0)
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	body.collision_mask = 0
+	_body_shape = CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.55, 1.5, 1.55)
+	_body_shape.shape = box
+	_body_shape.position = Vector3(0, 0.78, -0.05)
+	body.add_child(_body_shape)
+	add_child(body)
+	Traffic.ride(self)
+
+
+func _exit_tree() -> void:
+	Traffic.park(self)
 
 
 ## Starts `metres` along the route, to spread several riders on one.
@@ -86,6 +105,8 @@ func _process(delta: float) -> void:
 	var distance := camera.global_position.distance_to(global_position) if camera else INF
 	var near := distance < SIGHT
 	visible = near
+	if _body_shape:
+		_body_shape.disabled = not near
 	model.set_process(near)
 	model.every = ActorRig.every_for(camera, global_position)
 	if near and _shaded != (distance < 20.0):
@@ -112,6 +133,11 @@ func _place(delta: float) -> void:
 	# Eases off when the road ahead bends.
 	var bend := absf(angle_difference(want, atan2(-further.x, -further.z)))
 	_pace = lerpf(_pace, speed * clampf(1.0 - bend * 0.55, 0.45, 1.0), 1.0 - exp(-delta * 2.5))
+	# Brakes for whoever is on the road ahead, and waits until they move.
+	var room := _room(length)
+	if room < LOOK:
+		var limit := sqrt(2.0 * BRAKE * maxf(room - HALT, 0.0))
+		_pace = 0.0 if room < HALT - 0.4 else minf(_pace, maxf(limit, _pace - 9.0 * delta))
 	var from := _heading
 	_heading = lerp_angle(from, want, 1.0 - exp(-delta * 9.0)) if delta > 0.0 else want
 	var turning := angle_difference(from, _heading) / delta if delta > 0.0 else 0.0
@@ -126,6 +152,20 @@ func _place(delta: float) -> void:
 		wheel.rotation.x = wrapf(wheel.rotation.x - step / (WHEEL * _bike.scale.x), -PI, PI)
 	model.stride = wrapf(model.stride + TAU * step / GEAR, 0.0, TAU)
 	_crank.rotation.x = -model.stride
+
+
+## Metres of the route ahead with nobody on them.
+func _room(length: float) -> float:
+	if not Traffic.near(position, LOOK + 1.0) and not Traffic.rider_near(self, position, LOOK + 2.5):
+		return INF
+	var d := 0.4
+	while d < LOOK:
+		var spot := _path.sample_baked(fposmod(_along + d, length), true)
+		# A bike waiting ahead is as long as this one, so it is given more room than a person.
+		if Traffic.near(spot, 0.8) or Traffic.rider_near(self, spot, 1.3):
+			return d
+		d += 0.4
+	return INF
 
 
 func _attach(parent: Node3D, part: String, color: Color) -> void:

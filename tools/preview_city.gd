@@ -1,6 +1,6 @@
 extends SceneTree
 ## Builds the city, checks its contract, and saves one PNG per viewpoint.
-## Extra args after "--": names of the views to render (all by default).
+## Extra args after "--": names of the views to render (all by default), or "name:x,y,z,x,y,z" for a new one.
 
 const REQUIRED: Array[String] = ["spawn", "workshop", "bazaar", "boutique", "clinic", "plaza", "stadium", "pier", "shrine", "lighthouse", "cable_car", "ramen"]
 const VIEWS := {
@@ -10,6 +10,12 @@ const VIEWS := {
 	"spawn": [Vector3(20.5, 2.6, 29), Vector3(60, 10, 72)],
 	"shops": [Vector3(31, 2.2, 38), Vector3(29.5, 4.0, 26)],
 	"east_shops": [Vector3(45, 2.4, 43), Vector3(58, 3.6, 42)],
+	"front_workshop": [Vector3(25.6, 1.65, 32.2), Vector3(24.7, 1.75, 26)],
+	"front_bazaar": [Vector3(34.6, 1.65, 32.0), Vector3(36.6, 1.75, 26)],
+	"front_boutique": [Vector3(49.6, 1.65, 32.2), Vector3(48.4, 1.75, 26)],
+	"front_clinic": [Vector3(51.4, 1.65, 36.4), Vector3(58, 1.75, 35)],
+	"front_ramen": [Vector3(52.0, 1.65, 46.6), Vector3(58, 1.75, 49.4)],
+	"shelf": [Vector3(33.4, 1.6, 28.6), Vector3(33.0, 1.15, 26)],
 	"harbour": [Vector3(-22, 7, 112), Vector3(60, 14, 100)],
 	"docks": [Vector3(-108, 3, 87), Vector3(-50, 5, 80)],
 	"shrine": [Vector3(20, 3.0, -62), Vector3(20, 9, -100)],
@@ -27,6 +33,10 @@ const VIEWS := {
 	"back_lot": [Vector3(-85, 9, 44), Vector3(-86, 0, 56)],
 	"skyline": [Vector3(-60, 26, 40), Vector3(60, 24, -80)],
 	"props": [Vector3(84.2, 1.8, 24.2), Vector3(78.6, 1.2, 23.6)],
+	"wall_foot": [Vector3(9.5, 1.7, -6.5), Vector3(20, 1.4, -14)],
+	"paving": [Vector3(20, 1.6, 53), Vector3(30, 0.0, 46)],
+	"kerb": [Vector3(-90, 1.7, 5.6), Vector3(-80, 0.0, 2.5)],
+	"vista": [Vector3(-3.0, 3.6, 24), Vector3(-19, 9.0, -20)],
 	"aerial": [Vector3(-105, 78, 150), Vector3(15, 0, 0)],
 }
 
@@ -54,6 +64,8 @@ func _run() -> void:
 	if DisplayServer.get_name() == "headless":
 		quit(_fails)
 		return
+	while city.get_children().any(func(n: Node) -> bool: return String(n.name).begins_with("Fitting")):
+		await process_frame # the shop windows are still getting their finished robots
 	var camera := Camera3D.new()
 	camera.fov = 62
 	camera.far = 1400
@@ -66,10 +78,17 @@ func _run() -> void:
 		await _prof(city, camera)
 		quit()
 		return
-	for id: String in VIEWS:
+	var views := VIEWS.duplicate()
+	for arg in only:
+		# "name:x,y,z,x,y,z" looks from the first point to the second.
+		var n := arg.get_slice(":", 1).split_floats(",") if ":" in arg else PackedFloat64Array()
+		if n.size() == 6:
+			only.append(arg.get_slice(":", 0))
+			views[arg.get_slice(":", 0)] = [Vector3(n[0], n[1], n[2]), Vector3(n[3], n[4], n[5])]
+	for id: String in views:
 		if only.size() > 0 and not only.has(id):
 			continue
-		camera.look_at_from_position(VIEWS[id][0], VIEWS[id][1])
+		camera.look_at_from_position(views[id][0], views[id][1])
 		for i in 8:
 			await process_frame
 		var t := Time.get_ticks_usec()

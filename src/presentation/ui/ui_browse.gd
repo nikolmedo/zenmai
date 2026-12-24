@@ -10,8 +10,8 @@ var stage_note: Label
 var _cards: Array[UiCard] = []
 var _entries: Array = []
 var _scroll: ScrollContainer
-var _filters: HBoxContainer
-var _filter_row: ScrollContainer
+var _filters: HFlowContainer
+var _filter_row: MarginContainer
 var _family := "" ## internal id of the family shown, or "" for all
 
 
@@ -31,6 +31,11 @@ func _tab_list() -> Array:
 ## [{key, card, ...}] for the current tab.
 func _items() -> Array:
 	return []
+
+
+## Cards per row of the list.
+func _columns() -> int:
+	return 3
 
 
 func _empty_text() -> String:
@@ -62,18 +67,16 @@ func _build() -> void:
 	body.add_child(shelf)
 	var shelf_column := UiTheme.box(true, 6)
 	shelf.add_child(shelf_column)
-	_filter_row = ScrollContainer.new()
-	_filter_row.follow_focus = true
-	_filter_row.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_filter_row.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_filter_row.custom_minimum_size.y = 50
-	shelf_column.add_child(_filter_row)
-	var filter_margin := MarginContainer.new()
+	# The family chips wrap onto a second line rather than run off the shelf.
+	_filter_row = MarginContainer.new()
 	for side in ["left", "top", "bottom", "right"]:
-		filter_margin.add_theme_constant_override("margin_" + side, 6)
-	_filter_row.add_child(filter_margin)
-	_filters = UiTheme.box(false, 8) as HBoxContainer
-	filter_margin.add_child(_filters)
+		_filter_row.add_theme_constant_override("margin_" + side, 6)
+	shelf_column.add_child(_filter_row)
+	_filters = HFlowContainer.new()
+	_filters.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for axis in ["h_separation", "v_separation"]:
+		_filters.add_theme_constant_override(axis, 8)
+	_filter_row.add_child(_filters)
 	_scroll = ScrollContainer.new()
 	_scroll.follow_focus = true
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -87,9 +90,9 @@ func _build() -> void:
 	margin.add_theme_constant_override("margin_right", 14)
 	_scroll.add_child(margin)
 	list = GridContainer.new()
-	list.columns = 3
-	list.add_theme_constant_override("h_separation", 12)
-	list.add_theme_constant_override("v_separation", 12)
+	list.columns = _columns()
+	list.add_theme_constant_override("h_separation", 10)
+	list.add_theme_constant_override("v_separation", 10)
 	margin.add_child(list)
 	var middle := UiTheme.box(true, 10)
 	middle.name = "middle"
@@ -139,11 +142,8 @@ func rebuild(keep: Variant = null) -> void:
 		child.queue_free()
 	_cards.clear()
 	_entries = _filtered(_items())
-	var big := _entries.size() <= 6 # short lists get large pictures
-	list.columns = 2 if big else 3
 	for i in _entries.size():
 		var entry: Dictionary = _entries[i]
-		entry.card.big = big
 		var card := UiCard.create(entry.key, entry.card, _activate.bind(entry))
 		card.focus_entered.connect(_show_entry.bind(entry))
 		card.focus_entered.connect(_reveal_ring.bind(_cards.size()), CONNECT_DEFERRED)

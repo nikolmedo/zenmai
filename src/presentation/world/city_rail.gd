@@ -38,6 +38,7 @@ static func covers(p: Vector2, grow: float) -> bool:
 static func build(city: CityBuilder, layout: CityLayout, far: CityMesh) -> void:
 	var length := curve().get_baked_length()
 	var s := 60.0
+	var span := 0
 	while s < length - 1.0:
 		var a := at(s)
 		var step := 10.0 if a.origin.z < 30.0 else 5.0
@@ -51,9 +52,14 @@ static func build(city: CityBuilder, layout: CityLayout, far: CityMesh) -> void:
 			k.kind = CityMesh.PAINT
 			var out := signf(side) * 0.62
 			k.strut(a * Vector3(side + out, -1.02, 0), b * Vector3(side + out, -1.02, 0), 0.34, 0.16, Color("5b5f63"))
+			# Pale running cap over the beam, proud of its flanks.
+			k.strut(a * Vector3(side, -0.03, 0), b * Vector3(side, -0.03, 0), 0.98, 0.1, Color("c4c0b8"))
 		k.kind = CityMesh.PAINT
 		k.box(a, 0, -1.05, 0, GAUGE * 2, 0.42, 0.5, Color("8f8b85"))
+		_walkway(k, k if k == far else k.fine(), a, b, span)
+		span += 1
 		s += step
+	piers.clear()
 	s = 66.0
 	while s < length:
 		var over_sea := at(s).origin.z > 93.0
@@ -63,6 +69,31 @@ static func build(city: CityBuilder, layout: CityLayout, far: CityMesh) -> void:
 		s += 30.0 if over_sea else 17.0
 	_portal(far)
 	_islet(far)
+
+
+## Service gangway between the beams: grating, rails and cable trays, with a signal now and then. The line takes
+## its current from the rail on the beams, so it needs no wires overhead. Rails and trays are left out at sea.
+static func _walkway(k: CityMesh, trim: CityMesh, a: Transform3D, b: Transform3D, span: int) -> void:
+	var steel := Color("6d7276")
+	k.strut(a * Vector3(0, -0.5, 0), b * Vector3(0, -0.5, 0), 1.2, 0.1, Color("868a8c"))
+	if k != trim:
+		for side: float in [-1.0, 1.0]:
+			trim.strut(a * Vector3(side * 0.56, 0.5, 0), b * Vector3(side * 0.56, 0.5, 0), 0.07, 0.07, steel)
+			trim.strut(a * Vector3(side * 0.56, 0.02, 0), b * Vector3(side * 0.56, 0.02, 0), 0.05, 0.05, steel)
+			trim.strut(a * Vector3(side * 0.42, -0.72, 0), b * Vector3(side * 0.42, -0.72, 0), 0.16, 0.16, Color("4b4f54"))
+			for n in 2:
+				var post := a.interpolate_with(b, n * 0.5)
+				trim.box(post, side * 0.56, -0.5, 0, 0.07, 1.02, 0.07, steel)
+	if span % 4 == 1:
+		k.box(a, 0, -0.45, 0, 0.16, 4.3, 0.16, Color("5b5f63"))
+		k.box(a, 0, 3.3, 0, 2.9, 0.12, 0.14, Color("5b5f63"))
+		for side: float in [-1.0, 1.0]:
+			k.strut(a * Vector3(side * 0.08, 2.6, 0), a * Vector3(side * 1.1, 3.3, 0), 0.07, 0.07, Color("5b5f63"))
+			k.box(a, side * 1.3, 3.36, 0, 0.36, 0.86, 0.26, Color("2f3338"))
+			k.kind = CityMesh.NEON
+			k.box(a, side * 1.3, 3.9, 0, 0.18, 0.18, 0.32, Color("ff7a5c") if side > 0.0 else Color("ffb83d"))
+			k.box(a, side * 1.3, 3.52, 0, 0.18, 0.18, 0.32, Color("5ff2dc"))
+			k.kind = CityMesh.PAINT
 
 
 ## Concrete mouth where the line leaves the hill. The dark plane stands for the tunnel.
@@ -93,26 +124,79 @@ static func _islet(k: CityMesh) -> void:
 		k.ball(Transform3D(Basis(), at), Vector3(5, 5.5, 5) * rng.randf_range(0.7, 1.2), 7, 4, Color("3f6d4a"), Color("6f9c58"))
 
 
+## Where the piers of the last viaduct built stand, so that nothing else is put there.
+static var piers: Array[Vector2] = []
+
+
+static func _on_crossing(p: Vector2) -> bool:
+	for c in CityLayout.crossings():
+		var from: Vector2 = p - c.at
+		var axis: Vector2 = c.axis
+		if absf(from.dot(axis)) < c.width * 0.5 + 1.4 and absf(from.dot(axis.orthogonal())) < 7.0:
+			return true
+	return false
+
+
 static func _pier(city: CityBuilder, layout: CityLayout, far: CityMesh, t: Transform3D) -> bool:
 	var p := Vector2(t.origin.x, t.origin.z)
 	var ground := CityLayout.hill_y(p) - 1.0 if p.y < -73.0 else (-5.0 if p.y > 91.0 and not CityLayout.PROMONTORY.has_point(p) else 0.0)
 	if ground > TOP - 4.0:
 		return true
-	if absf(p.y) < 90.0 and (layout.in_lot(p, 1.0) or layout.near_walk(p, 1.7) or layout.near_point(p, 4.0)):
+	# In town a pier keeps off the plots and a pace clear of their doorsteps, off the routes people walk and off the zebras.
+	if absf(p.y) < 90.0 and (layout.in_lot(p, 2.4) or layout.near_walk(p, 1.7) or layout.near_point(p, 4.0) or _on_crossing(p)):
 		return false
+	piers.append(p)
 	var k := far if p.y > 130.0 else city.at(p.x, p.y)
 	var base := Transform3D(t.basis, Vector3(p.x, ground, p.y))
 	var h := TOP - 2.6 - ground
 	k.kind = CityMesh.STONE
 	k.box(base, 0, 0, 0, 1.5, h, 1.2, CONCRETE)
 	k.box(base, 0, 0, 0, 2.1, 0.5, 1.8, CityMesh.shade(CONCRETE, -0.15))
-	k.box(base, 0, h - 0.5, 0, 3.2, 0.7, 1.4, CONCRETE)
-	k.box(base, 0, h + 0.1, 0, GAUGE * 2 + 1.7, 1.05, 1.6, CityMesh.shade(CONCRETE, 0.08))
+	# Hammer head: haunches spread from the shaft to a cap that carries a bearing under each beam.
+	var wide := GAUGE + 0.85
+	var foot := h - 1.7
+	for way: float in [-1.0, 1.0]:
+		var z := way * 0.72
+		var low := [base * Vector3(0.75, foot, z), base * Vector3(-0.75, foot, z)]
+		var top := [base * Vector3(wide, h + 0.12, z), base * Vector3(-wide, h + 0.12, z)]
+		if way < 0.0:
+			k.quad(low[0], low[1], top[1], top[0], CONCRETE)
+		else:
+			k.quad(low[1], low[0], top[0], top[1], CONCRETE)
+		var near := Vector3(way * 0.75, foot, 0)
+		var far_edge := Vector3(way * wide, h + 0.12, 0)
+		var depth := Vector3(0, 0, 0.72 * way)
+		k.quad(base * (near + depth), base * (near - depth), base * (far_edge - depth), base * (far_edge + depth), CityMesh.shade(CONCRETE, -0.12))
+	k.box(base, 0, h + 0.1, 0, wide * 2, 1.05, 1.6, CityMesh.shade(CONCRETE, 0.08))
 	k.kind = CityMesh.PAINT
+	for side: float in [-GAUGE, GAUGE]:
+		k.box(base, side, h + 1.15, 0, 1.0, 0.08, 1.1, Color("7b7873"))
+		k.box(base, side, h + 1.23, 0, 0.7, 0.16, 0.8, Color("3a3c42"))
+	# Rain leaves the deck by a pipe down the shaft and stains the cap below the joints.
+	for way: float in [-1.0, 1.0]:
+		var turn := base * Transform3D(Basis(Vector3.UP, 0.0 if way < 0.0 else PI), Vector3.ZERO)
+		for x: float in [-1.9, 0.9, 2.2]:
+			k.drip(turn * Vector3(x + 0.4, h + 0.15, -0.82), turn * Vector3(x - 0.4, h + 0.15, -0.82), turn * Vector3(x - 0.4, h + 1.12, -0.82), turn * Vector3(x + 0.4, h + 1.12, -0.82), 0.75)
+		k.dim(turn * Vector3(0.75, foot - 1.4, -0.62), turn * Vector3(-0.75, foot - 1.4, -0.62), turn * Vector3(-0.75, foot, -0.62), turn * Vector3(0.75, foot, -0.62), 0.0, 0.7)
+	var pipe := Color("75797c")
+	k.strut(base * Vector3(1.5, h + 1.1, -0.86), base * Vector3(0.9, h - 0.6, -0.86), 0.15, 0.15, pipe, base.basis.z)
+	k.strut(base * Vector3(0.9, h - 0.6, -0.86), base * Vector3(0.83, foot - 0.3, -0.4), 0.15, 0.15, pipe, base.basis.z)
+	k.box(base, 0.83, 0.5, -0.4, 0.15, foot - 0.7, 0.15, pipe)
+	var trim := k if k == far else k.fine()
+	for n in int((foot - 1.0) / 1.9):
+		trim.box(base, 0.81, 1.2 + n * 1.9, -0.4, 0.22, 0.08, 0.26, Color("55585c"))
 	if ground == 0.0:
 		for i in 3:
 			k.box(base, 0, 0.7 + i * 0.36, 0, 1.54, 0.18, 1.24, AMBER)
-		k.box(base, 0, 2.6, 0, 0.5, h - 3.4, 1.26, Color("8d8a85"))
+		k.box(base, 0, 2.6, 0, 0.5, h - 4.6, 1.26, Color("8d8a85"))
+		k.contact(Vector3(p.x, 0.09, p.y), 2.4, 0.7)
+		# Plate of the line on both faces: teal field, amber stripe, wave.
+		for way: float in [0.0, PI]:
+			var plate := base * Transform3D(Basis(Vector3.UP, way), Vector3(0, 2.1, -0.66))
+			trim.box(plate, 0, 0, 0, 0.9, 0.62, 0.05, TEAL)
+			trim.box(plate, 0, 0.08, -0.03, 0.9, 0.08, 0.02, AMBER)
+			for n in 4:
+				trim.strut(plate * Vector3(0.3 - n * 0.15, 0.32 + (n % 2) * 0.12, -0.035), plate * Vector3(0.15 - n * 0.15, 0.32 + ((n + 1) % 2) * 0.12, -0.035), 0.05, 0.02, CREAM, plate.basis.z)
 		city.solid_box(Vector3(p.x, 4.2, p.y), Vector3(1.6, 8.4, 1.3), t.basis)
 	return true
 
@@ -283,6 +367,17 @@ static func _sides(k: CityMesh, nose: bool) -> void:
 					k.box(t, s * 1.3, 1.5, at + 0.04, 0.028, 0.09, 0.19, Color("3a2f34"))
 		k.box(t, s * 1.305, 0.44, 4.55 - length / 2, 0.02, 0.1, length, AMBER)
 		k.box(t, s * 1.305, 0.58, 4.55 - length / 2, 0.02, 0.04, length, TEAL)
+		k.box(t, s * 1.305, 1.99, 4.55 - length / 2, 0.02, 0.07, length, TEAL)
+		if nose:
+			# Three slanted strokes carry the colour of the nose along the first bay, over an amber heel.
+			for n in 3:
+				var back := -2.45 + n * 0.36
+				var w := 0.26 - n * 0.06
+				var x := s * 1.312
+				var v: Array[Vector3] = [Vector3(x, 0.36, back - 0.5), Vector3(x, 0.36, back - 0.5 + w), Vector3(x, 1.96, back + w), Vector3(x, 1.96, back)]
+				if s > 0.0:
+					v = [v[1], v[0], v[3], v[2]]
+				k.quad(v[0], v[1], v[2], v[3], AMBER if n == 2 else TEAL)
 
 
 ## Pane with an id of its own in the colour, so its lights do not flicker while it moves.

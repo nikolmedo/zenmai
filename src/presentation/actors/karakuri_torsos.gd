@@ -9,13 +9,13 @@ const STEEL := ArmorKit.STEEL
 
 
 ## Meshes plus the sockets that depend on the chest: shoulder, core and winding key.
-static func build(family: String, c: Array) -> Dictionary:
-	var k := ArmorKit.new()
+static func build(family: String, c: Array, k: ArmorKit) -> Dictionary:
 	var out := {"shoulder": Vector3(0.192, 0.205, 0), "kokoro_at": Vector3(0, 0.165, -0.13), "kokoro_r": 0.04, "key_at": Vector3(0, 0.19, 0.18)}
 	# Inner frame shared by all: waist block, belly pistons and neck post.
 	k.armor(Vector3(0, 0.03, 0), Vector3(0.108, 0.12, 0.1), FRAME, {"ch": 0.03})
 	for i in 3:
-		k.armor(Vector3(0, 0.0 + i * 0.026, -0.005), Vector3(0.122, 0.012, 0.112), LIGHT, {"ch": 0.034})
+		if not k.plain:
+			k.armor(Vector3(0, 0.0 + i * 0.026, -0.005), Vector3(0.122, 0.012, 0.112), LIGHT, {"ch": 0.034})
 	for s: float in [-1.0, 1.0]:
 		k.piston(Vector3(s * 0.05, -0.02, -0.05), Vector3(s * 0.074, 0.1, -0.052), 0.013)
 	k.rod(Vector3(0, 0.22, 0), Vector3(0, 0.29, 0), 0.046, FRAME, 10)
@@ -55,9 +55,10 @@ static func _vector(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	for s: float in [-1.0, 1.0]:
 		var plate := k.armor(Vector3(s * 0.086, 0.196, -0.096), Vector3(0.12, 0.088, 0.044), c[1], {"ch": 0.012, "base": 0.03, "top": Vector2(1.0, 0.8), "shift": Vector2(s * 0.004, 0.014), "deg": Vector3(0, s * -13, s * 5)})
 		k.vent(plate.front, Vector2(s * -0.014, 0.004), Vector2(0.052, 0.026), 3)
-		# Swept stabilisers and twin thrusters.
-		k.slab([Vector2(0.02, -0.05), Vector2(-0.12, -0.03), Vector2(-0.33, 0.12), Vector2(-0.36, 0.2), Vector2(-0.3, 0.185), Vector2(-0.09, 0.05), Vector2(0.01, 0.04)], 0.022, c[0], KarakuriHeads.side_xf(Vector3(s * 0.07, 0.2, 0.15), s * 50, 0), 0.007)
-		k.slab([Vector2(-0.15, 0.012), Vector2(-0.31, 0.126), Vector2(-0.328, 0.17), Vector2(-0.15, 0.05)], 0.029, c[1], KarakuriHeads.side_xf(Vector3(s * 0.07, 0.2, 0.15), s * 50, 0), 0.004)
+		# Swallow wings with pale tips, and twin thrusters.
+		var wing := KarakuriHeads.side_xf(Vector3(s * 0.07, 0.2, 0.15), s * 50, 0)
+		k.slab([Vector2(0.02, -0.06), Vector2(-0.12, -0.05), Vector2(-0.29, 0.09), Vector2(-0.34, 0.2), Vector2(-0.26, 0.19), Vector2(-0.09, 0.075), Vector2(0.01, 0.05)], 0.036, c[0], wing, 0.009)
+		k.slab([Vector2(-0.205, 0.016), Vector2(-0.294, 0.088), Vector2(-0.347, 0.206), Vector2(-0.256, 0.196), Vector2(-0.185, 0.146)], 0.05, c[1], wing, 0.009)
 		k.nozzle(Vector3(s * 0.056, 0.11, 0.142), Vector3(0, -0.8, 0.6), 0.036, 0.07)
 	var pack := k.armor(Vector3(0, 0.18, 0.132), Vector3(0.17, 0.14, 0.09), c[1], {"ch": 0.022, "cap": 0.03, "base": 0.03})
 	k.seam(pack.back, [Vector2(-0.05, -0.02), Vector2(0.05, -0.02)])
@@ -117,16 +118,17 @@ static func _lance(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	out.kokoro_at = Vector3(0, 0.168, -0.137)
 	out.kokoro_r = 0.032
 	out.key_at = Vector3(0, 0.2, 0.138)
-	k.armor(Vector3(0, 0.185, 0.005), Vector3(0.26, 0.15, 0.17), c[0], {"ch": 0.045, "base": 0.06, "low": Vector2(0.76, 0.86), "cap": 0.025, "top": Vector2(0.94, 0.84)})
+	k.armor(Vector3(0, 0.185, 0.005), Vector3(0.29, 0.16, 0.18), c[0], {"ch": 0.045, "base": 0.06, "low": Vector2(0.76, 0.86), "cap": 0.025, "top": Vector2(0.94, 0.84)})
 	# Pointed breastplate over a slim abdomen.
 	var prow: PackedVector2Array = [Vector2(-0.105, 0.03), Vector2(-0.09, -0.012), Vector2(0, -0.056), Vector2(0.09, -0.012), Vector2(0.105, 0.03)]
 	k.loft(prow, [[0.075, 0.36, 0.55, 0, 0.012], [0.155, 0.98, 1.0, 0, 0], [0.205, 1.0, 0.95, 0, 0], [0.24, 0.8, 0.6, 0, 0.016]], c[1], MeshKit.at(Vector3(0, 0, -0.074)))
 	k.armor(Vector3(0, 0.07, -0.05), Vector3(0.076, 0.07, 0.07), c[0], {"ch": 0.024, "base": 0.02, "top": Vector2(1.15, 1)})
 	for s: float in [-1.0, 1.0]:
 		k.armor(Vector3(s * 0.096, 0.243, -0.03), Vector3(0.07, 0.024, 0.12), c[0], {"ch": 0.014, "deg": Vector3(0, 0, s * -14)})
-		# Long balance vanes: a rigid split cape.
-		k.slab([Vector2(-0.045, 0.09), Vector2(0.04, 0.07), Vector2(0.078, -0.14), Vector2(0.03, -0.42), Vector2(-0.02, -0.26), Vector2(-0.04, -0.06)], 0.018, c[0], Transform3D(MeshKit.at(Vector3.ZERO, Vector3(-20, s * 12, s * 27)).basis * Basis.from_scale(Vector3(s, 1, 1)), Vector3(s * 0.076, 0.17, 0.12)))
-		k.slab([Vector2(-0.012, -0.05), Vector2(0.036, -0.06), Vector2(0.048, -0.15), Vector2(0.024, -0.32), Vector2(-0.006, -0.21)], 0.026, c[1], Transform3D(MeshKit.at(Vector3.ZERO, Vector3(-20, s * 12, s * 27)).basis * Basis.from_scale(Vector3(s, 1, 1)), Vector3(s * 0.076, 0.17, 0.12)), 0.004)
+		# Folded crane wings: one broad plate each, dipped in blue.
+		var fold := Transform3D(MeshKit.at(Vector3.ZERO, Vector3(-20, s * 12, s * 24)).basis * Basis.from_scale(Vector3(s, 1, 1)), Vector3(s * 0.076, 0.17, 0.12))
+		k.slab([Vector2(-0.05, 0.1), Vector2(0.06, 0.08), Vector2(0.12, -0.08), Vector2(0.104, -0.27), Vector2(0.04, -0.4), Vector2(-0.012, -0.29), Vector2(-0.045, -0.08)], 0.036, c[0], fold, 0.009)
+		k.slab([Vector2(-0.033, -0.19), Vector2(0.117, -0.17), Vector2(0.11, -0.275), Vector2(0.042, -0.41), Vector2(-0.02, -0.295)], 0.05, c[1], fold, 0.009)
 	k.nozzle(Vector3(0, 0.1, 0.105), Vector3(0, -0.8, 0.6), 0.036, 0.065)
 	k.armor(Vector3(0, 0.185, 0.105), Vector3(0.12, 0.13, 0.06), c[2], {"ch": 0.018, "cap": 0.03, "base": 0.03})
 
@@ -167,9 +169,11 @@ static func _specter(k: ArmorKit, c: Array, out: Dictionary) -> void:
 		# Overlapping stealth scales.
 		for i in 3:
 			k.slab([Vector2(0.002, 0.03), Vector2(0.1 - i * 0.012, 0.042), Vector2(0.092 - i * 0.02, 0.002), Vector2(0.03, -0.034), Vector2(0.004, -0.022)], 0.014, [c[1], c[0], c[1]][i], Transform3D(Basis.from_euler(Vector3(-0.12, -s * 0.24, 0)) * Basis.from_scale(Vector3(s, 1, 1)), Vector3(s * 0.022, 0.212 - i * 0.052, -0.094 + i * 0.004)), 0.004)
-		# Folded sensor vanes hanging from the back.
-		for i in 2:
-			k.slab([Vector2(-0.026, 0.05), Vector2(0.026, 0.06), Vector2(0.05, -0.12), Vector2(0.004, -0.4 + i * 0.1), Vector2(-0.03, -0.14)], 0.013, c[0] if i == 0 else c[1], Transform3D(MeshKit.at(Vector3.ZERO, Vector3(-20 - i * 6, s * (14 + i * 22), s * (34 + i * 34))).basis * Basis.from_scale(Vector3(s, 1, 1)), Vector3(s * (0.056 + i * 0.052), 0.19, 0.112 - i * 0.022)), 0.004)
+		# Two full fox tails with pale tips.
+		var brush: PackedVector2Array = [Vector2(-0.024, -0.058), Vector2(0.024, -0.058), Vector2(0.058, -0.024), Vector2(0.058, 0.024), Vector2(0.024, 0.058), Vector2(-0.024, 0.058), Vector2(-0.058, 0.024), Vector2(-0.058, -0.024)]
+		var tail := MeshKit.at(Vector3(s * 0.05, 0.16, 0.12), Vector3(-24, 0, s * 30))
+		k.loft(brush, [[-0.25, 1.05, 1.05, 0, 0], [-0.12, 0.86, 0.86, 0, 0], [0.0, 0.4, 0.4, 0, 0]], c[0], tail, 0.009)
+		k.loft(brush, [[-0.42, 0.14, 0.14, 0, 0.02], [-0.34, 0.74, 0.74, 0, 0.006], [-0.245, 1.12, 1.12, 0, 0]], c[1], tail, 0.009)
 	k.armor(Vector3(0, 0.25, 0.05), Vector3(0.17, 0.05, 0.08), c[1], {"ch": 0.022, "cap": 0.02})
 	k.armor(Vector3(0, 0.18, 0.1), Vector3(0.11, 0.12, 0.066), c[0], {"ch": 0.022, "cap": 0.03, "base": 0.03})
 
@@ -215,12 +219,16 @@ static func _silente(k: ArmorKit, c: Array, out: Dictionary) -> void:
 		k.nozzle(Vector3(s * 0.05, 0.1, 0.098), Vector3(0, -0.85, 0.5), 0.028, 0.05, FRAME, Color("9fb0d8"))
 	# Stopped dial behind the shoulders: closed at the top, the fourth hour torn out.
 	var dial := Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0, 0.27, 0.165))
-	for i in 12:
-		if i == 4:
-			continue
-		var turn_by := dial * Transform3D(Basis(Vector3.BACK, -TAU * i / 12.0), Vector3.ZERO)
-		var major := i % 3 == 0
-		k.slab([Vector2(-0.058, 0.232), Vector2(0.058, 0.232), Vector2(0.069, 0.278), Vector2(-0.069, 0.278)], 0.022, c[0], turn_by, 0.003)
-		k.slab([Vector2(-0.012, 0.242), Vector2(0.012, 0.242), Vector2(0.017, 0.32 if major else 0.288), Vector2(-0.017, 0.32 if major else 0.288)], 0.034, c[1], turn_by, 0.003)
+	var arc := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for i in 9:
+		var a := TAU * (i - 4.5) / 12.0
+		arc.append(Vector2(sin(a), cos(a)) * 0.29)
+		inner.append(Vector2(sin(a), cos(a)) * 0.206)
+	inner.reverse()
+	arc.append_array(inner)
+	k.slab(arc, 0.04, c[0], dial, 0.008)
+	for i: int in [9, 0, 3]:
+		k.slab([Vector2(-0.022, 0.216), Vector2(0.022, 0.216), Vector2(0.03, 0.32), Vector2(-0.03, 0.32)], 0.058, c[1], dial * Transform3D(Basis(Vector3.BACK, -TAU * i / 12.0), Vector3.ZERO), 0.007)
 	for s: float in [-1.0, 1.0]:
-		k.rod(Vector3(s * 0.05, 0.19, 0.12), dial * Vector3(s * 0.22, -0.11, 0), 0.011, STEEL, 8)
+		k.rod(Vector3(s * 0.05, 0.19, 0.12), dial * Vector3(s * 0.22, -0.03, 0), 0.02, STEEL, 8)

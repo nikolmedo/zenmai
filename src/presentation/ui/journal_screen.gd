@@ -17,12 +17,15 @@ func _tab_list() -> Array:
 func _build() -> void:
 	super()
 	stage.get_parent().hide()
-	list.columns = 1
 	detail.custom_minimum_size.x = 640
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail.size_flags_stretch_ratio = 1.25
 	set_title("Aya's notebook", "Your mom jotted down ideas and tea stains. You note what's left to do.")
 	set_hints([["ui_accept", "Follow this story"], ["ui_cancel", "Close"]])
+
+
+func _columns() -> int:
+	return 1
 
 
 func _empty_text() -> String:
@@ -40,7 +43,7 @@ func _items() -> Array:
 		if not (game.quests.is_done(id) if tabs.current == 1 else game.quests.is_active(id)):
 			continue
 		var quest: Dictionary = game.catalog.quests[id]
-		var card := {"icon": "gear" if quest.main else "book", "tint": UiTheme.AMBER if quest.main else UiTheme.CYAN, "title": quest.name,
+		var card := {"icon": "gear" if quest.main else "book", "tint": UiTheme.AMBER if quest.main else UiTheme.CYAN, "title": quest.name, "story": true,
 			"note": "Done" if tabs.current == 1 else game.quests.step(id).objective}
 		if id == game.state.tracked:
 			card.tag = "Following"

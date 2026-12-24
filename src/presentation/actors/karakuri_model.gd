@@ -8,6 +8,8 @@ const BARE := {"gloss": 0.3, "rim": 0.12}
 const BROKEN_TINT := Color(0.42, 0.4, 0.48)
 const GLASS := {"glow": 0.5}
 const EYES := {"glow": 0.75}
+## Shared look of the static figures.
+const FIGURE := {"gloss": 0.5, "rim": 0.12}
 const HEAD_SCALE := 1.2
 const THIGH := 0.19
 const SEAT := 0.255 ## hip height when sitting on the floor
@@ -24,6 +26,7 @@ var _heart_size := 0.05
 var _heart_at := Vector3.ZERO
 var _key: Node3D
 var _dark := false
+var _plain := false ## bare parts, only for `figure`
 # Taken from the body plans of the families worn.
 var _hips := 0.5
 var _thigh := THIGH
@@ -41,6 +44,55 @@ static func prepare(families: Dictionary) -> void:
 		KarakuriParts.part(String(families.get(slot, families.get("torso", "tsubame"))), slot)
 
 
+static var _figures := {}
+
+
+## One merged mesh of a robot standing still, for shop windows, posters and screens: one draw, no joints, 1,500 triangles
+## at most. Colours, eyes and kokoro are baked into the vertices, so every figure can share
+## `Toon.material(Color.WHITE, KarakuriModel.FIGURE)`. Origin between the soles, front -Z. Kept after the first call.
+static func figure(families: Dictionary, kokoro_color: Color) -> ArrayMesh:
+	var id := "%s|%s" % [families, kokoro_color.to_html()]
+	if _figures.has(id):
+		return _figures[id]
+	var body := KarakuriModel.new()
+	body._seed = 0.0
+	body._plain = true
+	body.build(families, kokoro_color)
+	body.snap("idle", 0.0)
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for node: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		if node.mesh.get_surface_count() == 0:
+			continue
+		var xf := body._world(node)
+		var turn_by := xf.basis.inverse().transposed()
+		var glow := node == body._heart or node == body._eyes
+		var tint := (kokoro_color if node == body._heart else kokoro_color.lightened(0.35)).srgb_to_linear() if glow else Color.WHITE
+		var arrays := node.mesh.surface_get_arrays(0)
+		var first := verts.size()
+		for i: int in arrays[Mesh.ARRAY_INDEX]:
+			idx.append(first + i)
+		for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+			verts.append(xf * v)
+		for n: Vector3 in arrays[Mesh.ARRAY_NORMAL]:
+			norms.append((turn_by * n).normalized())
+		for c: Color in arrays[Mesh.ARRAY_COLOR]:
+			cols.append(Color(c.r * tint.r, c.g * tint.g, c.b * tint.b))
+	body.free()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_figures[id] = mesh
+	return mesh
+
+
 func build(families: Dictionary, kokoro_color: Color) -> void:
 	_clear()
 	_meshes.clear()
@@ -51,7 +103,7 @@ func build(families: Dictionary, kokoro_color: Color) -> void:
 	var fallback := String(families.get("torso", "tsubame"))
 	var parts := {}
 	for slot in KarakuriParts.SLOTS:
-		parts[slot] = KarakuriParts.part(String(families.get(slot, fallback)), slot)
+		parts[slot] = KarakuriParts.part(String(families.get(slot, fallback)), slot, _plain)
 		_meshes[slot] = []
 		_broken[slot] = false
 	var plans := {}
@@ -97,10 +149,10 @@ func build(families: Dictionary, kokoro_color: Color) -> void:
 		_key = Node3D.new()
 		_key.position = parts.torso.key_at * trunk
 		chest.add_child(_key)
-		_meshes.torso.append(_mesh(_key, KarakuriParts.key(), Toon.material(Color.WHITE, BARE)))
+		_meshes.torso.append(_mesh(_key, KarakuriParts.key(_plain), Toon.material(Color.WHITE, BARE)))
 	_heart_size = parts.torso.kokoro_r
 	_heart_at = parts.torso.kokoro_at * trunk + Vector3(0, 0, -0.008)
-	_heart = _mesh(chest, KarakuriParts.kokoro(), Toon.material(_glow, GLASS), _heart_at, false)
+	_heart = _mesh(chest, KarakuriParts.kokoro(_plain), Toon.material(_glow, GLASS), _heart_at, false)
 	_heart.scale = Vector3.ONE * _heart_size
 	_eyes = _mesh(head, parts.head.eyes, Toon.material(_glow.lightened(0.35), EYES), Vector3.ZERO, false)
 	_apply(1.0)

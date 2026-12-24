@@ -11,6 +11,10 @@ const BRASS := Color("d9a854")
 const VERMILION := Color("e2543b")
 const STEEL := Color("dfe3e8")
 const CONCRETE := Color("c3beb6")
+const BLUE := Color("3f8fd0") ## the player's half of a court
+const RED := Color("e0654c") ## the rival's half
+## Metres from the middle of a stand side to each of its two stairways.
+const AISLE := 4.9
 ## Top of the duel ring in the kit; the ring sinks this much so fighters stand on it at y = 0.
 const RING_TOP := 0.078
 
@@ -47,6 +51,9 @@ func build(kind: String) -> void:
 		"lighthouse": _lighthouse()
 		_: _plaza()
 	_props.flush(self, _body)
+	for window in CityShops.windows: # Seen from the ring, the plain figures are enough.
+		window.hang(self, false)
+	CityShops.windows.clear()
 	for id: String in _props.kinds:
 		_props.kinds[id].cells.clear()
 	_add(_houses.holo, CityMaterials.barrier())
@@ -98,8 +105,24 @@ func _ring() -> void:
 	var veil := CityMesh.new()
 	CityLandmarks.duel_ring(k, veil)
 	var offset := Vector3(-CityLayout.RING.x, -RING_TOP, -CityLayout.RING.y)
+	k.add(_ring_mark(), Transform3D(Basis(), -offset))
 	_add(k).position = offset
 	_add(veil, CityMaterials.barrier()).position = offset
+
+
+## A duel's own centre over the town's ring: slate disc, team arcs and the crest.
+func _ring_mark() -> CityMesh:
+	var k := CityMesh.new()
+	k.kind = CityMesh.PAVE
+	_arc(k, Vector3(0, 0.002, 0), 0.0, 1.56, 0.0, TAU, 32, Color("69707c"))
+	k.kind = CityMesh.PAINT
+	_arc(k, Vector3(0, 0.004, 0), 1.56, 1.74, 0.0, TAU, 40, CREAM)
+	for s: float in [-1.0, 1.0]:
+		var facing := PI if s > 0.0 else 0.0
+		_arc(k, Vector3(0, 0.004, 0), 2.64, 2.8, facing - 0.85, facing + 0.85, 12, (BLUE if s > 0.0 else RED).lerp(INK, 0.3))
+		k.box(Transform3D.IDENTITY, s * 2.5, -0.006, 0, 1.6, 0.012, 0.1, CREAM)
+	_crest(k, 0.006, 1.2, BRASS.lerp(Color("69707c"), 0.25))
+	return k
 
 
 func _building(k: CityMesh, kind: String, x: float, z: float, facing: Vector2, width: float, depth: float, floors: int) -> void:
@@ -524,23 +547,7 @@ func _hex(k: CityMesh, r0: float, y0: float, r1: float, y1: float, panels: int, 
 func _stadium() -> void:
 	const LOW := -0.35
 	var k := CityMesh.new()
-	# Ring: armoured plates around a dark core.
-	_hex(k, 0.02, 0, 1.5, 0, 1, Color("3f4850"), Color("465058"))
-	_hex(k, 1.62, 0, 3.3, 0, 2, Color("b9b5ae"), Color("c4c0b8"), 0.012)
-	_hex(k, 3.34, 0, 5.0, 0, 3, Color("a9a7a3"), Color("b3b0aa"), 0.012)
-	_hex(k, 5.12, 0, 6.3, 0, 4, Color("4a535b"), Color("525c64"), 0.012)
-	_hex(k, 6.3, 0, 6.5, 0, 1, CREAM, CREAM)
-	_hex(k, 6.5, 0, 6.5, LOW, 1, INK, INK)
-	_hex(k, 6.5, LOW, 9.4, LOW, 5, Color("8f959b"), Color("878d94"))
-	k.kind = CityMesh.NEON
-	_hex(k, 1.55, 0.002, 1.62, 0.002, 1, CYAN, CYAN)
-	_hex(k, 5.05, 0.002, 5.12, 0.002, 1, CYAN, CYAN)
-	_hex(k, 6.505, -0.14, 6.505, -0.2, 1, CYAN, CYAN)
-	k.kind = CityMesh.PAINT
-	# Team halves are read from the floor marks.
-	for s: float in [-1.0, 1.0]:
-		for i in 3:
-			k.box(Transform3D.IDENTITY, 0, 0.0, s * (4.0 + i * 0.28), 1.5 - i * 0.45, 0.012, 0.12, Color("4fa3d8") if s > 0.0 else Color("e0694f"))
+	_court(k, LOW)
 	for i in 6:
 		var a := TAU * (i + 0.5) / 6.0
 		var post := Transform3D(Basis(Vector3.UP, -a), _around(a, 8.3, LOW))
@@ -570,12 +577,7 @@ func _stadium() -> void:
 			var t := Transform3D(Basis(Vector3.UP, -TAU * i / 6.0), Vector3.ZERO).translated_local(Vector3((n - 2) * 2.05, LOW + 0.3, -9.36))
 			k.box(t, 0, 0, 0, 1.72, 0.72, 0.05, [Color("3a5f7e"), Color("b85a48"), Color("3c8288")][(i + n) % 3])
 			_mark(k, t.translated_local(Vector3(0, 0.36, 0.05)), (i * 2 + n) % 4, 0.24, CREAM)
-	for row in 5:
-		var r := 9.7 + row * 1.3
-		var y := 1.05 + row * 0.75
-		_hex(k, r, y, r + 1.3, y, 6, Color("a7a49f"), Color("aeaba5"))
-		_hex(k, r + 1.3, y, r + 1.3, y + 0.75, 6, Color("bdb9b2"), Color("b7b3ac"))
-	_hex(k, 16.2, 4.8, 17.0, 7.6, 6, Color("8f9aa6"), Color("99a4af"))
+	_stands(k)
 	# Roof: open crown with a lit lip; sky and skyline show under and over it.
 	_hex(k, 19.5, 11.6, 13.4, 10.4, 4, Color("c9ced4"), Color("bcc2c9"))
 	_hex(k, 13.4, 10.4, 13.4, 11.3, 2, STEEL, STEEL)
@@ -606,15 +608,159 @@ func _stadium() -> void:
 		for side in 6:
 			for i in count:
 				var x := (i - (count - 1) * 0.5) * 0.66 + _rng.randf_range(-0.08, 0.08)
-				if _rng.randf() < 0.07 or (row > 1 and absf(x) < 4.3):
+				if _rng.randf() < 0.07 or (row > 1 and absf(x) < 4.3) or absf(absf(x) - AISLE) < 0.55:
 					continue
 				var turn := Basis(Vector3.UP, -TAU * side / 6.0)
 				seats.append(Transform3D(turn.scaled(Vector3.ONE * _rng.randf_range(0.92, 1.1)), turn * Vector3(x, 1.05 + row * 0.75, -r)))
 	add_child(BattleCrowd.make(seats, _rng, 0.16))
 
 
+## A piece of one side of the hexagon: `u` runs -1..1 across the side, `r` is the apothem.
+func _plate(k: CityMesh, side: int, u0: float, u1: float, r0: float, r1: float, y: float, col: Color) -> void:
+	var p: Array[Vector3] = []
+	for c: Vector2 in [Vector2(u1, r0), Vector2(u1, r1), Vector2(u0, r1), Vector2(u0, r0)]:
+		p.append(Vector3(c.x * tan(PI / 6.0) * c.y, y, -c.y).rotated(Vector3.UP, -TAU * side / 6.0))
+	k.quad(p[0], p[1], p[2], p[3], col)
+
+
+## Flat arc on the ground; angles as in `_around`.
+func _arc(k: CityMesh, centre: Vector3, r0: float, r1: float, from: float, to: float, steps: int, col: Color) -> void:
+	for i in steps:
+		var a := lerpf(from, to, float(i) / steps)
+		var b := lerpf(from, to, float(i + 1) / steps)
+		k.quad(centre + _around(b, r0), centre + _around(b, r1), centre + _around(a, r1), centre + _around(a, r0), col)
+
+
+## Cogwheel and winding key inlaid flat: the mark at the centre of every court.
+func _crest(k: CityMesh, y: float, r: float, col: Color) -> void:
+	var centre := Vector3(0, y, 0)
+	_arc(k, centre, r * 0.78, r * 0.9, 0.0, TAU, 32, col)
+	for i in 16:
+		var a := TAU * i / 16.0
+		_arc(k, centre, r * 0.9, r, a, a + TAU / 32.0, 1, col)
+	_mark(k, Transform3D(Basis(Vector3.RIGHT, -PI / 2), centre), 3, r * 0.56, col, 0.008)
+
+
+## The cup court: panelled rings, one half per duellist and the walkway around it.
+func _court(k: CityMesh, low: float) -> void:
+	var joint := Color("333b46")
+	_hex(k, 0.0, -0.015, 6.5, -0.015, 1, joint, joint)
+	_hex(k, 0.02, 0, 1.5, 0, 1, Color("333d4c"), Color("3a4554"))
+	_hex(k, 6.3, 0, 6.5, 0, 1, CREAM, CREAM)
+	_hex(k, 6.5, 0, 6.5, low, 1, INK, INK)
+	for side in 6:
+		var team := RED if side == 0 else BLUE
+		var own := side % 3 == 0
+		# Inner ring: pale tiles with a raised centre plate.
+		for n in 3:
+			var u := -1.0 + n * 2.0 / 3.0
+			var pale := Color("a7aeb8") if (side + n) % 2 else Color("b3b9c1")
+			_plate(k, side, u + 0.012, u + 0.655, 1.64, 3.28, 0, pale)
+			_plate(k, side, u + 0.11, u + 0.557, 1.94, 2.98, 0.002, CityMesh.shade(pale, 0.05))
+		# Middle ring: each duellist's side wears its colour.
+		for n in 4:
+			var u := -1.0 + n * 0.5
+			var paint := Color("9c9fa6") if (side + n) % 2 else Color("a6a9ae")
+			if own:
+				paint = paint.lerp(team, 0.55)
+			_plate(k, side, u + 0.008, u + 0.492, 3.36, 4.96, 0, paint)
+		# Apron: dark service plates, every other one a vent grille.
+		for n in 4:
+			var u := -1.0 + n * 0.5
+			_plate(k, side, u + 0.008, u + 0.492, 5.14, 6.28, 0, Color("48515c") if n % 2 else Color("525b66"))
+			if n % 3 == 0:
+				for slat in 4:
+					_plate(k, side, u + 0.1, u + 0.4, 5.34 + slat * 0.22, 5.44 + slat * 0.22, 0.003, joint)
+			else:
+				for c: Vector2 in [Vector2(0.04, 5.24), Vector2(0.46, 5.24), Vector2(0.04, 6.18), Vector2(0.46, 6.18)]:
+					_plate(k, side, u + c.x - 0.008, u + c.x + 0.008, c.y - 0.03, c.y + 0.03, 0.003, STEEL)
+		_plate(k, side, -1.0, 1.0, 3.42, 3.5, 0.004, team if own else CREAM)
+		_plate(k, side, -1.0, 1.0, 4.82, 4.9, 0.004, team if own else CREAM)
+	k.kind = CityMesh.NEON
+	_hex(k, 1.55, 0.002, 1.62, 0.002, 1, CYAN, CYAN)
+	_hex(k, 5.05, 0.002, 5.12, 0.002, 1, CYAN, CYAN)
+	_hex(k, 6.505, -0.14, 6.505, -0.2, 1, CYAN, CYAN)
+	k.kind = CityMesh.PAINT
+	_crest(k, 0.006, 1.12, BRASS.lerp(joint, 0.3))
+	for s: float in [-1.0, 1.0]:
+		var team := BLUE if s > 0.0 else RED
+		# Halfway line, standing mark and the arrows that point each team inwards.
+		k.box(Transform3D.IDENTITY, s * 3.9, -0.004, 0, 4.6, 0.012, 0.1, CREAM)
+		var mark := Vector3(0, 0.008, s * 1.75)
+		var facing := PI if s > 0.0 else 0.0
+		for quarter in 4:
+			var from := facing + TAU * quarter / 4.0 + 0.2
+			_arc(k, mark, 0.55, 0.66, from, from + TAU / 4.0 - 0.4, 6, team)
+		for i in 3:
+			var z := s * (3.72 + i * 0.3)
+			for wing: float in [-1.0, 1.0]:
+				k.strut(Vector3(0, 0.008, z), Vector3(wing * (0.72 - i * 0.14), 0.008, z + s * 0.26), 0.11, 0.008, CREAM)
+	# A few scuffs where robots have braced.
+	for i in 14:
+		var at := _around(_rng.randf() * TAU, _rng.randf_range(1.7, 3.1), 0.004)
+		var way := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf_range(-0.5, 0.5) + PI / 2)
+		var side := way.cross(Vector3.UP) * 0.025
+		var length := _rng.randf_range(0.18, 0.46)
+		k.tri(at - side, at + way * length, at + side, Color("7d838c"))
+	# Walkway between court and stands: slabs, a drain line and lit hatches.
+	k.kind = CityMesh.SLAB
+	_hex(k, 6.5, low, 9.4, low, 5, Color("9aa0a7"), Color("939aa1"))
+	k.kind = CityMesh.PAINT
+	for side in 6:
+		_plate(k, side, -1.0, 1.0, 8.62, 8.82, low + 0.004, Color("59626c"))
+		for n in 9:
+			var u := -0.9 + n * 0.225
+			_plate(k, side, u - 0.04, u + 0.04, 8.66, 8.78, low + 0.008, joint)
+		for u: float in [-0.55, 0.55]:
+			_plate(k, side, u - 0.07, u + 0.07, 7.75, 8.1, low + 0.004, Color("c6cacd"))
+
+
+## Terraces with nosed risers, two stairways a side, rails and a boarded back wall.
+func _stands(k: CityMesh) -> void:
+	for row in 5:
+		var r := 9.7 + row * 1.3
+		var y := 1.05 + row * 0.75
+		# The upper rows sit in the roof's shade, painted since the bowl casts none.
+		var dusk := Color("66708a")
+		var deep: float = [0.0, 0.06, 0.16, 0.34, 0.46][row]
+		k.kind = CityMesh.SLAB
+		_hex(k, r, y, r + 1.3, y, 6, Color("aaa7a2").lerp(dusk, deep), Color("b1ada7").lerp(dusk, deep))
+		k.kind = CityMesh.PAINT
+		_hex(k, r + 1.3, y, r + 1.3, y + 0.75, 6, Color("8f939c").lerp(dusk, deep), Color("888c96").lerp(dusk, deep))
+		_hex(k, r + 1.29, y + 0.64, r + 1.29, y + 0.75, 1, CREAM.lerp(dusk, deep), CREAM.lerp(dusk, deep))
+	for side in 6:
+		var turn := Transform3D(Basis(Vector3.UP, -TAU * side / 6.0), Vector3.ZERO)
+		for s: float in [-1.0, 1.0]:
+			for step in 10:
+				var r := 9.7 + step * 0.65
+				var top := 1.05 + step * 0.375
+				k.box(turn, s * AISLE, top - 0.375, -r - 0.325, 0.95, 0.39, 0.65, Color("767c87").lerp(Color("58627c"), step / 14.0))
+				k.box(turn, s * AISLE, top + 0.015, -r - 0.04, 0.97, 0.025, 0.08, BRASS)
+		# Front rail on the wall and a second one halfway up.
+		for rail: Array in [[9.55, 1.05, 0.52], [13.6, 3.3, 0.45]]:
+			var half := tan(PI / 6.0) * float(rail[0])
+			var z := -float(rail[0])
+			var y: float = rail[1]
+			var high: float = rail[2]
+			if rail[0] > 10.0 and side % 2 == 0:
+				continue
+			k.strut(turn * Vector3(-half, y + high, z), turn * Vector3(half, y + high, z), 0.07, 0.07, STEEL)
+			for i in 7:
+				var x := lerpf(-half, half, i / 6.0)
+				k.strut(turn * Vector3(x, y, z), turn * Vector3(x, y + high, z), 0.06, 0.06, Color("8a929c"), turn.basis.z)
+		# Boards along the back wall.
+		for n in 5:
+			var board := turn.translated_local(Vector3((n - 2) * 3.5, 5.75, -16.3))
+			var cloth: Color = [Color("2f4a68"), Color("8a4438"), Color("2f6468")][(side + n) % 3]
+			k.box(board, 0, -0.55, 0, 3.2, 1.1, 0.08, INK)
+			k.box(board, 0, -0.47, 0.03, 3.04, 0.94, 0.08, cloth)
+			_mark(k, board.translated_local(Vector3(-0.9, 0, 0.09)), (side + n * 3) % 4, 0.3, CREAM)
+			for line in 2:
+				k.box(board, 0.45, 0.08 - line * 0.34, 0.08, 1.5 - line * 0.5, 0.15, 0.02, CREAM if line == 0 else BRASS)
+
+
 ## Our four emblems: gear, wave, spring and winding key. Drawn flat, facing +Z.
-func _mark(k: CityMesh, t: Transform3D, which: int, size: float, col: Color) -> void:
+func _mark(k: CityMesh, t: Transform3D, which: int, size: float, col: Color, relief := 0.04) -> void:
 	var lines: Array[PackedVector2Array] = []
 	match which:
 		0:
@@ -636,7 +782,7 @@ func _mark(k: CityMesh, t: Transform3D, which: int, size: float, col: Color) -> 
 				lines.append(PackedVector2Array([Vector2(0, 0.1), Vector2(s * 0.45, 0.05), Vector2(s * 0.85, 0.4), Vector2(s * 0.45, 0.8), Vector2(0, 0.4)]))
 	for line in lines:
 		for i in line.size() - 1:
-			k.strut(t * Vector3(line[i].x * size, line[i].y * size, 0), t * Vector3(line[i + 1].x * size, line[i + 1].y * size, 0), size * 0.2, 0.04, col, t.basis.z)
+			k.strut(t * Vector3(line[i].x * size, line[i].y * size, 0), t * Vector3(line[i + 1].x * size, line[i + 1].y * size, 0), size * 0.2, relief, col, t.basis.z)
 
 
 func _banner(k: CityMesh, t: Transform3D, which: int) -> void:
@@ -650,7 +796,7 @@ func _banner(k: CityMesh, t: Transform3D, which: int) -> void:
 
 func _screen(side: int) -> void:
 	var holder := Node3D.new()
-	holder.transform = Transform3D(Basis(Vector3.UP, -TAU * side / 6.0), Vector3.ZERO).translated_local(Vector3(0, 4.45, -13.2)).rotated_local(Vector3.RIGHT, 0.1)
+	holder.transform = Transform3D(Basis(Vector3.UP, -TAU * side / 6.0), Vector3.ZERO).translated_local(Vector3(0, 4.95, -13.2)).rotated_local(Vector3.RIGHT, 0.1)
 	add_child(holder)
 	var k := CityMesh.new()
 	k.box(Transform3D.IDENTITY, 0, -1.65, -0.25, 8.3, 3.3, 0.4, INK)

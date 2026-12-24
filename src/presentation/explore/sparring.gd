@@ -17,6 +17,17 @@ func setup(families: Array[Dictionary], colors: Array[Color]) -> void:
 		robot.build(families[i], colors[i])
 		robot.position.x = -GAP if i == 0 else GAP
 		robot.rotation.y = -PI / 2 if i == 0 else PI / 2
+		var body := StaticBody3D.new()
+		body.collision_layer = 4
+		body.collision_mask = 0
+		var shape := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.32
+		cap.height = 1.2
+		shape.shape = cap
+		shape.position.y = 0.6
+		body.add_child(shape)
+		robot.add_child(body)
 		_pair.append(robot)
 
 

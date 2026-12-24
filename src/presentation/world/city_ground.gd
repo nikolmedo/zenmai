@@ -2,10 +2,11 @@ class_name CityGround
 extends RefCounted
 ## Streets, paving, canal banks, quay, terrain and water surfaces.
 
-const ASPHALT := Color("7f8083")
-const PAVE := Color("bdb3a6")
+const ASPHALT := Color("74767a")
+const PAVE := Color("a5a19a")
 const GRASS := Color("7fa866")
 const STONE := Color("aaa69f")
+const RANGE_PEAK := -1.93 ## heading of the highest summit inland, seen from the town
 
 var _layout: CityLayout
 var _tiles := {}
@@ -15,11 +16,11 @@ func _init(layout: CityLayout) -> void:
 	_layout = layout
 	for v in 4:
 		_tiles["pave%d" % v] = _paving(v, PAVE, 0.02)
-		_tiles["lane%d" % v] = _paving(v + 10, Color("b3a090"), 0.02)
-		_tiles["quay%d" % v] = _flat(Color("b5b0a8"), CityMesh.SLAB)
-		_tiles["plaza%d" % v] = _paving(v + 20, Color("c3b7a7"), 0.02)
+		_tiles["lane%d" % v] = _paving(v + 10, Color("a2978d"), 0.02)
+		_tiles["quay%d" % v] = _flat(Color("aeaca7"), CityMesh.SLAB)
+		_tiles["plaza%d" % v] = _banded(CityMesh.shade(Color("aba7a0"), (v - 1.5) * 0.015))
 		_tiles["arcade%d" % v] = _checker(v)
-		_tiles["yard%d" % v] = _flat(Color("a9a297"), CityMesh.SLAB)
+		_tiles["yard%d" % v] = _flat(Color("a09d97"), CityMesh.SLAB)
 		_tiles["road%d" % v] = _flat(CityMesh.shade(ASPHALT, (v - 1.5) * 0.008), CityMesh.ASPHALT)
 		_tiles["grass%d" % v] = _flat(CityMesh.shade(GRASS, (v - 1.5) * 0.03), CityMesh.GRASS)
 
@@ -70,6 +71,8 @@ func build(city: CityBuilder) -> void:
 			ground.add(_tiles[kind + str(v)], Transform3D(Basis(), Vector3(p.x, y, p.y)))
 			if kind == "road":
 				_lane(ground, p)
+			elif kind == "pave":
+				_guide(ground, p)
 	# Kerbs wherever a road cell touches anything else.
 	for c: Vector2i in kinds:
 		if kinds[c] == "road":
@@ -79,7 +82,7 @@ func build(city: CityBuilder) -> void:
 					var k := city.at(p.x, p.y)
 					k.kind = CityMesh.STONE
 					k.box(Transform3D.IDENTITY, p.x, -0.05, p.y, 0.24 if d.x != 0 else 2.0, 0.15, 0.24 if d.y != 0 else 2.0,
-						Color("cdc7ba") if (c.x + c.y) % 2 else Color("c2bcb0"))
+						Color("b9b5ad") if (c.x + c.y) % 2 else Color("b0aca5"))
 	_skin(city, CityMesh.PLAIN)
 	_markings(city)
 	_skin(city, CityMesh.PAINT)
@@ -100,6 +103,46 @@ static func _lane(k: CityMesh, p: Vector2) -> void:
 	for i in 4:
 		var q: Vector2 = p + [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)][i] - road.get_center()
 		k.sizes[n + i] = Vector2(200.0 + (q.x if across else q.y), 400.0 + (q.y if across else q.x))
+
+
+## The one avenue whose pavement carries a guide strip at `p`, or an empty rectangle: corners, where two
+## meet, and the canal walks stay plain.
+static func _avenue(p: Vector2) -> Rect2:
+	var road := Rect2()
+	for r in CityLayout.ROADS:
+		if r.grow(5.0).has_point(p):
+			if road.size != Vector2.ZERO:
+				return Rect2()
+			road = r
+	if absf(CityLayout.canal_distance(p)) < 11.0:
+		return Rect2()
+	return road
+
+
+## Yellow guide strip along the middle of an avenue's pavement, painted by PAVE in city.gdshader: the last
+## tile carries 100 plus the metres from its axis and the metres along it. Corners stay plain.
+static func _guide(k: CityMesh, p: Vector2) -> void:
+	var road := _avenue(p)
+	if road.size == Vector2.ZERO:
+		return
+	var across := road.size.x < road.size.y
+	# The strip breaks off where a pylon of the cable car stands in its way, and with it the stub that
+	# would be left between the pylon and the end of the strip.
+	var along := Vector2(0, 1) if across else Vector2(1, 0)
+	for i in range(1, CityLayout.CABLE.size() - 1):
+		var from := p - Vector2(CityLayout.CABLE[i].x, CityLayout.CABLE[i].z)
+		if from.length() < 2.0:
+			return
+		if absf(from.dot(along.orthogonal())) < 2.0 and absf(from.dot(along)) < 7.0:
+			for n in [1, 2]:
+				if _avenue(p + along * signf(from.dot(along)) * n * CityLayout.CELL) != road:
+					return
+	var away := p - road.get_center()
+	var side := signf(away.x if across else away.y)
+	var n := k.sizes.size() - 4
+	for i in 4:
+		var q: Vector2 = away + [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)][i]
+		k.sizes[n + i] = Vector2(100.0 + (q.x if across else q.y) - side * 6.3, 400.0 + (q.y if across else q.x))
 
 
 func _skin(city: CityBuilder, kind: int) -> void:
@@ -156,9 +199,9 @@ func _tactile(city: CityBuilder, p: Vector2, axis: Vector2, width: float) -> voi
 	var n := roundi(width / 0.4)
 	for i in n:
 		var x := (i - (n - 1) * 0.5) * 0.4
-		k.box(t, x, 0, 0, 0.385, 0.022, 0.62, Color("e0b03e") if i % 2 else Color("d6a536"))
+		k.box(t, x, 0, 0, 0.385, 0.022, 0.62, Color("c5a350") if i % 2 else Color("bd9b4a"))
 		for r in 3:
-			k.box(t, x, 0.02, (r - 1) * 0.2, 0.3, 0.014, 0.07, Color("f3cb62"))
+			k.box(t, x, 0.02, (r - 1) * 0.2, 0.3, 0.014, 0.07, Color("d6b768"))
 
 
 func _paint(city: CityBuilder, p: Vector2, size: Vector2, col: Color, y := 0.012) -> void:
@@ -203,22 +246,33 @@ func _canal(city: CityBuilder) -> void:
 				for h in 2:
 					var za := lerpf(z, z1, h * 0.5)
 					var zb := lerpf(z, z1, (h + 1) * 0.5)
-					var c := CityMesh.shade(Color("bcb2a5") if r != 2 else Color("a88a7c"), 0.05 if (i * 2 + h + r) % 2 else -0.05)
+					var c := Color("a49f97")
 					if r == 0:
-						c = Color("d4d3d1")
+						c = Color("b9b7b3")
 					var q: Array[Vector3] = [_v(CityLayout.canal_offset(za, o0), 0.07), _v(CityLayout.canal_offset(za, o1), 0.07), _v(CityLayout.canal_offset(zb, o1), 0.07), _v(CityLayout.canal_offset(zb, o0), 0.07)]
 					if s > 0:
 						k.quad(q[3], q[2], q[1], q[0], c)
 					else:
 						k.quad(q[0], q[1], q[2], q[3], c)
-			if not _bridge_gap(CityLayout.canal_offset(z + 1.0, s * 6.2), 0.6):
-				var a := _v(CityLayout.canal_offset(z, s * 6.2), 0.0)
-				var b := _v(CityLayout.canal_offset(z1, s * 6.2), 0.0)
+					if r == 2:
+						var from := k.sizes.size() - 4
+						for corner in 4:
+							var along: float = [zb, zb, za, za][corner] if s > 0 else [za, za, zb, zb][corner]
+							k.sizes[from + corner] = Vector2(100.0 + [-0.52, 0.52, 0.52, -0.52][corner], 400.0 + along)
+			# Kerb and railing run right up to each parapet and to the quay, and close with a post there.
+			var span := _clear_of_bridges(CityLayout.canal_offset(z, s * 6.2), CityLayout.canal_offset(z1, s * 6.2))
+			if span.size() == 2:
+				var a := _v(span[0], 0.0)
+				var b := _v(span[1], 0.0)
 				k.kind = CityMesh.STONE
-				k.strut(a + Vector3(0, 0.14, 0), b + Vector3(0, 0.14, 0), 0.5, 0.3, Color("c6c0b4") if i % 2 else Color("cec8bc"))
+				k.strut(a + Vector3(0, 0.14, 0), b + Vector3(0, 0.14, 0), 0.5, 0.3, Color("b5b1a9") if i % 2 else Color("bcb8b0"))
 				k.kind = CityMesh.PAINT
-				k.box(Transform3D(Basis(), a), 0, 0.2, 0, 0.12, 0.85, 0.12, Color("3b4448"))
-				k.bead(a + Vector3(0, 1.1, 0), 0.1, Color("d9a854"))
+				var posts: Array[Vector3] = [a]
+				if z1 >= CityLayout.QUAY_Z or span[1] != CityLayout.canal_offset(z1, s * 6.2):
+					posts.append(b)
+				for post in posts:
+					k.box(Transform3D(Basis(), post), 0, 0.2, 0, 0.12, 0.85, 0.12, Color("3b4448"))
+					k.bead(post + Vector3(0, 1.1, 0), 0.1, Color("d9a854"))
 				for y: float in [0.6, 0.98]:
 					k.strut(a + Vector3(0, y, 0), b + Vector3(0, y, 0), 0.06, 0.06, Color("3b4448"))
 		# Water strips: red channel fades from bank to middle.
@@ -232,21 +286,35 @@ func _canal(city: CityBuilder) -> void:
 		z = z1
 		i += 1
 	# Spring gate where the canal leaves the hill.
-	var head := Transform3D(Basis(Vector3.UP, PI), Vector3(CityLayout.canal_x(-78), 0, -78.0))
+	# It stands square to the channel, not to the map: the banks and the water end on that line, and a wall
+	# set straight would leave a wedge of nothing on one side and the railing through it on the other.
+	var across := (CityLayout.canal_offset(-78.0, 1.0) - CityLayout.canal_offset(-78.0, 0.0)).normalized()
+	var head := Transform3D(Basis(Vector3.UP, atan2(across.y, -across.x)), Vector3(CityLayout.canal_x(-78), 0, -78.0))
 	var k := city.at(head.origin.x, -76)
-	k.box(head, 0, -2.4, 0.4, 17, 5.6, 0.8, Color("bab6b2"))
-	k.box(head, 0, 3.0, 0.2, 18, 0.5, 1.6, Color("d2d0ce"))
+	k.box(head, 0, -2.4, 0.4, 23, 5.6, 0.8, Color("bab6b2"))
+	k.box(head, 0, 3.0, 0.2, 24, 0.5, 1.6, Color("d2d0ce"))
 	for x: float in [-3.4, 0.0, 3.4]:
 		k.box(head, x, -2.0, -0.05, 2.6, 3.6, 0.2, Color("3d333f"))
 		k.quad2(head * Vector3(x + 1.0, -1.5, -0.3), head * Vector3(x - 1.0, -1.5, -0.3), head * Vector3(x - 1.0, 1.0, -0.2), head * Vector3(x + 1.0, 1.0, -0.2), Color("e9fbf8"), Color("7fd6dc"))
 	k.gear(head.translated_local(Vector3(0, 3.6, -0.5)), 1.5, 10, 0.4, Color("d9a854"), Color("fdf3dc"), 0.0, PI)
 
 
-func _bridge_gap(p: Vector2, grow := 0.0) -> bool:
-	for b in _layout.bridges:
-		if absf(p.y - b.z) < b.width * 0.5 + grow and absf(CityLayout.canal_distance(p)) < 9.0:
-			return true
-	return false
+## The part of a stretch of bank from `a` to `b` that no bridge stands on: two points, or none.
+func _clear_of_bridges(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var from := a
+	var to := b
+	for bridge in _layout.bridges:
+		var low := bridge.z - bridge.width * 0.5 - 0.24
+		var high := bridge.z + bridge.width * 0.5 + 0.24
+		if b.y <= low or a.y >= high:
+			continue
+		if a.y >= low and b.y <= high:
+			return PackedVector2Array()
+		if a.y < low:
+			to = a.lerp(b, (low - a.y) / (b.y - a.y))
+		else:
+			from = a.lerp(b, (high - a.y) / (b.y - a.y))
+	return PackedVector2Array([from, to]) if from.distance_to(to) > 0.25 else PackedVector2Array()
 
 
 func _quay(city: CityBuilder) -> void:
@@ -267,7 +335,10 @@ func _quay(city: CityBuilder) -> void:
 				k.kind = CityMesh.STONE
 				for r in 3:
 					var c := CityMesh.shade([Color("9e9994"), Color("b2aeaa"), Color("c4c1be")][r], 0.05 if (s + r) % 2 else -0.05)
-					k.quad(_v(p, -2.4 + r * 0.8), _v(q, -2.4 + r * 0.8), _v(q, -1.6 + r * 0.8), _v(p, -1.6 + r * 0.8), c)
+					# The course at the waterline stays wet and dark.
+					k.quad2(_v(p, -2.4 + r * 0.8), _v(q, -2.4 + r * 0.8), _v(q, -1.6 + r * 0.8), _v(p, -1.6 + r * 0.8), c.lerp(Color("4c5a4a"), 0.7 if r < 2 else 0.0), c.lerp(Color("4c5a4a"), 0.7 if r == 0 else 0.0))
+				if is_equal_approx(a.y, CityLayout.QUAY_Z) and is_equal_approx(b.y, CityLayout.QUAY_Z) and absf(p.x) < 117.0:
+					_quay_fittings(k, (p.x + q.x) / 2, s)
 				k.strut(_v(p, 0.15), _v(q, 0.15), 0.7, 0.3, Color("dad9d8") if s % 2 else Color("f2b33d").lerp(Color.WHITE, 0.3))
 				city.water.foam_quad([_v(p, -1.46), _v(p + out * 2.6, -1.46), _v(q + out * 2.6, -1.46), _v(q, -1.46)], [1, 0, 0, 1])
 	# Promontory lawn with a path to the lighthouse door.
@@ -286,20 +357,174 @@ func _quay(city: CityBuilder) -> void:
 	for pier in CityLayout.PIERS:
 		var k := city.at(pier.get_center().x, pier.get_center().y)
 		k.kind = CityMesh.PAINT
-		for i in int(pier.size.y / 0.5):
-			k.box(Transform3D.IDENTITY, pier.get_center().x, -0.12, pier.position.y + i * 0.5 + 0.25, pier.size.x, 0.18, 0.46, Color("c08a5c") if i % 3 else Color("ad7a50"))
-		for i in 7:
-			for x: float in [pier.position.x + 0.2, pier.end.x - 0.2]:
-				k.cylinder(Transform3D(Basis(), Vector3(x, -2.4, pier.position.y + 0.6 + i * 3.8)), 0.24, 0.22, 3.2, 7, Color("7a5240"), true)
+		_pier(k, pier)
 	# Open sea in four plates around the promontory.
 	for sea: Rect2 in [Rect2(-900, 90, 984, 38), Rect2(118, 90, 782, 38), Rect2(-900, 128, 1800, 900)]:
 		city.water.foam_quad([Vector3(sea.position.x, -1.5, sea.end.y), Vector3(sea.end.x, -1.5, sea.end.y), Vector3(sea.end.x, -1.5, sea.position.y), Vector3(sea.position.x, -1.5, sea.position.y)], [0, 0, 0, 0])
 
 
+## Middle of each stone stair down to the water, clear of the piers and the moorings.
+const QUAY_STAIRS: Array[float] = [-102.0, 15.0]
+
+
+## What hangs on one two-metre step of the quay wall, before its face: the kerb overhangs it by 0.35 m.
+func _quay_fittings(k: CityMesh, x: float, step: int) -> void:
+	for pier in CityLayout.PIERS:
+		if x > pier.position.x - 0.8 and x < pier.end.x + 0.8:
+			return
+	var z := CityLayout.QUAY_Z
+	var t := Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0, z))
+	for at in QUAY_STAIRS:
+		if absf(x - at) < 1.0:
+			_quay_stair(k, Transform3D(Basis(), Vector3(at, 0, z)))
+		if absf(x - at) < 4.0:
+			return
+	var f := k.fine()
+	var iron := Color("4a4650")
+	k.kind = CityMesh.PAINT
+	f.kind = CityMesh.PAINT
+	k.trim_box(t, 0, -0.62, -0.1, 2.0, 0.2, 0.2, Color("7a5a44"))
+	if step % 2 == 0:
+		k.trim_box(t, 0, -1.9, -0.26, 0.3, 1.84, 0.24, Color("86624a"))
+		k.trim_box(t, 0, -1.9, -0.27, 0.32, 0.72, 0.26, Color("48503f"))
+		for y: float in [-0.95, -0.25]:
+			f.trim_box(t, 0, y, -0.28, 0.36, 0.07, 0.26, iron)
+	match step % 12:
+		1, 7:
+			_tyre(k, t.translated_local(Vector3(0, -0.75, -0.34)), 0.42)
+			f.strut(t * Vector3(0, -0.36, -0.36), t * Vector3(0, -0.02, -0.33), 0.05, 0.05, Color("cdb488"))
+		3, 9:
+			_iron_ring(f, t.translated_local(Vector3(0, -0.22, -0.26)), 0.17, iron)
+			f.trim_box(t, 0, -0.32, -0.12, 0.18, 0.18, 0.24, iron)
+		5:
+			_quay_ladder(k, t, 0.25)
+	k.kind = CityMesh.STONE
+
+
+## Iron rungs from just under `top` down into the water, facing local -Z.
+func _quay_ladder(k: CityMesh, t: Transform3D, top: float) -> void:
+	var f := k.fine()
+	var iron := Color("c9803c")
+	k.trim_box(t, 0, -1.9, -0.05, 0.86, 1.86, 0.1, Color("6c6a68"))
+	for x: float in [-0.27, 0.27]:
+		k.box(t, x, -1.9, -0.44, 0.07, 1.9 + top, 0.07, iron) # whole: the ones at a pier's end are seen from behind
+		f.box(t, x, top - 0.06, -0.24, 0.06, 0.06, 0.46, iron)
+	for n in 6:
+		f.box(t, 0, -1.6 + n * 0.29, -0.44, 0.5, 0.045, 0.045, iron)
+
+
+func _iron_ring(k: CityMesh, t: Transform3D, r: float, col: Color) -> void:
+	for n in 7:
+		var a := TAU * n / 7
+		var b := TAU * (n + 1.1) / 7
+		k.strut(t * Vector3(cos(a) * r, sin(a) * r - r, 0), t * Vector3(cos(b) * r, sin(b) * r - r, 0), 0.05, 0.05, col, t.basis.z)
+
+
+## Old tyre hung flat against a wall behind it, tread outwards and its open side to local -Z.
+func _tyre(k: CityMesh, t: Transform3D, r: float) -> void:
+	var rubber := Color("3a363e")
+	for n in 9:
+		var a := TAU * n / 9
+		var b := TAU * (n + 1) / 9
+		var da := Vector3(cos(a), sin(a), 0)
+		var db := Vector3(cos(b), sin(b), 0)
+		var deep := Vector3(0, 0, 0.2)
+		var lip := Vector3(0, 0, -0.05)
+		k.quad(t * (da * r), t * (db * r), t * (db * r + deep), t * (da * r + deep), rubber)
+		k.quad(t * (da * r * 0.78 + lip), t * (db * r * 0.78 + lip), t * (db * r), t * (da * r), CityMesh.shade(rubber, 0.12))
+		k.quad(t * (da * r * 0.5), t * (db * r * 0.5), t * (db * r * 0.78 + lip), t * (da * r * 0.78 + lip), CityMesh.shade(rubber, 0.06))
+		k.quad(t * (db * r * 0.5), t * (da * r * 0.5), t * (da * r * 0.5 + deep), t * (db * r * 0.5 + deep), CityMesh.shade(rubber, -0.3))
+
+
+## Stone steps built out from the wall, going down towards +X with a parapet on the sea side.
+func _quay_stair(k: CityMesh, t: Transform3D) -> void:
+	k.kind = CityMesh.STONE
+	var stone := Color("bdb9b3")
+	k.box(t, -2.5, -2.4, 0.95, 1.4, 2.38, 1.9, stone)
+	for n in 9:
+		var top := -0.2 - n * 0.19
+		k.box(t, -1.6 + n * 0.42, -2.4, 0.8, 0.42, 2.4 + top, 1.6, CityMesh.shade(stone, 0.05 if n % 2 else -0.04).lerp(Color("4c5a4a"), 0.55 if top < -1.15 else 0.0))
+	k.box(t, 2.7, -2.4, 0.95, 1.0, 0.72, 1.9, stone.lerp(Color("4c5a4a"), 0.6))
+	# Parapet on the sea side: a wall stepped up under the coping, which dies into a block at either end.
+	for n in 9:
+		k.box(t, -1.6 + n * 0.42, -2.4, 1.75, 0.42, 2.32 - n * 0.19, 0.3, CityMesh.shade(stone, -0.03 if n % 2 else 0.03).lerp(Color("4c5a4a"), 0.55 if n > 5 else 0.0))
+	k.strut(t * Vector3(-1.9, -0.02, 1.75), t * Vector3(2.2, -1.75, 1.75), 0.3, 0.62, CityMesh.shade(stone, 0.12))
+	k.box(t, -2.05, -0.02, 1.75, 0.4, 0.4, 0.36, CityMesh.shade(stone, 0.16))
+	k.box(t, 2.3, -2.4, 1.75, 0.4, 1.08, 0.36, CityMesh.shade(stone, 0.1).lerp(Color("4c5a4a"), 0.4))
+	k.kind = CityMesh.PAINT
+	var f := k.fine()
+	f.kind = CityMesh.PAINT
+	for n in 3:
+		f.box(t, -3.0 + n * 1.9, [0.0, -0.1, -0.9][n], 1.75, 0.06, [0.95, 0.95, 0.95][n], 0.06, Color("4a4650"))
+	f.strut(t * Vector3(-3.0, 0.92, 1.75), t * Vector3(-1.1, 0.82, 1.75), 0.05, 0.05, Color("4a4650"))
+	f.strut(t * Vector3(-1.1, 0.82, 1.75), t * Vector3(0.8, 0.02, 1.75), 0.05, 0.05, Color("4a4650"))
+	k.kind = CityMesh.STONE
+
+
+## Timber pier: planks on stringers and cross-braced bents. The deck stays clear; fittings keep to its rim,
+## which the invisible walls hold out of reach.
+func _pier(k: CityMesh, pier: Rect2) -> void:
+	var f := k.fine()
+	f.kind = CityMesh.PAINT
+	var t := Transform3D(Basis(), Vector3(pier.get_center().x, 0, pier.position.y))
+	var half := pier.size.x / 2
+	var long := pier.size.y
+	var timber := Color("7a5240")
+	var wet := Color("434a3c")
+	var iron := Color("4a4650")
+	for i in int(long / 0.5):
+		var tone := hash([i, int(pier.position.x)]) % 5
+		k.box(t, 0, -0.12, i * 0.5 + 0.25, pier.size.x + (tone % 3) * 0.05, 0.18, 0.46, CityMesh.shade(Color("c08a5c"), (tone - 3) * 0.05))
+	for x: float in [-half + 0.5, 0.0, half - 0.5]:
+		k.box(t, x, -0.42, long / 2, 0.24, 0.3, long, CityMesh.shade(timber, -0.1))
+	for i in 7:
+		var z := 0.6 + i * 3.8
+		k.box(t, 0, -0.7, z, pier.size.x + 0.5, 0.28, 0.3, timber)
+		k.cylinder(t.translated(Vector3(0, -2.4, z)), 0.2, 0.2, 1.7, 6, wet, false, timber)
+		for s: float in [-1.0, 1.0]:
+			var pile := t.translated(Vector3(s * (half - 0.2), 0, z))
+			k.cylinder(pile.translated(Vector3(0, -2.4, 0)), 0.27, 0.26, 1.3, 7, wet, false)
+			k.cylinder(pile.translated(Vector3(0, -1.1, 0)), 0.24, 0.22, 1.86, 7, CityMesh.shade(timber, -0.15), false, timber)
+			k.cylinder(pile.translated(Vector3(0, 0.76, 0)), 0.27, 0.0, 0.2, 7, Color("d8d2c4"))
+			f.cylinder(pile.translated(Vector3(0, 0.56, 0)), 0.245, 0.245, 0.09, 7, iron, false)
+			# Two turns of rope left on every other pile.
+			if i % 2:
+				for q in 2:
+					f.cylinder(pile.translated(Vector3(0, 0.24 + q * 0.08, 0)), 0.27, 0.235, 0.08, 7, Color("cdb488"), false)
+			k.strut(t * Vector3(-s * (half - 0.2), -2.2, z + s * 0.17), t * Vector3(s * (half - 0.2), -0.7, z + s * 0.17), 0.1, 0.18, CityMesh.shade(timber, 0.06))
+			if i == 6:
+				continue
+			# A kerb timber, a fender pile and a tyre or cleat for every bay.
+			k.box(t, s * (half - 0.12), 0.06, z + 1.9, 0.2, 0.22, 3.2, Color("a87750"))
+			k.box(t, s * (half + 0.17), -2.2, z + 0.9, 0.2, 2.3, 0.2, CityMesh.shade(timber, 0.08))
+			var out := t * Transform3D(Basis(Vector3.UP, -s * PI / 2), Vector3(s * (half + 0.3), 0, z + 1.9))
+			if i % 2 == 0:
+				_tyre(k, out.translated_local(Vector3(0, -0.42, 0)), 0.38)
+				f.strut(out * Vector3(0, -0.06, 0.02), out * Vector3(0, 0.26, 0.3), 0.05, 0.05, Color("cdb488"))
+			else:
+				f.box(t, s * (half - 0.12), 0.28, z + 1.9, 0.12, 0.1, 0.2, iron)
+				f.box(t, s * (half - 0.12), 0.38, z + 1.9, 0.1, 0.07, 0.56, iron)
+	# Head of the pier: kerb with a gap for the ladder, and two lanterns.
+	for s: float in [-1.0, 1.0]:
+		k.box(t, s * 1.5, 0.06, long - 0.12, 2.0, 0.22, 0.2, Color("a87750"))
+		var lamp := t.translated(Vector3(s * (half - 0.2), 0.9, 23.4))
+		k.box(lamp, 0, 0, 0, 0.1, 0.5, 0.1, iron)
+		k.box(lamp, 0, 0.5, 0, 0.3, 0.05, 0.3, iron)
+		k.box(lamp, 0, 0.55, 0, 0.22, 0.26, 0.22, Color("ffe9b0"))
+		k.cylinder(lamp.translated(Vector3(0, 0.81, 0)), 0.24, 0.05, 0.16, 6, Color("2f8086"))
+	_quay_ladder(k, t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, long)), 0.75)
+
+
+## Side of a facet of the hills, and the patch under the shrine that is cut finer: things stand on that slope,
+## and a facet this wide strays half a metre from it. Both edges of the patch lie on the coarse grid.
+const LAND_STEP := 7.0
+const FINE_LAND := Rect2(-133, -110, 266, 28)
+
+
 ## Hills around the town with soft normals and painted height tones.
 func terrain(k: CityMesh) -> void:
 	k.kind = CityMesh.GRASS
-	var step := 7.0
+	var step := LAND_STEP
 	var x := -280.0
 	while x < 280.0:
 		var z := -250.0
@@ -307,19 +532,41 @@ func terrain(k: CityMesh) -> void:
 			if absf(x + step / 2) < 124.0 and z > -86.0:
 				z += step
 				continue
-			var p: Array[Vector3] = []
-			var n: Array[Vector3] = []
-			var c: Array[Color] = []
-			for o: Vector2 in [Vector2(0, step), Vector2(step, step), Vector2(step, 0), Vector2(0, 0)]:
-				var q := Vector2(x, z) + o
-				var y := CityLayout.hill_y(q) - 0.06
-				p.append(_v(q, y))
-				n.append(Vector3(CityLayout.hill_y(q - Vector2(2, 0)) - CityLayout.hill_y(q + Vector2(2, 0)), 4.0, CityLayout.hill_y(q - Vector2(0, 2)) - CityLayout.hill_y(q + Vector2(0, 2))).normalized())
-				var tone := 0.5 + 0.5 * sin(q.x * 0.09 + sin(q.y * 0.07) * 2.0)
-				c.append(Color("5fae4e").lerp(Color("a0d65e"), tone * 0.8) if y > -0.8 else Color("e8d6ac"))
-			k.quad_n(p, n, c)
+			var cuts := 4 if FINE_LAND.has_point(Vector2(x, z) + Vector2.ONE * step * 0.5) else 1
+			var side := step / cuts
+			for i in cuts:
+				for j in cuts:
+					_facet(k, Vector2(x + i * side, z + j * side), side)
 			z += step
 		x += step
+
+
+func _facet(k: CityMesh, at: Vector2, side: float) -> void:
+	var p: Array[Vector3] = []
+	var n: Array[Vector3] = []
+	var c: Array[Color] = []
+	for o: Vector2 in [Vector2(0, side), Vector2(side, side), Vector2(side, 0), Vector2(0, 0)]:
+		var q := at + o
+		var y := land_y(q) - 0.06
+		p.append(_v(q, y))
+		n.append(Vector3(CityLayout.hill_y(q - Vector2(2, 0)) - CityLayout.hill_y(q + Vector2(2, 0)), 4.0, CityLayout.hill_y(q - Vector2(0, 2)) - CityLayout.hill_y(q + Vector2(0, 2))).normalized())
+		var tone := 0.5 + 0.5 * sin(q.x * 0.09 + sin(q.y * 0.07) * 2.0)
+		c.append(Color("5fae4e").lerp(Color("a0d65e"), tone * 0.8) if y > -0.8 else Color("e8d6ac"))
+	k.quad_n(p, n, c)
+
+
+## Height of a corner of the hills. On the rim of the fine patch it follows the straight edge of the wide facet
+## next door, so no crack opens between the two.
+static func land_y(q: Vector2) -> float:
+	var r := FINE_LAND
+	if r.grow(0.01).has_point(q):
+		if absf(q.x - r.position.x) < 0.01 or absf(q.x - r.end.x) < 0.01:
+			var a := -250.0 + floorf((q.y + 250.0) / LAND_STEP + 0.001) * LAND_STEP
+			return lerpf(CityLayout.hill_y(Vector2(q.x, a)), CityLayout.hill_y(Vector2(q.x, a + LAND_STEP)), (q.y - a) / LAND_STEP)
+		if absf(q.y - r.position.y) < 0.01 or absf(q.y - r.end.y) < 0.01:
+			var a := -280.0 + floorf((q.x + 280.0) / LAND_STEP + 0.001) * LAND_STEP
+			return lerpf(CityLayout.hill_y(Vector2(a, q.y)), CityLayout.hill_y(Vector2(a + LAND_STEP, q.y)), (q.x - a) / LAND_STEP)
+	return CityLayout.hill_y(q)
 
 
 ## Mid-rise blocks between the last street and the towers: position, size (x, height, z) and heading.
@@ -357,6 +604,9 @@ func uptown(k: CityMesh) -> void:
 		var h := rng.randf_range(42.0, 84.0)
 		var w := rng.randf_range(13.0, 22.0)
 		var d := w * 0.8
+		# A gap in the towers lets the summit close the canal's vista.
+		if absf(a - RANGE_PEAK) < 0.13:
+			continue
 		var y := CityLayout.hill_y(p) - 5.0
 		var t := Transform3D(Basis(Vector3.UP, roundf(a / 0.4) * 0.4), Vector3(p.x, y, p.y))
 		var c := tints[i % 4]
@@ -420,9 +670,39 @@ func uptown(k: CityMesh) -> void:
 			k.box(t, s.x * 0.3, h + 3.7, 0, 0.25, 5.0, 0.25, Color("8c9296"))
 
 
-## Unlit backdrop within the game camera's 700 m: hazy ridges.
+## Height of the snowy range far inland, by heading. Its twin summit closes the canal's vista.
+static func _range(a: float) -> float:
+	var land := smoothstep(0.35, -0.25, sin(a))
+	var h := 84.0 + 16.0 * sin(a * 5.0 + 0.6) + 9.0 * sin(a * 13.0 + 1.9)
+	for peak: Vector3 in [Vector3(RANGE_PEAK, 0.36, 92.0), Vector3(RANGE_PEAK - 0.045, 0.12, 44.0), Vector3(RANGE_PEAK + 0.085, 0.085, 36.0), Vector3(-1.66, 0.15, 44.0), Vector3(-2.17, 0.16, 46.0), Vector3(-2.86, 0.24, 58.0), Vector3(-0.30, 0.24, 62.0), Vector3(-0.72, 0.15, 34.0)]:
+		var off := absf(angle_difference(a, peak.x)) / peak.y
+		h += peak.z * pow(maxf(1.0 - off, 0.0), 1.35)
+	return (h + 3.5 * sin(a * 47.0) + 3.0 * sin(a * 131.0)) * land
+
+
+## Unlit backdrop within the game camera's 700 m: a snowy range and hazy ridges before it.
 func backdrop(k: CityMesh) -> void:
 	var haze := CityMaterials.HAZE
+	var steps := 400
+	for i in steps:
+		var a := TAU * i / steps
+		var b := TAU * (i + 1) / steps
+		var h0 := _range(a)
+		var h1 := _range(b)
+		if maxf(h0, h1) < 1.0:
+			continue
+		var p := Vector3(cos(a), 0, sin(a)) * 470.0
+		var q := Vector3(cos(b), 0, sin(b)) * 470.0
+		# Slopes that climb towards the sun stay pale, the others keep a flat blue shade.
+		var bright := (h1 < h0) != (i % 7 == 2)
+		var rock := Color("8ab8dc") if bright else Color("80b0d7")
+		var snow := Color("eef7fc") if bright else Color("c6dff0")
+		k.quad2(p, q, q + Vector3(0, h1, 0), p + Vector3(0, h0, 0), haze, rock)
+		var s0 := 142.0 + 15.0 * absf(sin(i * 1.9)) + (6.0 if i % 3 == 0 else -5.0)
+		var s1 := 142.0 + 15.0 * absf(sin((i + 1) * 1.9)) + (6.0 if (i + 1) % 3 == 0 else -5.0)
+		if h0 > s0 or h1 > s1:
+			var near := Vector3(0.997, 1.0, 0.997)
+			k.quad(p * near + Vector3(0, minf(s0, h0), 0), q * near + Vector3(0, minf(s1, h1), 0), q * near + Vector3(0, h1, 0), p * near + Vector3(0, h0, 0), snow)
 	for layer in 3:
 		var far := 555.0 - layer * 55.0
 		var tone: Color = [Color("8fc4e2"), Color("7fb8cf"), Color("73b3a8")][layer]
@@ -456,12 +736,20 @@ func _paving(v: int, c: Color, spread: float) -> CityMesh:
 	return _flat(CityMesh.shade(c, (v % 4 - 1.5) * spread), CityMesh.PAVE)
 
 
+## Square of cut slabs divided by courses of small pavers: a tall face size tells SLAB to draw them.
+func _banded(c: Color) -> CityMesh:
+	var k := _flat(c, CityMesh.SLAB)
+	for i in 4:
+		k.sizes[i] = Vector2(2.0, 8.0)
+	return k
+
+
 func _checker(v: int) -> CityMesh:
 	var k := CityMesh.new()
 	k.kind = CityMesh.PAVE
 	for i in 4:
 		var x := -1.0 + (i % 2)
 		var z := -1.0 + int(i / 2)
-		var c := Color("cfc3b0") if (i % 2 + int(i / 2)) % 2 == 0 else Color("a98876")
+		var c := Color("c2bbb0") if (i % 2 + int(i / 2)) % 2 == 0 else Color("a08d82")
 		k.quad(Vector3(x, 0, z + 1), Vector3(x + 1, 0, z + 1), Vector3(x + 1, 0, z), Vector3(x, 0, z), CityMesh.shade(c, (v - 1.5) * 0.03))
 	return k

@@ -28,7 +28,11 @@ func build() -> void:
 	CityGround.new(_layout).build(self)
 	var paving := _chunks
 	_chunks = {}
+	CityBuildings.doors.clear()
+	CityBuildings.stalls.clear()
+	CityBuildings.escapes.clear()
 	var houses := CityBuildings.new()
+	houses.lots = _layout.lots
 	var shops := CityShops.new(houses)
 	for lot in _layout.lots:
 		var c := lot.center()

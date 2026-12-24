@@ -126,6 +126,9 @@ static func paint(ci: CanvasItem, icon: String, rect: Rect2, c: Color) -> void:
 			ci.draw_circle(Vector2(0.5, 0.84), 0.11, c)
 		"talk":
 			ci.draw_colored_polygon(_pts([0.06, 0.14, 0.94, 0.14, 0.94, 0.7, 0.46, 0.7, 0.24, 0.94, 0.26, 0.7, 0.06, 0.7]), c)
+		"pin":
+			ci.draw_colored_polygon(_curve([Vector2(0.5, 0.96), Vector2(0.08, 0.32), Vector2(0.5, -0.1), Vector2(0.92, 0.32)]), c)
+			ci.draw_circle(Vector2(0.5, 0.34), 0.13, UiTheme.DEEP)
 		"flag":
 			ci.draw_line(Vector2(0.24, 0.06), Vector2(0.24, 0.96), c, w * 1.4)
 			ci.draw_colored_polygon(_pts([0.24, 0.1, 0.86, 0.14, 0.68, 0.34, 0.86, 0.56, 0.24, 0.56]), c)

@@ -307,6 +307,8 @@ func _draw_veil() -> void:
 	var area := _veil.size
 	if not _staged:
 		_veil.draw_rect(Rect2(Vector2.ZERO, area), Color(UiTheme.DEEP, 0.72))
+	if _staged: # the room behind is busy up high: the titles get a solid ground
+		_veil.draw_rect(Rect2(0, 0, area.x, 94), Color(UiTheme.DEEP, 0.62))
 	for band: Array in [[0.0, 130.0, 0.92, 0.0], [area.y - 96.0, area.y, 0.0, 0.92]]:
 		var high := Color(UiTheme.DEEP, band[2])
 		var low := Color(UiTheme.DEEP, band[3])

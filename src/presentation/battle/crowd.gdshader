@@ -6,6 +6,7 @@ uniform vec3 ink : source_color = vec3(0.169, 0.141, 0.188);
 uniform vec3 haze : source_color = vec3(0.706, 0.878, 0.949);
 uniform float air = 0.0;
 varying flat vec3 paint;
+varying flat float depth; // 0 for onlookers on the street, up to 1 in the top row of a stand
 varying vec3 world_normal;
 
 const vec3 SKIN[4] = { vec3(0.96, 0.76, 0.60), vec3(0.87, 0.62, 0.45), vec3(0.62, 0.39, 0.26), vec3(0.42, 0.25, 0.17) };
@@ -14,6 +15,7 @@ const vec3 HAIR[6] = { vec3(0.10, 0.09, 0.14), vec3(0.21, 0.12, 0.08), vec3(0.36
 void vertex() {
 	vec4 who = INSTANCE_CUSTOM;
 	vec3 seat = MODEL_MATRIX[3].xyz;
+	depth = step(0.5, seat.y) * (0.3 + 0.7 * smoothstep(1.2, 4.0, seat.y));
 	float beat = TIME * (4.2 + who.z * 1.6) + who.z * 40.0;
 	// A wave runs around the stands; a few people cheer all the time.
 	float wave = smoothstep(0.80, 0.97, sin(atan(seat.x, -seat.z) * 2.0 - TIME * 0.9));
@@ -49,5 +51,7 @@ void fragment() {
 	float edge = dot(NORMAL, VIEW);
 	col = mix(mix(col * 0.3, ink, 0.5), col, smoothstep(0.16, 0.30, edge));
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))), 0.22); // robots keep the strongest colours
-	ALBEDO = mix(col, haze * 0.92, air);
+	// Higher rows sit under the roof and behind more air, so the fighters own the frame.
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))), 0.3 * depth) * mix(vec3(1.0), vec3(0.62, 0.68, 0.86), depth);
+	ALBEDO = mix(col, haze * 0.92, air + 0.09 * depth);
 }

@@ -81,7 +81,7 @@ static func _vector(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	# Booster nacelle on the outer calf.
 	s.turn([Vector2(0, -0.075), Vector2(0.03, -0.075), Vector2(0.038, -0.05), Vector2(0.038, 0.03), Vector2(0.024, 0.075), Vector2(0, 0.082)], c[1], MeshKit.at(Vector3(0.062, -0.085, 0.052), Vector3(16, 0, 0)), 14, [LIGHT, LIGHT, c[1], c[1], c[0]])
 	s.nozzle(Vector3(0.062, -0.152, 0.034), Vector3(0, -1, -0.29), 0.034, 0.034)
-	s.slab([Vector2(0.0, -0.05), Vector2(-0.07, 0.0), Vector2(-0.15, 0.12), Vector2(-0.06, 0.07), Vector2(0.01, 0.04)], 0.018, c[0], KarakuriHeads.side_xf(Vector3(0.09, -0.09, 0.05), 24), 0.006)
+	s.slab([Vector2(0.0, -0.05), Vector2(-0.07, -0.01), Vector2(-0.12, 0.1), Vector2(-0.05, 0.07), Vector2(0.01, 0.045)], 0.034, c[0], KarakuriHeads.side_xf(Vector3(0.084, -0.09, 0.05), 20), 0.008)
 	_boot(f, 0.104, 0.142, 0.066, c[0], c[1])
 
 
@@ -117,13 +117,11 @@ static func _salvo(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 
 
 static func _lance(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
-	_thigh(t, Vector3(0.07, 0.13, 0.086), c[0])
-	s.armor(Vector3(0.0, -0.124, 0.01), Vector3(0.084, 0.17, 0.104), c[0], {"ch": 0.024, "cap": 0.05, "base": 0.03, "top": Vector2(0.86, 0.96)})
+	_thigh(t, Vector3(0.088, 0.13, 0.104), c[0])
+	s.armor(Vector3(0.0, -0.118, 0.012), Vector3(0.108, 0.178, 0.128), c[0], {"ch": 0.028, "cap": 0.05, "base": 0.03, "top": Vector2(0.76, 0.84)})
 	# Greave rising to a pointed knee.
-	s.loft([Vector2(-0.034, 0.02), Vector2(-0.03, -0.006), Vector2(0, -0.026), Vector2(0.03, -0.006), Vector2(0.034, 0.02)], [[-0.19, 0.7, 0.8, 0, 0], [-0.04, 1.1, 1.1, 0, -0.006], [0.01, 1.0, 1.0, 0, -0.01], [0.062, 0.2, 0.3, 0, -0.004]], c[1], MeshKit.at(Vector3(0, 0, -0.044)))
-	s.slab([Vector2(-0.03, -0.03), Vector2(-0.07, 0.0), Vector2(-0.1, 0.09), Vector2(-0.05, 0.05), Vector2(-0.02, 0.03)], 0.016, c[1], KarakuriHeads.side_xf(Vector3(0.03, -0.1, 0), 10))
-	_boot(f, 0.078, 0.14, 0.06, c[0], c[1])
-	f.slab([Vector2(-0.03, 0.0), Vector2(-0.075, -0.012), Vector2(-0.092, -0.078), Vector2(-0.062, -0.05)], 0.022, STEEL, KarakuriHeads.side_xf(Vector3.ZERO), 0.004)
+	s.loft([Vector2(-0.042, 0.02), Vector2(-0.037, -0.006), Vector2(0, -0.03), Vector2(0.037, -0.006), Vector2(0.042, 0.02)], [[-0.19, 0.95, 1.0, 0, -0.008], [-0.04, 1.05, 1.1, 0, -0.006], [0.01, 1.0, 1.0, 0, -0.01], [0.062, 0.3, 0.4, 0, -0.004]], c[1], MeshKit.at(Vector3(0, 0, -0.05)), 0.008)
+	_boot(f, 0.108, 0.15, 0.072, c[0], c[1])
 
 
 static func _colossus(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
@@ -143,17 +141,16 @@ static func _colossus(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 
 
 static func _specter(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
-	_thigh(t, Vector3(0.07, 0.13, 0.086), c[1])
-	# Reversed-calf silhouette: narrow ankle, scales down the shin.
-	s.armor(Vector3(0.0, -0.105, 0.016), Vector3(0.084, 0.16, 0.106), c[0], {"ch": 0.026, "cap": 0.03, "base": 0.08, "top": Vector2(0.96, 1.0)})
-	for i in 3:
-		s.armor(Vector3(0, 0.004 - i * 0.056, -0.05 + i * 0.006), Vector3(0.078 - i * 0.01, 0.062, 0.026), [c[0], c[1], c[1]][i], {"ch": 0.01, "cap": 0.03, "base": 0.012, "top": Vector2(0.7, 1.0), "deg": Vector3(-10, 0, 0)})
-	s.slab([Vector2(-0.02, -0.05), Vector2(-0.07, -0.02), Vector2(-0.12, 0.07), Vector2(-0.05, 0.05), Vector2(-0.01, 0.03)], 0.013, c[1], KarakuriHeads.side_xf(Vector3(0.042, -0.07, 0.01), 8))
-	# Split two-toed foot for silent steps.
-	f.armor(Vector3(0, -0.034, 0.0), Vector3(0.068, 0.06, 0.1), c[0], {"ch": 0.014, "cap": 0.02, "top": Vector2(0.8, 0.8)})
-	f.armor(Vector3(0, -0.071, 0.006), Vector3(0.08, 0.018, 0.12), DARK, {"ch": 0.016, "bevel": 0.003})
+	_thigh(t, Vector3(0.09, 0.13, 0.106), c[1])
+	# Fox hock: full calf over a narrow ankle, one pale shin plate.
+	s.armor(Vector3(0.0, -0.1, 0.016), Vector3(0.112, 0.166, 0.136), c[0], {"ch": 0.03, "cap": 0.03, "base": 0.08, "low": Vector2(0.84, 0.84), "top": Vector2(1.0, 1.0)})
+	s.armor(Vector3(0, 0.004, -0.054), Vector3(0.09, 0.076, 0.036), c[0], {"ch": 0.012, "cap": 0.03, "base": 0.012, "top": Vector2(0.7, 1.0), "deg": Vector3(-10, 0, 0), "tier": false})
+	s.armor(Vector3(0, -0.092, -0.052), Vector3(0.078, 0.12, 0.034), c[1], {"ch": 0.012, "cap": 0.03, "base": 0.02, "low": Vector2(0.7, 1.0), "tier": false})
+	# Split two-toed paw for silent steps.
+	f.armor(Vector3(0, -0.034, 0.006), Vector3(0.094, 0.062, 0.116), c[0], {"ch": 0.018, "cap": 0.02, "top": Vector2(0.8, 0.8)})
+	f.armor(Vector3(0, -0.071, 0.006), Vector3(0.106, 0.018, 0.136), DARK, {"ch": 0.02, "bevel": 0.003})
 	for x: float in [-1.0, 1.0]:
-		f.armor(Vector3(x * 0.022, -0.056, -0.09), Vector3(0.036, 0.046, 0.1), c[1], {"ch": 0.008, "cap": 0.02, "top": Vector2(0.8, 0.6), "shift": Vector2(0, 0.02), "deg": Vector3(0, x * -7, 0)})
+		f.armor(Vector3(x * 0.029, -0.054, -0.09), Vector3(0.05, 0.052, 0.11), c[1], {"ch": 0.01, "cap": 0.02, "top": Vector2(0.8, 0.6), "shift": Vector2(0, 0.02), "deg": Vector3(0, x * -7, 0), "tier": false})
 
 
 static func _dynamo(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
@@ -168,8 +165,9 @@ static func _dynamo(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 
 
 static func _silente(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
-	_thigh(t, Vector3(0.076, 0.13, 0.092), c[0])
-	var calf := s.armor(Vector3(0, -0.118, 0.006), Vector3(0.094, 0.18, 0.11), c[1], {"ch": 0.03, "cap": 0.05, "base": 0.03, "top": Vector2(0.86, 0.9)})
+	_thigh(t, Vector3(0.096, 0.14, 0.112), c[0])
+	# Bell-shaped shins carry the weight of a very tall body.
+	var calf := s.armor(Vector3(0, -0.112, 0.006), Vector3(0.128, 0.19, 0.142), c[1], {"ch": 0.034, "cap": 0.05, "base": 0.03, "top": Vector2(0.7, 0.76)})
 	s.seam(calf.front, [Vector2(0, 0.04), Vector2(0, -0.04)])
-	s.armor(Vector3(0, -0.01, -0.044), Vector3(0.062, 0.07, 0.034), c[0], {"ch": 0.018, "cap": 0.026, "base": 0.024})
-	_boot(f, 0.09, 0.12, 0.062, c[1], c[0])
+	s.armor(Vector3(0, -0.004, -0.044), Vector3(0.084, 0.084, 0.044), c[0], {"ch": 0.018, "cap": 0.026, "base": 0.024, "tier": false})
+	_boot(f, 0.126, 0.14, 0.076, c[1], c[0])
