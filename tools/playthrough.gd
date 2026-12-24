@@ -415,6 +415,8 @@ func _quest(game: Node, main: Node, id: String) -> void:
 		if main._current != city:
 			if not main._current.autopilot:
 				fights += 1
+				if fights > 1 and fights <= 8:
+					limit += 12000 # a duel lost is asked for again: the errand is not stuck yet
 				main._current.autopilot = true
 				main._current.pace = 5.0
 			await _press("ui_accept") # results screen
