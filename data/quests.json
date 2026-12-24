@@ -4,6 +4,7 @@
   "name": "First Beat",
   "main": true,
   "desc": "Your first karakuri has just woken up in the workshop.",
+  "page": "New kokoro on the shelf. It hums when Hisa sings and goes quiet when I do sums. I'm saving it for someone with more patience than me.",
   "steps": [
    {
     "kind": "battle",
@@ -22,8 +23,16 @@
      [
       "Grandma Hisa",
       "Ever since the Great Clock stopped. Come, let's see how it fights before it gets nervous."
+     ],
+     [
+      "Grandma Hisa",
+      "One more thing. A karakuri hides its heart behind its arms: break one and the torso is yours."
      ]
-    ]
+    ],
+    "challenge": {
+     "kind": "breaks",
+     "value": 1
+    }
    },
    {
     "kind": "talk",
@@ -60,6 +69,7 @@
   "name": "The High Tide Cup",
   "main": true,
   "desc": "Whoever wins the cup will wind the Great Clock.",
+  "page": "High Tide Cup, my year: out in round two, to a florist. The winner winds the Great Clock for the season. It is the only job in Shiokaze nobody is paid for and everybody wants.",
   "steps": [
    {
     "kind": "talk",
@@ -73,6 +83,14 @@
      [
       "Tobi",
       "Sign-ups for the Cup are open. I brought buns, in case there was a line."
+     ],
+     [
+      "Tobi",
+      "Perpetua is paying for everything this year. Even the buns. And their director signed up to play."
+     ],
+     [
+      "Rin",
+      "Kagami Enjo. She hasn't lost a duel since she started selling hearts that don't need winding."
      ],
      [
       "Rin",
@@ -93,9 +111,81 @@
      [
       "Announcer",
       "Round one! On one side, dynamite with legs. On the other, someone who clearly didn't get much sleep."
+     ],
+     [
+      "Announcer",
+      "This Cup is brought to you by Perpetua: forget about winding! My contract says I have to smile when I say that."
      ]
     ],
-    "min_level": 2
+    "min_level": 2,
+    "challenge": {
+     "kind": "turns",
+     "value": 8
+    }
+   },
+   {
+    "kind": "talk",
+    "point": "stadium",
+    "objective": "Pick up your bracket card from Announcer Banzo",
+    "lines": [
+     [
+      "Announcer Banzo",
+      "Your bracket card. Don't lose it: I lost mine once and announced the wrong final."
+     ],
+     [
+      "Sora",
+      "You took your time in round one. I would have needed five turns. I'm writing that down."
+     ],
+     [
+      "{name}",
+      "And you are?"
+     ],
+     [
+      "Sora",
+      "Sora Ibuki. Quarterfinals, if you get that far. Don't change anything before then: it ruins my data."
+     ],
+     [
+      "Rin",
+      "Look up. The sponsor's box. That's Kagami Enjo."
+     ],
+     [
+      "Tobi",
+      "She isn't watching the arena. She's watching the lighthouse."
+     ]
+    ],
+    "choice": {
+     "speaker": "Sora",
+     "prompt": "One question, for my notes. Why do you fight?",
+     "options": [
+      {
+       "say": "To go up the lighthouse.",
+       "lines": [
+        [
+         "Sora",
+         "A goal. Measurable. Good."
+        ]
+       ]
+      },
+      {
+       "say": "Because my karakuri enjoys it.",
+       "lines": [
+        [
+         "Sora",
+         "Enjoys it. I don't have a column for that. I'll have to add one."
+        ]
+       ]
+      },
+      {
+       "say": "I haven't thought about it.",
+       "lines": [
+        [
+         "Sora",
+         "Honesty. Statistically rare. Noted."
+        ]
+       ]
+      }
+     ]
+    }
    }
   ],
   "reward": {
@@ -111,6 +201,7 @@
   "name": "What Beats at Pier 7",
   "main": true,
   "desc": "Some karakuri are coming back from the harbor without a voice.",
+  "page": "If everyone beats for one, no one beats. A heart that never needs winding is taking its turns from somewhere. Find out where.",
   "steps": [
    {
     "kind": "talk",
@@ -150,7 +241,10 @@
       "Oh. Well. At least it's three on three."
      ]
     ],
-    "min_level": 3
+    "min_level": 3,
+    "challenge": {
+     "kind": "team"
+    }
    },
    {
     "kind": "talk",
@@ -168,6 +262,10 @@
      [
       "{name}",
       "Mom wrote something like that. \"If everyone beats for one, no one beats.\""
+     ],
+     [
+      "Rin",
+      "The paper says the crates were \"in for maintenance\". Front page. Right next to a Perpetua ad."
      ]
     ]
    }
@@ -185,6 +283,7 @@
   "name": "Respect of Stone",
   "main": true,
   "desc": "The second round pits you against the guardian of the shrine.",
+  "page": "Seiran says the mountain snores. I measured it: one breath every eleven minutes and eleven seconds. I have decided not to tell anyone that I measured it.",
   "steps": [
    {
     "kind": "battle",
@@ -197,7 +296,10 @@
       "Sister Seiran swept the leaves off the shrine this morning. Will she sweep this arena too?"
      ]
     ],
-    "min_level": 5
+    "min_level": 5,
+    "challenge": {
+     "kind": "intact"
+    }
    },
    {
     "kind": "talk",
@@ -215,6 +317,10 @@
      [
       "Sister Seiran",
       "She used to come up here to listen to the mountain. She said the clock didn't tell the time: it sang it."
+     ],
+     [
+      "Sister Seiran",
+      "She told me: if it ever stops, don't mourn it. A clock that stops on purpose is only holding its breath."
      ]
     ]
    }
@@ -232,6 +338,7 @@
   "name": "Sora's Notebook",
   "main": true,
   "desc": "Sora Ibuki has never lost a duel, and has it all written down.",
+  "page": "A karakuri wound in a hurry works. A karakuri wound slowly laughs on the thirty-second turn. I can't prove it and I don't need to.",
   "steps": [
    {
     "kind": "talk",
@@ -263,7 +370,11 @@
       "My father works at Perpetua. He says winding is a waste of time. Today I'm going to measure how much."
      ]
     ],
-    "min_level": 8
+    "min_level": 8,
+    "challenge": {
+     "kind": "turns",
+     "value": 7
+    }
    },
    {
     "kind": "talk",
@@ -277,6 +388,10 @@
      [
       "Sora",
       "That wasn't in my notes either. If Perpetua is doing what people say, count me in."
+     ],
+     [
+      "Sora",
+      "My father signs Perpetua's delivery slips. Pier 7 was only one address. I'm going to copy the rest."
      ]
     ]
    }
@@ -294,6 +409,7 @@
   "name": "Thief of Minutes",
   "main": true,
   "desc": "Master Dorobo fights like a card trick.",
+  "page": "The Great Clock is not a machine. I have known for a year and I still call it \"it\" out of habit. Sorry.",
   "steps": [
    {
     "kind": "battle",
@@ -306,7 +422,10 @@
       "Semifinal time! Check your pockets: here comes Master Dorobo."
      ]
     ],
-    "min_level": 11
+    "min_level": 11,
+    "challenge": {
+     "kind": "intact"
+    }
    },
    {
     "kind": "talk",
@@ -341,6 +460,7 @@
   "name": "Eleven Eleven",
   "main": true,
   "desc": "The lighthouse holds the truth about the night time stopped.",
+  "page": "11:11. I am going to stop it from the inside. It will look like a malfunction. Hisa, if you read this: I only closed a door. I'm on the other side of it, counting.",
   "steps": [
    {
     "kind": "talk",
@@ -372,7 +492,10 @@
       "They do scare me. But I feel sorry for them too."
      ]
     ],
-    "min_level": 14
+    "min_level": 14,
+    "challenge": {
+     "kind": "team"
+    }
    },
    {
     "kind": "talk",
@@ -390,6 +513,18 @@
      [
       "Aya",
       "I stopped the clock so Perpetua couldn't drink from it. If it starts again by Kagami's hands, it will drain the whole city."
+     ],
+     [
+      "{name}",
+      "Ten years. Grandma still keeps your cup on the shelf."
+     ],
+     [
+      "Aya",
+      "Ten years is a great many turns of the small wheel. I counted them. It keeps me company."
+     ],
+     [
+      "Aya",
+      "I can't let go from in here. If I open the door the clock breathes in, and every heart Perpetua sold breathes in with it."
      ],
      [
       "Aya",
@@ -411,6 +546,7 @@
   "name": "The Wind-Up Heart",
   "main": true,
   "desc": "The final of the High Tide Cup. All of Shiokaze is watching.",
+  "page": "Last page. Blank, except for a tea stain and, in fresh ink: \"Is there any tea left?\"",
   "steps": [
    {
     "kind": "battle",
@@ -431,7 +567,44 @@
       "Someone always pays. I'd rather it were clocks."
      ]
     ],
-    "min_level": 16
+    "min_level": 16,
+    "challenge": {
+     "kind": "breaks",
+     "value": 3
+    },
+    "choice": {
+     "speaker": "Kagami Enjo",
+     "prompt": "And you? Who would you have pay?",
+     "options": [
+      {
+       "say": "No one. We take turns.",
+       "lines": [
+        [
+         "Kagami Enjo",
+         "Turns. That is what my brother used to say."
+        ]
+       ]
+      },
+      {
+       "say": "Whoever has a turn to spare.",
+       "lines": [
+        [
+         "Kagami Enjo",
+         "He never had one to spare. He gave them anyway."
+        ]
+       ]
+      },
+      {
+       "say": "I don't know. But not in silence.",
+       "lines": [
+        [
+         "Kagami Enjo",
+         "...Silence was all I had left to give him."
+        ]
+       ]
+      }
+     ]
+    }
    },
    {
     "kind": "talk",
@@ -453,6 +626,51 @@
      [
       "Rin",
       "The line goes all the way to the harbor!"
+     ],
+     [
+      "Mrs. Hamada",
+      "I brought broth for the line. Nobody winds on an empty stomach.",
+      "perfect_broth"
+     ],
+     [
+      "Orie the Dressmaker",
+      "The cat insisted on coming. It's holding my place.",
+      "messenger_cat"
+     ],
+     [
+      "Don Baltasar",
+      "I counted the gears from down here. One of them is mine, I'm sure of it.",
+      "loose_gears"
+     ],
+     [
+      "Doctor Mori",
+      "Two turns for me. One of them is hers: I have owed it for ten years.",
+      "missing_photo"
+     ],
+     [
+      "Sister Seiran",
+      "The mountain sends its regards. It woke up early for this.",
+      "sleeping_vein"
+     ],
+     [
+      "Mrs. Ume",
+      "Forty years of duels and not one of winding. Move over, sweetheart.",
+      "forty_years"
+     ],
+     [
+      "Master Dorobo",
+      "I only came to give back a turn I took.",
+      "borrowed_time"
+     ],
+     [
+      "",
+      "A Silent steps out of the line and turns the key once. Then, very quietly: \"tick\".",
+      "first_word"
+     ],
+     [
+      "Announcer Banzo",
+      "Ladies and gentlemen, the longest line in the history of Shiokaze! I own nine megaphones and I am using them all.",
+      "every_hand"
      ],
      [
       "Grandma Hisa",
@@ -489,6 +707,7 @@
   "name": "The Messenger Cat",
   "main": false,
   "desc": "Rin is missing a package. And a cat.",
+  "page": "Orie sews a pocket into every coat \"for whatever follows you home\". Today it was a cat. A city where things follow you home is worth keeping wound.",
   "steps": [
    {
     "kind": "talk",
@@ -520,7 +739,11 @@
       "There are three of them? There are three of us. How tidy."
      ]
     ],
-    "min_level": 5
+    "min_level": 5,
+    "challenge": {
+     "kind": "breaks",
+     "value": 3
+    }
    },
    {
     "kind": "talk",
@@ -554,6 +777,7 @@
   "name": "The Perfect Broth",
   "main": false,
   "desc": "Tobi's mom wants to recover a recipe.",
+  "page": "Hamada's broth tastes different on the days the Great Clock chimes. I checked: at noon the water in every tap trembles a little. The clock doesn't only tell the time. It reaches things.",
   "steps": [
    {
     "kind": "talk",
@@ -576,15 +800,32 @@
     "objective": "Look for water at the shrine fountain",
     "lines": [
      [
-      "",
-      "The water trembles slightly, as if humming. You fill the bottle."
+      "Sister Seiran",
+      "Water that has heard bells? It forgets fast. A minute after the chime it is only water again."
+     ],
+     [
+      "Sister Seiran",
+      "Fill the bottle when I ring, and run. Tell me when you are ready."
      ]
     ]
    },
    {
-    "kind": "talk",
+    "kind": "deliver",
+    "from": "shrine",
     "point": "ramen",
+    "seconds": 70,
+    "pickup": "Ask Sister Seiran to ring the bell",
     "objective": "Take the water to Mrs. Hamada",
+    "hurry": [
+     [
+      "Sister Seiran",
+      "There. Hear that? It's humming. Run, before it settles."
+     ],
+     [
+      "",
+      "The water trembles slightly, as if humming. You fill the bottle."
+     ]
+    ],
     "lines": [
      [
       "Mrs. Hamada",
@@ -617,6 +858,7 @@
   "name": "The Sleeping Vein",
   "main": false,
   "desc": "Perpetua is digging beneath the shrine.",
+  "page": "The vein under the shrine hums at the pitch of the big wheel. A kokoro isn't driven by its spring: the spring only reminds it of the song. Whoever owns the song owns every heart in town. Must not write this anywhere else.",
   "steps": [
    {
     "kind": "talk",
@@ -648,7 +890,10 @@
       "Excuse me, sir. You're blocking the garden."
      ]
     ],
-    "min_level": 9
+    "min_level": 9,
+    "challenge": {
+     "kind": "team"
+    }
    },
    {
     "kind": "talk",
@@ -679,6 +924,7 @@
   "name": "The Missing Photo",
   "main": false,
   "desc": "Doctor Mori keeps a photo cut in half.",
+  "page": "Mori and I promised each other a clinic for hearts, not for casings. She kept her half. I got distracted by a clock. Mori, if you ever read this: I didn't forget. I ran out of days.",
   "steps": [
    {
     "kind": "talk",
@@ -701,16 +947,33 @@
     "objective": "Look for the other half at the cable car",
     "lines": [
      [
-      "",
-      "Behind a panel there's a tin. Inside: half a photo and a ticket that was never used."
+      "Operator Chiro",
+      "A tin behind the service panel? I cleared that out last week. A tourist bought the lot as souvenirs."
+     ],
+     [
+      "Operator Chiro",
+      "Name's Leo. He walks around the harbor holding his karakuri upside down. You can't miss him."
      ]
     ]
    },
    {
-    "kind": "talk",
+    "kind": "beat",
     "point": "clinic",
-    "objective": "Go back to Doctor Mori",
+    "rivals": [
+     "street_10"
+    ],
+    "objective": "Win the tin back from Leo, then return to Doctor Mori",
+    "waiting": [
+     [
+      "Doctor Mori",
+      "A tourist has my photo as a souvenir. Go easy on him. Not too easy."
+     ]
+    ],
     "lines": [
+     [
+      "",
+      "Leo handed over the tin the moment he lost. Inside: half a photo and a ticket that was never used."
+     ],
      [
       "Doctor Mori",
       "Look at those faces. We didn't know a thing."
@@ -738,6 +1001,7 @@
   "name": "Loose gears",
   "main": false,
   "desc": "Don Baltasar lost a box of gears all over the city.",
+  "page": "Baltasar sells me gears by the kilo and stories by the hour. The stories are better value.",
   "steps": [
    {
     "kind": "talk",
@@ -849,6 +1113,660 @@
   },
   "requires": [
    "pier_seven"
+  ]
+ },
+ {
+  "id": "margin_notes",
+  "name": "Margin Notes",
+  "main": false,
+  "desc": "Sora needs data that isn't in any manual.",
+  "page": "Ibuki from accounts asked how many turns the Great Clock makes in a day. None, I said: it's the one that gives them out. He wrote that down too.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "plaza",
+    "objective": "Sora is waiting with Rin in the plaza",
+    "lines": [
+     [
+      "Sora",
+      "My notes only cover people who train. Street duelists improvise. I need field data."
+     ],
+     [
+      "Rin",
+      "What Sora means is: go fight people while I watch."
+     ],
+     [
+      "Sora",
+      "Three of them. Different trades. I'll be the one behind the newspaper."
+     ]
+    ]
+   },
+   {
+    "kind": "beat",
+    "point": "plaza",
+    "rivals": [
+     "street_05",
+     "street_06",
+     "street_07",
+     "street_08",
+     "street_10"
+    ],
+    "count": 3,
+    "objective": "Beat three street duelists while Sora takes notes",
+    "waiting": [
+     [
+      "Sora",
+      "Not enough samples yet. The photographer, the bricklayer, the florist, the guitarist or the tourist. Any three."
+     ]
+    ],
+    "lines": [
+     [
+      "Sora",
+      "None of them fights like the manual. One counts out loud. One apologizes to her flowers first."
+     ],
+     [
+      "Sora",
+      "Now something that isn't for my notes. I copied my father's delivery slips."
+     ],
+     [
+      "Sora",
+      "Doctor Mori can read Perpetua's codes, and I can't be seen carrying them."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "pier",
+    "point": "clinic",
+    "seconds": 60,
+    "pickup": "Pick up the copied slips at Pier 7",
+    "objective": "Take the slips to Doctor Mori before the guard comes round",
+    "hurry": [
+     [
+      "",
+      "An envelope is taped under the third bollard. The guard's footsteps are already coming back."
+     ]
+    ],
+    "lines": [
+     [
+      "Doctor Mori",
+      "These aren't part codes. They're lists. Every kokoro Perpetua has serviced, by street and door number."
+     ],
+     [
+      "Doctor Mori",
+      "They aren't selling hearts. They're mapping them."
+     ],
+     [
+      "Sora",
+      "Then my father has been drawing the map. I'm going to need a third notebook."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 700,
+   "xp": 420
+  },
+  "requires": [
+   "quarterfinal"
+  ]
+ },
+ {
+  "id": "forty_years",
+  "name": "Forty Years Undefeated",
+  "main": false,
+  "desc": "Mrs. Ume is looking for someone who can finally beat her properly.",
+  "page": "Ume beat me thirty-one times. She never strikes first: she waits until your first three moves have told her everything. The Great Clock is the same. It listens before it rings.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "workshop",
+    "objective": "Grandma Hisa has a message from Mrs. Ume",
+    "lines": [
+     [
+      "Grandma Hisa",
+      "Ume came by. Forty years without losing and she is bored stiff. She asked whether anyone in this house was \"ready yet\"."
+     ],
+     [
+      "Grandma Hisa",
+      "She taught your mother to duel. She thinks that's a secret. It is the only one she has ever kept."
+     ],
+     [
+      "Grandma Hisa",
+      "Beat her in the street first. She'll be holding back: the first time, she always does."
+     ]
+    ]
+   },
+   {
+    "kind": "beat",
+    "point": "cable_car",
+    "rivals": [
+     "street_09"
+    ],
+    "objective": "Beat Mrs. Ume in the street, then find her at the cable car",
+    "waiting": [
+     [
+      "Operator Chiro",
+      "The lady with the green karakuri? She said: not until you have beaten her once downstairs."
+     ]
+    ],
+    "lines": [
+     [
+      "Operator Chiro",
+      "She's in the last car. She told me to hold the doors: \"this one might take a while\"."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "cable_car",
+    "rival": "ume_true",
+    "min_level": 10,
+    "objective": "Duel Mrs. Ume for real in the last cable car",
+    "challenge": {
+     "kind": "intact"
+    },
+    "lines": [
+     [
+      "Mrs. Ume",
+      "Your mother tried thirty-one times, sweetheart, and never beat me. On the last one she stopped trying to win and started listening."
+     ],
+     [
+      "Mrs. Ume",
+      "Let's see how you listen."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "workshop",
+    "objective": "Tell Grandma how it went",
+    "lines": [
+     [
+      "Grandma Hisa",
+      "She got here before you. She walked in, sat down and said: \"Two\"."
+     ],
+     [
+      "Mrs. Ume",
+      "Don't look so pleased, Hisa. Aya would have had me on the thirty-second try. She went up the lighthouse instead."
+     ],
+     [
+      "Grandma Hisa",
+      "Sit down, Ume. That tea has been waiting ten years as well."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 900,
+   "xp": 380,
+   "clothes": [
+    "hat_straw_hat"
+   ]
+  },
+  "requires": [
+   "quarterfinal"
+  ]
+ },
+ {
+  "id": "borrowed_time",
+  "name": "Borrowed Time",
+  "main": false,
+  "desc": "Master Dorobo wants to give back what he took. He can't be trusted to carry it.",
+  "page": "Someone has been in the lighthouse archive. Only the plans are gone, and there is a coin on the desk to pay for them. A thief with manners. I should be angrier than I am.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "cable_car",
+    "objective": "Master Dorobo is waiting at the cable car",
+    "lines": [
+     [
+      "Master Dorobo",
+      "I have kept a list. Everything I took that somebody missed. It is shorter than you'd think and longer than I'd like."
+     ],
+     [
+      "Master Dorobo",
+      "I can't take them back myself. I'd pocket something on the way out. Force of habit."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "cable_car",
+    "point": "boutique",
+    "seconds": 30,
+    "pickup": "Take the thimble from Dorobo",
+    "objective": "Return the golden thimble to Thread & Steam",
+    "hurry": [
+     [
+      "Master Dorobo",
+      "Orie's golden thimble. Quick, before I remember how much I like it."
+     ]
+    ],
+    "lines": [
+     [
+      "Orie the Dressmaker",
+      "My thimble! I blamed the magpies for two years. I owe those birds an apology."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "cable_car",
+    "point": "bazaar",
+    "seconds": 32,
+    "pickup": "Take the mainspring from Dorobo",
+    "objective": "Return the mainspring to Don Baltasar",
+    "hurry": [
+     [
+      "Master Dorobo",
+      "The mainspring of Baltasar's first shop clock. It still ticks in my pocket. Go, go."
+     ]
+    ],
+    "lines": [
+     [
+      "Don Baltasar",
+      "Dorobo? He has had coffee here every morning for years. Always left too big a tip. I thought he was just bad at sums."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "pier",
+    "rival": "collector",
+    "min_level": 12,
+    "objective": "Meet Dorobo at Pier 7: Perpetua wants something back too",
+    "challenge": {
+     "kind": "intact"
+    },
+    "lines": [
+     [
+      "Master Dorobo",
+      "One item left on the list, and it isn't mine to return. Perpetua paid me in advance for the lighthouse plans."
+     ],
+     [
+      "The Collector",
+      "Mr. Dorobo. Your contract has a return clause as well."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "cable_car",
+    "objective": "Ride back up with Dorobo",
+    "lines": [
+     [
+      "Master Dorobo",
+      "The cake I can't give back. I ate it thirty years ago. But I kept the candle."
+     ],
+     [
+      "Master Dorobo",
+      "It was my own birthday, at the orphanage. Nobody had told me the cake was for me."
+     ],
+     [
+      "{name}",
+      "Then that one was never stolen."
+     ],
+     [
+      "Master Dorobo",
+      "...Cross it off for me, would you? My hand isn't steady."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 1100,
+   "xp": 520,
+   "parts": [
+    "kitsune_legs"
+   ]
+  },
+  "requires": [
+   "semifinal"
+  ]
+ },
+ {
+  "id": "first_word",
+  "name": "First Word",
+  "main": false,
+  "desc": "Doctor Mori wants to wind a heart that has never been wound.",
+  "page": "A kokoro that is never wound doesn't die. It waits. I haven't decided which is worse.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "clinic",
+    "objective": "Doctor Mori is keeping something in a drawer",
+    "lines": [
+     [
+      "Doctor Mori",
+      "One of the dark kokoros from Pier 7 ended up in my drawer. Don't ask how. It isn't dead. It's holding its breath."
+     ],
+     [
+      "Doctor Mori",
+      "I want to wind it, and for that I need a spring nobody has ever owned."
+     ],
+     [
+      "Doctor Mori",
+      "Those loose gears all over town are old lighthouse stock. Bring me twenty."
+     ]
+    ]
+   },
+   {
+    "kind": "find",
+    "point": "clinic",
+    "gears": 20,
+    "objective": "Collect twenty loose gears for Doctor Mori",
+    "waiting": [
+     [
+      "Doctor Mori",
+      "Not enough yet. Look up: half of them landed on awnings and lamp posts."
+     ]
+    ],
+    "lines": [
+     [
+      "Doctor Mori",
+      "Twenty. Hold the casing while I fit the spring. If it wakes up frightened, be kind."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "clinic",
+    "rival": "stray_silent",
+    "min_level": 12,
+    "objective": "Help Doctor Mori wake the Silent",
+    "challenge": {
+     "kind": "gentle"
+    },
+    "lines": [
+     [
+      "",
+      "The slit of light flickers. The Silent stands up, sees a stranger and raises its guard."
+     ],
+     [
+      "Doctor Mori",
+      "It's only frightened. Tire it out, don't take it apart!"
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "clinic",
+    "objective": "See how the Silent is doing",
+    "lines": [
+     [
+      "",
+      "Doctor Mori turns the key. Once. Twice. Slowly."
+     ],
+     [
+      "Silent",
+      "...t... tick."
+     ],
+     [
+      "Doctor Mori",
+      "That isn't a word."
+     ],
+     [
+      "{name}",
+      "In this city it is."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 1200,
+   "xp": 560,
+   "parts": [
+    "silent_legs"
+   ]
+  },
+  "requires": [
+   "semifinal"
+  ]
+ },
+ {
+  "id": "every_hand",
+  "name": "Every Hand in Shiokaze",
+  "main": false,
+  "desc": "Ten thousand turns are too many for one person. Not for a city.",
+  "page": "If it ever has to be started again: not one person. One person winding the Great Clock is a pump. A city winding it is a song.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "plaza",
+    "objective": "Plan the line with Rin and Tobi in the plaza",
+    "lines": [
+     [
+      "Rin",
+      "\"Don't wind it alone.\" Fine. How many people is \"not alone\"?"
+     ],
+     [
+      "Tobi",
+      "All of them. I'll bring the food. People come if there is food."
+     ],
+     [
+      "Rin",
+      "I'll take the east side. You get the stubborn ones: street duelists only listen to someone who has beaten them."
+     ]
+    ]
+   },
+   {
+    "kind": "beat",
+    "point": "plaza",
+    "rivals": [
+     "street_01",
+     "street_02",
+     "street_03",
+     "street_04",
+     "street_05",
+     "street_06",
+     "street_07",
+     "street_08",
+     "street_09",
+     "street_10",
+     "street_11",
+     "street_12"
+    ],
+    "count": 8,
+    "objective": "Beat eight different street duelists so they join the line",
+    "waiting": [
+     [
+      "Rin",
+      "We need more of the stubborn ones. Eight would make a proper line."
+     ]
+    ],
+    "lines": [
+     [
+      "Rin",
+      "Eight duelists, and every one of them is bringing a cousin. We have a line!"
+     ],
+     [
+      "Tobi",
+      "We also have visitors. Grey uniforms, a folding table and a sign that says \"free hearts\"."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "plaza",
+    "rival": "recruiters",
+    "min_level": 15,
+    "objective": "Send the Perpetua recruiters away from the plaza",
+    "challenge": {
+     "kind": "team"
+    },
+    "lines": [
+     [
+      "Recruiter",
+      "Why queue for a clock? One free heart per household. Sign here and forget about winding."
+     ],
+     [
+      "Tobi",
+      "Excuse me. That is our line you're standing in."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "stadium",
+    "objective": "Ask Announcer Banzo to call the whole city",
+    "lines": [
+     [
+      "Announcer Banzo",
+      "You want me to announce a queue? ...I have announced worse. I once did forty minutes on a rain delay."
+     ],
+     [
+      "Announcer Banzo",
+      "After the final, on the lighthouse steps, everybody brings one hand. I'll need a megaphone. I own nine."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 1300,
+   "xp": 700
+  },
+  "requires": [
+   "eleven_eleven"
+  ]
+ },
+ {
+  "id": "tea_for_three",
+  "name": "Tea for Three",
+  "main": false,
+  "desc": "Aya is home. She has ten years of questions and one request.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "workshop",
+    "objective": "Have tea at Three Chimes",
+    "lines": [
+     [
+      "Aya",
+      "Ten years of notes to catch up on. Most important first: is Hamada's ramen still good?"
+     ],
+     [
+      "Grandma Hisa",
+      "Better. Ask {name} why: there is a bottle and a bell involved.",
+      "perfect_broth"
+     ],
+     [
+      "Aya",
+      "From in there I could hear every duel you fought. Hear, not see. I would like to see one."
+     ],
+     [
+      "Aya",
+      "Top of the lighthouse, whenever you're ready. Bring that heart Hisa saved for you."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "lighthouse",
+    "rival": "aya",
+    "min_level": 17,
+    "objective": "Duel Aya at the top of the lighthouse",
+    "challenge": {
+     "kind": "intact"
+    },
+    "lines": [
+     [
+      "Aya",
+      "I built this one out of what the clock no longer needed. It has had ten years to think about its moves."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "workshop",
+    "objective": "Go home for dinner",
+    "lines": [
+     [
+      "Aya",
+      "Thirty-one tries and I never beat Ume. How many did you need?",
+      "forty_years"
+     ],
+     [
+      "Grandma Hisa",
+      "No duel talk at the table. That rule is older than both of you."
+     ],
+     [
+      "Aya",
+      "Then one last note for the notebook: the clock runs. The tea is hot. {name} winds slowly."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 2500,
+   "xp": 800,
+   "clothes": [
+    "top_haori"
+   ]
+  },
+  "requires": [
+   "final"
+  ]
+ },
+ {
+  "id": "volume_two",
+  "name": "Notebook, Volume Two",
+  "main": false,
+  "desc": "Sora has thrown away the old notes and wants a rematch.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "plaza",
+    "objective": "Sora is waiting in the plaza with a new notebook",
+    "lines": [
+     [
+      "Sora",
+      "My father resigned. He is teaching Lance's kokoro to play shogi. He loses. He says it's relaxing."
+     ],
+     [
+      "Sora",
+      "I burned volume one. Well. I filed it. Rematch at the stadium: no notes, just the two of us."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "stadium",
+    "rival": "cup_encore",
+    "min_level": 17,
+    "objective": "Face Sora again at High Tide Stadium",
+    "challenge": {
+     "kind": "turns",
+     "value": 7
+    },
+    "lines": [
+     [
+      "Announcer Banzo",
+      "An exhibition match! No cup, no sponsor, no script. I have never been so nervous."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "stadium",
+    "objective": "Shake hands with Sora",
+    "lines": [
+     [
+      "Sora",
+      "Volume two, page one: \"lost, and enjoyed it\". There is a column for that now."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 1800,
+   "xp": 600,
+   "parts": [
+    "shirasagi_arm_l"
+   ]
+  },
+  "requires": [
+   "final"
   ]
  }
 ]

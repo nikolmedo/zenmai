@@ -1,7 +1,8 @@
 extends TestCase
 ## Every visible text must exist in both languages with the same placeholders.
 
-const KEYS := ["name", "family_name", "desc", "temper", "title", "intro", "defeat", "objective"]
+const KEYS := ["name", "family_name", "desc", "temper", "title", "intro", "defeat", "victory", "rematch", "objective", "pickup", "page", "prompt", "say"]
+const SCENES := ["lines", "waiting", "hurry"] ## lists of [speaker, text] with an optional quest id after them
 
 
 func _collect(value: Variant, found: Dictionary) -> void:
@@ -9,9 +10,9 @@ func _collect(value: Variant, found: Dictionary) -> void:
 		for key in value:
 			if key in KEYS and value[key] is String:
 				found[value[key]] = true
-			elif key == "lines":
+			elif key in SCENES:
 				for line in value[key]:
-					for text in (line if line is Array else [line]):
+					for text in (line.slice(0, 2) if line is Array else [line]):
 						found[text] = true
 			else:
 				_collect(value[key], found)
@@ -35,7 +36,7 @@ func _neighbours() -> Array:
 
 func test_code_strings_are_translated() -> void:
 	var spanish := I18n.spanish_messages()
-	var pattern := RegEx.create_from_string("(?:\\btr|I18n\\.text)\\(\"((?:[^\"\\\\]|\\\\.)+)\"\\)")
+	var pattern := RegEx.create_from_string("(?:\\btr|I18n\\.text|UiTheme\\.t)\\(\"((?:[^\"\\\\]|\\\\.)+)\"\\)")
 	var files := _scripts("res://src")
 	for file in files:
 		for hit in pattern.search_all(FileAccess.get_file_as_string(file)):

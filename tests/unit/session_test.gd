@@ -145,3 +145,87 @@ func test_street_guide_goes_around_and_over_the_bridge() -> void:
 	guide.setup([{"kind": "park", "rect": Rect2(-40, -40, 80, 80)}, {"kind": "water", "rect": Rect2(-4, -40, 8, 80)}, {"kind": "road", "rect": Rect2(-6, 20, 12, 6)}])
 	way = guide.path(Vector2(-20, -20), Vector2(20, -20))
 	check(Array(way).any(func(p: Vector2) -> bool: return absf(p.x) < 3.0 and p.y > 19.0 and p.y < 27.0), "does not use the bridge")
+
+
+func _win(game: GameSession, rival: String) -> Dictionary:
+	var battle := game.create_battle(rival, 1)
+	for foe in battle.living(1):
+		foe.parts.torso.hp = 0
+	return game.finish_battle(rival, battle)
+
+
+func test_first_street_win_pays_more_and_the_feat_changes() -> void:
+	var game := session()
+	var reward: Dictionary = catalog.rivals.street_01.reward
+	equal(game.greeting("street_01"), catalog.rivals.street_01.intro)
+	equal(game.challenge_for("street_01").kind, "breaks")
+	var first := _win(game, "street_01")
+	check(first.first and not first.challenge.met, "first win without the feat: %s" % first)
+	equal(first.xp, roundi(reward.xp * (1.0 + GameSession.FIRST_WIN_BONUS)))
+	equal(game.greeting("street_01"), catalog.rivals.street_01.rematch)
+	equal(game.challenge_for("street_01").kind, "intact")
+	var second := _win(game, "street_01")
+	check(not second.first and second.challenge.met, "rematch won unharmed: %s" % second)
+	equal(second.xp, roundi(reward.xp * (1.0 + 0.08 + GameSession.CHALLENGE_BONUS)))
+	equal(game.challenge_for("street_01"), {"kind": "turns", "value": int(catalog.rivals.street_01.pace)}, "a quick win is measured against that rival")
+
+
+func test_story_duels_carry_their_own_feat() -> void:
+	var game := session()
+	equal(game.challenge_for("tutorial").kind, "breaks")
+	check(game.challenge_for("cup_5").is_empty(), "a story that has not started sets no feat")
+	check(_win(game, "tutorial").has("challenge"), "the report carries the feat")
+
+
+func test_a_defeat_says_what_to_try() -> void:
+	var beats := {"strike": "kamado", "shot": "hanabi", "slash": "tsubame"}
+	var kinds := []
+	for setup in ["hurt", "wrong arm", "low level", "ready"]:
+		var game := session()
+		var battle := game.create_battle("street_12", 1)
+		var weak: Variant = Battle.BEATS.find_key(battle.fighters[1].element())
+		if setup == "hurt":
+			game.state.equipped_part("legs").damage = game.part_max_hp(game.state.equipped_part("legs")) / 2
+		if setup in ["low level", "ready"] and weak != null:
+			game.equip(game.state.add_part("%s_arm_r" % beats[weak]).uid)
+		if setup == "ready":
+			game.state.trainer.level = 20
+		battle = game.create_battle("street_12", 1)
+		battle.fighters[0].parts.torso.hp = 0
+		kinds.append(game.finish_battle("street_12", battle).tip.kind)
+	equal(kinds[0], "repair")
+	check(kinds[1] in ["element", "level"], kinds[1])
+	equal(kinds[2], "level")
+	equal(kinds[3], "aim")
+
+
+func test_an_old_save_meets_the_new_stories() -> void:
+	var game := session()
+	for id in ["first_beat", "high_tide", "pier_seven", "round_two", "quarterfinal"]:
+		game.state.quests[id] = {"step": 0, "done": true}
+	check(not game.quests.is_active("margin_notes"), "nothing started them yet")
+	var loaded := GameSession.new(catalog, game.state)
+	check(loaded.quests.is_active("margin_notes") and loaded.quests.is_active("forty_years"), "stories added later do not start")
+	check(not loaded.quests.is_active("every_hand"), "a story starts before its time")
+
+
+func test_duels_owed_lead_to_the_rival_and_count_from_any_time() -> void:
+	var game := session()
+	game.state.quests["missing_photo"] = {"step": 2, "done": false}
+	equal(game.quests.place("missing_photo"), "npc_10")
+	check("missing_photo" in game.quests.at_point("clinic"), "whoever asked for the duel is not waiting")
+	check(not game.quests.ready("missing_photo"), "ready without the duel")
+	_win(game, "street_10")
+	check(game.quests.ready("missing_photo"), "the duel does not count")
+	equal(game.quests.place("missing_photo"), "clinic")
+	game.state.quests["margin_notes"] = {"step": 1, "done": false}
+	var count := game.quests.progress("margin_notes")
+	equal([count[0], count[1]], [1, 3], "a duel won earlier counts")
+
+
+func test_lines_wait_for_their_story() -> void:
+	var game := session()
+	var lines := [["A", "always"], ["B", "later", "loose_gears"]]
+	equal(game.quests.spoken(lines), [["A", "always"]])
+	game.state.quests["loose_gears"] = {"step": 0, "done": true}
+	equal(game.quests.spoken(lines), [["A", "always"], ["B", "later"]])

@@ -1,6 +1,6 @@
 class_name QuestLog
 extends RefCounted
-## Moves quests forward. Steps are {kind: talk|battle|find|deliver, ...} from data/quests.json.
+## Moves quests forward. Steps are {kind: talk|battle|find|beat|deliver, ...} from data/quests.json.
 
 var _catalog: Catalog
 var _state: GameState
@@ -50,19 +50,29 @@ func active() -> Array[String]:
 	return list
 
 
-## Active quests waiting at a world point, main story first.
+## Active quests waiting at a world point, main story first. Whoever asked for duels waits there to hear about them.
 func at_point(point: String) -> Array[String]:
-	var list := active().filter(func(id): return place(id) == point)
+	var list := active().filter(func(id): return place(id) == point or (step(id).kind == "beat" and step(id).point == point))
 	list.sort_custom(func(a, b): return _catalog.quests[a].main and not _catalog.quests[b].main)
 	return list
 
 
-## Where the quest waits now. A parcel that is not on its way has to be picked up again.
+## Where the quest waits now. A parcel that is not on its way has to be picked up again,
+## and a duel that is still owed waits where that rival stands.
 func place(id: String) -> String:
 	var now := step(id)
 	if now.get("kind", "") == "deliver" and delivery.get("id", "") != id:
 		return now.from
+	if now.get("kind", "") == "beat" and not ready(id):
+		for rival: String in now.rivals:
+			if _state.wins.get(rival, 0) == 0:
+				return spot_of(rival)
 	return now.get("point", "")
+
+
+## Street rival N stands at city point npc_N.
+static func spot_of(rival: String) -> String:
+	return "npc_" + rival.trim_prefix("street_")
 
 
 func start_delivery(id: String) -> void:
@@ -80,9 +90,30 @@ func tick(delta: float) -> bool:
 	return true
 
 
-## A "find" step asks for loose gears.
-func found_enough(id: String) -> bool:
-	return _state.gears.size() >= int(step(id).get("gears", 0))
+## Whether the current step can be handed in: "find" asks for loose gears and "beat" for street rivals.
+func ready(id: String) -> bool:
+	var count := progress(id)
+	return count[0] >= count[1]
+
+
+## [have, need] of what the current step asks for. Wins count from any time: word travels fast in Shiokaze.
+func progress(id: String) -> Array[int]:
+	var now := step(id)
+	if now.get("kind", "") == "beat":
+		var need := int(now.get("count", now.rivals.size()))
+		var beaten: int = now.rivals.filter(func(rival: String) -> bool: return _state.wins.get(rival, 0) > 0).size()
+		return [mini(beaten, need), need]
+	var gears := int(now.get("gears", 0))
+	return [mini(_state.gears.size(), gears), gears]
+
+
+## The lines of a scene. A line written as [speaker, text, quest] is only said once that story is finished.
+func spoken(lines: Array) -> Array:
+	var said := []
+	for line: Array in lines:
+		if line.size() < 3 or is_done(line[2]):
+			said.append(line.slice(0, 2))
+	return said
 
 
 func level_met(id: String) -> bool:

@@ -53,9 +53,9 @@ func begin(rival_id: String, prepared: Battle, seed := 1) -> void:
 
 
 func _theme() -> String:
-	if _rival_id == "cup_5":
+	if _rival_id in ["cup_5", "aya"]:
 		return "final"
-	return "boss" if _rival_id in ["cup_4", "lighthouse", "silents_shrine"] else "battle"
+	return "boss" if _rival_id in ["cup_4", "lighthouse", "silents_shrine", "collector", "recruiters", "ume_true", "cup_encore"] else "battle"
 
 
 # --- Stage ---
@@ -201,7 +201,7 @@ func _intro() -> void:
 	camera.frame(Vector3(2.1, 1.2, 1.2), Vector3(0.55, 0.3, -3.0), 46, false, 0.8)
 	_pose_person(1, "talk")
 	Audio.play("talk")
-	ui.introduce(_rival)
+	ui.introduce(_rival, Game.session.challenge_for(_rival_id), Game.session.greeting(_rival_id))
 	moment.emit("intro")
 	_skip = false
 	var limit := _clock + 4.5

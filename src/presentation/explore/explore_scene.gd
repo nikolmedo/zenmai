@@ -459,8 +459,9 @@ func _update_guides() -> void:
 			text = "%s: %d s" % [text, ceili(quests.delivery.left)]
 		elif step.kind == "deliver":
 			text = tr(step.pickup)
-		elif step.kind == "find" and not quests.found_enough(tracked):
-			text = "%s (%d/%d)" % [text, Game.session.state.gears.size(), step.gears]
+		elif step.kind in ["find", "beat"] and not quests.ready(tracked):
+			var count := quests.progress(tracked)
+			text = "%s (%d/%d)" % [text, count[0], count[1]]
 		hud.set_objective(tr(Game.catalog.quests[tracked].name), text, player.global_position.distance_to(city.point(quests.place(tracked)).origin))
 	else:
 		hud.set_objective("Shiokaze", tr("Explore the city at your own pace"), 0.0)
@@ -546,7 +547,8 @@ func _nearest() -> Dictionary:
 	if best.is_empty():
 		for id in Game.session.quests.active():
 			var point: String = Game.session.quests.place(id)
-			if not _hosts.has(point) and player.global_position.distance_to(city.point(point).origin) < REACH + 1.5:
+			# A duel owed to a street rival is asked for by talking to them, not by looking around.
+			if not _hosts.has(point) and not point.begins_with("npc_") and player.global_position.distance_to(city.point(point).origin) < REACH + 1.5:
 				return {"point": point, "prompt": tr("Investigate")}
 		for id: String in _stops:
 			if player.global_position.distance_to(_stops[id].global_position) < REACH:
@@ -619,10 +621,13 @@ func _play_quest(id: String) -> void:
 		if not session.can_fight():
 			say([["", "Your karakuri's torso is broken. Grandma Hisa patches it up for free at Three Chimes."]])
 			return
-		await say(step.lines)
+		await say(session.quests.spoken(step.lines))
+		if step.has("choice") and not _answered.has(id):
+			_answered[id] = true
+			await _answer(step.choice)
 		battle_requested.emit(step.rival, id)
 		return
-	if step.kind == "find" and not session.quests.found_enough(id):
+	if step.kind in ["find", "beat"] and not session.quests.ready(id):
 		say(step.waiting)
 		return
 	if step.kind == "deliver" and session.quests.delivery.get("id", "") != id:
@@ -631,8 +636,24 @@ func _play_quest(id: String) -> void:
 		session.track_quest(id)
 		Game.changed.emit()
 		return
-	await say(step.lines)
-	complete_step(id)
+	await say(session.quests.spoken(step.lines))
+	if step.has("choice"):
+		await _answer(step.choice)
+	await complete_step(id)
+
+
+var _answered := {} ## questions asked before a duel: a rematch does not ask them again
+
+
+## A question in the middle of a scene. Every answer gets its own reply and the story goes on either way.
+func _answer(choice: Dictionary) -> void:
+	var options: Array[String] = []
+	for option: Dictionary in choice.options:
+		options.append(tr(option.say))
+	_set_busy(true)
+	var picked: int = await _dialogue.ask(tr(choice.prompt), options, [], choice.get("speaker", ""))
+	_set_busy(false)
+	await say(choice.options[clampi(picked, 0, options.size() - 1)].lines)
 
 
 func _on_gear(number: int) -> void:
@@ -712,6 +733,25 @@ func complete_step(id: String) -> void:
 	remember_position()
 	Game.autosave()
 	Game.changed.emit()
+	if result.finished and quest.has("page"):
+		# What Aya wrote about the people of this story. It stays in the journal with the finished chapter.
+		var lines := [["", "A page of Aya's notebook makes sense now."]]
+		for piece in pieces(tr(quest.page)):
+			lines.append(["Aya's notebook", piece])
+		await say(lines)
+
+
+## A long text cut at its sentence ends, so that every piece fits the dialogue box.
+static func pieces(text: String, limit := 125) -> Array[String]:
+	var list: Array[String] = []
+	var piece := ""
+	for sentence in text.replace(". ", ".\n").replace("? ", "?\n").replace("! ", "!\n").split("\n"):
+		if piece != "" and piece.length() + sentence.length() + 1 > limit:
+			list.append(piece)
+			piece = ""
+		piece += (" " if piece != "" else "") + sentence
+	list.append(piece)
+	return list
 
 
 func _offer_duel(npc: Npc) -> void:
@@ -719,7 +759,11 @@ func _offer_duel(npc: Npc) -> void:
 		say([[npc.npc_name, "The way it is, your karakuri would fall apart if I sneezed. Stop by Three Chimes."]])
 		return
 	_set_busy(true)
-	var choice: int = await _dialogue.ask("«%s»" % tr(Game.catalog.rivals[npc.rival_id].intro), [tr("You're on!"), tr("Not now")] as Array[String], [], npc.npc_name)
+	var dare := "«%s»" % tr(Game.session.greeting(npc.rival_id))
+	var challenge: Dictionary = Game.session.challenge_for(npc.rival_id)
+	if not challenge.is_empty():
+		dare += "\n" + tr("Challenge: %s") % BattleUi.challenge_text(challenge)
+	var choice: int = await _dialogue.ask(dare, [tr("You're on!"), tr("Not now")] as Array[String], [], npc.npc_name)
 	_set_busy(false)
 	if choice == 0:
 		battle_requested.emit(npc.rival_id, "")
@@ -748,6 +792,10 @@ func _open_map() -> void:
 	screen.yaw = player.yaw
 	for id: String in JournalScreen.PLACES:
 		screen.points[id] = city.point(id).origin
+	for id: String in Game.session.quests.active():
+		# A duel owed waits where that rival stands, which is not one of the named places.
+		var place: String = Game.session.quests.place(id)
+		screen.points[place] = city.point(place).origin
 	for id: String in _stops:
 		screen.stops[id] = _stops[id].global_position
 	screen.travel.connect(func(stop: String):

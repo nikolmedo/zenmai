@@ -262,5 +262,19 @@
  "Winding Clinic": "Clínica de Cuerda",
  "Thread & Steam": "Hilo & Vapor",
  "Gearwork Bazaar": "Bazar Engranaje",
- "Three Chimes": "Tres Campanadas"
+ "Three Chimes": "Tres Campanadas",
+ "First win over this rival": "Primera victoria contra este rival",
+ "Progress: %d of %d": "Avance: %d de %d",
+ "Aya's page": "Página de Aya",
+ "You went in with damaged parts. Hisa patches you up to half for free, and the clinic does the rest.": "Entraste con piezas dañadas. Hisa te remienda gratis hasta la mitad, y la clínica hace el resto.",
+ "%s armor gives way to %s attacks. Look for one at the bazaar or among your spare parts.": "La armadura %s cede ante los ataques de %s. Buscá un brazo así en el bazar o entre tus piezas de repuesto.",
+ "That rival fights at level %d. A few street duels will close the gap.": "Ese rival pelea en nivel %d. Unos duelos callejeros acortan la distancia.",
+ "Every working arm covers the torso. Break the arms first, or the legs to steal turns.": "Cada brazo sano cubre el torso. Rompé primero los brazos, o las piernas para robar turnos.",
+ "%s ryo": "%s ryo",
+ "%d xp": "%d xp",
+ "+%s xp": "+%s xp",
+ "+%s ryo": "+%s ryo",
+ "%d / %d xp": "%d / %d xp",
+ "%d min": "%d min",
+ "%d h %02d min": "%d h %02d min"
 }

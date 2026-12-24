@@ -30,9 +30,9 @@ func open(battle: Battle, actor: Fighter, target: Battler, action: Dictionary) -
 	_title = I18n.text(action.name)
 	_hits = int(action.get("hits", 1))
 	_factor = Battle.element_factor(action.get("element", ""), target.fighter.element())
-	var damage := battle.expected_hit(actor, target.fighter, action)
 	for i in Catalog.SLOTS.size():
 		var slot: String = Catalog.SLOTS[i]
+		var damage := battle.expected_hit(actor, target.fighter, action, slot)
 		var part: Dictionary = target.fighter.parts[slot]
 		_facts[slot] = {"hp": part.hp, "max": part.max_hp, "damage": roundi(damage), "breaks": damage * _hits >= part.hp, "works": target.fighter.works(slot),
 			"chance": battle.hit_chance(actor, target.fighter, action, slot), "effect": I18n.text(battle.break_effect(target.fighter, slot))}

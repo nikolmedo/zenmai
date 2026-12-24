@@ -24,6 +24,9 @@ func _init(raw: Dictionary) -> void:
 	for entry in raw.get("quests", []):
 		quests[entry.id] = entry
 	rivals = raw.rivals
+	for rival in rivals.values():
+		if rival.has("look_of"):
+			rival.look = rivals[rival.look_of].look
 	allies = raw.allies
 
 

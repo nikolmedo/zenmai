@@ -67,5 +67,12 @@
  "Half speed and no dodging": "Mitad de velocidad y no esquiva",
  "Loses this attack and exposes the torso": "Pierde este ataque y descubre el torso",
  "Headbutt": "Topetazo",
- "Slams with its whole body when no other weapon is left.": "Choca con todo el cuerpo cuando ya no queda otra arma."
+ "Slams with its whole body when no other weapon is left.": "Choca con todo el cuerpo cuando ya no queda otra arma.",
+ "Challenge: %s": "Desafío: %s",
+ "break a rival part before the torso": "rompé una pieza rival antes que el torso",
+ "break %d rival parts before the torso": "rompé %d piezas rivales antes que el torso",
+ "win breaking nothing but the torso": "ganá sin romper nada más que el torso",
+ "win without losing a part": "ganá sin perder ninguna pieza",
+ "win within %d of your turns": "ganá en %d turnos tuyos o menos",
+ "win with all three karakuri standing": "ganá con los tres karakuri en pie"
 }

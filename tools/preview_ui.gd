@@ -105,6 +105,7 @@ func _shots() -> Array:
 		["dialogue_ask", func() -> Control: return _screen("dialogue_box")],
 		["hud", func() -> Control: return _screen("hud")],
 		["results", func() -> Control: return _screen("results_screen")],
+		["results_lost", func() -> Control: return _screen("results_screen")],
 		["title_options", func() -> Control: return _screen("title_screen")],
 		["title_load", func() -> Control: return _screen("title_screen")],
 		["confirm_sell", func() -> Control: return _shop("bazaar", 6)],
@@ -218,7 +219,11 @@ func _shoot(title: String, build: Callable) -> void:
 			screen.set_objective("The Second Chime of the Morning", "Talk to Grandma Hisa at Three Chimes before the noon bell rings", 134.0)
 		"results":
 			screen.open({"won": true, "xp": 132, "ryo": 210, "parts": ["kamado_head"], "kokoros": ["rock"],
-				"levels": {"trainer": 1, "kokoro": 0, "head": 1, "torso": 0, "arm_r": 2, "arm_l": 0, "legs": 1}})
+				"levels": {"trainer": 1, "kokoro": 0, "head": 1, "torso": 0, "arm_r": 2, "arm_l": 0, "legs": 1},
+				"first": true, "challenge": {"kind": "breaks", "value": 2, "met": false}})
+		"results_lost":
+			screen.open({"won": false, "xp": 33, "ryo": 0, "parts": [], "kokoros": [], "levels": {"trainer": 0, "kokoro": 0},
+				"tip": {"kind": "element", "element": "strike", "family": "Salvo"}, "challenge": {"kind": "intact", "met": false}})
 	var views: Array[RID] = [root.get_viewport_rid()]
 	for view in root.find_children("*", "SubViewport", true, false):
 		views.append(view.get_viewport_rid())

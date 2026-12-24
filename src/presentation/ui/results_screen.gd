@@ -61,7 +61,7 @@ func open(report: Dictionary) -> void:
 	if loot == 0:
 		var hint := UiTheme.panel()
 		hint.add_child(UiTheme.paragraph("Check your parts before the next duel. The clinic makes them good as new." if won
-			else "Hisa patches you up to half for free at the workshop. Then, a rematch.", 21, UiTheme.SOFT))
+			else tip_text(report.get("tip", {})), 21, UiTheme.SOFT))
 		right.add_child(hint)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -87,6 +87,14 @@ func _levels_panel(report: Dictionary) -> PanelContainer:
 		line.add_child(caption)
 		line.add_child(UiTheme.label(row[2], 30, UiTheme.TEXT, "heading"))
 		column.add_child(line)
+	for bonus in _bonuses(report):
+		var line := UiTheme.box(false, 14)
+		line.add_child(UiIcon.make("check" if bonus[2] else "flag", 26, UiTheme.GOOD if bonus[2] else UiTheme.SOFT))
+		var caption := UiTheme.paragraph(bonus[0], 19, UiTheme.TEXT if bonus[2] else UiTheme.SOFT)
+		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(caption)
+		line.add_child(UiTheme.label(bonus[1], 22, UiTheme.AMBER if bonus[2] else UiTheme.SOFT, "heading"))
+		column.add_child(line)
 	column.add_child(UiTheme.rule())
 	var rows := [["trainer", "Artisan", game.state.trainer, "trainer"], ["kokoro", UiTheme.t("%s kokoro") % UiTheme.t(game.catalog.kokoros[game.state.kokoro().id].name), game.state.kokoro(), "kokoro"]]
 	for slot in Catalog.SLOTS:
@@ -109,6 +117,33 @@ func _levels_panel(report: Dictionary) -> PanelContainer:
 		column.add_child(bar)
 		bar.ready.connect(bar.set_ratio.bind(1.0 if top else float(item.xp) / Progression.needed(row[3], item.level)))
 	return panel
+
+
+## Extras already counted in the prize: [caption, amount, earned].
+func _bonuses(report: Dictionary) -> Array:
+	var list := []
+	if report.get("first", false):
+		list.append([UiTheme.t("First win over this rival"), "+%d %%" % roundi(GameSession.FIRST_WIN_BONUS * 100), true])
+	var challenge: Dictionary = report.get("challenge", {})
+	if not challenge.is_empty():
+		var met: bool = challenge.met
+		list.append([UiTheme.t("Challenge: %s") % BattleUi.challenge_text(challenge), "+%d %%" % roundi(GameSession.CHALLENGE_BONUS * 100) if met else "—", met])
+	return list
+
+
+## What to try after a defeat, from GameSession's tip.
+static func tip_text(tip: Dictionary) -> String:
+	var patch := UiTheme.t("Hisa patches you up to half for free at the workshop. Then, a rematch.")
+	match tip.get("kind", ""):
+		"repair":
+			return UiTheme.t("You went in with damaged parts. Hisa patches you up to half for free, and the clinic does the rest.")
+		"element":
+			return UiTheme.t("%s armor gives way to %s attacks. Look for one at the bazaar or among your spare parts.") % [UiTheme.t(tip.family), UiTheme.t(UiTheme.ELEMENT_NAMES[tip.element])] + " " + patch
+		"level":
+			return UiTheme.t("That rival fights at level %d. A few street duels will close the gap.") % tip.level + " " + patch
+		"aim":
+			return UiTheme.t("Every working arm covers the torso. Break the arms first, or the legs to steal turns.") + " " + patch
+	return patch
 
 
 func _prize(data: Dictionary) -> UiCard:
