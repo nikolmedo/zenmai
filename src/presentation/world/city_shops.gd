@@ -573,6 +573,7 @@ func _bazar(k: CityMesh, lot: CityLayout.Lot) -> void:
 		k.box(t, x, 0.9, -0.17, 0.05, 0.7, 0.05, BRASS)
 	_cog(k, t.translated_local(Vector3(-0.62, 1.75, -0.15)), 0.24, 8, 0.02, CREAM, CREAM)
 	_mat(k, t, 0, -0.95, 2.3, 1.1, Color("b5452f"), Color("ffc95c"))
+	CityBuildings._note_door(t, 0, 2.2)
 	var sign_at := _bracket(k, t, 5.28, 2.45, Color("ffd766"), Color("b5452f"))
 	_cog(k, sign_at * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-0.075, 0, 0)), 0.2, 8, 0.15, INK, INK)
 	_b.awning(k, t.translated_local(Vector3(0, 3.5, -0.2)), w - 0.4, 1.7, Color("f2724f"), CREAM)
@@ -826,6 +827,8 @@ func _clinic(k: CityMesh, lot: CityLayout.Lot) -> void:
 	k.box(t, 0, 3.0, -1.885, 4.0, 0.05, 0.02, Color("7be0c0"))
 	k.kind = CityMesh.PAINT
 	_mat(k, t, 0, -1.05, 2.6, 1.0, Color("2f7f6e"), Color("dff5ea"))
+	# The way out starts under the canopy, between its posts.
+	CityBuildings._note_door(t.translated_local(Vector3(0, 0, -1.7)), 0, 3.4)
 	k.box(t, 0, 3.02, -0.9, 4.2, 0.2, 1.9, white)
 	k.box(t, 0, 2.94, -1.82, 4.2, 0.34, 0.12, mint)
 	for x: float in [-1.9, 1.9]:
@@ -958,6 +961,8 @@ func _ramen(k: CityMesh, lot: CityLayout.Lot) -> void:
 	for s: float in [-1.0, 1.0]:
 		_lantern(k, t.translated_local(Vector3(s * (w / 2 - 0.35), 2.05, -0.95)), red)
 	_mat(k, t, 3.3, -2.0, 1.3, 0.8, red, CREAM)
+	# The whole counter is the way in: people come and go from every stool.
+	CityBuildings._note_door(t.translated_local(Vector3(0, 0, -1.2)), 0, w - 1.0)
 	# The sign hangs from the end post, over the alley: a steaming bowl.
 	var sign_at := _bracket(k, t, w / 2 + 0.12, 2.75, CREAM, red)
 	for x: float in [-0.066, 0.066]:

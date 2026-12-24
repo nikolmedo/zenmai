@@ -9,6 +9,7 @@ var water := CityMesh.new()
 var body: StaticBody3D
 var seats: Array[Dictionary] = [] ## {at: Transform3D, pose: String}
 var meetings: Array[Vector3] = [] ## open ground where a group can stand
+var fitted: Array[Vector3] = [] ## where something is made fast to a prop: a line on a bollard or a cleat, cloths on a lamp
 var rings: Array[Vector3] = [] ## centres of the duel rings, the plaza one first
 var _layout := CityLayout.new()
 var _chunks := {}
@@ -31,6 +32,7 @@ func build() -> void:
 	CityBuildings.doors.clear()
 	CityBuildings.stalls.clear()
 	CityBuildings.escapes.clear()
+	CityBuildings.flank_openings.clear()
 	var houses := CityBuildings.new()
 	houses.lots = _layout.lots
 	var shops := CityShops.new(houses)

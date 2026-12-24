@@ -13,11 +13,18 @@ const TEAL := Color("2f8f98")
 const PAVING := Color("a5a19a")
 
 
+## Radius of the stone foot the clock tower stands on, and its stair: where each step begins, from the landing
+## at the door down to the ground, and how much each one rises.
+const LIGHTHOUSE_FOOT := 11.0
+const LIGHTHOUSE_STEPS: Array[float] = [-8.0, -9.7, -10.08, -10.45, -10.8, -11.15]
+const LIGHTHOUSE_RISE := 0.324
+
+
 ## Clock tower head; `dials` receives the faces, drawn with a glowing material.
 static func lighthouse(k: CityMesh, dials: CityMesh) -> void:
 	var t := Transform3D(Basis(), CityLayout.LIGHTHOUSE)
 	# The lower tier ends just under the third step, so the stair lies on it instead of drowning in it.
-	k.cylinder(t, 11.0, 10.2, 0.96, 24, CityMesh.shade(STONE, -0.1), true, STONE)
+	k.cylinder(t, LIGHTHOUSE_FOOT, 10.2, 0.96, 24, CityMesh.shade(STONE, -0.1), true, STONE)
 	k.cylinder(t.translated(Vector3(0, 0.96, 0)), 9.2, 8.8, 0.64, 24, STONE)
 	for i in 5:
 		var y := 1.6 + i * 6.0
@@ -43,9 +50,9 @@ static func lighthouse(k: CityMesh, dials: CityMesh) -> void:
 	k.box(door, 0, 0, -1.35, 3.0, 0.2, 0.5, STONE)
 	# Five even steps up to a landing before the sill, each one further out than the slope of the plinth.
 	var pale := CityMesh.shade(STONE, 0.1)
-	var fronts: Array[float] = [-8.0, -9.7, -10.08, -10.45, -10.8, -11.15]
+	var fronts := LIGHTHOUSE_STEPS
 	for i in 5:
-		k.box(t, 0, 0, (fronts[i] + fronts[i + 1]) * 0.5, 5.0, 1.62 - i * 0.324, fronts[i] - fronts[i + 1], pale)
+		k.box(t, 0, 0, (fronts[i] + fronts[i + 1]) * 0.5, 5.0, (5 - i) * LIGHTHOUSE_RISE, fronts[i] - fronts[i + 1], pale)
 	# Sloped cheeks close both ends of the stair.
 	for s: float in [-1.0, 1.0]:
 		var a := s * 2.48
@@ -763,13 +770,119 @@ static func _station(k: CityMesh) -> void:
 	k.box(t, 0, 12.86, 5.2, 14.4, 0.36, 0.26, INDIGO)
 	k.box(t, 1.185, 12.86, -5.2, 12.03, 0.36, 0.26, INDIGO)
 	for i in 7:
-		k.box(t, -7.2 + i * 2.4, 5.8, 5.2, 0.1, 1.0, 0.1, INDIGO)
+		k.box(t, -7.2 + i * 2.4, DECK_Y, 5.2, 0.1, 1.0, 0.1, INDIGO)
 	k.box(t, 0, 6.8, 5.2, 14.4, 0.14, 0.14, BRASS)
 	for s: float in [-1.0, 1.0]:
 		for i in 5:
 			var a := 0.1 + i * 0.1
 			k.beam(t * Transform3D(Basis(Vector3.BACK, s * a), Vector3(s * (0.95 + i * 1.85), 13.3 + i * i * 0.13, 0)), Vector3(2.0, 0.22, 13.0), CityMesh.shade(Color("f58f6c"), 0.08 if i % 2 else -0.04))
-	_bull_wheel(k, t, 5.8, c.y + CABLE_RISE)
+	_bull_wheel(k, t, DECK_Y, c.y + CABLE_RISE)
+	CityBuildings._note_door(t.translated_local(Vector3(0, 0, -5.7)), 0, 3.0)
+	_station_stair(k, t)
+	_station_rails(k, t)
+
+
+## Boarding deck of the cable-car station, and the stair up its east flank in the station's frame: the x of its
+## inner edge, its width, where it starts and where it lands, and the length of the rest halfway up and of the
+## landing at the top. People stay in the gallery east of `GALLERY_X`; the cabins turn west of it.
+const DECK_Y := 5.8
+const STAIR_IN := 8.2
+const STAIR_W := 1.6
+const STAIR_FOOT := -8.4
+const STAIR_TOP := 3.3
+const STAIR_REST := 1.4
+const STAIR_HEAD := 1.8
+const GALLERY_X := 4.4
+## Height of a parapet over the treads.
+const PARAPET := 0.95
+
+
+## Masonry stair between two parapets, in two flights with a rest between them. A store fills the space below.
+static func _station_stair(k: CityMesh, t: Transform3D) -> void:
+	var run := (STAIR_TOP - STAIR_FOOT - STAIR_REST) / 2
+	var half := DECK_Y / 2
+	var x0 := STAIR_IN
+	var x1 := STAIR_IN + STAIR_W
+	var mid := (x0 + x1) / 2
+	var end := STAIR_TOP + STAIR_HEAD
+	var thick := 0.16
+	var wall := Color("e4c79a")
+	# The treads along the stair, as (z, y) knots.
+	var line: Array[Vector2] = [Vector2(STAIR_FOOT, 0), Vector2(STAIR_FOOT + run, half), Vector2(STAIR_FOOT + run + STAIR_REST, half), Vector2(STAIR_TOP, DECK_Y), Vector2(end, DECK_Y)]
+	var was := k.kind
+	for i in line.size() - 1:
+		var a := line[i]
+		var b := line[i + 1]
+		# The inner parapet opens at the top, where people step over to the deck.
+		for inner: bool in [false, true]:
+			var rise := 0.0 if inner and i == 3 else PARAPET
+			var west := x0 if inner else x1 - thick
+			var east := west + thick
+			k.kind = CityMesh.PLASTER
+			k.quad2(t * Vector3(east, 0, b.x), t * Vector3(east, 0, a.x), t * Vector3(east, a.y + rise, a.x), t * Vector3(east, b.y + rise, b.x), wall, CREAM)
+			k.quad2(t * Vector3(west, 0, a.x), t * Vector3(west, 0, b.x), t * Vector3(west, b.y + rise, b.x), t * Vector3(west, a.y + rise, a.x), wall, CREAM)
+			k.kind = was
+			if rise > 0.0:
+				var x := west + thick / 2
+				k.strut(t * Vector3(x, a.y + rise + 0.04, a.x), t * Vector3(x, b.y + rise + 0.04, b.x), 0.26, 0.08, INDIGO)
+				k.strut(t * Vector3(x, a.y + rise + 0.14, a.x), t * Vector3(x, b.y + rise + 0.14, b.x), 0.06, 0.06, BRASS)
+	k.kind = CityMesh.PLASTER
+	k.box(t, mid, 0, end - thick / 2, STAIR_W, DECK_Y + PARAPET, thick, wall)
+	# The stair is built against the hall: masonry fills the hand's breadth between them, under the eave of the deck.
+	k.box(t, (7.5 + x0) / 2, 0, (end - 5.5) / 2, x0 - 7.5, 5.4, end + 5.5, wall)
+	k.kind = was
+	k.box(t, mid, DECK_Y + PARAPET, end - thick / 2, STAIR_W + 0.1, 0.08, 0.26, INDIGO)
+	k.box(t, x1 + 0.02, 0, (STAIR_FOOT + end) / 2, 0.05, 0.8, end - STAIR_FOOT, TEAL)
+	k.box(t, mid, 0, end + 0.02, STAIR_W + 0.1, 0.8, 0.05, TEAL)
+	for x: float in [x0 + thick / 2, x1 - thick / 2]:
+		k.box(t, x, 0, STAIR_FOOT - 0.06, 0.3, PARAPET + 0.25, 0.3, CREAM)
+		k.box(t, x, PARAPET + 0.25, STAIR_FOOT - 0.06, 0.38, 0.08, 0.38, INDIGO)
+		k.ball(t.translated_local(Vector3(x, PARAPET + 0.42, STAIR_FOOT - 0.06)), Vector3(0.2, 0.2, 0.2), 8, 5, BRASS)
+	var step := Color("c9c4bb")
+	for flight in 2:
+		var from := line[flight * 2]
+		for i in 16:
+			k.box(t, mid, from.y + i * half / 16, from.x + (i + 0.5) * run / 16, STAIR_W - thick * 2, half / 16, run / 16, CityMesh.shade(step, -0.05 if i % 2 else 0.0))
+	k.box(t, mid, half - 0.2, line[1].x + STAIR_REST / 2, STAIR_W - thick * 2, 0.2, STAIR_REST, step)
+	k.box(t, mid - thick / 2, DECK_Y - 0.2, STAIR_TOP + STAIR_HEAD / 2 - thick / 2, STAIR_W - thick, 0.2, STAIR_HEAD - thick, step)
+	# Store under the upper flight: a ledged door with a lamp over it.
+	k.box(t, x1 + 0.03, 0.8, 1.7, 0.06, 1.42, 1.14, INDIGO)
+	k.box(t, x1 + 0.06, 0.8, 1.7, 0.04, 1.34, 0.98, CityMesh.shade(TEAL, -0.18))
+	for y: float in [1.0, 1.84]:
+		k.box(t, x1 + 0.09, y, 1.7, 0.03, 0.12, 0.98, CityMesh.shade(TEAL, -0.34))
+	k.box(t, x1 + 0.1, 1.42, 2.05, 0.04, 0.16, 0.05, BRASS)
+	k.box(t, x1 + 0.08, 2.5, 1.7, 0.14, 0.1, 0.3, INK)
+	k.kind = CityMesh.NEON
+	k.box(t, x1 + 0.1, 2.38, 1.7, 0.1, 0.12, 0.22, Color("fff0c2"))
+	k.kind = was
+	k.contact(t * Vector3(x1 + 0.3, 0.075, (STAIR_FOOT + end) / 2), 1.2, 0.4)
+
+
+## Rails round the deck with a gap where the stair lands, and the barrier with its gate between the gallery
+## and the cabins.
+static func _station_rails(k: CityMesh, t: Transform3D) -> void:
+	var end := STAIR_TOP + STAIR_HEAD
+	var runs: Array[Array] = [
+		[Vector2(7.2, -5.2), Vector2(7.2, STAIR_TOP)], [Vector2(7.2, STAIR_TOP), Vector2(STAIR_IN, STAIR_TOP)],
+		[Vector2(7.2, end), Vector2(STAIR_IN, end)], [Vector2(-7.2, -5.2), Vector2(7.2, -5.2)], [Vector2(-7.2, -5.2), Vector2(-7.2, 5.2)],
+		[Vector2(GALLERY_X, -5.2), Vector2(GALLERY_X, -0.7)], [Vector2(GALLERY_X, 0.7), Vector2(GALLERY_X, 5.2)]]
+	for run: Array in runs:
+		var a: Vector2 = run[0]
+		var b: Vector2 = run[1]
+		var n := maxi(1, ceili(a.distance_to(b) / 2.4))
+		for i in n + 1:
+			var p := a.lerp(b, float(i) / n)
+			k.box(t, p.x, DECK_Y, p.y, 0.1, 1.0, 0.1, INDIGO)
+		k.strut(t * Vector3(a.x, DECK_Y + 1.07, a.y), t * Vector3(b.x, DECK_Y + 1.07, b.y), 0.14, 0.14, BRASS)
+		k.strut(t * Vector3(a.x, DECK_Y + 0.55, a.y), t * Vector3(b.x, DECK_Y + 0.55, b.y), 0.06, 0.06, INDIGO)
+	# Gate to the cabins: two taller posts and a pair of leaves, kept shut until a cabin stops.
+	for s: float in [-1.0, 1.0]:
+		k.box(t, GALLERY_X, DECK_Y, s * 0.7, 0.16, 1.3, 0.16, INDIGO)
+		k.box(t, GALLERY_X, DECK_Y + 1.3, s * 0.7, 0.22, 0.06, 0.22, INK)
+		k.box(t, GALLERY_X, DECK_Y + 0.2, s * 0.33, 0.05, 0.8, 0.6, VERMILION)
+		k.box(t, GALLERY_X - 0.03, DECK_Y + 0.72, s * 0.33, 0.03, 0.12, 0.5, CREAM)
+	# Lighter boards where people walk from the stair to the gate.
+	k.box(t, (GALLERY_X + 7.2) / 2, DECK_Y, 0, 7.2 - GALLERY_X - 0.3, 0.02, 10.0, CityMesh.shade(INDIGO, 0.12))
 
 
 static func gondola() -> CityMesh:

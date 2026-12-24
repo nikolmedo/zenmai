@@ -27,12 +27,15 @@ const BOARDS: Array[Array] = [
 	[Color("b4553c"), Color("8f3f33"), Color("ffe3b8"), {"head": "komainu", "torso": "komainu", "arm_r": "komainu", "arm_l": "komainu", "legs": "komainu"}],
 ]
 
-## Middle of every street door on the ground (world x, z), so the street dressing keeps doorsteps free.
-static var doors: Array[Vector2] = []
+## Way out of every street door: its middle on the ground (world x, z) and the way it faces, so the street
+## dressing keeps doorsteps free. A doorway wider than a leaf is noted every metre or so.
+static var doors: Array[Vector4] = []
 ## Rows of crates that shops set out on the pavement: both ends on the ground (world x, z, x, z).
 static var stalls: Array[Vector4] = []
 ## Flanks that carry an escape stair: their middle on the ground (world x, z) and how long they are.
 static var escapes: Array[Vector3] = []
+## Foot of every window and machine on a side wall: what climbs those walls grows round them.
+static var flank_openings: Array[Vector3] = []
 
 var _last_board := -1
 var _last_roof := -1
@@ -62,9 +65,12 @@ var _flat := {}
 var _waiting := {}
 
 
-static func _note_door(t: Transform3D, x: float) -> void:
-	var at := t * Vector3(x, 0, 0)
-	doors.append(Vector2(at.x, at.z))
+static func _note_door(t: Transform3D, x: float, wide := 1.0) -> void:
+	var out := t.basis * Vector3.FORWARD
+	var n := maxi(1, roundi(wide))
+	for i in n:
+		var at := t * Vector3(x + (i - (n - 1) * 0.5) * wide / n, 0, 0)
+		doors.append(Vector4(at.x, at.z, out.x, out.z))
 
 
 ## Starts the bookkeeping of a building: an empty front, and the plots its flanks run against.
@@ -131,6 +137,7 @@ func _flank_window(k: CityMesh, at: Transform3D, stamp: CityMesh, y: float, by: 
 			if not _flat[by.id]:
 				return
 	k.add(stamp, at)
+	flank_openings.append(at.origin)
 
 
 func _roof_known(lot: CityLayout.Lot, flat: bool) -> void:
@@ -138,6 +145,7 @@ func _roof_known(lot: CityLayout.Lot, flat: bool) -> void:
 	if flat:
 		for wait: Array in _waiting.get(lot.id, []):
 			(wait[0] as CityMesh).add(wait[1], wait[2])
+			flank_openings.append((wait[2] as Transform3D).origin)
 	_waiting.erase(lot.id)
 
 
@@ -580,6 +588,7 @@ func _openings(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, tri
 				# It stands out further than the gap to a house next door, so it stays above that roof.
 				if by == null or by.floors < f:
 					_ac_unit(k, side.translated_local(Vector3(s * d * 0.5, -0.4, 0)))
+					flank_openings.append(side.translated_local(Vector3(s * d * 0.5, -0.4, 0)).origin)
 			elif f > 0 and d >= 8.0: # a deep flank is a wall of its own: it gets a middle window
 				_flank_window(k, side.translated_local(Vector3(s * d * 0.51, 0, 0)), _stamp("small", accent, trim), y, by)
 		var back := t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, y, d))
@@ -1263,6 +1272,8 @@ func _warehouse(k: CityMesh, lot: CityLayout.Lot, rng: RandomNumberGenerator) ->
 	_shed_walls(k, t, w, d, h, wall, trim, wall if form == 0 else BRICKS[rng.randi() % 4], form, bay, ends)
 	# Straight letters: a stencilled digit costs ten times as many triangles.
 	_shed_door(k, t, door, trim, side, "AEFHKL"[lot.id % 6])
+	_note_door(t, 0, 4.4)
+	_note_door(t, side * (bay + 0.93), 1.0)
 	k.box(t, 0, 4.5, -0.16, 2.7, 1.2, 0.12, CityMesh.shade(door, -0.25))
 	k.box(t, 0, 4.57, -0.2, 2.56, 1.06, 0.06, trim)
 	k.text(t.translated_local(Vector3(0, 5.1, -0.25)), "No. %d" % number, 0.62, Color("2f2730"), 2.2)

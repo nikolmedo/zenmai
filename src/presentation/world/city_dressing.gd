@@ -38,14 +38,16 @@ func dress() -> void:
 	for b in CityGround.outskirts():
 		_taken.append(Vector3(b.at.x, b.at.y, b.size.x * 0.5))
 	for door in CityBuildings.doors:
-		for lot in _layout.lots:
-			var from: Vector2 = door - lot.front
-			if absf(from.dot(lot.facing)) < 1.2 and absf(from.dot(lot.facing.orthogonal())) < lot.width * 0.5 + 0.2:
-				var cell := Vector2i(floori(door.x / 8.0), floori(door.y / 8.0))
-				if not _doors.has(cell):
-					_doors[cell] = []
-				_doors[cell].append(Vector4(door.x, door.y, lot.facing.x, lot.facing.y))
-				break
+		var cell := Vector2i(floori(door.x / 8.0), floori(door.y / 8.0))
+		if not _doors.has(cell):
+			_doors[cell] = []
+		_doors[cell].append(door)
+	# The stair up the cable-car station keeps its ground, and a pace before its first step.
+	var stair_x := CityLayout.CABLE[0].x + CityLandmarks.STAIR_IN + CityLandmarks.STAIR_W * 0.5
+	var z := CityLayout.CABLE[0].z + CityLandmarks.STAIR_FOOT - 1.6
+	while z < CityLayout.CABLE[0].z + CityLandmarks.STAIR_TOP + CityLandmarks.STAIR_HEAD + 0.5:
+		_taken.append(Vector3(stair_x, z, 1.4))
+		z += 1.6
 	# The viaduct is built first: its piers and the mouth of its tunnel keep their ground.
 	for pier in CityRail.piers:
 		_taken.append(Vector3(pier.x, pier.y, 1.6))
@@ -455,9 +457,9 @@ func _plaza() -> void:
 	_put("kiosk", Vector2(50.6, 40.4), PI / 2, 1.3)
 	_put("kiosk", Vector2(18.2, 56.6), -PI / 2, 1.3)
 	# The machines by the canal back on to its railing, clear of the guide strip.
-	for z: float in [48.9, 50.75]: # a machine is 1.56 wide with its key: this far apart the key clears the next one
-		_put("vending", CityLayout.canal_offset(z, 6.85), -PI / 2, 0.5, 1.0, Color("e8b0a0") if z < 50 else Color.WHITE)
-	_put("bins", CityLayout.canal_offset(47.3, 6.85), -PI / 2, 0.5)
+	for z: float in [48.4, 50.25]: # a machine is 1.56 wide with its key: this far apart the key clears the next one, and the capsules after them
+		_put("vending", CityLayout.canal_offset(z, 7.15), -PI / 2, 0.5, 1.0, Color("e8b0a0") if z < 50 else Color.WHITE)
+	_put("bins", CityLayout.canal_offset(45.1, 6.85), -PI / 2, 0.5) # beyond the pole of the wires
 	for v: Vector3 in [Vector3(57.0, 56.4, PI / 2)]:
 		_put("vending", Vector2(v.x, v.y), v.z, 0.5, 1.0, Color("e8b0a0") if v.y < 50 else Color.WHITE)
 	for v: Vector3 in [Vector3(51.4, 53.0, 0.4), Vector3(31.6, 27.0, 0), Vector3(44.2, 27.0, 0)]:
@@ -678,13 +680,14 @@ func _shop_fronts() -> void:
 				continue
 			if shop and roll < 0.22:
 				# Its back stands clear of the sill of the shop window, which reaches 0.41 m out.
-				_put("vending", p + lot.facing * (0.2 if by_wall else 0.0), yaw, 0.55, 1.0, [Color.WHITE, Color("ffb9a0"), Color("a5e0e4"), Color("ffe29a")][_rng.randi() % 4])
+				_put("vending", p + lot.facing * (0.3 if by_wall else 0.0), yaw, 0.55, 1.0, [Color.WHITE, Color("ffb9a0"), Color("a5e0e4"), Color("ffe29a")][_rng.randi() % 4])
 			elif shop and roll < 0.5:
 				_put("board", p + lot.facing * 0.3, yaw + _rng.randf_range(-0.3, 0.3), 0.35)
 			elif shop and roll < 0.62:
 				_holo(p + lot.facing * 0.2, _rng.randi() % 4, yaw)
 			elif roll < 0.85:
-				_put("pots", p, yaw + _rng.randf_range(-0.2, 0.2), 0.45)
+				# Turned a little, a corner of the set reaches back: before a shop it clears the sill as the machines do.
+				_put("pots", p + lot.facing * (0.3 if shop and by_wall else 0.0), yaw + _rng.randf_range(-0.2, 0.2), 0.45)
 			elif not shop:
 				_put("bike", p + lot.facing * 0.1, yaw + PI / 2, 0.6)
 
@@ -699,7 +702,11 @@ func _park() -> void:
 	for i in 160:
 		var p := r.position + Vector2(_rng.randf(), _rng.randf()) * r.size
 		if CityGround.surface(p, _layout) == "grass":
-			_props.put("tuft" if i % 5 or _layout.near_point(p, 2.2) else "bush", Vector3(p.x, 0.05, p.y), _rng.randf() * TAU, _rng.randf_range(0.8, 1.4))
+			var turn := _rng.randf() * TAU
+			var size := _rng.randf_range(0.8, 1.4)
+			# Houses back on to the park: against their walls grass grows, not a bush two metres across.
+			var bush := i % 5 == 0 and not _layout.near_point(p, 2.2) and not _layout.in_lot(p, 0.35 + size * 0.95)
+			_props.put("bush" if bush else "tuft", Vector3(p.x, 0.05, p.y), turn, size)
 	for i in 6:
 		var a := TAU * i / 6 + 0.4
 		_put("bench", c + Vector2(cos(a), sin(a)) * 7.0, atan2(-cos(a), -sin(a)) + PI, 0.9)
@@ -734,15 +741,16 @@ func _quay() -> void:
 		# Not on the kerb of the canal mouth, which stands a step above the quay.
 		if absf(spot.x - CityLayout.canal_x(spot.y)) > 8.0:
 			_put("barrel", spot, 0, 0.45, 1.0, [Color.WHITE, Color("ffc0a0"), Color("b0e4ea")][i % 3])
+	var bollards: Array[float] = []
 	for x in range(-114, 82, 6):
-		if absf(x - CityLayout.canal_x(91)) > 9.0:
-			_put("bollard", Vector2(x, 91.0), 0, 0.3)
+		if absf(x - CityLayout.canal_x(91)) > 9.0 and _put("bollard", Vector2(x, 91.0), 0, 0.3):
+			bollards.append(x)
 	for x in range(18, 112, 9):
 		_put("lamp", Vector2(x, 90.6), 0, 0.3)
 		_put("bench", Vector2(x + 4.5, 89.8), 0, 0.95)
 	for x in range(20, 80, 12):
 		_tree_bed(Vector2(x, 78.6), ["pine_0", "tree_1", "pine_1"])
-	var spots: Array[Vector3] = [Vector3(-86, 100, 0.1), Vector3(-71, 104, 3.1), Vector3(-39, 101, 0.0), Vector3(-24.5, 107, 3.2), Vector3(-52, 97, 1.6), Vector3(26, 97, 1.5), Vector3(45, 98, 1.7), Vector3(62, 97, -1.5), Vector3(10, 118, 0.8), Vector3(-60, 128, 2.2), Vector3(52, 126, 1.0)]
+	var spots: Array[Vector3] = [Vector3(-85.6, 100, 0.1), Vector3(-72.2, 104, 3.1), Vector3(-37.4, 101, 0.0), Vector3(-24.5, 107, 3.2), Vector3(-52, 97, 1.6), Vector3(26, 97, 1.5), Vector3(45, 98, 1.7), Vector3(62, 97, -1.5), Vector3(10, 118, 0.8), Vector3(-60, 128, 2.2), Vector3(52, 126, 1.0)]
 	var tints: Array[Color] = [Color.WHITE, Color("bfe8ee"), Color("ffd8b8"), Color("d6f0c8")]
 	var fleet: Array[String] = ["boat", "boat", "boat_skiff", "boat", "boat", "boat_sail", "boat", "boat_skiff", "boat_sail", "boat", "boat_sail"]
 	for i in spots.size():
@@ -750,8 +758,7 @@ func _quay() -> void:
 		var size := 1.0 + (i % 3) * 0.15
 		_props.put(fleet[i], at, spots[i].z, size, tints[i % 4])
 		_props.put("rig_" + fleet[i].trim_prefix("boat_"), at, spots[i].z, size, tints[i % 4])
-		if spots[i].y < 99.0:
-			_moor(Transform3D(Basis(Vector3.UP, spots[i].z).scaled(Vector3.ONE * size), at), fleet[i])
+		_moor(Transform3D(Basis(Vector3.UP, spots[i].z).scaled(Vector3.ONE * size), at), fleet[i], bollards)
 	for i in 9:
 		var a := i * 1.3
 		var p := Vector2(CityLayout.LIGHTHOUSE.x, CityLayout.LIGHTHOUSE.z) + Vector2(cos(a), sin(a)) * 13.5
@@ -759,9 +766,13 @@ func _quay() -> void:
 			_tree(p, ["pine_0", "pine_1"], 0.8, 1.1)
 	for i in 60:
 		var p := CityLayout.PROMONTORY.position + Vector2(_rng.randf(), _rng.randf()) * CityLayout.PROMONTORY.size
-		# Where somebody stands, the grass stays open.
-		if absf(p.x - CityLayout.LIGHTHOUSE.x) > 3.4 and not _layout.near_point(p, 2.2):
-			_props.put("tuft" if i % 4 else "bush", Vector3(p.x, 0.05, p.y), i, 1.1)
+		# Where somebody stands, the grass stays open; nothing grows out of the stone foot of the tower or of a pier, and a
+		# bush keeps a pace from both.
+		var foot := p.distance_to(Vector2(CityLayout.LIGHTHOUSE.x, CityLayout.LIGHTHOUSE.z)) - CityLandmarks.LIGHTHOUSE_FOOT
+		for pier in CityRail.piers: # the viaduct lands on this grass too
+			foot = minf(foot, p.distance_to(pier) - 1.4)
+		if absf(p.x - CityLayout.LIGHTHOUSE.x) > 3.4 and not _layout.near_point(p, 2.2) and foot > 0.3:
+			_props.put("tuft" if i % 4 or foot < 1.3 else "bush", Vector3(p.x, 0.05, p.y), i, 1.1)
 	# Fish crates and nets strung on the piers' heads are kept low and off-centre.
 	for pier in CityLayout.PIERS:
 		for i in 4:
@@ -785,12 +796,28 @@ func _quay() -> void:
 				break
 
 
-## Two slack lines from a boat to the nearest bollards of the quay edge.
-func _moor(t: Transform3D, kind: String) -> void:
-	for cleat in CityBoats.cleats(kind):
+## Every boat is made fast: with two slack lines to the bollards that stand on the quay when it lies along it, to
+## the piles of a pier within reach, and otherwise to a buoy of its own out in the bay.
+func _moor(t: Transform3D, kind: String, bollards: Array[float]) -> void:
+	var cleats := CityBoats.cleats(kind)
+	if t.origin.z >= 99.0:
+		for pier in CityLayout.PIERS:
+			var off := t.origin.x - pier.get_center().x
+			if t.origin.z < pier.end.y and absf(off) < pier.size.x / 2 + 9.0:
+				_moor_to_pier(t, cleats, pier, signf(off))
+				return
+		_moor_to_buoy(t, cleats[0])
+		return
+	var free := bollards.duplicate()
+	for cleat in cleats:
 		var from := t * cleat
-		var outward := signf(from.x - t.origin.x)
-		var x := snappedf(from.x + outward * 1.5, 6.0)
+		var want := from.x + signf(from.x - t.origin.x) * 1.5
+		var x: float = free[0]
+		for bollard: float in free:
+			if absf(bollard - want) < absf(x - want):
+				x = bollard
+		free.erase(x) # a bollard takes one line of a boat
+		_city.fitted.append_array([from, Vector3(x, 0.4, 91.0)])
 		# The line runs over the kerb through an iron fairlead before it reaches the bollard.
 		var kerb := Vector3(lerpf(x, from.x, 0.22), 0.36, 92.0)
 		var chunk := _city.at(x, 91)
@@ -800,6 +827,37 @@ func _moor(t: Transform3D, kind: String) -> void:
 		var k := chunk.fine()
 		CityBoats.rope(k, from, kerb, 0.2, 6, 0.022, CityBoats.ROPE)
 		CityBoats.rope(k, kerb, Vector3(x, 0.4, 91.0), 0.0, 1, 0.022, CityBoats.ROPE)
+
+
+## Bow and stern lines to two piles of the pier's near side, each with a turn round its pile.
+func _moor_to_pier(t: Transform3D, cleats: Array[Vector3], pier: Rect2, side: float) -> void:
+	var k := _city.at(t.origin.x, t.origin.z).fine()
+	var last := -1
+	for cleat in cleats:
+		var from := t * cleat
+		var i := clampi(roundi((from.z - pier.position.y - CityGround.PILE_FIRST) / CityGround.PILE_GAP), 0, CityGround.PILES - 1)
+		if i == last:
+			i += 1 if i < CityGround.PILES - 1 else -1
+		last = i
+		var pile := Vector3(pier.get_center().x + side * (pier.size.x / 2 - CityGround.PILE_INSET), 0.44, pier.position.y + CityGround.PILE_FIRST + i * CityGround.PILE_GAP)
+		k.cylinder(Transform3D(Basis(), pile), 0.275, 0.262, 0.11, 7, CityBoats.ROPE, false)
+		_city.fitted.append(from)
+		CityBoats.rope(k, from, pile + Vector3(side * 0.26, 0.05, 0), 0.24, 6, 0.022, CityBoats.ROPE)
+
+
+## A mooring buoy off the bow, riding on the chain of a sinker nobody sees, and the line that holds the boat to it.
+func _moor_to_buoy(t: Transform3D, cleat: Vector3) -> void:
+	var bow := t * cleat
+	_city.fitted.append(bow)
+	var ahead := Vector3(bow.x - t.origin.x, 0, bow.z - t.origin.z).normalized()
+	var at := Vector3(bow.x, CityLayout.WATER_Y, bow.z) + ahead * 3.2
+	var k := _city.at(at.x, at.z)
+	k.ball(Transform3D(Basis(), at + Vector3(0, 0.1, 0)), Vector3(0.48, 0.4, 0.48), 9, 6, CityMesh.shade(CityBoats.CORAL, -0.2), CityBoats.CORAL)
+	k.cylinder(Transform3D(Basis(), at + Vector3(0, 0.12, 0)), 0.492, 0.47, 0.12, 9, CityBoats.CREAM, false)
+	k.cylinder(Transform3D(Basis(), at + Vector3(0, 0.46, 0)), 0.09, 0.06, 0.16, 6, CityBoats.INK)
+	var f := k.fine()
+	CityBoats.rope(f, bow, at + Vector3(0, 0.58, 0), 0.22, 6, 0.022, CityBoats.ROPE)
+	f.ball(Transform3D(Basis(), at + Vector3(0, 0.6, 0)), Vector3(0.07, 0.07, 0.07), 6, 4, CityBoats.ROPE)
 
 
 func _arcades() -> void:
@@ -859,6 +917,9 @@ func _hill() -> void:
 func _yards() -> void:
 	# Creepers climb some exposed side walls.
 	for lot in _layout.lots:
+		var reach := maxf(lot.width, lot.depth) * 0.5 + 1.0
+		var c := lot.center()
+		var near := CityBuildings.flank_openings.filter(func(o: Vector3) -> bool: return absf(o.x - c.x) < reach and absf(o.z - c.y) < reach)
 		for s: float in [-1.0, 1.0]:
 			var out := lot.facing.orthogonal() * s
 			for i in 3:
@@ -871,8 +932,10 @@ func _yards() -> void:
 						var from := p - Vector2(e.x, e.y)
 						return absf(from.dot(out)) < 0.3 and from.length() < e.z * 0.5 + 0.3):
 					continue
-				for n in int(top / 1.05):
-					_props.put("ivy", Vector3(p.x, 1.15 + n * 1.05, p.y), atan2(out.x, out.y), 1.15 - n * 0.07)
+				var column := _creeper(lot, p, out, int(top / 1.05), near)
+				var q := p + lot.facing * column.x
+				for n in int(column.z):
+					_props.put("ivy", Vector3(q.x, 1.15 + n * 1.05, q.y), atan2(out.x, out.y), (1.15 - n * 0.07) * column.y)
 	for i in 420:
 		var p := Vector2(_rng.randf_range(-106, 106), _rng.randf_range(-60, 74))
 		if CityLayout.PARK.has_point(p) or CityGround.surface(p, _layout) != "grass" or _layout.in_lot(p, 1.0):
@@ -880,7 +943,49 @@ func _yards() -> void:
 		if i % 3 == 0:
 			_tree(p, ["tree_0", "tree_1", "tall_0", "tall_1"], 0.9, 1.3, 1.8)
 		elif _claim(p, 0.6):
-			_props.put("bush", Vector3(p.x, 0.05, p.y), i, _rng.randf_range(0.9, 1.6))
+			# A bush is close to two metres across: the bigger it is, the further from a wall it grows.
+			var size := _rng.randf_range(0.9, 1.6)
+			if not _layout.in_lot(p, 0.35 + size * 0.95):
+				_props.put("bush", Vector3(p.x, 0.05, p.y), i, size)
+
+
+## Where a creeper climbs near `p` on a side wall, so that it frames the windows and machines of that wall instead
+## of covering them: how far along the wall it moves, how much slimmer it is and how many lengths high. It takes
+## the stretch of bare wall nearest to `p`; where none is wide enough it stays lower, under the first sills, or
+## does not grow at all.
+func _creeper(lot: CityLayout.Lot, p: Vector2, out: Vector2, lengths: int, openings: Array) -> Vector3:
+	var off := (p - lot.center()).dot(lot.facing)
+	var wall := Vector2(-lot.depth / 2 - off + 0.3, lot.depth / 2 - off - 0.3)
+	var marks: Array[Vector2] = [] # along the wall from `p`, and the height of its foot
+	for o: Vector3 in openings:
+		var from := Vector2(o.x, o.z) - p
+		if absf(from.dot(out)) < 0.4:
+			marks.append(Vector2(from.dot(lot.facing), o.y - 0.3))
+	marks.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	while lengths > 0:
+		# A length hangs from its root: the top one reaches half a metre above it.
+		var top := 1.15 + (lengths - 1) * 1.05 + 0.5
+		var best := Vector2.ZERO
+		var away := lot.depth * 0.25
+		var from := wall.x
+		for i in marks.size() + 1:
+			var to := wall.y
+			if i < marks.size():
+				if marks[i].y > top:
+					continue
+				to = marks[i].x - 0.65
+			if to - from >= 2.1:
+				var far := 0.0 if from < 0.0 and to > 0.0 else minf(absf(from), absf(to))
+				if far < away:
+					away = far
+					best = Vector2(from, to)
+			if i < marks.size():
+				from = marks[i].x + 0.65
+		if best != Vector2.ZERO:
+			var half := minf(1.84, (best.y - best.x) / 2 - 0.08)
+			return Vector3(clampf(0.0, best.x + half, best.y - half), clampf(half / 1.84, 0.55, 1.0), lengths)
+		lengths -= 1
+	return Vector3.ZERO
 
 
 ## Paved space behind the buildings: sheds, washing lines, bike stands and vegetable beds.
@@ -930,7 +1035,7 @@ func _shop_yards() -> void:
 	var yards := {
 		"workshop": [["tools", 0.98, 0.55, 0.0], ["cart", -1.25, 0.6, 0.25]],
 		"bazaar": [["capsules", 6.8, 2.0, 0.0], ["board", 1.9, 1.5, 0.2]],
-		"boutique": [["pots", 1.3, 0.55, 0.0], ["pots", -1.3, 0.55, PI]],
+		"boutique": [["pots", 1.3, 0.8, 0.0], ["pots", -1.3, 0.8, PI]],
 		"clinic": [["planter", -3.9, 0.75, 0.0], ["pots", 4.6, 0.6, 0.0]],
 		"ramen": [["board", -4.6, 2.3, 0.3], ["pots", 4.75, 1.5, 0.0]],
 	}
@@ -960,8 +1065,10 @@ func _street_kit() -> void:
 				var across := axis.orthogonal() * side
 				for n in 2:
 					var p: Vector2 = c.at + axis * s * (c.width / 2 + 2.0 + n * 2.0) + across * 4.6
-					if _free_corner(p) and not _hides_sign(p) and _claim(p, 0.75, 0.3):
-						_bake("guard", p, atan2(-axis.y, axis.x), Vector3(2.0, 0.95, 0.12))
+					# The circle it claims is shorter than the rail: its ends are held clear of what stands there.
+					var yaw := atan2(-axis.y, axis.x)
+					if _free_corner(p) and not _hides_sign(p) and not _props.crowds_box(p, Vector2(1.2, 0.25), yaw, 0.05, 1.0) and _claim(p, 0.75, 0.3):
+						_bake("guard", p, yaw, Vector3(2.0, 0.95, 0.12))
 	for r in CityLayout.ROADS:
 		var across := r.size.x > r.size.y
 		var length := r.size.x if across else r.size.y
@@ -1025,4 +1132,5 @@ func _banners() -> void:
 			if absf(p.y) < 7.0 or Rect2(14, 24, 46, 38).has_point(p):
 				var k := _city.at(p.x, p.y).fine()
 				k.add(CityProps.kit("banner"), t)
+				_city.fitted.append(t.origin)
 				k.add(CityProps.kit("banner"), t * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))

@@ -161,8 +161,16 @@ static func overlap(a: Array, b: Array) -> float:
 ## True when a prop put there would stand inside one that is already placed.
 func crowds(kind: String, at: Vector3, yaw := 0.0, scale := 1.0) -> bool:
 	var mine := stand(kind, at, yaw, scale)
-	if mine.is_empty():
-		return false
+	return not mine.is_empty() and _crowded(mine)
+
+
+## The same for street kit that is no prop of its own: the middle of its box on the ground, half its size, its
+## heading and the heights it spans.
+func crowds_box(centre: Vector2, half: Vector2, yaw: float, low: float, high: float) -> bool:
+	return _crowded([centre, half, yaw, low, high, false])
+
+
+func _crowded(mine: Array) -> bool:
 	var cell := Vector2i(floori(mine[0].x / 8.0), floori(mine[0].y / 8.0))
 	for dx in [-1, 0, 1]:
 		for dz in [-1, 0, 1]:

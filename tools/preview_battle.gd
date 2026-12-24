@@ -7,6 +7,7 @@ extends SceneTree
 ##   tools/shot.sh res://tools/preview_battle.gd -- motion  one strong cut and the crowd, frame by frame
 ##   tools/shot.sh res://tools/preview_battle.gd -- fx      one still of each element
 ##   tools/shot.sh res://tools/preview_battle.gd -- spanish command menu and part choice in Spanish
+##   tools/shot.sh res://tools/preview_battle.gd -- orders [es] [2880x1920]   first orders of a street, a team and every cup duel
 
 const LOOK := {"skin": "f0c8a0", "hair": "spiky", "hair_color": "2b2f45", "top": "jacket", "top_color": "e2543b",
 	"bottom_color": "34405c", "shoes_color": "f6ead2", "hat": "none", "accessory": "backpack"}
@@ -45,6 +46,8 @@ func _run() -> void:
 			await _spanish()
 		"shrine":
 			await _duel("silents_shrine", "shrine", 5, "kamado", 8.0)
+		"orders":
+			await _orders(args.slice(1))
 		"motion":
 			await _motion()
 		"poses":
@@ -196,6 +199,31 @@ func _spanish() -> void:
 		await create_timer(0.6).timeout
 		await _save("choice")
 		next.queue_free()
+		await process_frame
+
+
+func _orders(args: PackedStringArray) -> void:
+	_shots = false
+	var suffix := ""
+	for arg in args:
+		var sides := arg.split("x")
+		if sides.size() == 2 and sides[0].is_valid_int():
+			root.mode = Window.MODE_WINDOWED
+			root.size = Vector2i(int(sides[0]), int(sides[1]))
+			await process_frame
+		elif arg == "es":
+			TranslationServer.set_locale("es")
+		suffix += "_" + arg
+	for rival: String in ["street_09", "silents_shrine", "cup_1", "cup_2", "cup_3", "cup_4", "cup_5"]:
+		_phase = "orders " + rival
+		_tag = "orders_" + rival
+		_new_game("tsubame")
+		var scene := _make_scene(4.0)
+		scene.start(rival, 7)
+		await _await_choice(scene)
+		await create_timer(1.2).timeout
+		await _save("command" + suffix)
+		scene.queue_free()
 		await process_frame
 
 

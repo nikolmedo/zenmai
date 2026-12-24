@@ -71,12 +71,19 @@ static func text(on: CanvasItem, at: Vector2, words: String, size: int, tone := 
 	on.draw_string(face, Vector2(at.x - shift, at.y + (face.get_ascent(size) - face.get_descent(size)) * 0.5), words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, tone)
 
 
-## First name when the full one does not fit. Numbered labels such as "Vector 2" stay whole.
+## Words before a name that say nothing without it.
+const TITLES := ["Mrs.", "Grandma", "Sister", "Master", "Foreman"]
+
+
+## First name when the full one does not fit, or the name after a title. Numbered labels such as "Vector 2" stay whole.
 static func short_name(label: String, limit: float, size: int) -> String:
 	var full := I18n.text(label)
 	if UiTheme.bold_font().get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= limit:
 		return full
-	return full if full.get_slice(" ", full.get_slice_count(" ") - 1).is_valid_int() else full.get_slice(" ", 0)
+	var last := full.get_slice(" ", full.get_slice_count(" ") - 1)
+	if last.is_valid_int():
+		return full
+	return last if label.get_slice(" ", 0) in TITLES else full.get_slice(" ", 0)
 
 
 ## Front elevation of a robot in a 100 x 140 box: slot -> polygons. The viewer sees its right arm on the left.

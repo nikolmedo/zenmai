@@ -32,6 +32,7 @@ var habit := -1
 
 ## Garment and body type, for previews and checks.
 var outfit := ""
+var dressed := {} ## the whole look this body was built with
 
 var _habits: Array[int] = [0]
 var _stoop := 0.0
@@ -67,6 +68,7 @@ static func prepare(look: Dictionary) -> void:
 func build(look: Dictionary) -> void:
 	_clear()
 	var full := DEFAULT_LOOK.merged(look, true)
+	dressed = full
 	var m := HumanParts.meshes(full)
 	var cloth := Toon.material(Color.WHITE, CLOTH)
 	var rig := _joint("rig", self, Vector3.ZERO)

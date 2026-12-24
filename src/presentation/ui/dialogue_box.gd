@@ -8,6 +8,11 @@ signal _answered(index: int)
 
 const SPEEDS := [32.0, 58.0, 110.0, 100000.0]
 const FACE := Vector2(148, 158)
+## Those who speak in the story and never stand in the street. Each takes after their family: Grandma Hisa and Tobi.
+const OFFSTAGE := {
+	"Aya": {"skin": "f0c8a0", "hair": "long", "hair_color": "4a3328", "top_color": "2f8f96", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "blazer", "hat": "none", "accessory": "scarf", "build": "adult"},
+	"Mrs. Hamada": {"skin": "d9a377", "hair": "bun", "hair_color": "5a3424", "top_color": "e0a23c", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "apron", "hat": "headband", "accessory": "none", "build": "adult"},
+}
 
 var _lines: Array = []
 var _index := 0
@@ -186,6 +191,8 @@ static func look_of(speaker: String) -> Dictionary:
 		return {}
 	if speaker == "{name}":
 		return Game.session.state.look
+	if OFFSTAGE.has(speaker):
+		return OFFSTAGE[speaker]
 	var people: Array = Cast.HOSTS.values() + Game.catalog.allies.values() + Game.catalog.rivals.values()
 	for whole in [true, false]:
 		for person: Dictionary in people:
@@ -195,8 +202,21 @@ static func look_of(speaker: String) -> Dictionary:
 	return {}
 
 
+## What the neighbour of that name is wearing in the street this dialogue belongs to.
+func _worn_in_street(speaker: String) -> Dictionary:
+	var place := get_parent()
+	while place and speaker != "":
+		for one in place.get_children():
+			if one is Npc and one.npc_name == speaker:
+				return one.model.dressed
+		place = place.get_parent()
+	return {}
+
+
 func _show_face(speaker: String) -> void:
 	var look := look_of(speaker)
+	if look.is_empty():
+		look = _worn_in_street(speaker)
 	_portrait.visible = not look.is_empty()
 	if look.is_empty() or look == _face_look:
 		return

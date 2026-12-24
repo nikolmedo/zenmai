@@ -4,16 +4,24 @@ extends SceneTree
 ## those are one mesh, and only a look at the model finds them.
 ##   tools/shot.sh res://tools/audit_overlaps.gd                 summary by kind; full list in artifacts/overlaps.txt
 ##   tools/shot.sh res://tools/audit_overlaps.gd -- kinds        size and count of every kind
-##   tools/shot.sh res://tools/audit_overlaps.gd -- probe X Z    what is drawn under a point, from the top down
-## "hard" counts what is wrong beyond doubt; the rest is a list to look at (a bollard against a kerb reads as "on a step").
+##   tools/shot.sh res://tools/audit_overlaps.gd -- probe X Z [X Z ...]   what is drawn under each point, from the top down
+##   tools/godot.sh --headless --script res://tools/audit_overlaps.gd -- skyline   far buildings that share ground
+## "hard" counts what is wrong beyond doubt; the rest is a list to look at.
+## Left out by name, because it is how the town is meant to be:
+##   - what is made fast to a prop (a mooring line on a bollard or a cleat, cloths on a lamp) is not in its way;
+##   - a plant is measured from where it is planted, roots and skirts go into the soil and down a slope;
+##   - a bike or a set of pots is put against a wall, and its box is mostly air: only "deep" counts for them.
 
 const DRAWN := 512 ## physics layer of the temporary copy of the drawn city
 const AFLOAT: Array[String] = ["boat", "boat_skiff", "boat_sail", "punt"]
 const HARD: Array[String] = ["inside each other", "over water", "floating", "buried"]
+const LEANT: Array[String] = ["bike", "pots"]
 
 var _items: Array[Dictionary] = []
 var _found: Array[Dictionary] = []
 var _space: PhysicsDirectSpaceState3D
+var _trim: Array[RID] = [] ## bodies of the fine trim: lines, cloths, rails
+var _none: Array[RID] = []
 
 
 func _initialize() -> void:
@@ -21,6 +29,20 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if OS.get_cmdline_user_args().has("skyline"):
+		var grounds := CityGround.far_grounds()
+		var shared := 0
+		var close := 0
+		for i in grounds.size():
+			for j in i:
+				if not CityGround.apart(grounds[i], grounds[j], 0.0):
+					shared += 1
+					print("SHARED %s and %s" % [grounds[i].at.round(), grounds[j].at.round()])
+				elif not CityGround.apart(grounds[i], grounds[j]):
+					close += 1
+		print("skyline blocks=%d towers=%d shared=%d close=%d" % [CityGround.outskirts().size(), CityGround.towers().size(), shared, close])
+		quit(1 if shared + close > 0 else 0)
+		return
 	var world := Node3D.new()
 	root.add_child(world)
 	var city := CityBuilder.new()
@@ -42,8 +64,12 @@ func _run() -> void:
 			var t := node.global_transform * node.multimesh.get_instance_transform(i)
 			var yaw := t.basis.get_euler().y
 			var stand := CityProps.stand(id, t.origin, yaw, t.basis.get_scale().x)
-			_items.append({"kind": id, "at": t.origin, "yaw": yaw, "stand": stand, "low": stand[3], "high": stand[4],
-				"centre": Vector3(stand[0].x, 0, stand[0].y), "half": Vector3(stand[1].x, 0, stand[1].y)})
+			var item := {"kind": id, "at": t.origin, "yaw": yaw, "stand": stand, "low": stand[3], "high": stand[4],
+				"centre": Vector3(stand[0].x, 0, stand[0].y), "half": Vector3(stand[1].x, 0, stand[1].y), "skip": _none}
+			item.fitted = city.fitted.any(func(p: Vector3) -> bool:
+				var off: Vector3 = Basis(Vector3.UP, -yaw) * (p - (item.centre as Vector3))
+				return absf(off.x) < item.half.x + 0.2 and absf(off.z) < item.half.z + 0.2)
+			_items.append(item)
 	if asked.has("kinds"):
 		for id: String in CityProps._built:
 			var size: Vector3 = CityProps._built[id].mesh.get_aabb().size
@@ -73,20 +99,25 @@ func _run() -> void:
 		owner.shape = shape
 		solid.add_child(owner)
 		solid.global_transform = node.global_transform
+		if id.begins_with("Fine"):
+			_trim.append(solid.get_rid())
 	for i in 3:
 		await physics_frame
 	_space = world.get_world_3d().direct_space_state
-	if asked.size() == 3 and asked[0] == "probe":
-		var from := Vector3(float(asked[1]), 60.0, float(asked[2]))
-		for n in 6:
-			var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 80.0, DRAWN))
-			if not hit:
-				break
-			print("PROBE y=%.2f %s" % [hit.position.y, hit.collider.name])
-			from = hit.position + Vector3.DOWN * 0.02
+	if asked.size() >= 3 and asked[0] == "probe":
+		for i in range(1, asked.size() - 1, 2):
+			var from := Vector3(float(asked[i]), 60.0, float(asked[i + 1]))
+			for n in 6:
+				var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 80.0, DRAWN))
+				if not hit:
+					break
+				print("PROBE %s, %s y=%.2f %s" % [asked[i], asked[i + 1], hit.position.y, hit.collider.name])
+				from = hit.position + Vector3.DOWN * 0.02
 		quit()
 		return
 	for item in _items:
+		if item.fitted:
+			item.skip = _trim
 		_against_ground(item)
 		_against_city(item)
 	_against_each_other()
@@ -96,11 +127,11 @@ func _run() -> void:
 
 ## Height of whatever is drawn under a point, or NAN over open water.
 ## A few rays close together, so the gap between two planks does not read as a hole.
-func _floor(at: Vector3, from: float) -> float:
+func _floor(at: Vector3, from: float, skip: Array[RID] = []) -> float:
 	var best := NAN
 	for off: Vector2 in [Vector2.ZERO, Vector2(0.08, 0.03), Vector2(-0.03, 0.08), Vector2(-0.08, -0.03), Vector2(0.03, -0.08)]:
 		var top := Vector3(at.x + off.x, from, at.z + off.y)
-		var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 6.0, DRAWN))
+		var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 6.0, DRAWN, skip))
 		if hit and (is_nan(best) or hit.position.y > best):
 			best = hit.position.y
 	return best
@@ -112,14 +143,15 @@ func _against_ground(item: Dictionary) -> void:
 	var plant: bool = item.stand[5]
 	var half: Vector3 = item.half
 	var turn := Basis(Vector3.UP, item.yaw)
-	var under := _floor(item.centre, item.low + 0.6)
+	var under := _floor(item.centre, maxf(item.low, item.at.y) + 0.6, item.skip)
 	if is_nan(under) or under < -0.6:
 		_note("over water", item, null, 9.0)
 		return
-	var sunk: float = under - item.low
-	if sunk > (0.6 if plant else 0.45): # roots and tufts go into the soil
+	# A plant is measured from where it was planted: its roots reach below that on purpose.
+	var sunk: float = under - (item.at.y if plant else item.low)
+	if sunk > 0.45:
 		_note("buried", item, null, sunk)
-	elif sunk > (0.35 if plant else 0.12):
+	elif sunk > (0.2 if plant else 0.12):
 		_note("sunk", item, null, sunk)
 	elif sunk < -0.15 and not _carried(item):
 		_note("floating", item, null, -sunk)
@@ -128,7 +160,7 @@ func _against_ground(item: Dictionary) -> void:
 	var lowest := under
 	var highest := under
 	for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
-		var h := _floor(item.centre + turn * (corner * half * 0.8), item.low + 0.6)
+		var h := _floor(item.centre + turn * (corner * half * 0.8), item.low + 0.6, item.skip)
 		if is_nan(h) or h < -0.6:
 			_note("edge over water", item, null, 9.0)
 			return
@@ -152,17 +184,25 @@ func _against_city(item: Dictionary) -> void:
 	var rise: float = item.high - item.low
 	var low: float = item.low + minf(0.25, rise * 0.3)
 	var top: float = item.high - minf(0.06, rise * 0.1)
-	if top - low < 0.05:
-		return
-	for shrink: float in [0.5, 0.82]:
+	for shrink: float in ([0.5] if item.kind in LEANT else [0.5, 0.82]):
+		if item.stand[5]:
+			# From the highest ground under it upward: skirts lie on the soil and a slope runs through them.
+			for corner: Vector3 in [Vector3.ZERO, Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
+				var h := _floor(item.centre + Basis(Vector3.UP, item.yaw) * (corner * half * shrink), item.high + 0.3)
+				if not is_nan(h) and h < item.high:
+					low = maxf(low, h + 0.25)
+		if top - low < 0.05:
+			return
 		var shape := BoxShape3D.new()
 		shape.size = Vector3(maxf(half.x * 2.0 * shrink, 0.04), top - low, maxf(half.z * 2.0 * shrink, 0.04))
 		var query := PhysicsShapeQueryParameters3D.new()
 		query.shape = shape
 		query.collision_mask = DRAWN
+		query.exclude = item.skip
 		query.transform = Transform3D(Basis(Vector3.UP, item.yaw), Vector3(item.centre.x, (low + top) * 0.5, item.centre.z))
-		if not _space.intersect_shape(query, 1).is_empty():
-			_note("deep in the city" if shrink < 0.6 else "touches the city", item, null, 1.0 - shrink)
+		var hits := _space.intersect_shape(query, 1)
+		if not hits.is_empty():
+			_note("deep in the city" if shrink < 0.6 else "touches the city", item, null, 1.0 - shrink, hits[0].collider.name)
 			return
 
 
@@ -185,8 +225,8 @@ func _against_each_other() -> void:
 								_note("inside each other", _items[i], _items[j], depth)
 
 
-func _note(what: String, a: Dictionary, b: Variant, amount: float) -> void:
-	_found.append({"what": what, "a": a, "b": b, "amount": amount})
+func _note(what: String, a: Dictionary, b: Variant, amount: float, against := "") -> void:
+	_found.append({"what": what, "a": a, "b": b, "amount": amount, "against": against})
 
 
 func _report() -> void:
@@ -201,7 +241,7 @@ func _report() -> void:
 			groups[key] = []
 		groups[key].append(f)
 		hard += int(f.what in HARD)
-		lines.append("%s | %s | %.2f | %.1f, %.2f, %.1f" % [f.what, " + ".join(kinds), f.amount, f.a.at.x, f.a.at.y, f.a.at.z])
+		lines.append("%s | %s | %.2f | %.1f, %.2f, %.1f | %s" % [f.what, " + ".join(kinds), f.amount, f.a.at.x, f.a.at.y, f.a.at.z, f.against])
 	var file := FileAccess.open("res://artifacts/overlaps.txt", FileAccess.WRITE)
 	file.store_string("\n".join(lines))
 	var keys := groups.keys()

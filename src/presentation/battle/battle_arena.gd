@@ -598,7 +598,7 @@ func _stadium() -> void:
 		for s: float in [-1.0, 1.0]:
 			_banner(k, Transform3D(Basis(Vector3.UP, -TAU * i / 6.0), Vector3.ZERO).translated_local(Vector3(s * 6.4, 7.3, -15.6)), (i + int(s > 0.0) * 2) % 4)
 	_add(k)
-	for i in 6:
+	for i in [0, 2, 4]: # one straight ahead and one over each shoulder: a screen at every sixth was cut by the frame
 		_screen(i)
 	_skyline(0.0, TAU, 24, 120.0, 200.0)
 	var seats: Array[Transform3D] = []
@@ -842,6 +842,10 @@ func set_score(names: Array, ratios: Array, message: String) -> void:
 		board.left.text = names[0]
 		board.right.text = names[1]
 		board.middle.text = message
+		for side: String in ["left", "right"]: # a long name shrinks before it reaches the emblem
+			var text: Label3D = board[side]
+			var wide := text.font.get_string_size(text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, text.font_size).x
+			text.pixel_size = minf(0.0078, 3.1 / maxf(wide, 1.0))
 		for team in 2:
 			var bar: MeshInstance3D = board[team]
 			var k := maxf(ratios[team], 0.01)
