@@ -4,6 +4,12 @@ extends RefCounted
 
 const GEAR_RYO := 30
 const GEAR_PRIZES := {10: "shirasagi_head", 20: "kitsune_arm_r", 30: "namazu_torso"}
+## A street rival proposes one of these each duel, in turn. Story duels bring their own in the quest step.
+## How many turns count as quick depends on the rival: its "pace", measured with the AI on both sides.
+const STREET_CHALLENGES: Array[Dictionary] = [{"kind": "breaks", "value": 2}, {"kind": "intact"}, {"kind": "turns", "value": 8}]
+## Extra share of the prize for meeting the challenge, and for the first win over each street rival.
+const CHALLENGE_BONUS := 0.3
+const FIRST_WIN_BONUS := 0.5
 
 var catalog: Catalog
 var state: GameState
@@ -14,6 +20,9 @@ func _init(content: Catalog, loaded: GameState = null) -> void:
 	catalog = content
 	state = loaded if loaded else GameState.new()
 	quests = QuestLog.new(catalog, state)
+	if loaded:
+		# A save from an older version meets the stories added since.
+		quests.refresh()
 
 
 static func start_new(content: Catalog, name: String, look: Dictionary, kokoro_id: String, starter: String) -> GameSession:
@@ -215,18 +224,47 @@ static func bot_loadout(bot: Dictionary, label: String, level: int) -> Dictionar
 	return {"label": label, "parts": items, "kokoro": {"id": bot.kokoro, "level": clampi(level, 1, 15)}}
 
 
+## The optional feat of a duel: {kind, value}, empty when there is none. See Battle.meets.
+func challenge_for(rival_id: String) -> Dictionary:
+	for id in quests.active():
+		var step := quests.step(id)
+		if step.get("rival", "") == rival_id and step.has("challenge"):
+			return step.challenge
+	var rival: Dictionary = catalog.rivals[rival_id]
+	if rival.street:
+		var feat := STREET_CHALLENGES[state.wins.get(rival_id, 0) % STREET_CHALLENGES.size()]
+		return feat.merged({"value": int(rival.pace)}, true) if feat.kind == "turns" and rival.has("pace") else feat
+	return {}
+
+
+## What a rival says before a duel: someone you have already beaten remembers it.
+func greeting(rival_id: String) -> String:
+	var rival: Dictionary = catalog.rivals[rival_id]
+	return rival.rematch if state.wins.get(rival_id, 0) > 0 and rival.has("rematch") else rival.intro
+
+
 ## Applies damage, experience and rewards. Returns a report for the results screen.
 func finish_battle(rival_id: String, battle: Battle) -> Dictionary:
 	var won := battle.winner() == 0
 	var me := battle.fighters[0]
+	var tip := {} if won else _tip(rival_id, battle)
 	for slot in Catalog.SLOTS:
 		state.equipped_part(slot).damage = me.parts[slot].max_hp - me.parts[slot].hp
-	var reward: Dictionary = catalog.rivals[rival_id].reward
+	var rival: Dictionary = catalog.rivals[rival_id]
+	var reward: Dictionary = rival.reward
+	var challenge := challenge_for(rival_id)
+	var first: bool = won and rival.street and state.wins.get(rival_id, 0) == 0
 	var share := 1.0 if won else 0.25
-	if won and catalog.rivals[rival_id].street:
+	if won and rival.street:
 		share += 0.08 * mini(state.wins.get(rival_id, 0), 8)
+	if first:
+		share += FIRST_WIN_BONUS
+	if battle.meets(challenge):
+		share += CHALLENGE_BONUS
 	var xp := roundi(reward.xp * share)
-	var report := {"won": won, "xp": xp, "ryo": 0, "parts": [], "kokoros": [], "levels": {}}
+	var report := {"won": won, "xp": xp, "ryo": 0, "parts": [], "kokoros": [], "levels": {}, "first": first, "tip": tip}
+	if not challenge.is_empty():
+		report.challenge = challenge.merged({"met": battle.meets(challenge)})
 	report.levels.trainer = Progression.gain(state.trainer, "trainer", xp)
 	report.levels.kokoro = Progression.gain(state.kokoro(), "kokoro", xp)
 	for slot in Catalog.SLOTS:
@@ -240,6 +278,24 @@ func finish_battle(rival_id: String, battle: Battle) -> Dictionary:
 			report.spoil = spoil
 		_grant({"ryo": report.ryo, "parts": reward.get("parts", []) + ([spoil] if spoil != "" else []), "kokoros": reward.get("kokoros", [])}, report)
 	return report
+
+
+## What to try next after a defeat, from the most to the least specific: {kind, ...}.
+## repair: went in damaged · element: no attack of the kind that beats the rival's armor · level · aim.
+func _tip(rival_id: String, battle: Battle) -> Dictionary:
+	for slot in Catalog.SLOTS:
+		var item := state.equipped_part(slot)
+		if int(item.damage) * 3 > part_max_hp(item):
+			return {"kind": "repair"}
+	var foe: Fighter = battle.fighters.filter(func(f: Fighter) -> bool: return f.team == 1)[0]
+	var weak: Variant = Battle.BEATS.find_key(foe.element())
+	if weak != null and not ["arm_r", "arm_l"].any(func(slot: String) -> bool:
+			return catalog.parts[state.equipped_part(slot).id].action.get("element", "") == weak):
+		return {"kind": "element", "element": weak, "family": catalog.parts[foe.parts.torso.data.id].family_name}
+	var level: int = catalog.rivals[rival_id].bots.reduce(func(best: int, bot: Dictionary) -> int: return maxi(best, rival_level(rival_id, bot)), 1)
+	if level > state.trainer.level:
+		return {"kind": "level", "level": level}
+	return {"kind": "aim"}
 
 
 ## Street custom: the winner keeps one part they broke, if it is new for them. The torso is never taken.

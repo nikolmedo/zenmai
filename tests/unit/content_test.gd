@@ -39,3 +39,42 @@ func _check_reward(reward: Dictionary, owner: String) -> void:
 		check(catalog.kokoros.has(id), "%s kokoro %s" % [owner, id])
 	for id in reward.get("clothes", []):
 		check(catalog.clothes.has(id), "%s clothes %s" % [owner, id])
+
+
+func test_every_rival_has_a_face_and_something_to_say() -> void:
+	for id in catalog.rivals:
+		var rival: Dictionary = catalog.rivals[id]
+		check(rival.get("look", {}).has("hair"), "%s has no look" % id)
+		for key in ["intro", "defeat", "victory"]:
+			check(rival.get(key, "") != "", "%s has no %s line" % [id, key])
+		check(rival.has("rematch") == rival.street, "%s: a rematch line is for street duels" % id)
+		check(not rival.street or int(rival.get("pace", 0)) >= 4, "%s: no pace for its quick-win feat" % id)
+
+
+func test_quest_steps_can_be_played() -> void:
+	var points: Array = JournalScreen.PLACES.keys()
+	for id in catalog.quests:
+		var quest: Dictionary = catalog.quests[id]
+		check(not quest.steps.is_empty(), id)
+		for step: Dictionary in quest.steps:
+			check(step.kind in ["talk", "battle", "find", "beat", "deliver"], "%s: unknown step %s" % [id, step.kind])
+			check(step.get("point", "") in points, "%s: nowhere called %s" % [id, step.get("point", "")])
+			check(step.get("objective", "") != "", "%s: a step without objective" % id)
+			match step.kind:
+				"deliver":
+					check(step.get("from", "") in points and step.from != step.point, "%s: parcel from %s" % [id, step.get("from", "")])
+					check(step.get("seconds", 0) > 0 and step.has("pickup") and not step.get("hurry", []).is_empty(), "%s: parcel details" % id)
+				"find":
+					check(int(step.gears) <= GearHunt.SPOTS.size() and not step.get("waiting", []).is_empty(), "%s: gears" % id)
+				"beat":
+					check(step.rivals.all(func(rival: String) -> bool: return catalog.rivals.has(rival) and catalog.rivals[rival].street), "%s: duels owed are street duels" % id)
+					check(int(step.get("count", 1)) <= step.rivals.size() and not step.get("waiting", []).is_empty(), "%s: duels owed" % id)
+			if step.has("challenge"):
+				check(step.kind == "battle" and step.challenge.kind in ["breaks", "intact", "turns", "team", "gentle"], "%s: feat %s" % [id, step.challenge])
+				check(step.challenge.kind != "team" or catalog.rivals[step.rival].team, "%s: a team feat needs a team duel" % id)
+				check(step.challenge.kind not in ["breaks", "turns"] or int(step.challenge.get("value", 0)) > 0, "%s: feat without a number" % id)
+			for scene in ["lines", "waiting", "hurry"]:
+				for line: Array in step.get(scene, []):
+					check(line.size() == 2 or (line.size() == 3 and catalog.quests.has(line[2])), "%s: line %s" % [id, line])
+			if step.has("choice"):
+				check(step.choice.options.size() >= 2 and step.choice.options.all(func(option: Dictionary) -> bool: return not option.lines.is_empty()), "%s: choice" % id)

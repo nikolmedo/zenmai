@@ -9,12 +9,15 @@ const RAM := {"id": "ram", "name": "Headbutt", "kind": "strike", "cost": 0, "val
 ## Points of accuracy each target slot adds or takes. The torso also hides behind every arm that still works.
 const AIM := {"head": -6.0, "torso": 0.0, "arm_r": 5.0, "arm_l": 5.0, "legs": -4.0}
 const COVER := 12.0
+const SHIELD := 0.25 ## share of a kokoro strike at the torso that every working arm takes away
 ## Share of a turn a fighter loses when one of its parts breaks.
 const STAGGER := 0.5
 const NEEDS_TARGET := ["attack", "drain", "strike", "mark"]
 
 var fighters: Array[Fighter] = []
 var time := 0.0
+var turns := {} ## fighter id -> actions taken so far
+var broken := {} ## fighter id -> parts it lost in this duel, the torso aside
 var _rng := RandomNumberGenerator.new()
 
 
@@ -117,6 +120,34 @@ func break_effect(target: Fighter, slot: String) -> String:
 		"legs": "Half speed and no dodging"}.get(slot, "Loses this attack and exposes the torso")
 
 
+## Parts a whole team has lost since the duel began.
+func parts_lost(team: int) -> int:
+	var total := 0
+	for f in fighters:
+		total += broken.get(f.id, 0) if f.team == team else 0
+	return total
+
+
+## Whether the first team won the way a duel challenge asks: {kind, value}.
+## breaks: rival parts broken · intact: the lead karakuri lost none · turns: its actions · team: nobody fell.
+func meets(challenge: Dictionary) -> bool:
+	if winner() != 0:
+		return false
+	var lead: Fighter = fighters[0]
+	match challenge.get("kind", ""):
+		"breaks":
+			return parts_lost(1) >= int(challenge.value)
+		"gentle":
+			return parts_lost(1) == 0
+		"intact":
+			return broken.get(lead.id, 0) == 0
+		"turns":
+			return turns.get(lead.id, 0) <= int(challenge.value)
+		"team":
+			return living(0).size() == fighters.filter(func(f: Fighter): return f.team == 0).size()
+	return false
+
+
 static func element_factor(attack: String, defence: String) -> float:
 	if BEATS.get(attack, "") == defence:
 		return 1.35
@@ -124,12 +155,20 @@ static func element_factor(attack: String, defence: String) -> float:
 
 
 ## Average damage of one hit, used by the preview and the AI.
-func expected_hit(actor: Fighter, target: Fighter, action: Dictionary) -> float:
+## How much of a blow reaches that part. A kokoro strike never misses, so the arms that would
+## have made it miss the torso take part of it instead.
+func exposure(target: Fighter, action: Dictionary, slot: String) -> float:
+	if slot != "torso" or action.kind not in ["strike", "strike_all"]:
+		return 1.0
+	return 1.0 - SHIELD * ["arm_r", "arm_l"].filter(func(arm: String) -> bool: return target.works(arm)).size()
+
+
+func expected_hit(actor: Fighter, target: Fighter, action: Dictionary, slot := "") -> float:
 	var level: int = actor.parts[action.slot].level if action.has("slot") else actor.kokoro_level
 	var power: float = action.power if action.has("power") else action.value
 	return power * actor.vigor * Progression.part_factor(level) * (1.0 + actor.modifier("power")) \
 		* (1.0 + actor.boost) * (1.0 + target.mark) * (1.0 - target.guard) \
-		* element_factor(action.get("element", ""), target.element())
+		* element_factor(action.get("element", ""), target.element()) * exposure(target, action, slot)
 
 
 ## Resolves an action and returns the events the presentation should play, in order.
@@ -144,6 +183,7 @@ func perform(actor: Fighter, action_id: String, target: Fighter = null, slot := 
 	if action.kind in NEEDS_TARGET and (target == null or not target.alive() or target.team == actor.team):
 		return events
 	actor.winding -= action.cost
+	turns[actor.id] = turns.get(actor.id, 0) + 1
 	events.append({"type": "action", "actor": actor.id, "action": action, "target": target.id if target else actor.id})
 	var value: float = action.get("value", action.get("power", 0))
 	var team := living(actor.team)
@@ -156,9 +196,11 @@ func perform(actor: Fighter, action_id: String, target: Fighter = null, slot := 
 			for foe in foes:
 				_attack(actor, foe, "torso", action, events)
 		"drain":
-			if action.has("slot"):
-				_attack(actor, target, slot, action, events)
-			_drain(actor, target, int(value) if action.has("effect") else 2, events)
+			# A draining arm has to connect first; a kokoro reaches the spring without touching.
+			if not action.has("slot"):
+				_drain(actor, target, int(value), events)
+			elif _attack(actor, target, slot, action, events):
+				_drain(actor, target, 2, events)
 		"drain_all":
 			for foe in foes:
 				_drain(actor, foe, int(value), events)
@@ -203,21 +245,26 @@ func perform(actor: Fighter, action_id: String, target: Fighter = null, slot := 
 	return events
 
 
-func _attack(actor: Fighter, target: Fighter, slot: String, action: Dictionary, events: Array[Dictionary]) -> void:
+## Returns whether any blow landed. A mark waits on its target until one does.
+func _attack(actor: Fighter, target: Fighter, slot: String, action: Dictionary, events: Array[Dictionary]) -> bool:
+	var landed := false
 	for i in int(action.get("hits", 1)):
 		if not target.alive():
-			return
+			break
 		if _rng.randf() > (0.9 if action.kind == "strike_all" else hit_chance(actor, target, action, slot)):
 			events.append({"type": "miss", "target": target.id})
 			continue
-		var amount := maxi(1, roundi(expected_hit(actor, target, action) * _rng.randf_range(0.9, 1.1)))
+		landed = true
 		var aimed := slot if target.works(slot) else "torso"
+		var amount := maxi(1, roundi(expected_hit(actor, target, action, aimed) * _rng.randf_range(0.9, 1.1)))
 		var before := events.size()
 		_damage(target, aimed, amount, element_factor(action.get("element", ""), target.element()), events)
 		if target.alive() and events.slice(before).any(func(e): return e.type == "break"):
 			_wind(actor, 2, events)
 			target.next_time += 100.0 / target.speed() * STAGGER
-	target.mark = 0.0
+	if landed:
+		target.mark = 0.0
+	return landed
 
 
 func _damage(target: Fighter, slot: String, amount: int, factor: float, events: Array[Dictionary]) -> void:
@@ -230,7 +277,9 @@ func _damage(target: Fighter, slot: String, amount: int, factor: float, events: 
 	events.append({"type": "break", "target": target.id, "slot": slot})
 	if slot == "torso":
 		events.append({"type": "defeat", "target": target.id})
-	elif amount - dealt > 1:
+		return
+	broken[target.id] = broken.get(target.id, 0) + 1
+	if amount - dealt > 1:
 		_damage(target, "torso", (amount - dealt) / 2, factor, events)
 
 

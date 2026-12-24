@@ -125,8 +125,8 @@ func drop_banner() -> void:
 		_banner = null
 
 
-## Rival's card with the line they say before the duel.
-func introduce(rival: Dictionary) -> void:
+## Rival's card with the line they say before the duel, and the challenge they propose if there is one.
+func introduce(rival: Dictionary, challenge := {}, greeting := "") -> void:
 	var plate := UiTheme.panel({"pad": Vector2(38, 24)})
 	var column := UiTheme.box(true, 6)
 	plate.add_child(column)
@@ -137,9 +137,14 @@ func introduce(rival: Dictionary) -> void:
 	row.add_child(role)
 	column.add_child(row)
 	column.add_child(UiTheme.rule())
-	var line := UiTheme.paragraph("«%s»" % I18n.text(rival.intro), 25)
+	var line := UiTheme.paragraph("«%s»" % I18n.text(greeting if greeting != "" else rival.intro), 25)
 	line.custom_minimum_size = Vector2(780, 72)
 	column.add_child(line)
+	if not challenge.is_empty():
+		var dare := UiTheme.box(false, 10)
+		dare.add_child(UiIcon.make("flag", 24, UiTheme.AMBER))
+		dare.add_child(UiTheme.label(I18n.text("Challenge: %s") % challenge_text(challenge), 20, UiTheme.AMBER, "bold"))
+		column.add_child(dare)
 	_show_banner(plate, Control.PRESET_CENTER_BOTTOM, 60)
 
 
@@ -364,6 +369,24 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # --- Words ---
+
+## A duel challenge as the end of the sentence "Challenge: ...". See Battle.meets.
+static func challenge_text(challenge: Dictionary) -> String:
+	match challenge.get("kind", ""):
+		"breaks":
+			if int(challenge.value) == 1:
+				return I18n.text("break a rival part before the torso")
+			return I18n.text("break %d rival parts before the torso") % challenge.value
+		"gentle":
+			return I18n.text("win breaking nothing but the torso")
+		"intact":
+			return I18n.text("win without losing a part")
+		"turns":
+			return I18n.text("win within %d of your turns") % challenge.value
+		"team":
+			return I18n.text("win with all three karakuri standing")
+	return ""
+
 
 static func _origin(actor: Fighter, action: Dictionary) -> String:
 	if action.id == "wind":

@@ -70,10 +70,11 @@ func _battle_done(report: Dictionary, rival_id: String, quest_id: String) -> voi
 	_current = _explore
 	add_child(_explore)
 	_explore.resume()
-	if report.won:
-		await _explore.say([[Game.catalog.rivals[rival_id].name, Game.catalog.rivals[rival_id].defeat]])
+	var rival: Dictionary = Game.catalog.rivals[rival_id]
+	if report.won or rival.has("victory"):
+		await _explore.say([[rival.name, rival.defeat if report.won else rival.victory]])
 	if report.won and quest_id != "":
-		_explore.complete_step(quest_id)
+		await _explore.complete_step(quest_id)
 	else:
 		Game.autosave()
 	await _explore.offer_autosave()

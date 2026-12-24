@@ -33,7 +33,7 @@ var _body := StaticBody3D.new() ## props bring colliders; a duel has no use for 
 static func kind_for(rival_id: String) -> String:
 	if rival_id.begins_with("cup_"):
 		return "stadium"
-	return {"silents_pier": "dock", "silents_shrine": "shrine", "lighthouse": "lighthouse"}.get(rival_id, "plaza")
+	return {"silents_pier": "dock", "collector": "dock", "silents_shrine": "shrine", "lighthouse": "lighthouse", "aya": "lighthouse"}.get(rival_id, "plaza")
 
 
 func build(kind: String) -> void:

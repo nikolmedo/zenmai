@@ -77,8 +77,17 @@ func _show_entry(entry: Dictionary) -> void:
 		var step := game.quests.step(entry.key)
 		if step.has("point"):
 			column.add_child(UiTheme.label(UiTheme.t("Place: %s") % UiTheme.t(PLACES.get(step.point, "Around the city")), 20, UiTheme.TEXT, "bold"))
+		if step.kind in ["find", "beat"] and not game.quests.ready(entry.key):
+			var count := game.quests.progress(entry.key)
+			column.add_child(UiTheme.label(UiTheme.t("Progress: %d of %d") % [count[0], count[1]], 20, UiTheme.TEXT, "bold"))
+		if step.has("challenge"):
+			column.add_child(UiTheme.paragraph(UiTheme.t("Challenge: %s") % BattleUi.challenge_text(step.challenge), 20, UiTheme.AMBER))
 		if not game.quests.level_met(entry.key):
 			column.add_child(UiTheme.paragraph(UiTheme.t("Better reach artisan level %d first. A couple of street duels will do.") % step.min_level, 20, UiTheme.DANGER))
+	elif quest.has("page"):
+		column.add_child(UiTheme.rule())
+		column.add_child(UiTheme.label("Aya's page", 19, UiTheme.AMBER, "bold"))
+		column.add_child(UiTheme.paragraph("«%s»" % UiTheme.t(quest.page), 21, UiTheme.TEXT))
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(gap)

@@ -402,17 +402,21 @@ func _story(game: Node, main: Node, _city: Node) -> void:
 		_expect(game.session.quests.is_active(id), "does not activate " + id)
 		await _quest(game, main, id)
 	Engine.time_scale = 1.0
+	# The duels took the city off the stage while it was still filling: everybody comes all the same.
+	await _until_full(main._explore)
 	await _shot("story_%s" % args[2])
 
 
 func _quest(game: Node, main: Node, id: String) -> void:
-	var limit := Time.get_ticks_msec() + 30000
+	var limit: int = Time.get_ticks_msec() + 30000 + 8000 * game.catalog.quests[id].steps.size()
 	var fights := 0
 	while not game.session.quests.is_done(id) and Time.get_ticks_msec() < limit:
 		var city: Node = main._explore
 		if main._current != city:
 			if not main._current.autopilot:
 				fights += 1
+				if fights > 1 and fights <= 8:
+					limit += 12000 # a duel lost is asked for again: the errand is not stuck yet
 				main._current.autopilot = true
 				main._current.pace = 5.0
 			await _press("ui_accept") # results screen
@@ -422,14 +426,40 @@ func _quest(game: Node, main: Node, id: String) -> void:
 			var step: Dictionary = game.session.quests.step(id)
 			if step.is_empty():
 				break
-			_gear_up(game, step)
+			var owed: Array = step.get("rivals", []).map(func(rival: String) -> int: return int(game.catalog.rivals[rival].bots[0].level))
+			_gear_up(game, step if owed.is_empty() else {"min_level": owed.max()})
 			for i in int(step.get("gears", 0)):
 				game.session.collect_gear(i)
+			for rival: String in step.get("rivals", []):
+				# One street duel per errand is played for real; the others are taken as won.
+				var count: Array = game.session.quests.progress(id)
+				if count[1] - count[0] > 1 and game.session.state.wins.get(rival, 0) == 0:
+					game.session.state.wins[rival] = 1
+			if step.kind == "beat" and not game.session.quests.ready(id) and fights == 0:
+				await _owed_duel_on_the_map(game, city, id)
 			city.player.place(city.city.point(game.session.quests.place(id)))
 			await create_timer(0.6).timeout
 			await _press("interact")
 	_expect(game.session.quests.is_done(id), "%s is never completed" % id)
 	print("quest ", id, " duels=", fights)
+
+
+## A duel owed waits where the rival stands, away from every named place: the guide and the map have to find it.
+func _owed_duel_on_the_map(game: Node, city: Node, id: String) -> void:
+	game.session.track_quest(id)
+	city.player.place(city.city.point("plaza"))
+	await create_timer(1.2).timeout
+	await _press("map")
+	await create_timer(1.2).timeout
+	var map: Node = city._screen
+	_expect(map != null and map._rows.has("quest:" + id), "the map does not show the duel owed by " + id)
+	if map != null:
+		map.choose("quest:" + id)
+		await create_timer(0.6).timeout
+		_expect(map.map.route.size() > 1, "the map finds no way to the duel owed by " + id)
+		await _shot("owed_" + id)
+		map.close()
+		await create_timer(1.2).timeout
 
 
 ## Stands in for the street duels and shopping a player does between chapters.

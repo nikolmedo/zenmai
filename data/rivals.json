@@ -2,6 +2,9 @@
  "street_01": {
   "name": "Nao",
   "title": "Courier",
+  "victory": "Delivered! Sign here, please.",
+  "rematch": "You again? I've shaved ten seconds off my route since.",
+  "pace": 10,
   "bots": [
    {
     "families": {
@@ -39,6 +42,9 @@
  "street_02": {
   "name": "Goro",
   "title": "Fisherman",
+  "victory": "This one I'm not throwing back.",
+  "rematch": "I changed the bait. Let's see if you bite twice.",
+  "pace": 12,
   "bots": [
    {
     "families": {
@@ -76,6 +82,9 @@
  "street_03": {
   "name": "Yui",
   "title": "Student",
+  "victory": "I won! Wait until the whole class hears.",
+  "rematch": "This time I practiced through lunch as well.",
+  "pace": 7,
   "bots": [
    {
     "families": {
@@ -113,6 +122,9 @@
  "street_04": {
   "name": "Kenta",
   "title": "Baker's Apprentice",
+  "victory": "Golden and crisp. Just right.",
+  "rematch": "The second batch always comes out better.",
+  "pace": 12,
   "bots": [
    {
     "families": {
@@ -150,6 +162,9 @@
  "street_05": {
   "name": "Mika",
   "title": "Photographer",
+  "victory": "Perfect shot. I'm framing this one.",
+  "rematch": "Same pose as last time? I've adjusted my focus.",
+  "pace": 9,
   "bots": [
    {
     "families": {
@@ -187,6 +202,9 @@
  "street_06": {
   "name": "Daichi",
   "title": "Bricklayer",
+  "victory": "Solid work. That will stand a hundred years.",
+  "rematch": "I bricked up that door. Find another way in.",
+  "pace": 11,
   "bots": [
    {
     "families": {
@@ -224,6 +242,9 @@
  "street_07": {
   "name": "Hana",
   "title": "Florist",
+  "victory": "Don't wilt. Come back when you've had some sun.",
+  "rematch": "The flowers asked for an encore.",
+  "pace": 6,
   "bots": [
    {
     "families": {
@@ -261,6 +282,9 @@
  "street_08": {
   "name": "Ryo",
   "title": "Guitarist",
+  "victory": "And that was the solo. Thank you, Shiokaze!",
+  "rematch": "I rehearsed the chorus. From the top.",
+  "pace": 6,
   "bots": [
    {
     "families": {
@@ -298,6 +322,9 @@
  "street_09": {
   "name": "Mrs. Ume",
   "title": "Undefeated Retiree",
+  "victory": "There, there. Forty years and one day.",
+  "rematch": "Losing was so refreshing. Let me see if I can do it again.",
+  "pace": 12,
   "bots": [
    {
     "families": {
@@ -335,6 +362,9 @@
  "street_10": {
   "name": "Leo",
   "title": "Tourist",
+  "victory": "I won? Is that normal? Somebody take a picture!",
+  "rematch": "I read the manual on the ferry. All of it!",
+  "pace": 12,
   "bots": [
    {
     "families": {
@@ -367,11 +397,14 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.65
+  "vigor": 0.55
  },
  "street_11": {
   "name": "Kaede",
   "title": "Street Performer",
+  "victory": "Curtain. You may throw the flowers now.",
+  "rematch": "The sequel. Bigger budget, same villain: you.",
+  "pace": 6,
   "bots": [
    {
     "families": {
@@ -409,6 +442,9 @@
  "street_12": {
   "name": "Tetsu",
   "title": "Dockworker",
+  "victory": "Stowed and tied down. Next crate.",
+  "rematch": "I've been lifting heavier since you came by.",
+  "pace": 14,
   "bots": [
    {
     "families": {
@@ -441,11 +477,12 @@
   },
   "street": true,
   "team": false,
-  "vigor": 0.55
+  "vigor": 0.65
  },
  "tutorial": {
   "name": "Grandma Hisa",
   "title": "Clockmaker",
+  "victory": "Again. A heart learns more from the second try.",
   "bots": [
    {
     "families": {
@@ -483,6 +520,7 @@
  "cup_1": {
   "name": "Pipo Asada",
   "title": "High Tide Cup, Round 1",
+  "victory": "And the crowd goes boom! Thank you, thank you!",
   "bots": [
    {
     "families": {
@@ -520,6 +558,7 @@
  "cup_2": {
   "name": "Sister Seiran",
   "title": "High Tide Cup, Round 2",
+  "victory": "The leaves fall and the broom waits. Come back when you are ready.",
   "bots": [
    {
     "families": {
@@ -557,6 +596,7 @@
  "cup_3": {
   "name": "Sora Ibuki",
   "title": "High Tide Cup, Quarterfinal",
+  "victory": "Exactly as written. Page fourteen, if you want to check.",
   "bots": [
    {
     "families": {
@@ -597,6 +637,7 @@
  "cup_4": {
   "name": "Master Dorobo",
   "title": "High Tide Cup, Semifinal",
+  "victory": "I'll keep the win. It's the one thing I ever took fairly.",
   "bots": [
    {
     "families": {
@@ -634,6 +675,7 @@
  "cup_5": {
   "name": "Kagami Enjo",
   "title": "High Tide Cup, Final",
+  "victory": "Rest. It is all I ever offered anyone.",
   "bots": [
    {
     "families": {
@@ -669,11 +711,12 @@
   },
   "street": false,
   "team": false,
-  "vigor": 0.55
+  "vigor": 0.7
  },
  "silents_pier": {
   "name": "Perpetua Crew",
   "title": "Pier 7",
+  "victory": "Back in the crates, all of you. And you, back to the street.",
   "bots": [
    {
     "families": {
@@ -736,6 +779,7 @@
  "silents_shrine": {
   "name": "Foreman Muro",
   "title": "Perpetua",
+  "victory": "Noted: obstacle removed. Resume digging.",
   "bots": [
    {
     "families": {
@@ -798,6 +842,7 @@
  "lighthouse": {
   "name": "Silent Guard",
   "title": "Beacon",
+  "victory": "...tock.",
   "bots": [
    {
     "families": {
@@ -855,11 +900,12 @@
   },
   "street": false,
   "team": true,
-  "vigor": 0.5
+  "vigor": 0.62
  },
  "cats": {
   "name": "Alley Gang",
   "title": "Three Wise Guys",
+  "victory": "Alley law says: try again tomorrow.",
   "bots": [
    {
     "families": {
@@ -918,5 +964,248 @@
   "street": false,
   "team": true,
   "vigor": 0.95
+ },
+ "ume_true": {
+  "name": "Mrs. Ume",
+  "title": "No Longer Holding Back",
+  "victory": "Thirty to go, then. I'll put the kettle on.",
+  "bots": [
+   {
+    "families": {
+     "head": "komainu",
+     "torso": "komainu",
+     "arm_r": "komainu",
+     "arm_l": "shirasagi",
+     "legs": "komainu"
+    },
+    "kokoro": "lantern",
+    "level": 13
+   }
+  ],
+  "reward": {
+   "ryo": 1200,
+   "xp": 420,
+   "parts": [
+    "komainu_arm_r"
+   ]
+  },
+  "intro": "Your mother tried thirty-one times. Take your time, sweetheart.",
+  "defeat": "Two defeats in one year. Hisa, your family is ruining my record.",
+  "look_of": "street_09",
+  "street": false,
+  "team": false,
+  "vigor": 1.2
+ },
+ "collector": {
+  "name": "The Collector",
+  "title": "Perpetua Recoveries",
+  "victory": "Paid in full. Have a quiet day.",
+  "bots": [
+   {
+    "families": {
+     "head": "silent",
+     "torso": "kitsune",
+     "arm_r": "silent",
+     "arm_l": "silent",
+     "legs": "kitsune"
+    },
+    "kokoro": "shadow",
+    "level": 13
+   }
+  ],
+  "reward": {
+   "ryo": 2000,
+   "xp": 560,
+   "parts": [
+    "silent_head"
+   ]
+  },
+  "intro": "Mr. Dorobo signed a return clause. He returns, or I collect.",
+  "defeat": "I'll file this as uncollectable. That's a first.",
+  "look": {
+   "skin": "e8c9a8",
+   "hair": "buzz",
+   "hair_color": "2a2a30",
+   "top_color": "1f2440",
+   "bottom_color": "34405c",
+   "shoes_color": "3a3a48",
+   "top": "uniform",
+   "hat": "none",
+   "accessory": "glasses",
+   "build": "adult"
+  },
+  "street": false,
+  "team": false,
+  "vigor": 0.62
+ },
+ "stray_silent": {
+  "name": "Waking Silent",
+  "title": "Winding Clinic",
+  "victory": "...",
+  "bots": [
+   {
+    "families": {
+     "head": "silent",
+     "torso": "silent",
+     "arm_r": "silent",
+     "arm_l": "silent",
+     "legs": "silent"
+    },
+    "kokoro": "echo",
+    "level": 13
+   }
+  ],
+  "reward": {
+   "ryo": 800,
+   "xp": 520
+  },
+  "intro": "t... t...!",
+  "defeat": "...tick.",
+  "look": {
+   "skin": "b57b50",
+   "hair": "ponytail",
+   "hair_color": "1f1f26",
+   "top_color": "f6ead2",
+   "bottom_color": "2f9fa8",
+   "shoes_color": "3a3a48",
+   "top": "haori",
+   "hat": "none",
+   "accessory": "glasses",
+   "build": "adult"
+  },
+  "street": false,
+  "team": false,
+  "vigor": 0.65
+ },
+ "recruiters": {
+  "name": "Perpetua Recruiters",
+  "title": "Free Hearts",
+  "victory": "Next in line, please. No winding required.",
+  "bots": [
+   {
+    "families": {
+     "head": "silent",
+     "torso": "namazu",
+     "arm_r": "silent",
+     "arm_l": "silent",
+     "legs": "silent"
+    },
+    "kokoro": "rock",
+    "level": 15
+   },
+   {
+    "families": {
+     "head": "silent",
+     "torso": "silent",
+     "arm_r": "silent",
+     "arm_l": "silent",
+     "legs": "silent"
+    },
+    "kokoro": "shadow",
+    "level": 14
+   },
+   {
+    "families": {
+     "head": "kitsune",
+     "torso": "silent",
+     "arm_r": "kitsune",
+     "arm_l": "silent",
+     "legs": "kitsune"
+    },
+    "kokoro": "echo",
+    "level": 14
+   }
+  ],
+  "reward": {
+   "ryo": 2600,
+   "xp": 700,
+   "parts": [
+    "silent_torso"
+   ]
+  },
+  "intro": "Why stand in line for a clock? Take a free heart and forget about winding.",
+  "defeat": "The offer still stands! From a safe distance.",
+  "look": {
+   "skin": "e8c9a8",
+   "hair": "short",
+   "hair_color": "2a2a30",
+   "top_color": "1f2440",
+   "bottom_color": "34405c",
+   "shoes_color": "3a3a48",
+   "top": "uniform",
+   "hat": "cap",
+   "accessory": "none",
+   "build": "adult"
+  },
+  "street": false,
+  "team": true,
+  "vigor": 0.55
+ },
+ "aya": {
+  "name": "Aya",
+  "title": "Clockmaker of the Lighthouse",
+  "victory": "Again tomorrow. I have ten years of dinners to make up for, and this counts.",
+  "bots": [
+   {
+    "families": {
+     "head": "kitsune",
+     "torso": "komainu",
+     "arm_r": "shirasagi",
+     "arm_l": "namazu",
+     "legs": "tsubame"
+    },
+    "kokoro": "bell",
+    "level": 18
+   }
+  ],
+  "reward": {
+   "ryo": 3500,
+   "xp": 900
+  },
+  "intro": "Ten years counting turns. Let me count yours.",
+  "defeat": "You let it breathe. Who taught you that? ...Oh.",
+  "look": {
+   "skin": "f0c8a0",
+   "hair": "long",
+   "hair_color": "4a3328",
+   "top_color": "2f8f96",
+   "bottom_color": "34405c",
+   "shoes_color": "3a3a48",
+   "top": "blazer",
+   "hat": "none",
+   "accessory": "scarf",
+   "build": "adult"
+  },
+  "street": false,
+  "team": false,
+  "vigor": 0.9
+ },
+ "cup_encore": {
+  "name": "Sora Ibuki",
+  "title": "Exhibition Match",
+  "victory": "It worked. I have no idea why. Fascinating.",
+  "bots": [
+   {
+    "families": {
+     "head": "shirasagi",
+     "torso": "kitsune",
+     "arm_r": "shirasagi",
+     "arm_l": "shirasagi",
+     "legs": "shirasagi"
+    },
+    "kokoro": "echo",
+    "level": 17
+   }
+  ],
+  "reward": {
+   "ryo": 3000,
+   "xp": 800
+  },
+  "intro": "New notebook. The first page says: stop predicting, start watching.",
+  "defeat": "Lance laughed again. I'm starting to think it laughs at me.",
+  "look_of": "cup_3",
+  "street": false,
+  "team": false,
+  "vigor": 0.86
  }
 }

@@ -101,6 +101,8 @@ func _section(title: String) -> void:
 
 
 func _entry(entry: Dictionary) -> void:
+	if not points.has(entry.point):
+		return
 	var spot: Vector3 = points[entry.point]
 	entry.at = Vector2(spot.x, spot.z)
 	_entries.append(entry)

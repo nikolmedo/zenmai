@@ -146,8 +146,9 @@ func test_clinic_repairs() -> void:
 
 func test_journal_follows() -> void:
 	var game := _start()
-	for i in 4:
-		game.advance_quest(game.state.tracked)
+	for i in 12:
+		if game.quests.active().size() < 2:
+			game.advance_quest(game.state.tracked)
 	var journal := JournalScreen.new()
 	journal.prepare()
 	var other: Array = _keys(journal).filter(func(id: String) -> bool: return id != game.state.tracked)

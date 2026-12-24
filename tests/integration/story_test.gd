@@ -2,6 +2,13 @@ extends TestCase
 ## Walks every quest to the end through the public use cases.
 
 
+func _win(game: GameSession, rival: String, seed_value: int) -> bool:
+	var battle := game.create_battle(rival, seed_value)
+	for foe in battle.living(1):
+		foe.parts.torso.hp = 0
+	return game.finish_battle(rival, battle).won
+
+
 func test_whole_story_completes() -> void:
 	var game := session()
 	var guard := 0
@@ -12,10 +19,20 @@ func test_whole_story_completes() -> void:
 			game.state.trainer.level = maxi(game.state.trainer.level, step.get("min_level", 1))
 			check(game.quests.level_met(id), id)
 			if step.kind == "battle":
-				var battle := game.create_battle(step.rival, guard)
-				for foe in battle.living(1):
-					foe.parts.torso.hp = 0
-				check(game.finish_battle(step.rival, battle).won, step.rival)
+				check(_win(game, step.rival, guard), step.rival)
+			if step.kind == "beat":
+				for rival: String in step.rivals:
+					if not game.quests.ready(id):
+						check(_win(game, rival, guard), rival)
+			if step.kind == "find":
+				for number in int(step.gears):
+					game.collect_gear(number)
+			if step.kind in ["find", "beat"]:
+				check(game.quests.ready(id), "%s cannot be handed in" % id)
+			if step.kind == "deliver":
+				equal(game.quests.place(id), step.from, id)
+				game.quests.start_delivery(id)
+				equal(game.quests.place(id), step.point, id)
 			game.advance_quest(id)
 	for id in catalog.quests:
 		check(game.quests.is_done(id), "%s not finished" % id)

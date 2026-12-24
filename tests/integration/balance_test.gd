@@ -1,10 +1,17 @@
 extends TestCase
 ## Plays battles with the AI on both sides to catch stalls and unfair difficulty.
 
-## rival -> trainer level the story asks for
-const GATES := {"tutorial": 1, "cup_1": 2, "silents_pier": 3, "cup_2": 5, "cats": 5, "cup_3": 8,
-	"silents_shrine": 9, "cup_4": 11, "lighthouse": 14, "cup_5": 16}
 const SHOP_SETS := {1: ["tsubame", "kamado", "hanabi"], 2: ["shirasagi", "komainu"], 3: ["kitsune", "namazu"]}
+
+
+## rival -> trainer level its quest asks for, so a duel added to the story is measured without being listed here
+func gates() -> Dictionary:
+	var found := {}
+	for quest: Dictionary in catalog.quests.values():
+		for step: Dictionary in quest.steps:
+			if step.kind == "battle":
+				found[step.rival] = int(step.get("min_level", 1))
+	return found
 
 
 ## Win rate with gear the shop sells at that level, averaged over the available sets.
@@ -34,16 +41,18 @@ func rate(rival: String, trainer_level: int, family: String, rounds: int, vigor 
 func test_opening_is_friendly_for_every_starter() -> void:
 	for family in Catalog.STARTERS:
 		for rival in ["tutorial", "cup_1"]:
-			var value := rate(rival, GATES[rival], family, 30)
+			var value := rate(rival, gates()[rival], family, 30)
 			print("  %s against %s: %d %%" % [family, rival, value * 100])
 			check(value >= 0.6, "%s against %s wins %.2f" % [family, rival, value])
 
 
 func test_story_battles_are_fair() -> void:
-	for rival in GATES:
+	var levels := gates()
+	check(levels.size() >= 16, "quests lost their duels")
+	for rival: String in levels:
 		var best := 0.0
-		for family in SHOP_SETS[Catalog.shop_tier(GATES[rival])]:
-			best = maxf(best, rate(rival, GATES[rival], family, 18))
+		for family in SHOP_SETS[Catalog.shop_tier(levels[rival])]:
+			best = maxf(best, rate(rival, levels[rival], family, 18))
 		print("  %s: %d %%" % [rival, best * 100])
 		check(best >= 0.5, "%s is too hard (%.2f)" % [rival, best])
 

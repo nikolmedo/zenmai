@@ -6,7 +6,9 @@ extends RefCounted
 ## Returns {action, target, slot}. `skill` from 0 (clumsy) to 1 (sharp).
 static func choose(battle: Battle, actor: Fighter, rng: RandomNumberGenerator, skill := 0.7) -> Dictionary:
 	var best := {"action": "wind", "target": null, "slot": "torso"}
-	var best_score := 9.0 if actor.winding < 3 else 3.0
+	var need := _cheapest_blow(battle, actor)
+	# A spring too slack for any blow comes first: guarding on it forever would stall the duel.
+	var best_score := 20.0 if actor.winding < need else (9.0 if actor.winding < 3 else 3.0)
 	for action in battle.actions(actor):
 		if not action.usable or action.kind == "wind":
 			continue
@@ -20,11 +22,21 @@ static func choose(battle: Battle, actor: Fighter, rng: RandomNumberGenerator, s
 						best_score = score
 						best = {"action": action.id, "target": foe, "slot": slot}
 		else:
-			var score := _support(battle, actor, action) + rng.randf() * 18.0 * (1.0 - skill)
+			var score := _support(battle, actor, action, need) + rng.randf() * 18.0 * (1.0 - skill)
 			if score > best_score:
 				best_score = score
 				best = {"action": action.id, "target": null, "slot": "torso"}
 	return best
+
+
+## Winding the cheapest attack still available costs.
+static func _cheapest_blow(battle: Battle, actor: Fighter) -> int:
+	var need := 99
+	for action in battle.actions(actor):
+		var blow: bool = action.kind in ["attack", "strike", "strike_all"] or (action.kind == "drain" and action.has("slot"))
+		if blow and (not action.has("slot") or actor.works(action.slot)):
+			need = mini(need, int(action.cost))
+	return need
 
 
 static func _offence(battle: Battle, actor: Fighter, foe: Fighter, slot: String, action: Dictionary) -> float:
@@ -32,7 +44,7 @@ static func _offence(battle: Battle, actor: Fighter, foe: Fighter, slot: String,
 		return 14.0 if foe.mark == 0.0 else 0.0
 	if action.kind == "drain" and not action.has("slot"):
 		return 4.0 + mini(foe.winding, int(action.value)) * 4.0
-	var damage: float = battle.expected_hit(actor, foe, action) * action.get("hits", 1) * battle.hit_chance(actor, foe, action, slot)
+	var damage: float = battle.expected_hit(actor, foe, action, slot) * action.get("hits", 1) * battle.hit_chance(actor, foe, action, slot)
 	var hp: float = foe.parts[slot].hp
 	var score := minf(damage, hp) * (1.15 if slot == "torso" else 0.8)
 	if damage >= hp:
@@ -41,7 +53,7 @@ static func _offence(battle: Battle, actor: Fighter, foe: Fighter, slot: String,
 	return score - action.cost * 3.0 + (12.0 if actor.winding >= 6 else 0.0)
 
 
-static func _support(battle: Battle, actor: Fighter, action: Dictionary) -> float:
+static func _support(battle: Battle, actor: Fighter, action: Dictionary, need: int) -> float:
 	var value: float = action.get("value", action.get("power", 0))
 	var team := battle.living(actor.team)
 	var foes := battle.living(1 - actor.team)
@@ -51,7 +63,8 @@ static func _support(battle: Battle, actor: Fighter, action: Dictionary) -> floa
 		"repair_team":
 			return value * 0.6 * team.filter(func(f): return f.total_ratio() < 0.75).size()
 		"guard", "guard_self":
-			return 15.0 if actor.total_ratio() < 0.5 and actor.guard == 0.0 else 5.0
+			# Worth it when hurt, as long as the next turn can still hit back.
+			return 15.0 if actor.total_ratio() < 0.5 and actor.winding - int(action.cost) + 1 >= need else 2.0
 		"guard_team":
 			return 7.0 * team.size()
 		"boost", "focus":

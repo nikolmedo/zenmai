@@ -116,3 +116,87 @@ func test_disarmed_robot_can_still_ram() -> void:
 		me.parts[slot].hp = 0
 	me.winding = 0
 	check(not battle.perform(me, "ram", battle.fighters[1]).is_empty(), "rams when unarmed")
+
+
+func test_draining_arm_only_steals_when_the_blow_lands() -> void:
+	var seen := {}
+	for seed_value in 60:
+		var game := session()
+		game.equip(game.state.add_part("kitsune_arm_l").uid)
+		var battle := game.create_battle("street_01", seed_value)
+		var me := battle.fighters[0]
+		var foe := battle.fighters[1]
+		me.parts.head.hp = 0
+		me.winding = 4
+		foe.winding = 4
+		var missed := battle.perform(me, "arm_l", foe, "legs").any(func(e): return e.type == "miss")
+		seen[missed] = true
+		equal(foe.winding, 4 if missed else 2, "seed %d" % seed_value)
+	equal(seen.size(), 2, "needs a hit and a miss to prove it")
+
+
+func test_a_mark_waits_for_the_blow_that_lands() -> void:
+	var seen := {}
+	for seed_value in 60:
+		var battle := _duel(seed_value)
+		var me := battle.fighters[0]
+		var foe := battle.fighters[1]
+		me.parts.head.hp = 0
+		me.winding = 6
+		foe.mark = 0.4
+		var missed := battle.perform(me, "arm_r", foe, "head").any(func(e): return e.type == "miss")
+		seen[missed] = true
+		equal(foe.mark, 0.4 if missed else 0.0, "seed %d" % seed_value)
+	equal(seen.size(), 2, "needs a hit and a miss to prove it")
+
+
+func test_working_arms_take_part_of_a_kokoro_strike() -> void:
+	var loadout := session().loadout().duplicate(true)
+	loadout.kokoro = {"id": "ember", "level": 5}
+	var battle := Battle.new(catalog, [loadout], [session("kamado", "dew").loadout()], 3)
+	var me := battle.fighters[0]
+	var foe := battle.fighters[1]
+	var strike: Dictionary = battle.actions(me).filter(func(a): return a.kind == "strike")[0]
+	var blow: Dictionary = battle.actions(me).filter(func(a): return a.kind == "attack")[0]
+	var open := battle.expected_hit(me, foe, strike, "arm_r")
+	check(is_equal_approx(battle.expected_hit(me, foe, strike, "torso"), open * 0.5), "two arms take half")
+	check(is_equal_approx(battle.expected_hit(me, foe, blow, "torso"), battle.expected_hit(me, foe, blow, "arm_r")), "a part's blow is only harder to land")
+	foe.parts.arm_r.hp = 0
+	check(is_equal_approx(battle.expected_hit(me, foe, strike, "torso"), open * 0.75), "one arm takes a quarter")
+	foe.parts.arm_l.hp = 0
+	check(is_equal_approx(battle.expected_hit(me, foe, strike, "torso"), open), "no arms, no cover")
+
+
+func test_feats_are_judged_from_the_duel() -> void:
+	var battle := _duel()
+	var me := battle.fighters[0]
+	var foe := battle.fighters[1]
+	check(not battle.meets({"kind": "intact"}), "a duel that is not won meets nothing")
+	for slot in ["arm_r", "torso"]:
+		foe.parts[slot].hp = 1
+		for i in 40:
+			if not foe.works(slot):
+				break
+			me.winding = 6
+			battle.perform(me, "arm_r", foe, slot)
+	equal(battle.winner(), 0)
+	check(battle.meets({"kind": "breaks", "value": 1}), "one part was broken")
+	check(not battle.meets({"kind": "breaks", "value": 2}), "only one part was broken")
+	check(not battle.meets({"kind": "gentle"}), "an arm was broken")
+	check(battle.meets({"kind": "intact"}), "nothing of mine broke")
+	check(battle.meets({"kind": "team"}), "nobody fell")
+	check(battle.meets({"kind": "turns", "value": battle.turns[me.id]}), "took exactly that many turns")
+	check(not battle.meets({"kind": "turns", "value": battle.turns[me.id] - 1}), "one turn too many")
+	check(not battle.meets({}), "no feat, nothing to meet")
+
+
+func test_ai_winds_up_instead_of_guarding_forever() -> void:
+	var battle := _duel()
+	var rng := RandomNumberGenerator.new()
+	for fighter in battle.fighters:
+		fighter.winding = 0
+		for slot in Catalog.SLOTS:
+			fighter.parts[slot].hp = maxi(1, fighter.parts[slot].max_hp / 3)
+	var actor := battle.next_actor()
+	actor.winding = 1
+	equal(BattleAI.choose(battle, actor, rng, 1.0).action, "wind")
