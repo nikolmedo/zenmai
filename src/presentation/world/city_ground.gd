@@ -461,6 +461,14 @@ func _quay_stair(k: CityMesh, t: Transform3D) -> void:
 	k.kind = CityMesh.STONE
 
 
+## Piles of a pier: how far the first stands from the quay, the gap to the next, how many to a side and how far
+## in from the edge of the deck. Boats alongside make fast to them.
+const PILE_FIRST := 0.6
+const PILE_GAP := 3.8
+const PILES := 7
+const PILE_INSET := 0.2
+
+
 ## Timber pier: planks on stringers and cross-braced bents. The deck stays clear; fittings keep to its rim,
 ## which the invisible walls hold out of reach.
 func _pier(k: CityMesh, pier: Rect2) -> void:
@@ -477,12 +485,12 @@ func _pier(k: CityMesh, pier: Rect2) -> void:
 		k.box(t, 0, -0.12, i * 0.5 + 0.25, pier.size.x + (tone % 3) * 0.05, 0.18, 0.46, CityMesh.shade(Color("c08a5c"), (tone - 3) * 0.05))
 	for x: float in [-half + 0.5, 0.0, half - 0.5]:
 		k.box(t, x, -0.42, long / 2, 0.24, 0.3, long, CityMesh.shade(timber, -0.1))
-	for i in 7:
-		var z := 0.6 + i * 3.8
+	for i in PILES:
+		var z := PILE_FIRST + i * PILE_GAP
 		k.box(t, 0, -0.7, z, pier.size.x + 0.5, 0.28, 0.3, timber)
 		k.cylinder(t.translated(Vector3(0, -2.4, z)), 0.2, 0.2, 1.7, 6, wet, false, timber)
 		for s: float in [-1.0, 1.0]:
-			var pile := t.translated(Vector3(s * (half - 0.2), 0, z))
+			var pile := t.translated(Vector3(s * (half - PILE_INSET), 0, z))
 			k.cylinder(pile.translated(Vector3(0, -2.4, 0)), 0.27, 0.26, 1.3, 7, wet, false)
 			k.cylinder(pile.translated(Vector3(0, -1.1, 0)), 0.24, 0.22, 1.86, 7, CityMesh.shade(timber, -0.15), false, timber)
 			k.cylinder(pile.translated(Vector3(0, 0.76, 0)), 0.27, 0.0, 0.2, 7, Color("d8d2c4"))
@@ -492,7 +500,7 @@ func _pier(k: CityMesh, pier: Rect2) -> void:
 				for q in 2:
 					f.cylinder(pile.translated(Vector3(0, 0.24 + q * 0.08, 0)), 0.27, 0.235, 0.08, 7, Color("cdb488"), false)
 			k.strut(t * Vector3(-s * (half - 0.2), -2.2, z + s * 0.17), t * Vector3(s * (half - 0.2), -0.7, z + s * 0.17), 0.1, 0.18, CityMesh.shade(timber, 0.06))
-			if i == 6:
+			if i == PILES - 1:
 				continue
 			# A kerb timber, a fender pile and a tyre or cleat for every bay.
 			k.box(t, s * (half - 0.12), 0.06, z + 1.9, 0.2, 0.22, 3.2, Color("a87750"))
@@ -569,7 +577,38 @@ static func land_y(q: Vector2) -> float:
 	return CityLayout.hill_y(q)
 
 
+## Air kept between two buildings of the skyline, so each reads as a building of its own.
+const FAR_GAP := 3.0
+
+
+## Whether two grounds, each a centre, a size and a heading, stand `FAR_GAP` clear of each other.
+static func apart(a: Dictionary, b: Dictionary, gap := FAR_GAP) -> bool:
+	for heading: float in [a.yaw, b.yaw]:
+		for axis: Vector2 in [Vector2(cos(heading), -sin(heading)), Vector2(sin(heading), cos(heading))]:
+			var reach := gap
+			for g: Dictionary in [a, b]:
+				reach += absf(axis.dot(Vector2(cos(g.yaw), -sin(g.yaw)))) * g.size.x / 2 + absf(axis.dot(Vector2(sin(g.yaw), cos(g.yaw)))) * g.size.y / 2
+			if absf(axis.dot(b.at - a.at)) > reach:
+				return true
+	return false
+
+
+## Ground every building of the skyline keeps, fins, bands and annexes included: centre, size and heading.
+static func far_grounds() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for b in outskirts():
+		out.append(_block_ground(b))
+	for t in towers():
+		out.append(t.ground)
+	return out
+
+
+static func _block_ground(b: Dictionary) -> Dictionary:
+	return {"at": b.at, "size": Vector2(b.size.x + 0.4, b.size.z + 0.8), "yaw": b.yaw}
+
+
 ## Mid-rise blocks between the last street and the towers: position, size (x, height, z) and heading.
+## One that would share ground with an earlier block moves out along its heading until it stands clear.
 static func outskirts() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var rng := RandomNumberGenerator.new()
@@ -578,22 +617,36 @@ static func outskirts() -> Array[Dictionary]:
 		var a := lerpf(-PI - 0.42, 0.42, (i + rng.randf_range(0.2, 0.8)) / 84.0)
 		var dir := Vector2(cos(a), sin(a))
 		var rim := minf(141.0 / maxf(absf(dir.x), 0.01), 101.0 / maxf(absf(dir.y), 0.01))
-		var p := dir * (rim + (i % 3) * 13.0 + rng.randf_range(0.0, 5.0))
+		var reach := rim + (i % 3) * 13.0 + rng.randf_range(0.0, 5.0)
 		var size := Vector3(rng.randf_range(12.0, 19.0), rng.randi_range(6, 10) * 3.4, rng.randf_range(10.0, 14.0))
-		var line := Geometry2D.get_closest_point_to_segment(p, Vector2(-34, -72), Vector2(-66, -106))
-		if Rect2(-14, -140, 68, 80).has_point(p) or absf(p.x - CityRail.LINE_X) < 18.0 and p.y < -60.0 or line.distance_to(p) < 17.0 or p.y > 62.0:
+		if not _block_site(dir * reach):
 			continue
-		out.append({"at": p, "size": size, "yaw": 0.0 if absf(dir.y) > 0.6 else PI / 2, "tint": rng.randi() % 6})
+		var block := {"at": dir * reach, "size": size, "yaw": 0.0 if absf(dir.y) > 0.6 else PI / 2, "tint": rng.randi() % 6}
+		for back in 6:
+			block.at = dir * (reach + back * 8.0)
+			var ground := _block_ground(block)
+			if _block_site(block.at) and out.all(func(other: Dictionary) -> bool: return apart(ground, _block_ground(other))):
+				out.append(block)
+				break
 	return out
 
 
-## Towers on the slopes and mid-rise blocks before them: they close the street axes and fade into haze.
-func uptown(k: CityMesh) -> void:
+## The shrine hill, the viaduct, the cable line and the bay stay free of blocks.
+static func _block_site(p: Vector2) -> bool:
+	var line := Geometry2D.get_closest_point_to_segment(p, Vector2(-34, -72), Vector2(-66, -106))
+	return not (Rect2(-14, -140, 68, 80).has_point(p) or absf(p.x - CityRail.LINE_X) < 18.0 and p.y < -60.0 or line.distance_to(p) < 17.0 or p.y > 62.0)
+
+
+## Towers on the slopes: number in the row (it picks their dress), position, width, height, depth, heading and
+## the ground they keep. One that would stand in a block of the outskirts or in an earlier tower moves further
+## up the slope until it stands clear.
+static func towers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var grounds: Array[Dictionary] = []
+	for b in outskirts():
+		grounds.append(_block_ground(b))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = CityLayout.SEED + 21
-	var tints: Array[Color] = [Color("bcc4c6"), Color("cdc6ba"), Color("a3b2ba"), Color("c2bab0")]
-	var deep: Array[Color] = [Color("7d95a6"), Color("a98d78"), Color("6f8c9c"), Color("8d8f9c")]
-	var signs: Array[Color] = [Color("ff7a5c"), Color("35c6cf"), Color("ffb83d"), Color("f2f6f4"), Color("d9608f")]
 	for i in 46:
 		var a := lerpf(-PI - 0.32, 0.32, (i + rng.randf_range(0.1, 0.9)) / 46.0)
 		var far := rng.randf_range(185.0, 285.0)
@@ -607,8 +660,31 @@ func uptown(k: CityMesh) -> void:
 		# A gap in the towers lets the summit close the canal's vista.
 		if absf(a - RANGE_PEAK) < 0.13:
 			continue
-		var y := CityLayout.hill_y(p) - 5.0
-		var t := Transform3D(Basis(Vector3.UP, roundf(a / 0.4) * 0.4), Vector3(p.x, y, p.y))
+		var yaw := roundf(a / 0.4) * 0.4
+		for back in 6:
+			p = Vector2(cos(a) * 1.05, sin(a)) * (far + back * 12.0)
+			# A third of them carry an annex on one side; the others only fins and bands a little proud of the walls.
+			var ground := {"at": p, "size": Vector2(w + 1.2, d + 1.4), "yaw": yaw}
+			if i % 3 == 0:
+				ground = {"at": p + Vector2(cos(yaw), -sin(yaw)) * (w * 0.185 - 0.125), "size": Vector2(w * 1.37 + 0.25, d + 1.4), "yaw": yaw}
+			if grounds.all(func(other: Dictionary) -> bool: return apart(ground, other)):
+				grounds.append(ground)
+				out.append({"i": i, "at": p, "w": w, "h": h, "d": d, "yaw": yaw, "ground": ground})
+				break
+	return out
+
+
+## Towers on the slopes and mid-rise blocks before them: they close the street axes and fade into haze.
+func uptown(k: CityMesh) -> void:
+	var tints: Array[Color] = [Color("bcc4c6"), Color("cdc6ba"), Color("a3b2ba"), Color("c2bab0")]
+	var deep: Array[Color] = [Color("7d95a6"), Color("a98d78"), Color("6f8c9c"), Color("8d8f9c")]
+	var signs: Array[Color] = [Color("ff7a5c"), Color("35c6cf"), Color("ffb83d"), Color("f2f6f4"), Color("d9608f")]
+	for tower in towers():
+		var i: int = tower.i
+		var w: float = tower.w
+		var h: float = tower.h
+		var d: float = tower.d
+		var t := Transform3D(Basis(Vector3.UP, tower.yaw), Vector3(tower.at.x, CityLayout.hill_y(tower.at) - 5.0, tower.at.y))
 		var c := tints[i % 4]
 		var dark := deep[(i + i / 4) % 4]
 		k.walls(t, 0, 0, 0, w, h, d, c, c, CityMesh.TOWER)

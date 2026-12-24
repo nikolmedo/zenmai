@@ -81,14 +81,78 @@ func _landmarks() -> void:
 		_city.solid_box(s + Vector3(x, 5, 20.0), Vector3(2.6, 10, 6.6))
 	for x: float in [-19.2, 19.2]:
 		_city.solid_box(s + Vector3(x, 2, 22.8), Vector3(0.6, 4, 0.6))
-	var l := CityLayout.LIGHTHOUSE
-	for i in 4:
-		_city.solid_box(l + Vector3(0, 6, 0), Vector3(8.6, 12, 20.4), Basis(Vector3.UP, TAU * i / 8))
-	_city.solid_box(l + Vector3(0, 1, -9.4), Vector3(5, 2, 3.4))
+	_lighthouse(CityLayout.LIGHTHOUSE)
 	var c := CityLayout.CABLE[0]
-	_city.solid_box(Vector3(c.x, 3, c.z), Vector3(15.2, 6, 11.2))
+	_station(Vector3(c.x, 0, c.z))
 	for i in range(1, CityLayout.CABLE.size() - 1):
 		_city.solid_box(Vector3(CityLayout.CABLE[i].x, 4, CityLayout.CABLE[i].z), Vector3(1.6, 8, 1.6))
+
+
+## The clock tower on the point: the shaft, both tiers of its stone foot and the stair up to the door, which is
+## walked like any other. Each round is a ring of boxes with sixteen sides.
+func _lighthouse(at: Vector3) -> void:
+	for ring: Vector2 in [Vector2(6.9, 12.0), Vector2(8.7, 1.6), Vector2(10.1, 0.96)]: # how far each face is, how high
+		for i in 8:
+			_city.solid_box(at + Vector3(0, ring.y / 2, 0), Vector3(ring.x * 2 * tan(PI / 16), ring.y, ring.x * 2), Basis(Vector3.UP, TAU * i / 16))
+	# The porch with its door, out to the front of the sill.
+	_city.solid_box(at + Vector3(0, 4.3, -7.15), Vector3(4.4, 5.4, 2.7))
+	var steps := CityLandmarks.LIGHTHOUSE_STEPS
+	# Near the door the drawn faces collide too (see _match_drawn), the fronts of the steps among them: the ramp
+	# lies on their noses, a finger above, and the landing takes it where it arrives.
+	var top := CityLandmarks.LIGHTHOUSE_RISE * 5 + 0.03
+	var a := at + Vector3(0, 0, steps[5] - 0.4)
+	var b := at + Vector3(0, top, steps[1])
+	var z := (b - a).normalized()
+	var up := z.cross(Vector3.RIGHT)
+	_city.solid_box((a + b) / 2 - up * 0.15, Vector3(5.0, 0.3, a.distance_to(b)), Basis(Vector3.RIGHT, up, z))
+	_city.solid_box(at + Vector3(0, top / 2, (steps[0] + steps[1]) / 2), Vector3(5.0, top, steps[0] - steps[1]))
+	# The cheeks at both ends of the stair, level beside the landing and sloping down with the steps.
+	for s: float in [-1.0, 1.0]:
+		_city.solid_box(at + Vector3(s * 2.67, 0.95, -9.35), Vector3(0.38, 1.9, 0.7))
+		var c := at + Vector3(s * 2.67, 1.9, -9.7)
+		var d := at + Vector3(s * 2.67, 0.55, -11.25)
+		var along := (d - c).normalized()
+		var over := Vector3.RIGHT.cross(along)
+		_city.solid_box((c + d) / 2 - over * 0.5, Vector3(0.38, 1.0, c.distance_to(d)), Basis(Vector3.RIGHT, over, -along))
+
+
+## The cable-car station: its hall, the slab of the deck, the stair up its flank and walls where the rails are.
+## People reach the gallery on the east of the deck and no further: the cabins turn beyond its barrier.
+func _station(at: Vector3) -> void:
+	var deck := CityLandmarks.DECK_Y
+	var foot := CityLandmarks.STAIR_FOOT
+	var top := CityLandmarks.STAIR_TOP
+	var end := top + CityLandmarks.STAIR_HEAD
+	var run := (top - foot - CityLandmarks.STAIR_REST) / 2
+	var x0 := CityLandmarks.STAIR_IN
+	var x1 := x0 + CityLandmarks.STAIR_W
+	var mid := (x0 + x1) / 2
+	var bar := CityLandmarks.GALLERY_X
+	_city.solid_box(at + Vector3(0, (deck - 0.4) / 2, 0), Vector3(15.2, deck - 0.4, 11.2))
+	_city.solid_box(at + Vector3(0, deck - 0.2, 0), Vector3(16.4, 0.4, 12.6))
+	_city.solid_box(at + Vector3(0, deck + 2.5, 0), Vector3(1.6, 5, 1.6))
+	# Each ramp runs through the middle of its treads, half a tread before the drawn flight.
+	var tread := run / 16
+	for flight: Vector2 in [Vector2(foot, 0), Vector2(top - run, deck / 2)]:
+		var a := at + Vector3(mid, flight.y, flight.x - tread / 2)
+		var b := a + Vector3(0, deck / 2, run)
+		var z := (b - a).normalized()
+		var up := z.cross(Vector3.RIGHT)
+		_city.solid_box((a + b) / 2 - up * 0.15, Vector3(x1 - x0, 0.3, a.distance_to(b)), Basis(Vector3.RIGHT, up, z))
+	_city.solid_box(at + Vector3(mid, deck / 2 - 0.15, foot + run + CityLandmarks.STAIR_REST / 2 - tread / 4), Vector3(x1 - x0, 0.3, CityLandmarks.STAIR_REST + tread / 2))
+	_city.solid_box(at + Vector3(mid, deck - 0.15, (top + end) / 2 - tread / 4), Vector3(x1 - x0, 0.3, end - top + tread / 2))
+	# Both parapets and the end wall, tall enough that nobody jumps them.
+	var tall := deck + 3.7
+	_city.solid_box(at + Vector3(x1 - 0.08, tall / 2, (foot + end) / 2), Vector3(0.16, tall, end - foot))
+	_city.solid_box(at + Vector3(x0 + 0.08, tall / 2, (foot + top) / 2), Vector3(0.16, tall, top - foot))
+	_city.solid_box(at + Vector3(mid, tall / 2, end - 0.08), Vector3(x1 - x0, tall, 0.16))
+	# Rails of the gallery: east with its gap for the stair, both ends, and the barrier before the cabins.
+	for wall: Array in [[Vector2(7.2, -5.2), Vector2(7.2, top)], [Vector2(7.2, top), Vector2(x0, top)], [Vector2(7.2, end), Vector2(x0, end)],
+			[Vector2(bar, -5.2), Vector2(7.2, -5.2)], [Vector2(bar, 5.2), Vector2(7.2, 5.2)], [Vector2(bar, -5.2), Vector2(bar, 5.2)]]:
+		var a: Vector2 = wall[0]
+		var b: Vector2 = wall[1]
+		var size := Vector3(absf(b.x - a.x) + 0.16, 3.7, absf(b.y - a.y) + 0.16)
+		_city.solid_box(at + Vector3((a.x + b.x) / 2, deck + 1.85, (a.y + b.y) / 2), size)
 
 
 func _bridges() -> void:

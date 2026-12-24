@@ -2,6 +2,10 @@ class_name UiBrowse
 extends UiScreen
 ## Shared layout of the workshop and the shops: grid of items on the left, robot in the middle, detail on the right.
 
+const LOWEST := 170.0 ## height of a tile below which its picture is too small
+const SHELF := 572.0
+const CHIP_GAP := 6.0
+
 var tabs: UiTabs
 var stage: UiStage
 var detail: UiDetail
@@ -63,25 +67,25 @@ func _build() -> void:
 	body.get_parent().move_child(tabs, body.get_index())
 	var shelf := UiTheme.panel({"pad": Vector2(12, 14)})
 	shelf.name = "shelf"
-	shelf.custom_minimum_size.x = 572
+	shelf.custom_minimum_size.x = SHELF
 	body.add_child(shelf)
 	var shelf_column := UiTheme.box(true, 6)
 	shelf.add_child(shelf_column)
-	# The family chips wrap onto a second line rather than run off the shelf.
 	_filter_row = MarginContainer.new()
 	for side in ["left", "top", "bottom", "right"]:
 		_filter_row.add_theme_constant_override("margin_" + side, 6)
 	shelf_column.add_child(_filter_row)
-	_filters = HFlowContainer.new()
+	_filters = HFlowContainer.new() # wraps only if the narrowest chips still run off the shelf
 	_filters.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for axis in ["h_separation", "v_separation"]:
-		_filters.add_theme_constant_override(axis, 8)
+		_filters.add_theme_constant_override(axis, int(CHIP_GAP))
 	_filter_row.add_child(_filters)
 	_scroll = ScrollContainer.new()
 	_scroll.follow_focus = true
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shelf_column.add_child(_scroll)
+	_scroll.resized.connect(_fit_rows)
 	# Room for the focus ring and the scroll bar.
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -149,6 +153,7 @@ func rebuild(keep: Variant = null) -> void:
 		card.focus_entered.connect(_reveal_ring.bind(_cards.size()), CONNECT_DEFERRED)
 		list.add_child(card)
 		_cards.append(card)
+	_fit_rows()
 	if _entries.is_empty():
 		var note := UiTheme.paragraph(_empty_text(), 21, UiTheme.SOFT)
 		list.add_child(note)
@@ -165,6 +170,20 @@ func rebuild(keep: Variant = null) -> void:
 		UiFx.quiet = true
 		_cards[target].grab_focus()
 		UiFx.quiet = false
+
+
+## When the list scrolls, its tiles shrink just enough for the last row in view to be whole.
+func _fit_rows() -> void:
+	if _entries.is_empty() or not _entries[0].card.get("tile", false):
+		return
+	var gap := float(list.get_theme_constant("v_separation"))
+	var room := _scroll.size.y - 16.0 + gap
+	var rows := ceili(_cards.size() / float(list.columns))
+	var tall := UiCard.TILE.y
+	if rows * (tall + gap) > room and room > LOWEST + gap:
+		tall = minf(tall, floorf(room / floorf(room / (LOWEST + gap)) - gap))
+	for card in _cards:
+		card.custom_minimum_size.y = tall
 
 
 ## follow_focus stops at the card's edge, which would clip the ring around it.
@@ -198,16 +217,32 @@ func _filtered(entries: Array) -> Array:
 			var chip := UiButton.make("All" if id == "" else names[id], filter_by.bind(id))
 			chip.sound = "move"
 			chip.set_meta("family", id)
-			chip.custom_minimum_size = Vector2(64, 36)
-			chip.add_theme_font_size_override("font_size", 16)
+			chip.custom_minimum_size = Vector2(0, 36)
 			_filters.add_child(chip)
+	# Every family shares one row: less air inside the chips first, then a smaller letter.
+	var points := 16
+	var air := _chip_air(points)
+	while air < 5.0 and points > 14:
+		points -= 1
+		air = _chip_air(points)
+	air = clampf(air, 4.0, 13.0)
 	for chip in _filters.get_children():
+		chip.add_theme_font_size_override("font_size", points)
 		var on: bool = chip.get_meta("family") == _family
 		for state in ["normal", "hover", "pressed"]:
-			chip.add_theme_stylebox_override(state, UiNotch.make({"fill": UiTheme.CYAN if on else Color(UiTheme.DEEP, 0.5), "notch": 7.0, "pad": Vector2(13, 4)}))
+			chip.add_theme_stylebox_override(state, UiNotch.make({"fill": UiTheme.CYAN if on else Color(UiTheme.DEEP, 0.5), "notch": 7.0, "pad": Vector2(air, 4)}))
 		for ink in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 			chip.add_theme_color_override(ink, UiTheme.DEEP if on else UiTheme.TEXT)
 	return entries.filter(func(entry: Dictionary) -> bool: return _family == "" or entry.card.get("family", "") == _family)
+
+
+## Margin left at each side of the words when the chips fill the width of the shelf.
+func _chip_air(points: int) -> float:
+	var room := SHELF - 24.0 - 12.0 # the paddings of the shelf and of the row
+	var chips := _filters.get_children()
+	for chip: Button in chips:
+		room -= ceilf(UiTheme.bold_font().get_string_size(chip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x) + CHIP_GAP
+	return floorf((room + CHIP_GAP) / (2.0 * chips.size()))
 
 
 func filter_by(family: String) -> void:

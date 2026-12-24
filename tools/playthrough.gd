@@ -1,6 +1,6 @@
 extends SceneTree
 ## Drives the real game scenes and saves screenshots. Parts can run in parallel:
-## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield [es]
+## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb [es] [1600x900]
 
 var _errors := 0
 var _tag := ""
@@ -30,6 +30,12 @@ func _initialize() -> void:
 	var started := Time.get_ticks_msec()
 	await main.enter_city()
 	print("city_ms=", Time.get_ticks_msec() - started)
+	for arg in args: # after the game has set its own window
+		var sides := arg.split("x")
+		if sides.size() == 2 and sides[0].is_valid_int() and sides[1].is_valid_int():
+			root.mode = Window.MODE_WINDOWED
+			root.size = Vector2i(int(sides[0]), int(sides[1]))
+			await process_frame
 	await create_timer(0.3).timeout
 	await call("_" + part, game, main, main._explore)
 	_finish(part)
@@ -50,6 +56,112 @@ func _walk(_game: Node, _main: Node, city: Node) -> void:
 		city.companion.snap()
 		await _shot(point, 20)
 		_expect(city.player.global_position.distance_to(spot.origin) < 1.5, "the player does not stand at " + point)
+
+
+## The stair of the cable-car station takes the player up to its gallery and back down, and the barrier before
+## the cabins holds even against a jump.
+## Up the steps of the clock tower to its door, and back down to the grass.
+func _lighthouse_steps(city: Node) -> void:
+	var tower := CityLayout.LIGHTHOUSE
+	var landing := CityLandmarks.LIGHTHOUSE_RISE * 5
+	Input.action_release("move_forward")
+	city.player.place(Transform3D(Basis(Vector3.UP, PI), tower + Vector3(0.6, 0, CityLandmarks.LIGHTHOUSE_STEPS[5] - 2.5)))
+	city.companion.snap()
+	await create_timer(0.4).timeout
+	await _shot("tower_foot", 4)
+	Input.action_press("move_forward")
+	await create_timer(3.0).timeout
+	var at: Vector3 = city.player.global_position - tower
+	print("tower door=%.2f,%.2f,%.2f" % [at.x, at.y, at.z])
+	_expect(absf(at.y - landing) < 0.1 and at.z > -9.2 and at.z < -8.6, "the steps of the clock tower do not reach its door")
+	await _shot("tower_door", 2)
+	city.player.yaw = 0.0
+	await create_timer(3.0).timeout
+	at = city.player.global_position - tower
+	print("tower down=%.2f,%.2f,%.2f" % [at.x, at.y, at.z])
+	_expect(absf(at.y) < 0.1 and at.z < CityLandmarks.LIGHTHOUSE_STEPS[5], "the way down the steps of the clock tower is blocked")
+	# Off the side of the landing: whatever ledge of the plinth that reaches, it is no trap.
+	city.player.place(Transform3D(Basis(Vector3.UP, -PI / 2), tower + Vector3(0.6, landing, -8.8)))
+	await create_timer(4.0).timeout
+	at = city.player.global_position - tower
+	print("tower ledge=%.2f,%.2f,%.2f" % [at.x, at.y, at.z])
+	_expect(at.y > -0.05 and Vector2(at.x, at.z).length() > 6.5, "the side of the landing leads into the clock tower")
+	await _shot("tower_ledge", 2)
+	city.player.yaw = atan2(-at.x, -at.z)
+	await create_timer(4.0).timeout
+	at = city.player.global_position - tower
+	print("tower off=%.2f,%.2f,%.2f" % [at.x, at.y, at.z])
+	_expect(absf(at.y) < 0.1 and Vector2(at.x, at.z).length() > CityLandmarks.LIGHTHOUSE_FOOT, "the plinth of the clock tower holds whoever steps onto it")
+	# Jumped at from the grass, the tiers of the plinth are ledges to stand on and to step back off.
+	city.player.place(Transform3D(Basis(Vector3.UP, PI / 2), tower + Vector3(CityLandmarks.LIGHTHOUSE_FOOT + 1.5, 0, 0.4)))
+	for hop in 6:
+		Input.action_press("jump")
+		await create_timer(0.3).timeout
+		Input.action_release("jump")
+		await create_timer(0.6).timeout
+	at = city.player.global_position - tower
+	print("tower tier=%.2f,%.2f,%.2f" % [at.x, at.y, at.z])
+	_expect(at.y > -0.05 and Vector2(at.x, at.z).length() > 6.5, "a jump at the plinth of the clock tower ends inside it")
+	await _shot("tower_tier", 2)
+	city.player.yaw = -PI / 2
+	await create_timer(4.0).timeout
+	at = city.player.global_position - tower
+	print("tower back=%.2f,%.2f,%.2f" % [at.x, at.y, at.z])
+	_expect(absf(at.y) < 0.1 and at.x > CityLandmarks.LIGHTHOUSE_FOOT, "the tiers of the clock tower hold whoever jumps onto them")
+	Input.action_release("move_forward")
+
+
+func _climb(_game: Node, _main: Node, city: Node) -> void:
+	var station := Vector3(CityLayout.CABLE[0].x, 0, CityLayout.CABLE[0].z)
+	var mid := CityLandmarks.STAIR_IN + CityLandmarks.STAIR_W / 2
+	city.player.place(Transform3D(Basis(Vector3.UP, PI), station + Vector3(mid, 0, CityLandmarks.STAIR_FOOT - 1.5)))
+	city.companion.snap()
+	await create_timer(0.4).timeout
+	await _shot("climb_foot", 4)
+	Input.action_press("move_forward")
+	await create_timer(3.0).timeout
+	await _shot("climb_half", 2)
+	await create_timer(4.0).timeout
+	var at: Vector3 = city.player.global_position - station
+	print("climb top=%.2f,%.2f,%.2f" % [at.x, at.y, at.z])
+	_expect(absf(at.y - CityLandmarks.DECK_Y) < 0.1 and at.z > CityLandmarks.STAIR_TOP, "the stair does not reach the deck of the station")
+	city.player.yaw = PI / 2
+	await create_timer(4.0).timeout
+	at = city.player.global_position - station
+	print("climb gallery=%.2f,%.2f,%.2f" % [at.x, at.y, at.z])
+	_expect(absf(at.y - CityLandmarks.DECK_Y) < 0.1 and at.x < 6.0 and at.x > CityLandmarks.GALLERY_X + 0.3, "the gallery of the station is not where people stand")
+	await _shot("climb_gallery", 2)
+	for i in 3:
+		Input.action_press("jump")
+		await create_timer(0.1).timeout
+		Input.action_release("jump")
+		await create_timer(1.0).timeout
+	at = city.player.global_position - station
+	print("climb barrier=%.2f,%.2f,%.2f" % [at.x, at.y, at.z])
+	_expect(at.x > CityLandmarks.GALLERY_X + 0.3 and absf(at.y - CityLandmarks.DECK_Y) < 0.1, "the barrier before the cabins lets a jump through")
+	# Every rail of the gallery, the same way: run at it and jump.
+	Input.action_press("run")
+	for way: float in [0.0, PI, -PI / 2]:
+		city.player.place(Transform3D(Basis(Vector3.UP, way), station + Vector3(5.8, CityLandmarks.DECK_Y, 0)))
+		await create_timer(1.2).timeout
+		for i in 2:
+			Input.action_press("jump")
+			await create_timer(0.1).timeout
+			Input.action_release("jump")
+			await create_timer(1.0).timeout
+		at = city.player.global_position - station
+		print("climb rail %.1f=%.2f,%.2f,%.2f" % [way, at.x, at.y, at.z])
+		_expect(absf(at.y - CityLandmarks.DECK_Y) < 0.1 and absf(at.z) < 5.2 and at.x < 7.2, "a rail of the station lets a jump through")
+	Input.action_release("run")
+	# Back to the head of the stair and down to the street.
+	city.player.place(Transform3D(Basis(Vector3.UP, 0), station + Vector3(mid, CityLandmarks.DECK_Y, CityLandmarks.STAIR_TOP + 0.9)))
+	await create_timer(7.0).timeout
+	at = city.player.global_position - station
+	print("climb down=%.2f,%.2f,%.2f" % [at.x, at.y, at.z])
+	await _lighthouse_steps(city)
+	_expect(at.y < 0.3 and at.z < CityLandmarks.STAIR_FOOT, "the stair of the station does not lead back down")
+	Input.action_release("move_forward")
+	await _shot("climb_street", 2)
 
 
 ## Riders and strollers brake for the player in their way, never carry them along, and go on once the way is free.

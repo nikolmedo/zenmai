@@ -37,6 +37,7 @@ func setup(battlers: Array[Battler], view: Camera3D) -> void:
 		_ribbon.position = Vector2(EDGE, EDGE - 4.0)
 	else:
 		_ribbon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE)
+		_ribbon.position.y = EDGE - 4.0 # its line lands level with the first card
 	for team in 2:
 		var mine := battlers.filter(func(b: Battler) -> bool: return b.fighter.team == team)
 		for i in mine.size():

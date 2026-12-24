@@ -1,6 +1,7 @@
 extends SceneTree
 ## Renders every UI screen with a mid-game session and saves artifacts/ui_*.png.
 ## tools/shot.sh res://tools/preview_ui.gd -- [filter] [es] [pad] [1280x720]. With es the shots are ui_es_*.png.
+## The argument neighbours talks to every unnamed neighbour in the real street: artifacts/ui_neighbour_*.png.
 ## The argument title_art renders assets/ui/title.webp again from the real city and robot.
 ## Screens are loaded by path: this script compiles before the autoloads exist.
 
@@ -39,6 +40,10 @@ func _initialize() -> void:
 	game = root.get_node("Game")
 	game.saves = load("res://src/infrastructure/save_repository.gd").new("user://preview_saves")
 	_mid_game()
+	if filter == "neighbours":
+		await _neighbours()
+		quit()
+		return
 	for shot in _shots():
 		if filter == "" or filter in shot[0]:
 			await _shoot(shot[0], shot[1])
@@ -109,6 +114,8 @@ func _shots() -> Array:
 		["hud_city", func() -> Control: return _screen("hud")],
 		["hud_long", func() -> Control: return _screen("hud")],
 		["dialogue_swap", func() -> Control: return _screen("dialogue_box")],
+		["dialogue_aya", func() -> Control: return _screen("dialogue_box")],
+		["dialogue_hamada", func() -> Control: return _screen("dialogue_box")],
 		["dialogue_note", func() -> Control: return _screen("dialogue_box")],
 		["shop_scrolled", func() -> Control: return _long_shop()],
 	]
@@ -167,6 +174,12 @@ func _shoot(title: String, build: Callable) -> void:
 			await create_timer(1.0).timeout
 			screen._next()
 			screen._next()
+		"dialogue_aya":
+			screen.play([["Aya", "Tick. Hisa? No. Younger. I know that way of breathing."]])
+			await create_timer(3.0).timeout
+		"dialogue_hamada":
+			screen.play([["Mrs. Hamada", "Mmm. Yes. This is the one. It tastes like someone waiting for you at home."]])
+			await create_timer(3.0).timeout
 		"dialogue_note":
 			screen.play([["", "Your karakuri's torso is broken. Grandma Hisa patches it up for free at Three Chimes."]])
 			await create_timer(3.0).timeout
@@ -270,6 +283,25 @@ func _fill_hud(hud: Control) -> void:
 	hud.set_objective("What Beats at Pier 7", "Investigate Pier 7 with Rin and Tobi", 134.0)
 	hud.toast("Game saved")
 	hud.toast("New story: The Messenger Cat")
+
+
+func _neighbours() -> void:
+	var street: Node3D = load("res://src/presentation/explore/explore_scene.gd").new()
+	root.add_child(street)
+	await create_timer(2.0).timeout
+	for person: Node3D in street._people.filter(func(npc: Node3D) -> bool: return npc.npc_name != "" and npc.rival_id == "" and npc not in street._hosts.values()):
+		var front: Vector3 = person.global_position - person.model.global_basis.z.normalized() * 1.7
+		street.player.place(Transform3D(Basis.looking_at(person.global_position - front), front + person.model.global_basis.x.normalized() * 0.9))
+		person.face(front)
+		street.say([[person.npc_name, person.lines[0]]])
+		await create_timer(3.5).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://artifacts/ui_neighbour_%s%s.png" % [person.npc_name.to_snake_case(), suffix])
+		print("neighbour ", person.npc_name)
+		street._dialogue._next()
+		street._dialogue._next()
+		await process_frame
+	street.free()
 
 
 ## Robot on the quay with the lighthouse behind, on the right half so the menu fits on the left.
