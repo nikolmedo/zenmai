@@ -21,6 +21,10 @@ var _taken: Array[Vector3] = []
 
 ## Street doors of the buildings, by cell of 8 m, each with the way it faces: clutter keeps off their steps.
 var _doors := {}
+## Sheds and the like behind the houses: where they stand (x, z) and which of the three each one is.
+var _stores: Array[Vector3] = []
+## How many places of the kerb round the stadium are filled.
+var _gate_turn := 0
 
 
 func _init(layout: CityLayout, props: CityProps, city: CityBuilder) -> void:
@@ -72,6 +76,7 @@ func dress() -> void:
 	_arena_square()
 	_shop_yards()
 	_street_kit()
+	CityWalls.fit(_city, _layout, _props)
 	for window in CityShops.windows:
 		window.hang(_city)
 	CityShops.windows.clear()
@@ -319,10 +324,11 @@ const LOOSE: Array[String] = ["pots", "bike", "board", "emitter", "bins", "crate
 
 
 ## True when clutter of that kind put there would stand on a doorstep or on the way out of the door.
-## Pots may flank a door; a bike may not lie across it, nor at the kerb right in front of it.
-func _on_doorstep(kind: String, p: Vector2, scale: float) -> bool:
+## Pots may flank a door; a bike may not lie across it, nor at the kerb right in front of it. `more` widens
+## the berth for a prop that stands turned, whose corner reaches further along the wall than its length says.
+func _on_doorstep(kind: String, p: Vector2, scale: float, more := 0.0) -> bool:
 	var box := CityProps.footprint(kind)
-	var reach := 0.45 + maxf(box.size.x, box.size.z) * 0.5 * scale
+	var reach := 0.45 + maxf(box.size.x, box.size.z) * 0.5 * scale + more
 	# A bike across the way out blocks it even from the kerb. Pots keep off the mat and the step beyond it;
 	# a planter or a charger in the kerb row does not block anyone.
 	return _before_door(p, reach, {"bike": 2.9, "pots": 2.2}.get(kind, 1.7))
@@ -403,11 +409,59 @@ func _under_pennants(p: Vector2) -> bool:
 func _tree_bed(p: Vector2, kinds: Array[String], size := 1.0) -> void:
 	if _tree(p, kinds, 0.85 * size, 1.25 * size):
 		var k := _city.at(p.x, p.y)
-		k.box(Transform3D.IDENTITY, p.x, 0, p.y, 1.7, 0.2, 1.7, Color("dad9d8"))
-		k.box(Transform3D.IDENTITY, p.x, 0.02, p.y, 1.4, 0.22, 1.4, Color("8a6350"))
+		var bed := Transform3D(Basis(), Vector3(p.x, 0, p.y))
+		for s: float in [-1.0, 1.0]:
+			k.box(bed, 0, 0, s * 0.775, 1.7, 0.22, 0.15, Color("d6d4d3"))
+			k.box(bed, s * 0.775, 0, 0, 0.15, 0.22, 1.4, Color("cbc9c9"))
+		# Earth is tagged: brown paint without a tag turns into planks.
+		k.kind = CityMesh.PLAIN
+		var grated := (int(absf(p.x)) + int(absf(p.y))) % 2 == 1
+		_flat(k, bed, Vector2.ZERO, Vector2(1.4, 1.4), 0.15, Color("35302f") if grated else Color("6d5549"))
+		k.kind = CityMesh.PAINT
+		if grated:
+			_tree_grate(k.fine(), bed)
+			return
+		_loose_earth(k.fine(), bed)
 		for i in 3:
 			var a := i * 2.1 + p.x
-			_props.put("tuft", Vector3(p.x + cos(a) * 0.45, 0.24, p.y + sin(a) * 0.45), a)
+			_props.put("tuft", Vector3(p.x + cos(a) * 0.45, 0.15, p.y + sin(a) * 0.45), a)
+
+
+## Cast-iron grate over the bed: square rings of flat bar held by ribs, open round the trunk.
+static func _tree_grate(f: CityMesh, bed: Transform3D) -> void:
+	var iron := Color("6a7078")
+	f.kind = CityMesh.PLAIN
+	for ring: Vector2 in [Vector2(0.655, 0.09), Vector2(0.53, 0.07), Vector2(0.415, 0.07), Vector2(0.3, 0.07)]:
+		for s: float in [-1.0, 1.0]:
+			_flat(f, bed, Vector2(0, s * ring.x), Vector2(ring.x * 2 + ring.y, ring.y), 0.19, iron)
+			_flat(f, bed, Vector2(s * ring.x, 0), Vector2(ring.y, ring.x * 2 - ring.y), 0.19, iron)
+	for turn in 4:
+		var quarter := bed * Transform3D(Basis(Vector3.UP, turn * PI / 2), Vector3.ZERO)
+		_flat(f, quarter, Vector2(0, 0.48), Vector2(0.08, 0.36), 0.196, CityMesh.shade(iron, 0.12))
+		_flat(f, quarter * Transform3D(Basis(Vector3.UP, PI / 4), Vector3.ZERO), Vector2(0, 0.64), Vector2(0.07, 0.52), 0.193, CityMesh.shade(iron, 0.12))
+	f.kind = CityMesh.PAINT
+
+
+## Raked earth: darker damp ground at the foot of the trunk, clods, pebbles and a few fallen leaves.
+static func _loose_earth(f: CityMesh, bed: Transform3D) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(bed.origin)
+	f.kind = CityMesh.PLAIN
+	for n in 26:
+		var a := n * 2.39996
+		var r := 0.14 + 0.5 * sqrt((n + 0.5) / 26.0)
+		var at := bed * Vector3(clampf(cos(a) * r * 1.15, -0.62, 0.62), 0.152 + n * 0.0004, clampf(sin(a) * r * 1.15, -0.62, 0.62))
+		var tone: Color = [Color("594339"), Color("7f6555"), Color("594339"), Color("a79a8e"), Color("7f6555"), Color("8c9a4e")][n % 6]
+		var size := dice.randf_range(0.05, 0.13) if n % 6 < 3 else dice.randf_range(0.03, 0.05)
+		_flat(f, Transform3D(Basis(Vector3.UP, dice.randf() * TAU), at), Vector2.ZERO, Vector2(size * 1.7, size), 0.0, tone)
+	f.kind = CityMesh.PAINT
+
+
+## Face that lies on the ground, `size` across, its middle at `at`.
+static func _flat(k: CityMesh, t: Transform3D, at: Vector2, size: Vector2, y: float, col: Color) -> void:
+	var a := at - size / 2
+	var b := at + size / 2
+	k.quad(t * Vector3(a.x, y, b.y), t * Vector3(b.x, y, b.y), t * Vector3(b.x, y, a.y), t * Vector3(a.x, y, a.y), col)
 
 
 func _hedge(p: Vector2, yaw: float) -> bool:
@@ -687,7 +741,10 @@ func _shop_fronts() -> void:
 				_holo(p + lot.facing * 0.2, _rng.randi() % 4, yaw)
 			elif roll < 0.85:
 				# Turned a little, a corner of the set reaches back: before a shop it clears the sill as the machines do.
-				_put("pots", p + lot.facing * (0.3 if shop and by_wall else 0.0), yaw + _rng.randf_range(-0.2, 0.2), 0.45)
+				var turned := yaw + _rng.randf_range(-0.2, 0.2)
+				var stood := p + lot.facing * (0.3 if shop and by_wall else 0.0)
+				if not _on_doorstep("pots", stood, 1.0, 0.2):
+					_put("pots", stood, turned, 0.45)
 			elif not shop:
 				_put("bike", p + lot.facing * 0.1, yaw + PI / 2, 0.6)
 
@@ -714,14 +771,87 @@ func _park() -> void:
 	# Bell fountain in the middle.
 	var k := _city.at(c.x, c.y)
 	var t := Transform3D(Basis(), Vector3(c.x, 0.05, c.y))
-	k.cylinder(t, 3.2, 3.0, 0.6, 18, Color("c6c3c0"))
-	k.cylinder(t.translated(Vector3(0, 0.55, 0)), 2.6, 2.6, 0.08, 18, Color("66d0d4"))
-	k.cylinder(t.translated(Vector3(0, 0.5, 0)), 0.5, 0.35, 1.6, 10, Color("d2d0ce"))
-	k.cylinder(t.translated(Vector3(0, 2.1, 0)), 0.3, 1.3, 0.4, 14, Color("d9a854"))
-	k.cylinder(t.translated(Vector3(0, 2.46, 0)), 1.15, 1.15, 0.07, 14, Color("8fe0e0"))
-	k.wind_key(t.translated(Vector3(0, 2.4, 0)), 1.7, Color("d9a854"))
+	_fountain(k, t)
 	_taken.append(Vector3(c.x, c.y, 3.4))
 	_city.solid_box(Vector3(c.x, 1, c.y), Vector3(5.6, 2, 5.6))
+
+
+## Stone basin of cut blocks under a bronze bowl. The bowl spills all round; the water below is darker towards the
+## middle, breaks where the threads land and carries rings and glints of sky.
+func _fountain(k: CityMesh, t: Transform3D) -> void:
+	var f := k.fine()
+	var blocks := 18
+	var level := 0.44
+	var foot := t.origin.y + level
+	var stone := Color("c6c3c0")
+	k.cylinder(t, 3.25, 3.22, 0.14, blocks, CityMesh.shade(stone, -0.2))
+	for i in blocks:
+		var u := Vector2.from_angle(TAU * i / blocks)
+		var v := Vector2.from_angle(TAU * (i + 1) / blocks)
+		var at := func(d: Vector2, r: float, y: float) -> Vector3: return t * Vector3(d.x * r, y, d.y * r)
+		var tone := CityMesh.shade(stone, [0.0, -0.07, 0.05, -0.03, 0.08][i * 7 % 5])
+		# Two courses, their joints staggered, then the coping with its nose and the wet inner face.
+		var mid := (u + v).normalized() * cos(PI / blocks)
+		k.quad(at.call(v, 3.08, 0.14), at.call(u, 3.08, 0.14), at.call(u, 3.06, 0.3), at.call(v, 3.06, 0.3), CityMesh.shade(tone, -0.06))
+		k.quad(at.call(mid, 3.06, 0.3), at.call(u, 3.06, 0.3), at.call(u, 3.04, 0.46), at.call(mid, 3.04, 0.46), CityMesh.shade(tone, 0.02))
+		k.quad(at.call(v, 3.06, 0.3), at.call(mid, 3.06, 0.3), at.call(mid, 3.04, 0.46), at.call(v, 3.04, 0.46), CityMesh.shade(tone, -0.1))
+		k.quad(at.call(v, 3.16, 0.46), at.call(u, 3.16, 0.46), at.call(u, 3.16, 0.6), at.call(v, 3.16, 0.6), CityMesh.shade(tone, 0.06))
+		k.quad(at.call(v, 3.16, 0.6), at.call(u, 3.16, 0.6), at.call(u, 2.62, 0.6), at.call(v, 2.62, 0.6), CityMesh.shade(tone, 0.12))
+		k.quad(at.call(u, 2.62, 0.3), at.call(v, 2.62, 0.3), at.call(v, 2.62, 0.6), at.call(u, 2.62, 0.6), Color("8fa3a0"))
+		if i % 3 != 1:
+			k.drip(at.call(v, 3.1, 0.1), at.call(u, 3.1, 0.1), at.call(u, 3.075, 0.46), at.call(v, 3.075, 0.46), 0.45 + 0.2 * (i % 2))
+		# The same water as the canal, so it moves; foam runs along the wall and where the threads fall.
+		for ring: Array in [[0.0, 1.2, 0.3, 0.6], [1.2, 1.55, 0.95, 0.95], [1.55, 2.2, 0.3, 0.0], [2.2, 2.62, 0.0, 0.9]]:
+			_city.water.foam_quad([at.call(v, ring[0], level), at.call(u, ring[0], level), at.call(u, ring[1], level), at.call(v, ring[1], level)], [ring[2], ring[2], ring[3], ring[3]])
+	# Deep tone in the middle, broken rings spreading from it and slips of sky, all painted flat.
+	f.kind = CityMesh.PLAIN
+	for ring: Array in [[0.62, 0.05, 3, Color("d8f7f5")], [0.95, 0.04, 2, Color("8edfe2")], [1.78, 0.045, 3, Color("c4f1f0")], [2.12, 0.035, 2, Color("8edfe2")]]:
+		for i in 24:
+			if (i * 5 + int(ring[0] * 10.0)) % 7 < ring[2]:
+				continue
+			var a := Vector2.from_angle(TAU * i / 24.0)
+			var b := Vector2.from_angle(TAU * (i + 1) / 24.0)
+			var r: float = ring[0]
+			var y := level + 0.012
+			f.quad(t * Vector3(b.x * r, y, b.y * r), t * Vector3(a.x * r, y, a.y * r), t * Vector3(a.x * (r + ring[1]), y, a.y * (r + ring[1])), t * Vector3(b.x * (r + ring[1]), y, b.y * (r + ring[1])), ring[3])
+	for n in 7:
+		var a := n * 2.4 + 0.5
+		_flat(f, t * Transform3D(Basis(Vector3.UP, 0.5), Vector3(cos(a) * 2.0, 0, sin(a) * 2.0)), Vector2.ZERO, Vector2(0.62 - 0.05 * n, 0.05), level + 0.016, Color("f4ffff"))
+	f.kind = CityMesh.PAINT
+	# Stem with its collars, and the bowl with a rolled lip.
+	k.cylinder(t.translated(Vector3(0, 0.3, 0)), 0.62, 0.5, 0.35, 10, CityMesh.shade(stone, -0.1))
+	k.cylinder(t.translated(Vector3(0, 0.65, 0)), 0.34, 0.26, 1.35, 10, Color("d2d0ce"))
+	for y: float in [0.65, 1.3, 1.92]:
+		k.cylinder(t.translated(Vector3(0, y, 0)), 0.4, 0.4, 0.09, 10, Color("b98a45"))
+	k.cylinder(t.translated(Vector3(0, 2.05, 0)), 0.3, 1.22, 0.38, 14, Color("d9a854"))
+	k.cylinder(t.translated(Vector3(0, 2.43, 0)), 1.32, 1.32, 0.08, 14, Color("e8c071"))
+	f.kind = CityMesh.PLAIN
+	f.cylinder(t.translated(Vector3(0, 2.44, 0)), 1.16, 1.16, 0.078, 14, Color("7fd3d8"))
+	f.cylinder(t.translated(Vector3(0, 2.45, 0)), 0.52, 0.52, 0.074, 10, Color("c9f2f1"))
+	# Threads of water off the lip: they lean out, thin as they fall and end in a burst of foam.
+	for i in 22:
+		var u := Vector2.from_angle(TAU * (i + 0.3 * (i % 2)) / 22.0)
+		var side := Vector3(-u.y, 0, u.x)
+		var out := Vector3(u.x, 0, u.y)
+		var wide := 0.022 + 0.02 * (i * 5 % 4)
+		var last := t * (out * 1.3 + Vector3(0, 2.5, 0))
+		for n in 3:
+			var fall := (n + 1) / 3.0
+			var next := t * (out * (1.3 + 0.12 * sqrt(fall)) + Vector3(0, lerpf(2.5, level, fall * fall), 0))
+			var a := side * wide * (1.0 - n * 0.2)
+			var b := side * wide * (0.8 - n * 0.2)
+			var high: Color = [Color("d9f3f3"), Color("9fd6db"), Color("aadde0")][n]
+			var low: Color = [Color("9fd6db"), Color("aadde0"), Color("e9fbfb")][n]
+			f.quad2(next - b, next + b, last + a, last - a, low, high)
+			CityProps._ink_last(f, 0, 0)
+			f.quad2(next + b, next - b, last - a, last + a, low, high)
+			CityProps._ink_last(f, 0, 0)
+			last = next
+		var splash := Transform3D(Basis(Vector3.UP, i * 0.9), Vector3(last.x, foot + 0.014, last.z))
+		_flat(f, splash, Vector2.ZERO, Vector2(0.3, 0.2), 0.0, Color("f4ffff"))
+		_flat(f, splash.rotated_local(Vector3.UP, 0.8), Vector2.ZERO, Vector2(0.28, 0.16), 0.004, Color("d8f7f5"))
+	f.kind = CityMesh.PAINT
+	k.wind_key(t.translated(Vector3(0, 2.4, 0)), 1.7, Color("d9a854"))
 
 
 func _quay() -> void:
@@ -917,11 +1047,10 @@ func _hill() -> void:
 func _yards() -> void:
 	# Creepers climb some exposed side walls.
 	for lot in _layout.lots:
-		var reach := maxf(lot.width, lot.depth) * 0.5 + 1.0
-		var c := lot.center()
-		var near := CityBuildings.flank_openings.filter(func(o: Vector3) -> bool: return absf(o.x - c.x) < reach and absf(o.z - c.y) < reach)
 		for s: float in [-1.0, 1.0]:
 			var out := lot.facing.orthogonal() * s
+			var wall := CityWalls.along(lot.center() + out * (lot.width * 0.5), out)
+			var grown: Array[Rect2] = []
 			for i in 3:
 				var p := lot.center() + out * (lot.width * 0.5 + 0.02) + lot.facing * (lot.depth * (0.32 - i * 0.24))
 				if _rng.randf() < 0.45 or _layout.in_lot(p + out * 0.8) or _layout.in_lot(p + out * 1.6):
@@ -932,10 +1061,10 @@ func _yards() -> void:
 						var from := p - Vector2(e.x, e.y)
 						return absf(from.dot(out)) < 0.3 and from.length() < e.z * 0.5 + 0.3):
 					continue
-				var column := _creeper(lot, p, out, int(top / 1.05), near)
-				var q := p + lot.facing * column.x
-				for n in int(column.z):
-					_props.put("ivy", Vector3(q.x, 1.15 + n * 1.05, q.y), atan2(out.x, out.y), (1.15 - n * 0.07) * column.y)
+				if wall:
+					_creeper(wall, p, out, top + 0.6, grown)
+			if wall:
+				wall.taken.append_array(grown)
 	for i in 420:
 		var p := Vector2(_rng.randf_range(-106, 106), _rng.randf_range(-60, 74))
 		if CityLayout.PARK.has_point(p) or CityGround.surface(p, _layout) != "grass" or _layout.in_lot(p, 1.0):
@@ -949,43 +1078,31 @@ func _yards() -> void:
 				_props.put("bush", Vector3(p.x, 0.05, p.y), i, size)
 
 
-## Where a creeper climbs near `p` on a side wall, so that it frames the windows and machines of that wall instead
-## of covering them: how far along the wall it moves, how much slimmer it is and how many lengths high. It takes
-## the stretch of bare wall nearest to `p`; where none is wide enough it stays lower, under the first sills, or
-## does not grow at all.
-func _creeper(lot: CityLayout.Lot, p: Vector2, out: Vector2, lengths: int, openings: Array) -> Vector3:
-	var off := (p - lot.center()).dot(lot.facing)
-	var wall := Vector2(-lot.depth / 2 - off + 0.3, lot.depth / 2 - off - 0.3)
-	var marks: Array[Vector2] = [] # along the wall from `p`, and the height of its foot
-	for o: Vector3 in openings:
-		var from := Vector2(o.x, o.z) - p
-		if absf(from.dot(out)) < 0.4:
-			marks.append(Vector2(from.dot(lot.facing), o.y - 0.3))
-	marks.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-	while lengths > 0:
-		# A length hangs from its root: the top one reaches half a metre above it.
-		var top := 1.15 + (lengths - 1) * 1.05 + 0.5
-		var best := Vector2.ZERO
-		var away := lot.depth * 0.25
-		var from := wall.x
-		for i in marks.size() + 1:
-			var to := wall.y
-			if i < marks.size():
-				if marks[i].y > top:
-					continue
-				to = marks[i].x - 0.65
-			if to - from >= 2.1:
-				var far := 0.0 if from < 0.0 and to > 0.0 else minf(absf(from), absf(to))
-				if far < away:
-					away = far
-					best = Vector2(from, to)
-			if i < marks.size():
-				from = marks[i].x + 0.65
-		if best != Vector2.ZERO:
-			var half := minf(1.84, (best.y - best.x) / 2 - 0.08)
-			return Vector3(clampf(0.0, best.x + half, best.y - half), clampf(half / 1.84, 0.55, 1.0), lengths)
-		lengths -= 1
-	return Vector3.ZERO
+## Plants a creeper on a side wall near `p`, as tall as wanted or lower, where it covers no window, machine or pipe.
+## Which plant it is and how large come from its place, so neighbours differ. Two may grow into each other, not on
+## the same root.
+func _creeper(wall: CityWalls.Wall, p: Vector2, out: Vector2, wanted: float, grown: Array[Rect2]) -> void:
+	var near := (wall.at.affine_inverse() * Vector3(p.x, 0, p.y)).x
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([p, wanted])
+	# Where no plant of full size fits between the windows, a slimmer one may.
+	var kinds := CityFlora.CREEPERS.size()
+	for i in kinds * 2:
+		var n := kinds - 1 - i % kinds
+		var size := dice.randf_range(0.86, 1.12) * (1.0 if i < kinds else 0.78)
+		var high := CityFlora.CREEPERS[n] * size
+		if high > minf(wanted + 0.7, wall.top - 0.3):
+			continue
+		var half := 1.2 * size
+		for step in 24:
+			var x := near + step * 0.15 * (1 if step % 2 else -1)
+			var spot := Rect2(x - half, 0.0, half * 2.0, high)
+			var ahead := wall.at * Vector3(x, 0, -1.6)
+			if absf(x) + half > wall.half - 0.1 or _layout.in_lot(Vector2(ahead.x, ahead.z)) or not wall.bare(spot) or grown.any(func(r: Rect2) -> bool: return absf(r.get_center().x - x) < 1.3):
+				continue
+			grown.append(spot)
+			_props.put("creeper_%d" % n, wall.at * Vector3(x, high + 0.04, -0.03), atan2(out.x, out.y), size)
+			return
 
 
 ## Paved space behind the buildings: sheds, washing lines, bike stands and vegetable beds.
@@ -1000,7 +1117,7 @@ func _back_lots() -> void:
 			if CityGround.surface(p - lot.facing * 0.6, _layout) not in ["yard", "grass"] or _layout.in_lot(p, 0.8) or absf(p.x) > 118.0:
 				continue
 			match rng.randi() % 7:
-				0: _put("shed", p, yaw, 1.2, 1.0, [Color.WHITE, Color("c4d8d8"), Color("e6c8a8")][rng.randi() % 3])
+				0: _store(p, yaw, rng.randi() % 3)
 				1, 2: _put("laundry", p - lot.facing * 0.5, yaw, 1.3)
 				3:
 					for n in 3:
@@ -1020,11 +1137,34 @@ func _back_lots() -> void:
 			_put(["laundry", "planter"][i % 2], p, PI / 2 * (rng.randi() % 2), 1.3)
 
 
+## What a house keeps behind it, taking turns by where the last ones stand: the old shed, a lean-to with firewood
+## or a glasshouse. The two that are not the shed are baked, so they cost no draw.
+func _store(p: Vector2, yaw: float, tint: int) -> void:
+	var near := {}
+	for at in _stores:
+		near[at.z] = minf(near.get(at.z, INF), Vector2(at.x, at.y).distance_to(p))
+	var kind := 0
+	for n in 3:
+		var turn := (tint + n) % 3
+		if n == 0 or near.get(float(turn), INF) > near.get(float(kind), INF):
+			kind = turn
+	var stood := false
+	if kind == 0:
+		stood = _put("shed", p, yaw, 1.2, 1.0, [Color.WHITE, Color("c4d8d8"), Color("e6c8a8")][tint])
+	elif _claim(p, 1.2):
+		var size := Vector3(2.1, 1.9, 1.3)
+		_bake(["", "lean_to", "glasshouse"][kind], p, yaw, size)
+		_props.hold(p, Vector2(size.x, size.z) / 2, yaw, 0.05, 1.95)
+		stood = true
+	if stood:
+		_stores.append(Vector3(p.x, p.y, kind))
+
+
 ## Street kit baked at `p`, the common pieces among the fine trim that is dropped far away; `size` is the footprint and height of its collision, zero for none.
 func _bake(id: String, p: Vector2, yaw: float, size := Vector3.ZERO, y := 0.05) -> void:
 	var k := _city.at(p.x, p.y)
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, y, p.y))
-	(k if id in ["capsules", "tools", "cart"] else k.fine()).add(CityProps.kit(id), t)
+	(k if id in ["capsules", "tools", "cart", "lean_to", "glasshouse"] else k.fine()).add(CityProps.kit(id), t)
 	if size != Vector3.ZERO:
 		k.contact(Vector3(p.x, y + 0.02, p.y), maxf(size.x, size.z) * 0.62 + 0.12, 0.65)
 		_city.solid_box(t.origin + Vector3(0, size.y / 2, 0), size, t.basis)
@@ -1089,7 +1229,7 @@ func _street_kit() -> void:
 							_bake("hydrant", p, yaw, Vector3(0.34, 0.75, 0.34))
 					2, 3:
 						if _claim(p, 0.6):
-							_bake("cabinet", p, yaw + PI, Vector3(0.95, 1.2, 0.4))
+							_kerb_box(p, yaw + PI)
 					4:
 						if _claim(p, 0.4):
 							_bake("papers", p, yaw + PI, Vector3(0.5, 1.1, 0.4))
@@ -1114,6 +1254,18 @@ func _street_kit() -> void:
 			clear = clear and absf(b.z - p.y) > b.width * 0.5 + 2.0
 		if clear:
 			_city.at(p.x, p.y).fine().add(CityProps.kit("bird"), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(p.x, 0.05, p.y)))
+
+
+## The box at the kerb: a junction box of the mains, except round the stadium, where each place in the row has
+## a thing of its own and a cabinet comes back only once in seven.
+func _kerb_box(p: Vector2, yaw: float) -> void:
+	if p.distance_to(Vector2(CityLayout.STADIUM.x, CityLayout.STADIUM.z)) > CityLayout.STADIUM_R + 16.0:
+		_bake("cabinet", p, yaw, Vector3(0.95, 1.2, 0.4))
+		return
+	var row: Array = [["ticket_post", Vector3(0.44, 1.2, 0.4)], ["tub", Vector3(0.95, 1.0, 0.95)], ["timetable", Vector3(0.9, 1.9, 0.24)], ["litter", Vector3(0.6, 1.1, 0.6)],
+		["hoops", Vector3(1.4, 0.8, 0.6)], ["cabinet", Vector3(0.95, 1.2, 0.4)], ["papers", Vector3(0.5, 1.1, 0.4)]][_gate_turn % 7]
+	_gate_turn += 1
+	_bake(row[0], p, yaw, row[1])
 
 
 func _by_crossing(p: Vector2) -> bool:

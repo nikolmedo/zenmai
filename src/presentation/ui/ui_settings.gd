@@ -8,6 +8,9 @@ const BUSES := {"master": ["Master"], "music": ["Music", "Musica", "Music"], "ef
 
 ## Most pixels the 3D world is drawn with when it favours smoothness. Lettering and menus always use every pixel.
 const SMOOTH_PIXELS := 1750000.0
+## Edges are smoothed with four samples up to the first count of drawn pixels, with two up to the second and
+## not at all past it: the smaller the pixels, the less there is to smooth, and each sample is paid on all of them.
+const SMOOTHED_PIXELS: Array[float] = [2500000.0, 4000000.0]
 
 static var _values := {}
 
@@ -55,5 +58,20 @@ static func apply() -> void:
 ## Big screens would ask four times the work of a small window: the world is drawn smaller and stretched.
 static func fit_detail() -> void:
 	var window: Window = Engine.get_main_loop().root
-	var pixels := float(window.size.x) * window.size.y
-	window.scaling_3d_scale = 1.0 if value("sharp") else clampf(sqrt(SMOOTH_PIXELS / maxf(pixels, 1.0)), 0.4, 1.0)
+	var fit := picture(float(window.size.x) * window.size.y, value("sharp"))
+	window.scaling_3d_scale = fit.scale
+	window.msaa_3d = fit.msaa
+	window.mesh_lod_threshold = fit.step
+
+
+## How a window of that many pixels draws the 3D world: its scale, the samples that smooth its edges (a
+## Viewport.MSAA) and the size of a step between levels of detail, in pixels. A step that shows as one pixel
+## on the smooth picture is the same size on the screen as `step` pixels of a denser one.
+static func picture(pixels: float, sharp: bool) -> Dictionary:
+	var scale := 1.0 if sharp else clampf(sqrt(SMOOTH_PIXELS / maxf(pixels, 1.0)), 0.4, 1.0)
+	var drawn := pixels * scale * scale
+	return {
+		"scale": scale,
+		"msaa": Viewport.MSAA_4X if drawn <= SMOOTHED_PIXELS[0] else Viewport.MSAA_2X if drawn <= SMOOTHED_PIXELS[1] else Viewport.MSAA_DISABLED,
+		"step": maxf(1.0, sqrt(drawn / SMOOTH_PIXELS)),
+	}

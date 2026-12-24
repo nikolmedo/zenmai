@@ -58,6 +58,13 @@ func to_mesh(lods := true) -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = idx
 	if not lods:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		# Only the shape, simplified across the hard edges that stop the plates themselves from losing triangles:
+		# what a figure in a crowd casts with (ActorRig.cast_coarse).
+		arrays[Mesh.ARRAY_COLOR] = null
+		var shape := ImporterMesh.new()
+		shape.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		shape.generate_lods(180.0, 25.0, [])
+		mesh.shadow_mesh = shape.get_mesh()
 		return mesh
 	# Automatic LODs: crowds seen from afar cost a fraction of the triangles.
 	var source := ImporterMesh.new()

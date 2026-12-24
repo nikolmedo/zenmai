@@ -132,7 +132,9 @@ gamepad), with optional mouse, `ui_cancel` to go back and a `closed` signal. Fol
   frame, the one being followed stays as an arrow at the edge.
 - `StreetGuide` (`explore/`): `path(from, to)`, a walking route with A* over 2 m cells on `map_shapes()`.
 - `DialogueBox.ask(text, options, kinds)`: a story option is shown in full color, with an icon and a label.
-- `UiSettings.fit_detail()`: caps the 3D world at 1.75 million pixels; text and menus use the full resolution.
+- `UiSettings.fit_detail()`: with the smoother picture it caps the 3D world at 1.75 million pixels; text and menus use
+  the full resolution. It also grades edge smoothing by the pixels drawn (four samples up to 2.5 million, two up to
+  4 million, none beyond) and widens the step between levels of detail in the same proportion.
 
 Destination: `GameSession.head_for(point)` sets `GameState.goal`; it is cleared on arrival or when a story is followed.
 
@@ -152,13 +154,44 @@ signs and interface are our own. Each round is scored from 1 to 5 at eye level a
 
 | Criterion | Goal | Today |
 | --- | --- | --- |
-| Ink outline on buildings and nearby objects | thin, even lines, also inside the shape | 4 |
-| Materials | joints, brick, plaster, wear and soft painted stains | 3.5 |
-| Light | warm and cool gradients, corner occlusion, reflections in glass and water | 4 |
-| Urban density | cables, pipes, signs, plants and equipment on every facade | 4 |
-| Street life | varied people and robots in view from any point | 3.5 |
+| Ink outline on buildings and nearby objects | thin, even lines, also inside the shape | 4.5 |
+| Materials | joints, brick, plaster, wear and soft painted stains | 4 |
+| Light | warm and cool gradients, corner occlusion, reflections in glass and water | 4.5 |
+| Urban density | cables, pipes, signs, plants and equipment on every facade | 4.5 |
+| Street life | varied people and robots in view from any point | 4 |
 | Depth | layers: foreground, street, distant towers, misty hills | 4.5 |
-| Robots | plates with volume, painted shine, thin panel lines, silhouettes with character | 4 |
+| Robots | plates with volume, painted shine, thin panel lines, silhouettes with character | 4.5 |
 | People | hands, clothes with folds, natural proportions and poses | 4 |
 
 Polishing continues until no criterion is below 4 and the game holds 60 fps on the development PC.
+
+The scores are those of the last round, the fourth, given by a reviewer who had seen neither the earlier scores
+nor the earlier pictures, from renders at 1600 x 900 with four edge samples. Earlier rounds differed by half a
+point on work nobody had touched, and in this one Ink, Light and Depth rose half a point untouched: half a point
+is the noise of the method. No criterion is below 4, but the three that stand at 4 cannot be told from 3.5, so
+the bar is reached on paper and not yet with a margin. What holds each of the three down:
+
+- **Materials**: tree trunks carry only faint strips of bark and read as flat brown at eye level, long plain
+  grey bands run along the station and the foot of some walls, shelf goods and planter flowers are bare facets
+  up close, arena floors are cleaner than the town.
+- **Street life**: no view was empty, but seven of forty-nine showed nobody within fifteen metres and four
+  far figures at most: the north road at its middle, the east road at (72, 20) and (72, 50), the west street
+  at (-60, 10), the east end of the lane, the main road at the canal and the corner at (56, -50). Six more showed
+  a single pair. Pairs were added by the long sides of the stadium, which the round looked at, shortly before it.
+- **People**: clothes are smooth volumes with a few painted creases, hair is blocky from behind, a standing
+  apron stays one stiff panel in the stride, the wave is a straight arm, and the stadium crowd and the dock
+  spectators are far plainer than the cast.
+
+Lapses the round found where the score is 4.5: collectible gears have no outline, arenas are lit flatter than
+the town and their backdrops are plain towers and hills without haze, robots far away are plain boxes.
+
+The round did not cover the sharper picture at 2880 x 1920, which draws without edge smoothing, nor anything
+in motion.
+
+Nobody stands inside what is drawn: `tools/audit_people.gd` checks everyone who stands, every walking pair and
+the player's karakuri along every shop front and landmark against a hollow copy of the drawn town.
+
+Frame time on the development PC, full screen at 2880 x 1920, mean of 120 frames at five points of the town:
+11.3 to 15.3 ms in the sharper picture and 9.2 to 13.8 ms in the smoother one, against 16.7 ms for 60 fps.
+Single frames reached 29 ms in both. Building the town takes 6.1 to 6.4 s. Seven still frames of duels, taken
+on the order screen, cost the graphics card 10.4 to 13.3 ms each; they were not measured again.

@@ -15,6 +15,8 @@ const BLUE := Color("3f8fd0") ## the player's half of a court
 const RED := Color("e0654c") ## the rival's half
 ## Metres from the middle of a stand side to each of its two stairways.
 const AISLE := 4.9
+const TEXT_SCALE := 0.0042 ## metres per font pixel on the score screen
+const BAR := 2.08 ## length of a full bar on it
 ## Top of the duel ring in the kit; the ring sinks this much so fighters stand on it at y = 0.
 const RING_TOP := 0.078
 
@@ -22,7 +24,7 @@ static var _props: CityProps ## prop meshes are slow to build and never change
 
 var _movers: Array[Callable] = [] ## called with the scene clock
 var _clock := 0.0
-var _boards: Array[Dictionary] = [] ## score screens of the stadium
+var _board := {} ## texts and bars of the stadium's score screen
 var _rng := RandomNumberGenerator.new()
 var _houses := CityBuildings.new()
 var _body := StaticBody3D.new() ## props bring colliders; a duel has no use for them
@@ -205,11 +207,63 @@ func _wire(k: CityMesh, a: Vector3, b: Vector3, sag: float, pendants := 0) -> vo
 ## People who stopped to watch, just outside the barriers.
 func _onlookers(angles: Array[float], radius := 9.9) -> void:
 	var seats: Array[Transform3D] = []
+	var shaded: Array[Transform3D] = [] ## every fourth one wears a hat
 	for a in angles:
 		var at := _around(a, radius + _rng.randf_range(-0.2, 0.6), -RING_TOP)
-		seats.append(Transform3D(Basis(Vector3.UP, atan2(-at.x, -at.z) + _rng.randf_range(-0.2, 0.2)).scaled(Vector3.ONE * _rng.randf_range(1.05, 1.28)), at))
+		(shaded if (seats.size() + shaded.size()) % 4 == 2 else seats).append(Transform3D(Basis(Vector3.UP, atan2(-at.x, -at.z) + _rng.randf_range(-0.2, 0.2)).scaled(Vector3.ONE * _rng.randf_range(1.05, 1.28)), at))
 		_props.put("contact", at + Vector3.UP * 0.045, 0.0, 0.42)
-	add_child(BattleCrowd.make(seats, _rng, 0.0))
+	_audience(BattleCrowd.STANDING, seats, 0.0)
+	_audience(BattleCrowd.SUNHAT, shaded, 0.0)
+
+
+# --- Audience ---
+
+const BENCH := 0.26 ## height of the benches of the stands
+
+
+func _audience(kind: int, spots: Array[Transform3D], air: float) -> void:
+	if not spots.is_empty():
+		add_child(BattleCrowd.make(kind, spots, _rng, air))
+
+
+## Fills the stands: more than half sit, the rest are up in clusters, some with a hat, a scarf or a flag.
+func _spectators() -> void:
+	var spots := {}
+	for kind in BattleCrowd.KINDS:
+		spots[kind] = [] as Array[Transform3D]
+	for row in 5:
+		var r := 10.25 + row * 1.3
+		var count := int(r * 1.1 / 0.66)
+		for side in 6:
+			var turn := Basis(Vector3.UP, -TAU * side / 6.0)
+			for i in count:
+				var x := (i - (count - 1) * 0.5) * 0.66 + _rng.randf_range(-0.08, 0.08)
+				if _rng.randf() < 0.07 or absf(absf(x) - AISLE) < 0.7:
+					continue
+				var up := _rng.randf() < 0.4 + 0.3 * sin(x * 1.3 + row * 2.1 + side * 1.7)
+				var pick := _rng.randf()
+				var kind := BattleCrowd.SEATED if pick < 0.68 else BattleCrowd.SEATED_CAP
+				if up:
+					kind = BattleCrowd.STANDING if pick < 0.5 else BattleCrowd.SUNHAT if pick < 0.66 else BattleCrowd.SCARF if pick < 0.83 else BattleCrowd.FLAG
+				var spot := Vector3(x, 1.05 + row * 0.75 - (0.0 if up else BattleCrowd.SINK), -r + 0.12 if up else -r - 0.2)
+				var facing := turn * Basis(Vector3.UP, _rng.randf_range(-0.22, 0.22))
+				spots[kind].append(Transform3D(facing.scaled(Vector3.ONE * _rng.randf_range(0.93, 1.1)), turn * spot))
+	for kind: int in spots:
+		_audience(kind, spots[kind], 0.16)
+
+
+## Benches of the stands, broken by the stairways.
+func _benches(k: CityMesh) -> void:
+	for row in 5:
+		var r := 10.25 + row * 1.3
+		var wood := Color("b98a5a").lerp(Color("66708a"), 0.12 + row * 0.1)
+		for side in 6:
+			var turn := Transform3D(Basis(Vector3.UP, -TAU * side / 6.0), Vector3(0, 1.05 + row * 0.75, 0))
+			var end := r * 0.55 + 0.15
+			for span: Vector2 in [Vector2(-AISLE + 0.52, AISLE - 0.52), Vector2(AISLE + 0.52, end), Vector2(-end, -AISLE - 0.52)]:
+				if span.y - span.x > 0.4:
+					k.box(turn, (span.x + span.y) * 0.5, BENCH - 0.07, -r - 0.28, span.y - span.x, 0.07, 0.36, wood)
+					k.box(turn, (span.x + span.y) * 0.5, 0, -r - 0.3, span.y - span.x, BENCH - 0.07, 0.1, wood.darkened(0.5))
 
 
 # --- Plaza ---
@@ -578,6 +632,7 @@ func _stadium() -> void:
 			k.box(t, 0, 0, 0, 1.72, 0.72, 0.05, [Color("3a5f7e"), Color("b85a48"), Color("3c8288")][(i + n) % 3])
 			_mark(k, t.translated_local(Vector3(0, 0.36, 0.05)), (i * 2 + n) % 4, 0.24, CREAM)
 	_stands(k)
+	_benches(k)
 	# Roof: open crown with a lit lip; sky and skyline show under and over it.
 	_hex(k, 19.5, 11.6, 13.4, 10.4, 4, Color("c9ced4"), Color("bcc2c9"))
 	_hex(k, 13.4, 10.4, 13.4, 11.3, 2, STEEL, STEEL)
@@ -598,21 +653,9 @@ func _stadium() -> void:
 		for s: float in [-1.0, 1.0]:
 			_banner(k, Transform3D(Basis(Vector3.UP, -TAU * i / 6.0), Vector3.ZERO).translated_local(Vector3(s * 6.4, 7.3, -15.6)), (i + int(s > 0.0) * 2) % 4)
 	_add(k)
-	for i in [0, 2, 4]: # one straight ahead and one over each shoulder: a screen at every sixth was cut by the frame
-		_screen(i)
+	_screen()
 	_skyline(0.0, TAU, 24, 120.0, 200.0)
-	var seats: Array[Transform3D] = []
-	for row in 5:
-		var r := 10.25 + row * 1.3
-		var count := int(r * 1.1 / 0.66)
-		for side in 6:
-			for i in count:
-				var x := (i - (count - 1) * 0.5) * 0.66 + _rng.randf_range(-0.08, 0.08)
-				if _rng.randf() < 0.07 or (row > 1 and absf(x) < 4.3) or absf(absf(x) - AISLE) < 0.55:
-					continue
-				var turn := Basis(Vector3.UP, -TAU * side / 6.0)
-				seats.append(Transform3D(turn.scaled(Vector3.ONE * _rng.randf_range(0.92, 1.1)), turn * Vector3(x, 1.05 + row * 0.75, -r)))
-	add_child(BattleCrowd.make(seats, _rng, 0.16))
+	_spectators()
 
 
 ## A piece of one side of the hexagon: `u` runs -1..1 across the side, `r` is the apothem.
@@ -794,60 +837,61 @@ func _banner(k: CityMesh, t: Transform3D, which: int) -> void:
 	_mark(k, t.translated_local(Vector3(0, -1.2, 0.05)), which, 0.72, CREAM)
 
 
-func _screen(side: int) -> void:
+## Hangs over the rival's half of the ring. The orders camera stands far back and holds it whole; every closer
+## shot passes under it. On the stands, no height kept it clear of both. Moving it means checking those cameras.
+func _screen() -> void:
 	var holder := Node3D.new()
-	holder.transform = Transform3D(Basis(Vector3.UP, -TAU * side / 6.0), Vector3.ZERO).translated_local(Vector3(0, 4.95, -13.2)).rotated_local(Vector3.RIGHT, 0.1)
+	holder.position = Vector3(0, 3.7, -2.8)
 	add_child(holder)
 	var k := CityMesh.new()
-	k.box(Transform3D.IDENTITY, 0, -1.65, -0.25, 8.3, 3.3, 0.4, INK)
-	k.box(Transform3D.IDENTITY, 0, -1.5, -0.02, 8.0, 3.0, 0.06, Color("17283c"))
+	k.box(Transform3D.IDENTITY, 0, -0.55, -0.12, 4.7, 1.1, 0.2, INK)
+	k.box(Transform3D.IDENTITY, 0, -0.5, -0.01, 4.6, 1.0, 0.04, Color("17283c"))
 	for s: float in [-1.0, 1.0]:
-		k.box(Transform3D.IDENTITY, s * 3.4, -2.6, -0.3, 0.3, 1.1, 0.3, STEEL)
+		k.strut(Vector3(s * 1.7, 0.5, -0.12), Vector3(s * 3.2, 7.0, -0.12), 0.05, 0.05, STEEL)
 	k.kind = CityMesh.NEON
-	for y: float in [-1.52, 1.46]:
-		k.box(Transform3D.IDENTITY, 0, y, 0.03, 8.0, 0.05, 0.04, CYAN)
+	for y: float in [-0.51, 0.48]:
+		k.box(Transform3D.IDENTITY, 0, y, 0.02, 4.6, 0.03, 0.03, CYAN)
 	for s: float in [-1.0, 1.0]:
-		k.box(Transform3D.IDENTITY, s * 3.98, -1.5, 0.03, 0.05, 3.0, 0.04, CYAN)
+		k.box(Transform3D.IDENTITY, s * 2.285, -0.5, 0.02, 0.03, 1.0, 0.03, CYAN)
 	k.kind = CityMesh.PAINT
-	_mark(k, _at(0, 0.62, 0.05), side % 4, 0.42, BRASS)
+	_mark(k, _at(0, 0.23, 0.03), 0, 0.17, BRASS)
 	_add(k).reparent(holder, false)
-	var board := {}
-	for item: Array in [["left", Vector3(-3.7, 0.85, 0.1), 76, Color("8fe3ff")], ["right", Vector3(3.7, 0.85, 0.1), 76, Color("ffa389")], ["middle", Vector3(0, -0.95, 0.1), 58, Color("fff3cf")]]:
+	for item: Array in [["left", Vector3(-2.15, 0.25, 0.05), 76, Color("8fe3ff")], ["right", Vector3(2.15, 0.25, 0.05), 76, Color("ffa389")], ["middle", Vector3(0, -0.31, 0.05), 58, Color("fff3cf")]]:
 		var text := Label3D.new()
 		text.font = UiTheme.heading_font()
 		text.font_size = item[2]
-		text.pixel_size = 0.0078
+		text.pixel_size = TEXT_SCALE
 		text.modulate = item[3]
 		text.outline_size = 0
 		text.position = item[1]
 		text.shaded = false
 		text.horizontal_alignment = {"left": HORIZONTAL_ALIGNMENT_LEFT, "right": HORIZONTAL_ALIGNMENT_RIGHT, "middle": HORIZONTAL_ALIGNMENT_CENTER}[item[0]]
 		holder.add_child(text)
-		board[item[0]] = text
+		_board[item[0]] = text
 	for team in 2:
 		var bar := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(3.6, 0.4, 0.06)
+		box.size = Vector3(BAR, 0.16, 0.03)
 		bar.mesh = box
 		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bar.material_override = Toon.material([Color("35b6e8"), Color("ff6b4a")][team], {"glow": 0.5, "rim": 0.0})
-		bar.set_meta("pivot", Vector3(-3.7 if team == 0 else 3.7, 0.0, 0.1))
+		bar.set_meta("pivot", Vector3(-2.15 if team == 0 else 2.15, -0.04, 0.05))
 		holder.add_child(bar)
-		board[team] = bar
-	_boards.append(board)
+		_board[team] = bar
 
 
 func set_score(names: Array, ratios: Array, message: String) -> void:
-	for board in _boards:
-		board.left.text = names[0]
-		board.right.text = names[1]
-		board.middle.text = message
-		for side: String in ["left", "right"]: # a long name shrinks before it reaches the emblem
-			var text: Label3D = board[side]
-			var wide := text.font.get_string_size(text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, text.font_size).x
-			text.pixel_size = minf(0.0078, 3.1 / maxf(wide, 1.0))
-		for team in 2:
-			var bar: MeshInstance3D = board[team]
-			var k := maxf(ratios[team], 0.01)
-			bar.scale.x = k
-			bar.position = bar.get_meta("pivot") + Vector3((1.8 if team == 0 else -1.8) * k, 0, 0)
+	if _board.is_empty():
+		return
+	_board.left.text = names[0]
+	_board.right.text = names[1]
+	_board.middle.text = message
+	for side: String in ["left", "right"]: # a long name shrinks before it reaches the emblem
+		var text: Label3D = _board[side]
+		var wide := text.font.get_string_size(text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, text.font_size).x
+		text.pixel_size = minf(TEXT_SCALE, 1.85 / maxf(wide, 1.0))
+	for team in 2:
+		var bar: MeshInstance3D = _board[team]
+		var k := maxf(ratios[team], 0.01)
+		bar.scale.x = k
+		bar.position = bar.get_meta("pivot") + Vector3((0.5 if team == 0 else -0.5) * BAR * k, 0, 0)

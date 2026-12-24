@@ -22,7 +22,7 @@ func _init(layout: CityLayout) -> void:
 		_tiles["arcade%d" % v] = _checker(v)
 		_tiles["yard%d" % v] = _flat(Color("a09d97"), CityMesh.SLAB)
 		_tiles["road%d" % v] = _flat(CityMesh.shade(ASPHALT, (v - 1.5) * 0.008), CityMesh.ASPHALT)
-		_tiles["grass%d" % v] = _flat(CityMesh.shade(GRASS, (v - 1.5) * 0.03), CityMesh.GRASS)
+		_tiles["grass%d" % v] = _flat(GRASS, CityMesh.GRASS) # one green: the shader mottles it across the tiles
 
 
 static func surface(p: Vector2, layout: CityLayout) -> String:
@@ -83,11 +83,59 @@ func build(city: CityBuilder) -> void:
 					k.kind = CityMesh.STONE
 					k.box(Transform3D.IDENTITY, p.x, -0.05, p.y, 0.24 if d.x != 0 else 2.0, 0.15, 0.24 if d.y != 0 else 2.0,
 						Color("b9b5ad") if (c.x + c.y) % 2 else Color("b0aca5"))
+	_lawns(city, kinds)
 	_skin(city, CityMesh.PLAIN)
 	_markings(city)
 	_skin(city, CityMesh.PAINT)
 	_canal(city)
 	_quay(city)
+
+
+## Every lawn ends in a low stone edging with grass leaning over it, and carries a clump here and there.
+## The blades go to the fine trim, which is not drawn from far away.
+func _lawns(city: CityBuilder, kinds: Dictionary) -> void:
+	for c: Vector2i in kinds:
+		if kinds[c] != "grass":
+			continue
+		var p := (Vector2(c) + Vector2(0.5, 0.5)) * CityLayout.CELL
+		var k := city.at(p.x, p.y)
+		var luck := absi(hash(c)) % 1000
+		if luck % 2:
+			_blades(k, p + Vector2(luck % 13 - 6, luck % 11 - 5) * 0.13, 6, 0.13 + luck % 7 * 0.008, luck)
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if kinds.get(c + d, "grass") in ["grass", "road"]:
+				continue
+			var out := Vector2(d)
+			var along := out.orthogonal().abs()
+			# At an inner corner the strip along X runs on into the next cell to meet the one across it.
+			var ends := Vector2.ZERO
+			if d.y != 0:
+				for s in [-1, 1]:
+					var next := c + Vector2i(s, 0)
+					if kinds.get(next, "") == "grass" and kinds.get(next + d, "") == "grass":
+						ends += Vector2(0.16, 0.0) if s < 0 else Vector2(0.0, 0.16)
+			_edging(k, p + out * (CityLayout.CELL / 2 - 0.08), along, ends)
+			for i in 2:
+				var slip := (absi(hash([c, d, i])) % 100 - 50) * 0.008
+				_blades(k, p + out * (0.80 - absf(slip) * 0.3) + along * (i - 0.5 + slip), 3, 0.12 + absf(slip) * 0.16, luck + i)
+
+
+func _blades(k: CityMesh, p: Vector2, count: int, high: float, turn: float) -> void:
+	CityFlora.blades(k.fine(), _v(p, 0.05), count, high, turn, CityMesh.shade(GRASS, -0.12), CityMesh.shade(GRASS, 0.16))
+
+
+## One length of edging, 16 cm wide. `ends`: how far it runs on past either end of its cell.
+func _edging(k: CityMesh, p: Vector2, along: Vector2, ends: Vector2) -> void:
+	var was := k.kind
+	k.kind = CityMesh.STONE
+	var half := Vector2(1.0, 0.08) if along.x > 0.5 else Vector2(0.08, 1.0)
+	var top := 0.094 if along.x > 0.5 else 0.09
+	var q: Array[Vector2] = [p + Vector2(-half.x - ends.x, half.y), p + half + Vector2(ends.y, 0), p + Vector2(half.x + ends.y, -half.y), p - half - Vector2(ends.x, 0)]
+	var col := Color("b9b5ad")
+	k.quad(_v(q[0], top), _v(q[1], top), _v(q[2], top), _v(q[3], top), col)
+	for s: Vector2i in ([Vector2i(1, 2), Vector2i(3, 0)] if along.y > 0.5 else [Vector2i(0, 1), Vector2i(2, 3)]):
+		k.quad(_v(q[s.x], 0.04), _v(q[s.y], 0.04), _v(q[s.y], top), _v(q[s.x], top), col)
+	k.kind = was
 
 
 ## Writes where the last tile lies in its lane, for wheel tracks and repairs (see ASPHALT in city.gdshader).
@@ -291,8 +339,10 @@ func _canal(city: CityBuilder) -> void:
 	var across := (CityLayout.canal_offset(-78.0, 1.0) - CityLayout.canal_offset(-78.0, 0.0)).normalized()
 	var head := Transform3D(Basis(Vector3.UP, atan2(across.y, -across.x)), Vector3(CityLayout.canal_x(-78), 0, -78.0))
 	var k := city.at(head.origin.x, -76)
+	k.kind = CityMesh.STONE
 	k.box(head, 0, -2.4, 0.4, 23, 5.6, 0.8, Color("bab6b2"))
 	k.box(head, 0, 3.0, 0.2, 24, 0.5, 1.6, Color("d2d0ce"))
+	k.kind = CityMesh.PAINT
 	for x: float in [-3.4, 0.0, 3.4]:
 		k.box(head, x, -2.0, -0.05, 2.6, 3.6, 0.2, Color("3d333f"))
 		k.quad2(head * Vector3(x + 1.0, -1.5, -0.3), head * Vector3(x - 1.0, -1.5, -0.3), head * Vector3(x - 1.0, 1.0, -0.2), head * Vector3(x + 1.0, 1.0, -0.2), Color("e9fbf8"), Color("7fd6dc"))

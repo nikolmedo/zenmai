@@ -1,6 +1,6 @@
 extends SceneTree
 ## Drives the real game scenes and saves screenshots. Parts can run in parallel:
-## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb [es] [1600x900]
+## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb|perf|profile [es] [1600x900]
 
 var _errors := 0
 var _tag := ""
@@ -626,18 +626,198 @@ func _seat_rank(sort: String) -> int:
 
 
 func _until_full(city: Node) -> void:
-	var limit := Time.get_ticks_msec() + 35000
+	var limit := Time.get_ticks_msec() + 60000 # a good half minute alone, longer beside other work
 	while not city.street_full and Time.get_ticks_msec() < limit:
 		await process_frame
 	_expect(city.street_full, "the street never filled up")
 	print("people=", city.get_children().filter(func(n: Node) -> bool: return n.get("npc_name") != null).size())
 
 
+## Arguments that name a place: sizes, the language and the levers of `profile` are not one.
+func _points() -> Array:
+	return Array(OS.get_cmdline_user_args().slice(1)).filter(func(arg: String) -> bool:
+		return arg not in ["es", "shots", "census", "smooth"] and not arg.begins_with("+") and not arg.begins_with("-") and not (arg.split("x").size() == 2 and arg.split("x")[0].is_valid_int()))
+
+
+## What each part of the picture costs: the same view is timed with one lever pulled at a time, in one run.
+## tools/shot.sh res://tools/playthrough.gd -- profile [spawn ramen]
+func _profile(_game: Node, _main: Node, city: Node) -> void:
+	await _until_full(city)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	var suns := root.find_children("*", "DirectionalLight3D", true, false)
+	var airs := root.find_children("*", "WorldEnvironment", true, false)
+	var mirrors := root.find_children("*", "SubViewport", true, false)
+	var drawn := {}
+	for view: SubViewport in mirrors:
+		drawn[view] = view.render_target_update_mode
+	var props: Array[GeometryInstance3D] = []
+	var props_cast := {}
+	var casters: Array[GeometryInstance3D] = []
+	for node: GeometryInstance3D in city.find_children("*", "GeometryInstance3D", true, false):
+		var top: Node = node
+		while top.get_parent() != city:
+			top = top.get_parent()
+		if top == city.city and String(node.name).begins_with("Caster"):
+			casters.append(node)
+		elif top == city.city and node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			props.append(node)
+			props_cast[node] = node.cast_shadow
+	var msaa := root.msaa_3d
+	var levers := {
+		"base": func(_on: bool) -> void: pass,
+		"smooth": func(on: bool) -> void: root.scaling_3d_scale = clampf(sqrt(UiSettings.SMOOTH_PIXELS / (float(root.size.x) * root.size.y)), 0.4, 1.0) if on else 1.0,
+		"msaa0": func(on: bool) -> void: root.msaa_3d = Viewport.MSAA_DISABLED if on else msaa,
+		"msaa4": func(on: bool) -> void: root.msaa_3d = Viewport.MSAA_4X if on else msaa,
+		"noshadow": func(on: bool) -> void:
+			for sun: DirectionalLight3D in suns:
+				sun.shadow_enabled = not on,
+		"noprops": func(on: bool) -> void:
+			for node: GeometryInstance3D in props:
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else props_cast[node],
+		"nocaster": func(on: bool) -> void:
+			for node: GeometryInstance3D in casters:
+				node.visible = not on,
+		"nocast": func(on: bool) -> void: _cast_off(city, on, []),
+		"nohull": func(on: bool) -> void: _hull_off(city, on, 0.0),
+		"nocrowd": func(on: bool) -> void: _cast_off(city, on, [city.player, city.companion]),
+		"still": func(on: bool) -> void: # the control for `nocast`: people frozen, shadows kept
+			for person: Node in city.get_children():
+				if person != city.city and person is Node3D:
+					person.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT,
+		"noglow": func(on: bool) -> void:
+			for air: WorldEnvironment in airs:
+				air.environment.glow_enabled = not on,
+		"nofog": func(on: bool) -> void:
+			for air: WorldEnvironment in airs:
+				air.environment.fog_enabled = not on,
+		"nomirror": func(on: bool) -> void:
+			for view: SubViewport in mirrors:
+				view.get_parent().set_process(not on)
+				view.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else drawn[view],
+		"unshaded": func(on: bool) -> void: root.debug_draw = Viewport.DEBUG_DRAW_UNSHADED if on else Viewport.DEBUG_DRAW_DISABLED,
+	}
+	var casting := {} # triangles each family of nodes sends to the shadow maps
+	for node: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+		if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not node.is_visible_in_tree():
+			continue
+		var faces := 0
+		if node is MultiMeshInstance3D and node.multimesh and node.multimesh.mesh:
+			faces = node.multimesh.mesh.get_faces().size() / 3 * node.multimesh.visible_instance_count if node.multimesh.visible_instance_count >= 0 else node.multimesh.mesh.get_faces().size() / 3 * node.multimesh.instance_count
+		elif node is MeshInstance3D and node.mesh:
+			faces = node.mesh.get_faces().size() / 3
+		var top: Node = node # the branch of the scene it hangs from says what it is
+		while top.get_parent() != null and top.get_parent() != city and top.get_parent() != city.city and top.get_parent() != root:
+			top = top.get_parent()
+		var script: Script = top.get_script()
+		var family := (String(top.get_parent().name) + "/" + (script.resource_path.get_file().get_basename() if script else String(top.name))).rstrip("0123456789_-@")
+		if top == node:
+			family = String(node.name).rstrip("0123456789_-@")
+		casting[family] = casting.get(family, Vector2i.ZERO) + Vector2i(faces, 1)
+	var families := casting.keys()
+	families.sort_custom(func(a: String, b: String) -> bool: return casting[a].x > casting[b].x)
+	for family: String in families.slice(0, 14):
+		print("casting ", family, " tris=", casting[family].x, " nodes=", casting[family].y)
+	var kept := Array(OS.get_cmdline_user_args()).filter(func(arg: String) -> bool: return arg.begins_with("+") or arg.begins_with("-"))
+	for lever: String in kept: # `+nocast` stays pulled for the whole run; `-nohull -msaa0` names the ones to time
+		if lever.begins_with("+"):
+			levers[lever.substr(1)].call(true)
+	var asked := _points()
+	for point: String in asked if not asked.is_empty() else ["spawn", "ramen"]:
+		city.player.place(city.city.point(point))
+		await create_timer(0.8).timeout
+		for lever: String in (levers.keys() if kept.is_empty() else Array(OS.get_cmdline_user_args()).filter(func(arg: String) -> bool: return arg.begins_with("-")).map(func(arg: String) -> String: return arg.substr(1))) + ["base"]:
+			levers[lever].call(true)
+			await create_timer(0.4).timeout
+			var start := Time.get_ticks_usec()
+			var gpu := 0.0
+			for i in 90:
+				await process_frame
+				gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+			print("profile ", point, " ", lever, " frame_ms=%.1f gpu_ms=%.1f draws=%d prims=%d" % [(Time.get_ticks_usec() - start) / 90000.0, gpu / 90.0,
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+			if "shots" in OS.get_cmdline_user_args(): # the same view with and without, to tell whether the eye can
+				root.get_texture().get_image().save_png("res://artifacts/prof_%s_%s.png" % [point, lever])
+			levers[lever].call(false)
+		if "census" in OS.get_cmdline_user_args():
+			await _census(city, point)
+
+
+## Hides each family of the town in turn and prints what the frame loses with it, heaviest first.
+func _census(city: Node, point: String) -> void:
+	var families := {}
+	for branch: Node in city.city.get_children() + city.get_children():
+		if branch != city.city and branch is Node3D and branch.visible:
+			var script: Script = branch.get_script()
+			var family := script.resource_path.get_file().get_basename() if script else String(branch.name).rstrip("0123456789_-@")
+			families[family] = families.get(family, []) + [branch]
+	var whole := await _cost()
+	var rows: Array = []
+	for family: String in families:
+		for branch: Node3D in families[family]:
+			branch.visible = false
+		var left := await _cost()
+		for branch: Node3D in families[family]:
+			branch.visible = true
+		rows.append([whole.x - left.x, family, whole.y - left.y, whole.z - left.z, families[family].size()])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
+	for row: Array in rows.slice(0, 24):
+		print("census %s %s gpu_ms=%.2f prims=%d draws=%d nodes=%d" % [point, row[1], row[0], row[2], row[3], row[4]])
+
+
+## Frame time on the card, triangles and draws, averaged over a short while.
+func _cost() -> Vector3:
+	for i in 4:
+		await process_frame
+	var gpu := 0.0
+	for i in 30:
+		await process_frame
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+	return Vector3(gpu / 30.0, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+
+
+## Takes the ink line off whoever stands further than `beyond` metres from the camera.
+func _hull_off(city: Node, on: bool, beyond: float) -> void:
+	var eye := root.get_camera_3d().global_position
+	for person: Node in city.get_children():
+		if not (person is Npc or person is Cyclist):
+			continue
+		for part: MeshInstance3D in person.find_children("*", "MeshInstance3D", true, false):
+			var mat := part.get_surface_override_material(0) if part.mesh and part.mesh.get_surface_count() > 0 else null
+			if on and mat is ShaderMaterial and mat.next_pass and person.global_position.distance_to(eye) > beyond:
+				var bare: ShaderMaterial = mat.duplicate()
+				bare.next_pass = null
+				part.set_meta("inked", mat)
+				part.set_surface_override_material(0, bare)
+			elif not on and part.has_meta("inked"):
+				part.set_surface_override_material(0, part.get_meta("inked"))
+				part.remove_meta("inked")
+
+
+## Takes the shadows of whoever walks or stands in the street now, but for `spared`; the street fills as the player moves.
+func _cast_off(city: Node, on: bool, spared: Array) -> void:
+	for person: Node in city.get_children():
+		if person == city.city or person in spared or not person is Node3D:
+			continue
+		person.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT # or they would switch it back
+		for node: GeometryInstance3D in person.find_children("*", "GeometryInstance3D", true, false):
+			if on and node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				node.set_meta("cast", node.cast_shadow)
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif not on and node.has_meta("cast"):
+				node.cast_shadow = node.get_meta("cast")
+				node.remove_meta("cast")
+
+
 func _perf(_game: Node, _main: Node, city: Node) -> void:
 	await _until_full(city)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
-	var asked := OS.get_cmdline_user_args().slice(1)
+	if "smooth" in OS.get_cmdline_user_args(): # the picture a new player gets, whatever this machine has saved
+		UiSettings.value("sharp")
+		UiSettings._values["sharp"] = false
+		UiSettings.fit_detail()
+	var asked := _points()
 	for point: String in asked if not asked.is_empty() else ["spawn", "plaza", "stadium", "ramen", "shrine"]:
 		city.player.place(city.city.point(point))
 		await create_timer(0.8).timeout
@@ -649,5 +829,5 @@ func _perf(_game: Node, _main: Node, city: Node) -> void:
 			await process_frame
 			worst = maxi(worst, Time.get_ticks_usec() - before)
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
-		print("perf ", point, " scale=%.2f" % root.scaling_3d_scale, " frame_ms=%.1f gpu_ms=%.1f" % [(Time.get_ticks_usec() - start) / 120000.0, gpu / 120.0],
+		print("perf ", point, " size=%dx%d scale=%.2f msaa=%dx" % [root.size.x, root.size.y, root.scaling_3d_scale, 1 << root.msaa_3d], " frame_ms=%.1f gpu_ms=%.1f" % [(Time.get_ticks_usec() - start) / 120000.0, gpu / 120.0],
 			" worst_ms=%.1f" % (worst / 1000.0), " process_ms=%.1f physics_ms=%.1f" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000])

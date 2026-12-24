@@ -3,6 +3,7 @@ extends SceneTree
 ##   tools/shot.sh res://tools/preview_battle.gd            1v1 cup fight and a 3v3
 ##   tools/shot.sh res://tools/preview_battle.gd -- edges   every skill, lost allies, lost player, broken arms, surrender
 ##   tools/shot.sh res://tools/preview_battle.gd -- arenas  one still of each stage
+##   tools/shot.sh res://tools/preview_battle.gd -- stadium every framing of a cup duel, to check the score screen against its edges
 ##   tools/shot.sh res://tools/preview_battle.gd -- shrine  a team duel on the hardest background for red robots
 ##   tools/shot.sh res://tools/preview_battle.gd -- motion  one strong cut and the crowd, frame by frame
 ##   tools/shot.sh res://tools/preview_battle.gd -- fx      one still of each element
@@ -40,6 +41,8 @@ func _run() -> void:
 			await _edges()
 		"arenas":
 			await _arenas()
+		"stadium":
+			await _stadium_framings()
 		"fx":
 			await _elements()
 		"spanish":
@@ -465,6 +468,57 @@ func _arenas() -> void:
 		scene.camera.frame(Vector3(4.4, 2.3, 6.4), Vector3(-0.4, 1.3, -2.0), 52, true)
 		await create_timer(0.7).timeout
 		await _save(item[1])
+		scene.queue_free()
+		await process_frame
+
+
+## The film of a duel only shows some of these, and only from one side.
+func _stadium_framings() -> void:
+	_phase = "stadium"
+	_tag = "stadium"
+	_shots = false
+	_new_game("tsubame")
+	var opening := _make_scene(1.0)
+	opening.start("cup_1", 7)
+	await create_timer(0.1).timeout
+	await _save("sweep_in")
+	await create_timer(1.0).timeout
+	await _save("sweep_in_end")
+	while opening.ui == null or opening._clock < 1.8:
+		await process_frame
+	await _press("ui_accept")
+	await create_timer(0.7).timeout
+	await _save("full_wind")
+	opening.queue_free()
+	await process_frame
+	for team in 2:
+		var side: String = ["player", "rival"][team]
+		var scene := _stage("cup_1", [_bot("bell")], [_bot("rock", "kamado")])
+		scene.pace = 1.0
+		scene.ui.show_hud(true)
+		var who: Node3D = scene.battlers[team]
+		var other: Node3D = scene.battlers[1 - team]
+		for item: Array in [["actor", scene._frame_actor.bind(who)], ["shot", scene._frame_shot.bind(who, other)], ["impact", scene._frame_impact.bind(other, who.home)],
+				["wind", scene._frame_support.bind(who, {"id": "wind"}, [])], ["support", scene._frame_support.bind(who, {"id": "head"}, [{"target": 1 - team}])]]:
+			item[1].call()
+			await create_timer(0.5).timeout
+			await _save("%s_%s" % [side, item[0]])
+		scene._sweep(who, "strike", [[{"type": "miss", "target": 1 - team}]] as Array[Array])
+		await create_timer(0.7).timeout
+		await _save(side + "_strike_all")
+		await create_timer(2.0).timeout
+		scene._frame_impact(other, who.home)
+		scene.battle.fighters[1 - team].parts.torso.hp = 0
+		scene._fall(other)
+		await create_timer(0.9).timeout
+		await _save(side + "_fells")
+		await create_timer(0.6).timeout
+		scene._outro()
+		await create_timer(0.15).timeout
+		await _save(side + "_wins")
+		await create_timer(1.2).timeout
+		await _save(side + "_wins_end")
+		await create_timer(1.5).timeout
 		scene.queue_free()
 		await process_frame
 

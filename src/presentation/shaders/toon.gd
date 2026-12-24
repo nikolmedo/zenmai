@@ -15,6 +15,7 @@ const WOOD := Color("8a5a3c")
 const _TOON := preload("res://src/presentation/shaders/toon.gdshader")
 const _OUTLINE := preload("res://src/presentation/shaders/outline.gdshader")
 static var _cache := {}
+static var _bare := {}
 
 
 ## Options: gloss (0-1), glow (energy), outline (pixels, 0 disables), calm (metres the far outline steps back), rim (0-1).
@@ -39,6 +40,18 @@ static func material(color: Color, options := {}) -> ShaderMaterial:
 		mat.next_pass = hull
 	_cache[key] = mat
 	return mat
+
+
+## The same material without its ink line. The twin remembers the one it came from under "inked".
+static func bare(mat: ShaderMaterial) -> ShaderMaterial:
+	if mat.next_pass == null:
+		return mat
+	if not _bare.has(mat):
+		var twin: ShaderMaterial = mat.duplicate()
+		twin.next_pass = null
+		twin.set_meta("inked", mat)
+		_bare[mat] = twin
+	return _bare[mat]
 
 
 ## Bright late-afternoon anime sunlight used by every 3D scene.

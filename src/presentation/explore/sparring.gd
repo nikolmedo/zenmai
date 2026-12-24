@@ -8,6 +8,7 @@ const NEAR := 60.0
 var _pair: Array[KarakuriModel] = []
 var _wait := 1.0
 var _turn := 0
+var _inked := true
 
 
 func setup(families: Array[Dictionary], colors: Array[Color]) -> void:
@@ -15,6 +16,7 @@ func setup(families: Array[Dictionary], colors: Array[Color]) -> void:
 		var robot := KarakuriModel.new()
 		add_child(robot)
 		robot.build(families[i], colors[i])
+		robot.cast_coarse(true)
 		robot.position.x = -GAP if i == 0 else GAP
 		robot.rotation.y = -PI / 2 if i == 0 else PI / 2
 		var body := StaticBody3D.new()
@@ -38,6 +40,9 @@ func _process(delta: float) -> void:
 		robot.set_process(visible)
 	if not visible:
 		return
+	if _inked != (camera.global_position.distance_to(global_position) < ActorRig.INK_REACH):
+		_inked = not _inked
+		ActorRig.ink(self, _inked)
 	_wait -= delta
 	if _wait > 0.0:
 		return

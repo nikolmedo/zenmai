@@ -51,21 +51,66 @@ static func charger() -> CityMesh:
 	return k
 
 
-## Knee-high sweeper unit: tracked base, optic bar and folded brush arm.
+## Knee-high sweeper unit: tracks with a hazard skirt, two spinning brushes in front, an optic bar, a dust hatch with
+## vents behind, a beacon on the lid and a folded brush arm.
 static func service_bot() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
+	var orange := Color("f28a3c")
+	var seam := Color("b9c4cc")
 	for s: float in [-1.0, 1.0]:
 		k.box(t, s * 0.33, 0.04, 0, 0.16, 0.24, 0.8, INK)
-		k.box(t, s * 0.33, 0.1, 0, 0.19, 0.1, 0.5, STEEL)
+		for z: float in [-0.26, 0.0, 0.26]:
+			k.cylinder(Transform3D(Basis(Vector3.BACK, -s * PI / 2), Vector3(s * 0.405, 0.16, z)), 0.085, 0.06, 0.03, 8, STEEL)
+		k.box(t, s * 0.33, 0.27, 0, 0.19, 0.035, 0.84, orange)
+	k.kind = CityMesh.METAL
 	k.box(t, 0, 0.2, 0, 0.56, 0.4, 0.7, SHELL)
-	k.beam(Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0, 0.62, -0.24)), Vector3(0.5, 0.16, 0.36), Color("f28a3c"))
+	k.kind = CityMesh.PAINT
+	k.box(t, 0, 0.58, 0, 0.6, 0.035, 0.74, orange)
+	# Slanted face: dark glass with two round eyes that glow.
+	k.beam(Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0, 0.64, -0.23)), Vector3(0.5, 0.16, 0.36), SHELL)
+	var brow := Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0, 0.64, -0.23))
+	k.beam(brow.translated_local(Vector3(0, 0, -0.183)), Vector3(0.42, 0.11, 0.012), INK)
+	k.kind = CityMesh.NEON
+	for s: float in [-1.0, 1.0]:
+		k.beam(brow.translated_local(Vector3(s * 0.1, 0, -0.194)), Vector3(0.075, 0.06, 0.012), GLOW)
+	k.box(t, 0, 0.5, -0.356, 0.4, 0.03, 0.015, GLOW)
+	k.kind = CityMesh.PAINT
+	# Body: hazard stripes low in front, then the service panel on each flank with its latch.
+	k.box(t, 0, 0.3, -0.356, 0.5, 0.13, 0.012, Color("ffc23d"))
+	for n in 5:
+		var x := 0.2 - n * 0.1
+		k.quad(Vector3(x + 0.045, 0.3, -0.364), Vector3(x - 0.005, 0.3, -0.364), Vector3(x - 0.045, 0.43, -0.364), Vector3(x + 0.005, 0.43, -0.364), INK)
+	for s: float in [-1.0, 1.0]:
+		k.box(t, s * 0.283, 0.33, 0.02, 0.012, 0.21, 0.46, seam)
+		k.box(t, s * 0.291, 0.36, 0.02, 0.01, 0.15, 0.4, SHELL)
+		k.box(t, s * 0.298, 0.41, -0.12, 0.012, 0.05, 0.03, INK)
+		CityArena._crest(k, Transform3D(Basis(Vector3.UP, -s * PI / 2), Vector3(s * 0.299, 0.435, 0.06)), 0.05, 0, orange)
+	# Lid with a handle rail; the dust hatch at the back over three vents.
 	k.box(t, 0, 0.6, 0.12, 0.5, 0.24, 0.42, SHELL)
-	k.box(t, 0, 0.44, -0.36, 0.42, 0.09, 0.03, GLOW)
-	k.box(t, 0, 0.84, 0.18, 0.2, 0.1, 0.2, STEEL)
+	k.box(t, 0, 0.68, 0.12, 0.52, 0.03, 0.44, seam)
+	k.box(t, 0, 0.64, 0.333, 0.36, 0.16, 0.012, seam)
+	k.box(t, 0, 0.74, 0.342, 0.16, 0.03, 0.02, INK)
+	for n in 3:
+		k.box(t, 0, 0.36 + n * 0.055, 0.354, 0.34, 0.025, 0.012, INK)
+	for s: float in [-1.0, 1.0]:
+		k.kind = CityMesh.NEON
+		k.box(t, s * 0.22, 0.5, 0.354, 0.06, 0.04, 0.012, Color("ff5a48"))
+		k.kind = CityMesh.PAINT
+	k.cylinder(Transform3D(Basis(), Vector3(0, 0.84, 0.18)), 0.1, 0.085, 0.035, 8, INK)
+	k.kind = CityMesh.NEON
+	k.cylinder(Transform3D(Basis(), Vector3(0, 0.875, 0.18)), 0.065, 0.045, 0.065, 8, Color("ffb83d"))
+	k.kind = CityMesh.PAINT
+	# Round brushes under the nose: a hub with bristles splayed over the ground.
+	for s: float in [-1.0, 1.0]:
+		var hub := Transform3D(Basis(Vector3.UP, s), Vector3(s * 0.15, 0.02, -0.41))
+		k.cylinder(hub, 0.15, 0.07, 0.07, 9, Color("e3c274"))
+		k.cylinder(hub.translated_local(Vector3(0, 0.07, 0)), 0.05, 0.05, 0.06, 6, INK)
 	k.strut(Vector3(0.3, 0.5, 0.2), Vector3(0.48, 0.72, -0.1), 0.08, 0.08, STEEL)
 	k.strut(Vector3(0.48, 0.72, -0.1), Vector3(0.44, 0.2, -0.5), 0.07, 0.07, STEEL)
-	k.box(t, 0.44, 0.04, -0.52, 0.24, 0.16, 0.16, Color("f2b33d"))
+	k.box(t, 0.48, 0.67, -0.1, 0.11, 0.11, 0.11, orange)
+	k.box(t, 0.44, 0.12, -0.52, 0.24, 0.08, 0.16, Color("f2b33d"))
+	k.box(t, 0.44, 0.04, -0.52, 0.21, 0.09, 0.13, Color("e3c274"))
 	return k
 
 
