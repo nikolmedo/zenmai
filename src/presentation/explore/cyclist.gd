@@ -84,6 +84,12 @@ func _exit_tree() -> void:
 	Traffic.park(self)
 
 
+## The town is put away for a duel and brought back: the rider is on the road again.
+func _enter_tree() -> void:
+	if _body_shape:
+		Traffic.ride(self)
+
+
 ## Starts `metres` along the route, to spread several riders on one.
 func start_at(metres: float) -> void:
 	_along = metres
@@ -179,7 +185,11 @@ func _room(length: float) -> float:
 	while d < LOOK:
 		var spot := _path.sample_baked(fposmod(_along + d, length), true)
 		# A bike waiting ahead is as long as this one, so it is given more room than a person.
-		if Traffic.near(spot, 1.0 if _cargo else 0.8) or Traffic.rider_near(self, spot, 1.3) or Traffic.walker_near(spot, 0.9):
+		# Somebody walking along the pavement beside the lane, or stopped at a window, is passed: braking is for
+		# whoever is on the road or crossing it.
+		var on := _path.sample_baked(fposmod(_along + d + 0.4, length), true) - spot
+		var along := Vector3(on.x, 0.0, on.z).normalized()
+		if Traffic.near(spot, 1.0 if _cargo else 0.8) or Traffic.rider_near(self, spot, 1.3) or Traffic.walker_near(spot, 0.9, along, 0.82 if _cargo else 0.62):
 			return d
 		d += 0.4
 	return INF

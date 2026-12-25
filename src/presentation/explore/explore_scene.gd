@@ -19,6 +19,7 @@ const SPARES := 42 ## people made ready while the town goes up, for the seats, m
 
 var player := Player.new()
 var companion := Companion.new()
+var pigeons := Pigeons.new()
 var city := CityBuilder.new()
 var hud := Hud.new()
 var gears := GearHunt.new()
@@ -36,6 +37,11 @@ var _people: Array[Npc] = []
 var _hosts := {} ## point id -> Npc
 var street_full := false ## everyone who fills the streets has arrived
 var peopled := false ## whoever sits or stands in the first view has arrived: the town can be shown
+var _watchers := {} ## for each ring, the people who watch it
+var _alone := {} ## the rows of Cast.COMPANY with nobody at their side
+var _walk_on := {} ## and those of them who, with nothing to do there, stroll the town instead
+var _placed := {} ## for each place of Cast.COMPANY taken, who took it
+var _fronts: Array = [] ## the shop fronts of the town, see CityBuilder.shop_fronts()
 var _spares: Array = [] ## people made ready while the town went up, as [look, families], for whoever comes first
 var _refresh := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -69,6 +75,7 @@ func _ready() -> void:
 	pairs.append_array(_spares)
 	var crew := WorkerThreadPool.add_group_task(func(i: int): _prepare(pairs[i]), pairs.size())
 	add_child(city)
+	city.surveyed = true
 	city.build()
 	WorkerThreadPool.wait_for_group_task_completion(crew)
 	add_child(player)
@@ -101,6 +108,8 @@ func _ready() -> void:
 	player.lift = city.lift
 	companion.setup(player)
 	companion.snap()
+	pigeons.setup(city, player, companion, _room)
+	add_child(pigeons)
 	var minded: Array[Node3D] = [player] # the karakuri at their heels is never pushed, and would block half the pavement
 	Traffic.heed(minded)
 	Game.notice.connect(func(text: String): hud.toast(text))
@@ -132,7 +141,8 @@ func say(lines: Array) -> void:
 func _populate() -> void:
 	for id in Cast.HOSTS:
 		var host: Dictionary = Cast.HOSTS[id]
-		var npc := _stand(id, host.name, Cast.look_for(host, Game.catalog))
+		# The keeper of a shop with an open front stands inside it, behind the counter.
+		var npc := _stand(id + "_counter" if city.has_point(id + "_counter") else id, host.name, Cast.look_for(host, Game.catalog))
 		npc.lines = host.get("lines", [])
 		_hosts[id] = npc
 	for i in 12:
@@ -183,6 +193,7 @@ func _fill_streets() -> void:
 		companion.snap()
 	# First whoever is in the first view, while the town is not shown yet; then everybody else, as the game goes on.
 	var came := {} ## the rings, seats and meeting spots that had their turn
+	_sort_company()
 	for first: bool in [true, false]:
 		for ring: Vector3 in city.rings:
 			if not came.has(ring) and (not first or _in_view(ring, 58.0, 11.0)):
@@ -211,14 +222,19 @@ func _fill_streets() -> void:
 				if fits:
 					break
 				from += TAU / 8.0 / size
+			var group: Array[Npc] = []
 			for i in size:
 				var out := Vector3(cos(from + TAU * i / size), 0, sin(from + TAU * i / size))
 				if _room(spot + out * 0.72, 0.32):
-					await _extra(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), spot + out * 0.72), "talk" if i == 0 else "idle", i == 1)
+					var one := await _extra(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), spot + out * 0.72), "talk" if i == 0 else "idle", i == 1)
+					if one:
+						group.append(one)
+			if group.size() > 1:
+				group[0].chat = group[1]
 		if first:
 			for row in Cast.COMPANY.size():
 				var one: Array = Cast.COMPANY[row]
-				if not (_in_view(one[0], 48.0, 1.6) and _fits(one[4], one[2])):
+				if _walk_on.has(row) or not (_in_view(one[0], 48.0, 1.6) and _fits(one[4], one[2])):
 					continue
 				came[row] = true
 				var pair := _company(one, _spare(one[4], one[2]))
@@ -234,12 +250,12 @@ func _fill_streets() -> void:
 	var routes := city.routes()
 	var crowd: Array = []
 	var rows: Array[int] = [] ## for each of the crowd: their row of Cast.COMPANY, -1 for a stroller, -2 for the lane
-	for i in WALKERS if not routes.is_empty() else 0:
+	for i in WALKERS + _walk_on.size() if not routes.is_empty() else 0:
 		crowd.append(_invent(i % 2 == 0))
 		rows.append(-1)
 	var strollers := crowd.size()
 	for row in Cast.COMPANY.size():
-		if not came.has(row):
+		if not came.has(row) and not _walk_on.has(row):
 			crowd.append(_company(Cast.COMPANY[row]))
 			rows.append(row)
 	for i in 2:
@@ -271,7 +287,9 @@ func _fill_streets() -> void:
 		if rows[i] >= 0:
 			_take_place(person, Cast.COMPANY[rows[i]])
 		else:
+			person.browse = _browse
 			person.arrive()
+	await _start_customers()
 	await _start_deliveries()
 	# Now that everybody has come, each karakuri takes its place again: the side it chose may have filled since.
 	for child in get_children():
@@ -281,6 +299,41 @@ func _fill_streets() -> void:
 			else:
 				_find_side(child)
 	street_full = true
+
+
+## Who of the street company stands alone, and who of those has no business standing: with no call to make, no
+## karakuri at their side and nothing in their hands, every other one walks the town instead.
+func _sort_company() -> void:
+	var idle := 0
+	for row in Cast.COMPANY.size():
+		var one: Array = Cast.COMPANY[row]
+		var alone := true
+		for other: Array in Cast.COMPANY:
+			alone = alone and (other == one or other[0].distance_to(one[0]) > 1.7)
+		if not alone:
+			continue
+		_alone[row] = true
+		if one[2] == "idle" and not one[4] and one[3] not in ["phone", "cup"] and one[0].y < 0.1:
+			idle += 1
+			if idle % 2 == 0:
+				_walk_on[row] = true
+
+
+## Somebody at the counter of most of the shops away from the plaza, in talk with whoever keeps it.
+func _start_customers() -> void:
+	for id: String in Cast.TRADES:
+		if _rng.randf() > 0.75:
+			continue
+		var side := 1.0 if _rng.randf() < 0.5 else -1.0
+		for turn in 2:
+			var spot: Transform3D = city.point(id) * Transform3D(Basis(Vector3.UP, PI - side * 0.35), Vector3(side * 1.7, 0.0, 0.55))
+			if _room(spot.origin, 0.34):
+				var customer := await _extra(spot, "idle", _rng.randf() < 0.4)
+				if customer:
+					customer.chat = _hosts[id]
+					customer.sight = _hosts[id].sight # or the keeper would go on talking to nobody
+				break
+			side = -side
 
 
 ## Somebody for a row of Cast.COMPANY, as [look, families]: new, or `from` one who was made ready already.
@@ -297,6 +350,24 @@ func _take_place(person: Npc, one: Array) -> void:
 	person.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(one[1])), one[0])
 	person.model.play(one[2])
 	person.settle()
+	# Nobody waves at an empty street: they greet whoever comes by.
+	if one[2] == "wave":
+		person.model.play("idle")
+		person.greets = true
+	# Whoever stands alone has a reason to: a call, a word for their karakuri, or somebody they wait for.
+	var row := Cast.COMPANY.find(one)
+	if _alone.has(row) and one[2] in ["idle", "talk"]:
+		if one[3] == "phone" or one[4]:
+			person.chat = person
+		elif one[2] == "idle":
+			person.looks_about = true
+	# Two who stand face to face are talking, and take turns at it.
+	for at: Vector3 in _placed:
+		var other: Npc = _placed[at]
+		if at.distance_to(one[0]) < 1.7 and other.chat == null and not _placed.values().any(func(p: Npc) -> bool: return p.chat == other):
+			person.chat = other
+			break
+	_placed[one[0]] = person
 	person.arrive()
 
 
@@ -356,7 +427,11 @@ func _gather_around(ring: Vector3) -> void:
 			continue
 		var out := Vector3(cos(a), 0, sin(a))
 		var at := ring + out * _rng.randf_range(9.7, 10.4)
-		await _extra(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), at), ["idle", "cheer", "talk", "idle"][i % 4], i % 4 == 0)
+		var person := await _extra(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), at), "idle", i % 4 == 0)
+		if person:
+			if not _watchers.has(ring):
+				_watchers[ring] = []
+			_watchers[ring].append(person)
 
 
 func _start_rides() -> void:
@@ -414,14 +489,14 @@ func _set_riding(loop: PackedVector3Array, cargo: bool, metres: float) -> void:
 			break
 
 
-func _extra(at: Transform3D, pose: String, with_robot: bool) -> void:
+func _extra(at: Transform3D, pose: String, with_robot: bool) -> Npc:
 	var pair := _spare(with_robot, pose)
 	if pair.is_empty():
 		pair = _invent(with_robot, pose)
 		await _aside(_prepare.bind(pair))
 	var person := await _arrive(pair)
 	if person == null:
-		return
+		return null
 	if pose not in Npc.RESTING:
 		at.origin.y = 0.0 if at.origin.y < 0.06 else at.origin.y # on the floor: what is drawn over it is Npc.lift's business
 	person.global_transform = at
@@ -430,6 +505,7 @@ func _extra(at: Transform3D, pose: String, with_robot: bool) -> void:
 	if person.partner and not person.partner.visible:
 		_make_room(person)
 	person.arrive()
+	return person
 
 
 ## Somebody whose karakuri finds no room on any side takes a step or two to where it does.
@@ -487,6 +563,34 @@ func _start_sparring(ring: Vector3, families: Array[Dictionary]) -> void:
 	add_child(match_)
 	match_.position = Vector3(ring.x, CityLayout.RING_FLOOR.y, ring.z)
 	match_.setup(families, [_any_tint(), _any_tint()])
+	match_.landed.connect(_ring_answers.bind(ring))
+	match_.rested.connect(_ring_rests.bind(ring))
+
+
+## Whoever watches a ring answers to what happens in it: a few cheer a blow that lands, most of them the one that
+## ends a bout, and nobody cheers at two karakuri catching their breath.
+func _ring_answers(strong: bool, ring: Vector3) -> void:
+	for person: Npc in _watchers.get(ring, []):
+		if randf() < (0.6 if strong else 0.1):
+			person.gesture("cheer", randf_range(1.6, 2.6), randf() * 0.5)
+
+
+func _ring_rests(ring: Vector3) -> void:
+	for person: Npc in _watchers.get(ring, []):
+		if randf() < 0.3:
+			person.gesture("talk", randf_range(3.0, 6.0), randf() * 2.5)
+
+
+## Which way there is a shop front to look at from `at`, or nothing: for strollers, who stop at one now and then.
+func _browse(at: Vector3) -> Vector3:
+	if _fronts.is_empty():
+		_fronts = city.shop_fronts()
+	for front: Array in _fronts:
+		var from: Vector3 = at - front[0]
+		var out: float = from.dot(front[1])
+		if out > 1.2 and out < 4.6 and absf(from.dot(front[1].cross(Vector3.UP))) < front[2] - 0.8 and absf(at.y) < 0.2:
+			return -front[1]
+	return Vector3.ZERO
 
 
 func _any_tint() -> Color:
@@ -588,7 +692,7 @@ func _update_guides() -> void:
 	var quests: QuestLog = Game.session.quests
 	var markers: Array[Dictionary] = []
 	for id in Cast.SHOPS:
-		markers.append({"position": city.point(id).origin, "kind": id})
+		markers.append({"position": city.point(id).origin, "kind": Cast.trade(id)})
 	for id in quests.active():
 		markers.append({"position": city.point(quests.place(id)).origin, "kind": "main" if Game.catalog.quests[id].main else "side"})
 	var goal: String = Game.session.state.goal
@@ -656,8 +760,9 @@ func _update_pointers(target: Dictionary) -> void:
 		if point != null and _story_of(point) != "":
 			continue
 		var head := npc.global_position + Vector3.UP * 1.95
-		if player.global_position.distance_to(npc.global_position) < 12.0 and _in_sight(head):
-			signs.append({"position": head, "kind": "duel" if npc.rival_id != "" else point if point in Cast.SHOPS else "talk", "chosen": target.get("npc") == npc})
+		# Whoever shows their face has their sign: a lamp over a keeper's head hides the sign's place, not them.
+		if player.global_position.distance_to(npc.global_position) < 12.0 and _in_sight(npc.global_position + Vector3.UP * 1.5):
+			signs.append({"position": head, "kind": "duel" if npc.rival_id != "" else Cast.trade(point) if point in Cast.SHOPS else "talk", "chosen": target.get("npc") == npc})
 	for id in quests.active():
 		var point := quests.place(id)
 		if taken.has(point):
@@ -739,16 +844,23 @@ func _visit(point: String, npc: Npc) -> void:
 		kinds.append("main" if Game.catalog.quests[id].main else "side")
 		options.append(tr(Game.catalog.quests[id].name))
 		actions.append(_play_quest.bind(id))
-	match point:
+	match Cast.trade(point):
 		"workshop":
-			options.append_array([tr("Ask for a patch-up"), tr("Use the workbench")])
-			actions.append_array([_grandma, func(): _open(WorkshopScreen.new())])
+			# Grandma mends for free at home; a bench away from home is only a bench.
+			if point == "workshop":
+				options.append(tr("Ask for a patch-up"))
+				actions.append(_grandma)
+			options.append(tr("Use the workbench"))
+			actions.append(func(): _open(WorkshopScreen.new()))
 		"bazaar", "boutique":
 			options.append(tr("Browse the goods"))
 			actions.append(_open_shop.bind(point))
 		"clinic":
 			options.append(tr("Repair parts"))
-			actions.append(func(): _open(ClinicScreen.new()))
+			actions.append(func():
+				var clinic := ClinicScreen.new()
+				clinic.place = point
+				_open(clinic))
 		_:
 			if npc and not npc.lines.is_empty():
 				options.append(tr("Chat"))
@@ -931,10 +1043,11 @@ func _grandma() -> void:
 	say([["Grandma Hisa", "There, patched up halfway. The rest is Doctor Mori's job." if helped else "Nothing needs patching. Go on, the day's getting cold."]])
 
 
-func _open_shop(kind: String) -> void:
+func _open_shop(place: String) -> void:
 	var shop := ShopScreen.new()
+	shop.place = place
 	_open(shop)
-	shop.open(kind)
+	shop.open(Cast.trade(place))
 
 
 func _open_map() -> void:

@@ -2,19 +2,34 @@ class_name Cast
 extends RefCounted
 ## Who stands where in Shiokaze, and what they say when there is no quest for them.
 
-const SHOPS := {"bazaar": "Gearwork Bazaar", "boutique": "Thread & Steam", "clinic": "Winding Clinic", "workshop": "Three Chimes"}
+const SHOPS := {"bazaar": "Gearwork Bazaar", "boutique": "Thread & Steam", "clinic": "Winding Clinic", "workshop": "Three Chimes",
+	"tinker": "Second Wind Spares", "tailor": "Needle & Tide", "drydock": "Slipway Fitters", "pit": "The Pit Stop"}
+## What the shops away from the plaza do: each plies the trade of one of the four around it, under its own roof.
+const TRADES := {"tinker": "bazaar", "tailor": "boutique", "drydock": "clinic", "pit": "workshop"}
+## What is said under the name of each of them, on its screen.
+const MOTTOS := {"tinker": "Nothing new. Everything works.", "tailor": "Hemmed while the tide turns.",
+	"drydock": "Fitter Nagisa: \"Salt gets in everywhere. So do I.\""}
 
 const HOSTS := {
 	"workshop": {"name": "Grandma Hisa", "rival": "tutorial"},
 	"bazaar": {"name": "Don Baltasar", "look": {"skin": "d9a377", "hair": "buzz", "hair_color": "2a2a30", "top_color": "c9984a", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "apron", "hat": "cap", "accessory": "glasses", "build": "sturdy"}},
 	"boutique": {"name": "Orie the Dressmaker", "look": {"skin": "f0c8a0", "hair": "bun", "hair_color": "7a1f2e", "top_color": "f58f6c", "bottom_color": "1f2440", "shoes_color": "3a3a48", "top": "haori", "hat": "none", "accessory": "scarf", "build": "adult"}},
 	"clinic": {"name": "Doctor Mori", "look": {"skin": "b57b50", "hair": "ponytail", "hair_color": "1f1f26", "top_color": "f6ead2", "bottom_color": "2f9fa8", "shoes_color": "3a3a48", "top": "haori", "hat": "none", "accessory": "glasses", "build": "adult"}},
+	"tinker": {"name": "Sabu the Tinker", "look": {"skin": "d9a377", "hair": "buzz", "hair_color": "a9a6b4", "top_color": "2f9fa8", "bottom_color": "5a4a3c", "shoes_color": "3a3a48", "top": "apron", "hat": "none", "accessory": "glasses", "build": "elder"}},
+	"tailor": {"name": "Mako the Tailor", "look": {"skin": "f0c8a0", "hair": "bun", "hair_color": "1f1f26", "top_color": "34508c", "bottom_color": "e8dcc0", "shoes_color": "3a3a48", "top": "haori", "hat": "none", "accessory": "scarf", "build": "adult"}},
+	"drydock": {"name": "Fitter Nagisa", "look": {"skin": "b57b50", "hair": "ponytail", "hair_color": "2a2a30", "top_color": "34508c", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "uniform", "hat": "headband", "accessory": "none", "build": "sturdy"}},
+	"pit": {"name": "Pit Chief Oto", "look": {"skin": "f0c8a0", "hair": "spiky", "hair_color": "2a2a30", "top_color": "e2543b", "bottom_color": "3a3a48", "shoes_color": "f6ead2", "top": "uniform", "hat": "cap", "accessory": "none", "build": "adult"}},
 	"ramen": {"name": "Tobi Hamada", "ally": "tobi", "lines": ["My mom says a rushed broth is just sad water.", "If you're about to fight hungry, tell me. That's an emergency."]},
 	"plaza": {"name": "Rin Kurose", "ally": "rin", "lines": ["I know every shortcut. Some are even legal.", "There are people on the street itching for a duel. Ask them."]},
 	"stadium": {"name": "Announcer Banzo", "look": {"skin": "f0c8a0", "hair": "spiky", "hair_color": "d9a55c", "top_color": "e2543b", "bottom_color": "1f2440", "shoes_color": "f6ead2", "top": "haori", "hat": "headband", "accessory": "none", "build": "sturdy"}, "lines": ["The High Tide Cup! You win it one duel at a time."]},
 	"shrine": {"name": "Sister Seiran", "rival": "cup_2", "lines": ["Listen. Something happens between two chimes, too."]},
 	"cable_car": {"name": "Operator Chiro", "look": {"skin": "f0c8a0", "hair": "short", "hair_color": "8a5a3c", "top_color": "34508c", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "uniform", "hat": "cap", "accessory": "none", "build": "adult"}, "lines": ["From up there the canal looks like a coiled spring."]},
 }
+
+## The trade plied at a shop: its own, or that of the plaza shop it is a branch of.
+static func trade(point: String) -> String:
+	return TRADES.get(point, point)
+
 
 const NEIGHBOURS := [
 	["npc_13", "Kid with a Kite", "short", "6fae58", ["Have you seen the lighthouse? It's said 11:11 since before I was born."], {"build": "child"}],

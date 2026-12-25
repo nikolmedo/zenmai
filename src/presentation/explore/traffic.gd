@@ -36,7 +36,8 @@ static func way(from: Vector3, ahead: Vector3, reach: float, half: float) -> flo
 
 
 static func walk(walker: Node3D) -> void:
-	_walkers.append(walker)
+	if not _walkers.has(walker):
+		_walkers.append(walker)
 
 
 static func leave(walker: Node3D) -> void:
@@ -45,18 +46,23 @@ static func leave(walker: Node3D) -> void:
 
 ## True when a stroller is crossing within `radius` of `point`. They walk on, so whoever rides only has to wait;
 ## hidden ones stand still, and nobody waits for them.
-static func walker_near(point: Vector3, radius: float) -> bool:
+## `along` is the level way a road runs through `point`: a stroller who keeps `clear` to its side, walking along
+## it or stopped at a shop front, is beside the road and is ridden past.
+static func walker_near(point: Vector3, radius: float, along := Vector3.ZERO, clear := 0.0) -> bool:
 	for other in _walkers:
 		if not other.visible:
 			continue
 		var to := other.global_position - point
 		if to.x * to.x + to.z * to.z < radius * radius:
+			if along != Vector3.ZERO and other.has_method("keeps_off") and other.keeps_off(point, along, clear):
+				continue
 			return true
 	return false
 
 
 static func ride(rider: Node3D) -> void:
-	_riders.append(rider)
+	if not _riders.has(rider):
+		_riders.append(rider)
 
 
 static func park(rider: Node3D) -> void:

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Drives the real game scenes and saves screenshots. Parts can run in parallel:
-## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb|perf|profile [es] [1600x900]
+## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb|pigeons|perf|profile [es] [1600x900]
 
 var _errors := 0
 var _tag := ""
@@ -182,7 +182,11 @@ func _yield(_game: Node, _main: Node, city: Node) -> void:
 	city.companion.snap()
 	await create_timer(0.4).timeout
 	var stood: Vector3 = city.player.global_position
-	await create_timer(4.0).timeout
+	# It may have been waiting for somebody of its own before it came: time enough to arrive, no more.
+	var coming := 0.0
+	while coming < 10.0 and (coming < 4.0 or rider._pace > 0.05):
+		await create_timer(0.25).timeout
+		coming += 0.25
 	await _shot("yield_rider", 2)
 	print("rider pace=%.2f gap=%.2f drift=%.3f" % [rider._pace, rider.global_position.distance_to(stood), city.player.global_position.distance_to(stood)])
 	_expect(city.player.global_position.distance_to(stood) < 0.05, "a rider pushes the player")
@@ -203,11 +207,18 @@ func _yield(_game: Node, _main: Node, city: Node) -> void:
 		_expect(behind._pace < 0.05 and behind.global_position.distance_to(rider.global_position) > 1.7, "riders pile up behind a stopped one")
 	_expect(city.player.global_position.distance_to(stood) < 0.05, "a rider pushes the player")
 	# Out of its way, to whichever side its road does not run: riders set out from a different place every time.
+	# At a corner the road runs both ways, so the side is looked for all round.
 	var aside := spot + Vector3(0, 0.1, 6.0)
-	if rider._path.get_closest_point(aside).distance_to(aside) < 3.0:
-		aside = spot + Vector3(6.0, 0.1, 0)
+	for turn in 8:
+		var to_side := spot + Vector3(0, 0.1, 6.0).rotated(Vector3.UP, TAU * turn / 8.0)
+		if rider._path.get_closest_point(to_side).distance_to(to_side) > 4.5:
+			aside = to_side
+			break
+	print("aside by %.1f m of the road" % rider._path.get_closest_point(aside).distance_to(aside))
 	city.player.place(Transform3D(Basis(), aside))
+	city.companion.snap()
 	await create_timer(2.5).timeout
+	print("rider pace=%.2f after the player stepped aside" % rider._pace)
 	_expect(rider._pace > 1.5, "a rider does not set off again")
 	for walker in walkers:
 		city.player.place(Transform3D(Basis(), walker.position + Vector3(6, 0.1, 6)))
@@ -234,6 +245,109 @@ func _yield(_game: Node, _main: Node, city: Node) -> void:
 		_expect(walker.position.distance_to(started) > 2.0, "a stroller never walks round the player") # they stop about 1.3 m on
 
 
+## The pigeons: walked into, a flock goes up, flies over what stands, comes down together somewhere else and
+## stays there; and one of those in the air comes down by the player and goes back up when walked up to.
+func _pigeons(_game: Node, _main: Node, city: Node) -> void:
+	await _until_full(city)
+	var pigeons = city.pigeons
+	var t := 0.0
+	while not pigeons.settled and t < 20.0:
+		await process_frame
+		t += root.get_process_delta_time()
+	_expect(pigeons.settled and pigeons.places() >= 12, "too few places for a flock: %d" % pigeons.places())
+	var plaza = pigeons.flocks[0]
+	var seen := {"low": 99.0, "through": 0, "samples": 0, "leaps": 0, "slow": 0.0, "before": {}}
+	for flight in 2:
+		# Eleven metres off the flock stays. A stroller may walk into it meanwhile, which is theirs to do:
+		# then it is waited for where it comes down and looked at again.
+		var here: Vector3 = plaza.spot
+		var rested := false
+		for again in 4:
+			here = plaza.spot
+			city.player.place(Transform3D(Basis(), here + Vector3(-9, 0.1, -6)))
+			city.companion.snap()
+			t = 0.0
+			while t < 3.0 and not plaza.flying:
+				t += await _birds_over(city, seen)
+			if not plaza.flying and plaza.spot == here:
+				rested = true
+				break
+			var cause: Vector3 = plaza.from
+			print("pigeons: come upon by somebody else %.1f m from the player, the flock flew on" % cause.distance_to(city.player.global_position))
+			_expect(cause.distance_to(city.player.global_position) > 6.0 and cause.distance_to(city.companion.global_position) > 4.0, "the flock flies off from a player eleven metres away")
+			t = 0.0
+			while t < 40.0 and plaza.flying:
+				t += await _birds_over(city, seen)
+		_expect(rested, "the flock does not stay where it is with nobody near")
+		city.player.place(Transform3D(Basis(), here + Vector3(-1.2, 0.1, -1.2)))
+		city.companion.snap()
+		t = 0.0
+		while t < 40.0 and (t < 1.5 or plaza.flying):
+			t += await _birds_over(city, seen)
+		var spread := 0.0
+		var down := true
+		for bird in plaza.birds:
+			var foot := Vector3(bird.at.x, 0.0, bird.at.z)
+			spread = maxf(spread, foot.distance_to(Vector3(plaza.spot.x, 0.0, plaza.spot.z)))
+			down = down and not bird.flying and absf(bird.at.y - city.city.lift(foot)) < 0.02 and city.city.clear(foot, 0.1)
+		print("pigeons: flight %d of the plaza's flock took %.1f s and %.0f m, and ends within %.2f m of its middle" % [flight + 1, t, here.distance_to(plaza.spot), spread])
+		_expect(not plaza.flying and here.distance_to(plaza.spot) > 18.0, "walked into, the flock does not fly off to another place")
+		_expect(down and spread < plaza.reach + 0.1, "the flock does not come down together, on the ground and clear of what stands")
+	city.player.place(Transform3D(Basis(), Vector3(27.0, 0.1, 48.6)))
+	city.companion.snap()
+	# The next to leave its flock, not one that was already on its way down to where the player was before.
+	var earlier: Array = pigeons.flocks.duplicate()
+	var guest = null
+	var landed := false
+	t = 0.0
+	while t < 150.0 and (guest == null or pigeons.flocks.has(guest)):
+		t += await _birds_over(city, seen)
+		if guest == null:
+			for flock in pigeons.flocks:
+				if flock.host and not earlier.has(flock):
+					guest = flock
+		elif not landed and not guest.flying:
+			landed = true
+			var at: Vector3 = guest.birds[0].at
+			var far := at.distance_to(city.player.global_position)
+			print("pigeons: one came down alone after %.0f s, %.0f m from the player%s" % [t, far, ", on a road" if CityLayout.in_road(Vector2(at.x, at.z)) else ""])
+			_expect(far < 30.0, "the one that came down is nowhere near the player")
+			_expect(city.city.clear(Vector3(at.x, 0.0, at.z), 0.1), "the one that came down stands inside something")
+			city.player.place(Transform3D(Basis(), at + Vector3(1.0, 0.1, 0.8)))
+			city.companion.snap()
+	_expect(landed, "none of those in the air came down in %d s" % int(t))
+	_expect(landed and not pigeons.flocks.has(guest), "the one that came down never went back to its flock")
+	print("pigeons: %d sights of a bird in the air, the lowest %.2f m over what stands under it, %d through it, tally %s" % [seen.samples, seen.low, seen.through, pigeons.tally])
+	_expect(seen.through == 0, "a bird flies through what stands")
+	_expect(seen.leaps == 0, "a bird in the air skips from one place to another")
+
+
+## One frame: every bird in the air against the survey of what stands under it, and against where it was the
+## frame before. Returns the frame's time. `audit_people -- flights` feels the drawn town itself instead.
+func _birds_over(city: Node, seen: Dictionary) -> float:
+	await process_frame
+	var delta := root.get_process_delta_time()
+	for bird in city.pigeons.birds:
+		if not bird.flying:
+			seen.before.erase(bird)
+			continue
+		# Faster than any of them flies, in this frame or the one before it: a skip. A flock the player had
+		# left behind is set down somewhere else on purpose, out of their sight.
+		if city.pigeons.clock - bird.flock.seated < 0.1:
+			seen.before.erase(bird)
+		if seen.before.has(bird) and bird.at.distance_to(seen.before[bird]) > 14.0 * maxf(delta, seen.slow) + 0.12:
+			seen.leaps += 1
+			print("pigeons: one skipped %.2f m in a frame at %.1f, %.1f, %.1f" % [bird.at.distance_to(seen.before[bird]), bird.at.x, bird.at.y, bird.at.z])
+		seen.before[bird] = bird.at
+		seen.samples += 1
+		var top: float = city.city.skyline.top(Vector2(bird.at.x, bird.at.z))
+		if top > 0.45:
+			seen.low = minf(seen.low, bird.at.y - top)
+			seen.through += int(bird.at.y < top + 0.25)
+	seen.slow = delta
+	return delta
+
+
 func _shops(game: Node, _main: Node, city: Node) -> void:
 	for entry in [["shop", func(): city._open_shop("bazaar")], ["boutique", func(): city._open_shop("boutique")],
 			["workshop", func(): city._open(_screen("workshop"))], ["clinic", func(): city._open(_screen("clinic"))],
@@ -244,6 +358,46 @@ func _shops(game: Node, _main: Node, city: Node) -> void:
 		city._screen.emit_signal("closed")
 		await create_timer(0.25).timeout
 		_expect(city.player.enabled, "the player is stuck after " + entry[0])
+	# The shops away from the plaza: called at from the pavement, across the counter, each for its own trade.
+	for id: String in Cast.TRADES:
+		var spot: Transform3D = city.city.point(id)
+		spot.basis = spot.basis.rotated(Vector3.UP, PI)
+		# A step to one side: straight on, the player's own head covers the keeper.
+		spot.origin += spot.basis.x * 0.9
+		city.player.place(spot)
+		city.companion.snap()
+		await create_timer(0.6).timeout
+		var target: Dictionary = city._nearest()
+		_expect(target.get("point", "") == id, "nobody to call at " + id)
+		_expect(city._in_sight(city._hosts[id].global_position + Vector3.UP * 1.5), "the keeper of %s is out of sight" % id)
+		await _shot("branch_" + id, 10)
+		city._visit(id, city._hosts[id])
+		await create_timer(0.5).timeout
+		_expect(city._screen != null and is_instance_valid(city._screen), "nothing opens at " + id)
+		await _shot("branch_" + id + "_open", 20)
+		_expect(root.gui_get_focus_owner() != null, "no gamepad focus at " + id)
+		if city._screen != null and is_instance_valid(city._screen):
+			city._screen.emit_signal("closed")
+		await create_timer(0.25).timeout
+		_expect(city.player.enabled, "the player is stuck after " + id)
+		# A run and three held jumps at the counter: the keeper's side of it is not for the player.
+		var out: Vector3 = -city.city.point(id).basis.z
+		Input.action_press("move_forward")
+		Input.action_press("run")
+		var highest := 0.0
+		for hop in 3:
+			Input.action_press("jump")
+			for tick in 45:
+				await physics_frame
+				highest = maxf(highest, city.player.global_position.y)
+			Input.action_release("jump")
+			await physics_frame
+		Input.action_release("move_forward")
+		Input.action_release("run")
+		await create_timer(0.4).timeout
+		var past: float = -(city.player.global_position - city.city.point(id).origin).dot(out)
+		print("jump at %s: %.2f m towards the shop from the calling point, highest %.2f, ends at height %.2f" % [id, past, highest, city.player.global_position.y])
+		_expect(past < 1.5 and city.player.global_position.y < 0.3, "the player jumps over the counter of " + id)
 	var saves := SaveRepository.new("user://test_play")
 	_expect(saves.save("3", game.session.state) == OK and saves.load_state("3").trainer.name == "Noa", "does not save and load")
 
@@ -252,7 +406,8 @@ func _shops(game: Node, _main: Node, city: Node) -> void:
 func _guides(game: Node, main: Node, city: Node) -> void:
 	await create_timer(0.4).timeout
 	await _shot("guide_start")
-	for id: String in ["workshop", "bazaar", "plaza", "stadium", "lighthouse", "shrine", "pier", "cable_car", "ramen", "clinic", "boutique"]:
+	for id: String in ["workshop", "bazaar", "plaza", "stadium", "lighthouse", "shrine", "pier", "cable_car", "ramen", "clinic", "boutique",
+			"tinker", "tailor", "drydock", "pit"]:
 		var from: Vector3 = city.city.point("spawn").origin
 		var to: Vector3 = city.city.point(id).origin
 		var way: PackedVector2Array = city.guide.path(Vector2(from.x, from.z), Vector2(to.x, to.z))
@@ -326,11 +481,22 @@ func _guides(game: Node, main: Node, city: Node) -> void:
 	_expect(game.saves.summary("auto").get("name", "") == "Noa", "there is no automatic save")
 
 
-func _duel(_game: Node, main: Node, _city: Node) -> void:
+func _duel(_game: Node, main: Node, city: Node) -> void:
+	await _until_full(city)
+	var walking := Traffic._walkers.size()
+	var riding := Traffic._riders.size()
+	_expect(walking > 0 and riding > 0, "nobody walks or rides before the duel")
 	main.start_battle("tutorial", "first_beat")
 	await _shot("battle_intro", 90)
 	await create_timer(6.0).timeout
 	await _shot("battle", 5)
+	# The town is put away for the duel and brought back after it: riders must still know who is on the street.
+	_expect(Traffic._walkers.is_empty() and Traffic._riders.is_empty(), "somebody is counted on the street while the town is put away")
+	main.add_child(city)
+	await process_frame
+	print("street after the duel: walking %d of %d, riding %d of %d" % [Traffic._walkers.size(), walking, Traffic._riders.size(), riding])
+	_expect(Traffic._walkers.size() == walking and Traffic._riders.size() == riding, "riders no longer know who is on the street after a duel")
+	main.remove_child(city) # as the duel had it
 
 
 func _finish(part: String) -> void:

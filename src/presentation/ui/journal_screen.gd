@@ -3,7 +3,8 @@ extends UiBrowse
 ## Quests in progress and finished. Pressing one makes it the followed quest.
 
 const PLACES := {"workshop": "Three Chimes", "bazaar": "Gearwork Bazaar", "boutique": "Thread & Steam", "clinic": "Winding Clinic", "plaza": "The plaza",
-	"stadium": "High Tide Stadium", "pier": "Pier 7", "shrine": "The shrine", "lighthouse": "The lighthouse", "cable_car": "The cable car", "ramen": "Ramen Hamada"}
+	"stadium": "High Tide Stadium", "pier": "Pier 7", "shrine": "The shrine", "lighthouse": "The lighthouse", "cable_car": "The cable car", "ramen": "Ramen Hamada",
+	"tinker": "Second Wind Spares", "tailor": "Needle & Tide", "drydock": "Slipway Fitters", "pit": "The Pit Stop"}
 
 
 func _uses_stage() -> bool:

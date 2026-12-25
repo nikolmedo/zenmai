@@ -25,6 +25,24 @@ var room := Callable()
 var lift := Callable()
 ## Tells whether the player would notice a change at a point: `watched.call(point, reach, metres around it)`.
 var watched := Callable()
+var chat: Npc ## whoever they are talking with: the two take turns, and this one keeps count of them
+var looks_about := false ## stands waiting for somebody: looks up and down the street now and then
+var _look := 5.0 ## seconds until they look another way
+var _home := NAN ## the heading they were set down with
+var greets := false ## waves at whoever comes by, once, and not at an empty street
+var browse := Callable() ## for a stroller: which way there is something worth a look, from where they are
+var _say := 2.0 ## seconds until the talk changes hands
+var _gesture := 0.0 ## seconds left of a passing gesture
+var _gesture_in := 0.0 ## seconds until it begins
+var _gesture_as := ""
+var _pose_back := "" ## how they stood before it
+var _greeted := false
+var _turn_to := NAN ## the heading they are turning to, to face whoever speaks to them
+var _partner_to := NAN ## and that of their karakuri
+var _stroll_left := 20.0 ## metres until they may stop to look at something
+var _pause := 0.0 ## seconds left of looking at it
+var _pause_to := 0.0 ## the heading it is at
+var _pause_step := Vector3.ZERO ## what is left of the step they take towards it, off the line of the walk
 var waits := false ## arrived where the player is looking: stays out of sight until they look elsewhere
 var _later := Callable() ## what is left to do once nobody looks, see when_unseen()
 var _body_shape: CollisionShape3D
@@ -164,6 +182,7 @@ func stroll(route: PackedVector3Array, offset: int) -> void:
 	_route = route
 	_next = (offset + 1) % route.size()
 	_speed = randf_range(1.0, 1.5)
+	_stroll_left = randf_range(6.0, 40.0)
 	position = route[offset % route.size()]
 	model.play("move")
 	_raise(1.0)
@@ -174,10 +193,114 @@ func _exit_tree() -> void:
 	Traffic.leave(self)
 
 
-func face(point: Vector3) -> void:
+## True for a stroller who is beside a road that runs `along` through `point` and stays there: stopped at a shop
+## front, or walking the way the road goes or against it, with `clear` between the road and them and their
+## karakuri. Whoever crosses, or steps round somebody, is on the road.
+func keeps_off(point: Vector3, along: Vector3, clear: float) -> bool:
+	if _pause <= 0.0:
+		var way := Vector3(-sin(model.rotation.y), 0.0, -cos(model.rotation.y))
+		if _dodge > 0.0 or absf(way.x * along.x + way.z * along.z) < 0.9:
+			return false
+	var bodies: Array[Node3D] = [self]
+	if partner:
+		bodies.append(partner)
+	for body in bodies:
+		var to := body.global_position - point
+		# A karakuri is broader than a person.
+		if absf(to.x * along.z - to.z * along.x) < clear + (0.15 if body == partner else 0.0):
+			return false
+	return true
+
+
+## The town is put away for a duel and brought back: whoever strolls is on the street again.
+func _enter_tree() -> void:
+	if _route.size() > 1:
+		Traffic.walk(self)
+
+
+## Turns to whoever speaks to them. Somebody who stays turns where they stand, and their karakuri looks up from
+## where it stands: set at their new side, it would cross the pavement in one frame.
+func face(point: Vector3, at_once := false) -> void:
 	var away := point - global_position
-	model.global_rotation.y = atan2(-away.x, -away.z)
-	settle()
+	if at_once or not visible or _route.size() > 1:
+		model.global_rotation.y = atan2(-away.x, -away.z)
+		settle()
+		return
+	_turn_to = atan2(-away.x, -away.z)
+	if partner and partner.visible:
+		var from := point - partner.global_position
+		_partner_to = atan2(-from.x, -from.z)
+
+
+## A passing gesture, after which they stand as they stood. Not for whoever walks, sits or leans.
+func gesture(pose: String, secs: float, after := 0.0) -> void:
+	if not visible or _route.size() > 1 or model.anim in RESTING or _gesture > 0.0 or _gesture_in > 0.0:
+		return
+	_gesture_as = pose
+	_gesture = secs
+	_gesture_in = maxf(after, 0.001)
+
+
+## What somebody who stays does besides standing there: turns to who speaks to them, takes turns in a talk,
+## greets whoever comes by.
+func _attend(delta: float, distance: float) -> void:
+	if not is_nan(_turn_to):
+		var step := 1.0 - exp(-delta * 9.0)
+		model.global_rotation.y = lerp_angle(model.global_rotation.y, _turn_to, step)
+		if partner and not is_nan(_partner_to):
+			partner.global_rotation.y = lerp_angle(partner.global_rotation.y, _partner_to, step)
+		if absf(angle_difference(model.global_rotation.y, _turn_to)) < 0.02:
+			_turn_to = NAN
+			_partner_to = NAN
+	if _gesture_in > 0.0:
+		_gesture_in -= delta
+		if _gesture_in <= 0.0:
+			_pose_back = model.anim
+			model.play(_gesture_as)
+	elif _gesture > 0.0:
+		_gesture -= delta
+		if _gesture <= 0.0:
+			model.play(_pose_back)
+	if greets:
+		if distance > 20.0:
+			_greeted = false
+		elif distance < 11.0 and not _greeted:
+			_greeted = true
+			gesture("wave", 1.9)
+	if looks_about and is_nan(_turn_to):
+		_look -= delta
+		if _look <= 0.0:
+			_look = randf_range(4.0, 11.0)
+			if is_nan(_home):
+				_home = model.global_rotation.y
+			_turn_to = _home + randf_range(-1.2, 1.2)
+	if chat == null or not is_instance_valid(chat):
+		return
+	_say -= delta
+	if _say > 0.0:
+		return
+	# On the phone, or with a word for their karakuri: they speak and listen by turns.
+	if chat == self:
+		_say = randf_range(2.5, 7.0)
+		_speak(model.anim != "talk")
+		return
+	# The talk changes hands; now and then nobody takes it up for a moment.
+	_say = randf_range(2.2, 5.5)
+	var mine := model.anim == "talk"
+	var theirs := chat.model.anim == "talk"
+	_speak(false)
+	chat._speak(false)
+	if not (mine or theirs):
+		(self if randf() < 0.5 else chat)._speak(true)
+	elif randf() < 0.8:
+		(chat if mine else self)._speak(true)
+	else:
+		_say = randf_range(1.2, 3.0)
+
+
+func _speak(on: bool) -> void:
+	if _gesture <= 0.0 and _gesture_in <= 0.0 and model.anim == ("idle" if on else "talk"):
+		model.play("talk" if on else "idle")
 
 
 func _process(delta: float) -> void:
@@ -212,7 +335,23 @@ func _process(delta: float) -> void:
 	if partner:
 		partner.set_process(near)
 		partner.every = model.every
+	if near and _route.size() < 2:
+		_attend(delta, distance)
 	if not near or _route.size() < 2:
+		return
+	# Stopped at a shop front: a step towards it, a look, and on.
+	if _pause > 0.0:
+		_pause -= delta
+		var step := _pause_step.limit_length(delta * 0.9)
+		_pause_step -= step
+		position += step
+		var was := model.rotation.y
+		model.rotation.y = lerp_angle(was, _pause_to, 1.0 - exp(-delta * 5.0))
+		model.travel(delta, step.length() / maxf(delta, 0.001), angle_difference(was, model.rotation.y) / maxf(delta, 0.001))
+		if partner:
+			partner.rotation.y = lerp_angle(partner.rotation.y, _pause_to, 1.0 - exp(-delta * 5.0))
+			partner.travel(delta, 0.0)
+		_raise(1.0 - exp(-delta * 12.0))
 		return
 	var away := _route[_next] - position
 	if away.length() < 0.3:
@@ -252,6 +391,17 @@ func _process(delta: float) -> void:
 	# Slower through a corner, so the body turns before it goes.
 	var pace := _speed * maxf(cos(angle_difference(model.rotation.y, want)), 0.15) * _go
 	position += (aim + Vector3(0, away.y / maxf(Vector2(away.x, away.z).length(), 0.3), 0)) * pace * delta
+	_stroll_left -= pace * delta
+	if _stroll_left <= 0.0:
+		_stroll_left = randf_range(16.0, 44.0)
+		# On level ground, with the way clear and nobody standing where they would stop.
+		# And on a pavement: nobody stops to look at a window from the middle of a road.
+		var paved: bool = lift.is_valid() and lift.call(global_position, true) > 0.02
+		var look: Vector3 = browse.call(global_position) if paved and browse.is_valid() and _dodge <= 0.0 and _go > 0.9 and absf(away.y) < 0.05 else Vector3.ZERO
+		if look != Vector3.ZERO and not Traffic.near(global_position + look * 0.9, 0.9):
+			_pause = randf_range(3.5, 8.0)
+			_pause_to = atan2(-look.x, -look.z)
+			_pause_step = look * 0.9 if _room(look * 0.9, 0.34) and _room(look * 0.45, 0.34) else Vector3.ZERO
 	var turning := angle_difference(from, model.rotation.y) / maxf(delta, 0.001)
 	model.travel(delta, pace, turning)
 	if partner:

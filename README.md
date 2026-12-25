@@ -35,6 +35,12 @@ Walk along canals, markets, a shrine and a working harbor under a hand-painted s
 gets cold, chase 30 loose gears across the city or take the wind-up rickshaw. If someone on the street looks ready for
 a duel, they probably are.
 
+![Slipway Fitters, a repair shop on the quay open to the street, with its fitter behind the counter](docs/media/branch.webp)
+
+Shops are open to the street: the stock is in plain sight and you call across the counter. Besides the four around
+the plaza there is a spare-parts stall on the west street, fitters on the quay, a tuning pit north of the plaza and a
+tailor on the way to the lighthouse.
+
 ### Duels where every part matters
 
 ![Choosing which part of the rival to hit, with the odds and the consequence of breaking each one](docs/media/aim.webp)

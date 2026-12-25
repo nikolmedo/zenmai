@@ -15,6 +15,8 @@ const KIT := {
 	"meters": Vector3(1.15, 1.0, 1.0), "junction": Vector3(0.56, 0.72, 1.15), "gas": Vector3(0.62, 1.7, 0.02), "lamp": Vector3(0.5, 0.6, 2.2),
 	"vent": Vector3(0.8, 0.5, 2.2), "hood": Vector3(0.5, 0.56, 2.15), "plate": Vector3(0.6, 0.46, 1.6), "door": Vector3(1.3, 2.75, 0.02),
 	"dish": Vector3(0.8, 0.8, 0.0), "board": Vector3(1.5, 1.05, 1.15),
+	"grate": Vector3(0.9, 0.34, 0.12), "hatch": Vector3(0.76, 0.42, 0.12), "tap": Vector3(0.56, 1.25, 0.1), "bell": Vector3(0.26, 0.5, 1.15),
+	"bills": Vector3(0.9, 0.6, 1.0),
 }
 ## What hangs above the ground floor: width, height, and foot above the floor line. The first two give the storey
 ## its weight, the rest fill in.
@@ -620,6 +622,59 @@ static func _stamp(id: String) -> CityMesh:
 			k.beam(Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(0, 2.52, -0.28)), Vector3(1.3, 0.05, 0.58), CityMesh.shade(leaf, -0.15))
 			for x: float in [-0.55, 0.55]:
 				k.strut(Vector3(x, 2.25, -0.04), Vector3(x, 2.46, -0.46), 0.035, 0.035, INK)
+		"grate":
+			# Cellar light in the plinth: a stone frame, the dark behind it and iron bars.
+			var stone: Color = [Color("b9b6b1"), Color("a6a39f"), Color("c4bdb0")][way]
+			var iron := Color("6b727c") if way == 0 else INK
+			k.trim_box(t, 0, 0, -0.08, 0.9, 0.34, 0.04, stone)
+			CityProps._plate(k, t, 0, 0.05, -0.102, 0.78, 0.24, Color("2a2730"))
+			for n in 6:
+				CityProps._plate(k, t, (n - 2.5) * 0.13, 0.05, -0.106, 0.03, 0.24, iron)
+			CityProps._plate(k, t, 0, 0.16, -0.106, 0.78, 0.025, iron)
+		"hatch":
+			# Coal hatch: two iron leaves in a frame, strap hinges, ring pulls and a padlock.
+			var iron: Color = [Color("4f5560"), Color("5a4a44"), Color("3f5a58")][way]
+			k.trim_box(t, 0, 0, -0.075, 0.76, 0.42, 0.03, CityMesh.shade(iron, -0.3))
+			for s: float in [-1.0, 1.0]:
+				k.trim_box(t, s * 0.18, 0.03, -0.09, 0.33, 0.36, 0.02, iron)
+				for y: float in [0.09, 0.3]:
+					CityProps._plate(k, t, s * 0.24, y, -0.102, 0.2, 0.03, CityMesh.shade(iron, -0.4))
+				CityProps._plate(k, t, s * 0.06, 0.18, -0.102, 0.04, 0.07, Color("d9b25a"))
+			CityProps._plate(k, t, 0, 0.21, -0.105, 0.07, 0.08, STEEL)
+		"tap":
+			# Yard tap over a tiled splash back, its pipe up from the ground and the hose coiled on a hook.
+			var tile: Color = [Color("dfe6ee"), Color("cfe3dc"), Color("f1e6cf")][way]
+			var hose: Color = [Color("3f8a4c"), Color("c9a03a"), Color("3f7f96")][way]
+			CityProps._plate(k, t, -0.1, 0.5, -0.012, 0.32, 0.42, tile)
+			k.kind = CityMesh.PLAIN
+			CityProps._plate(k, t, -0.1, 0.705, -0.015, 0.32, 0.012, CityMesh.shade(tile, -0.25))
+			CityProps._plate(k, t, -0.1, 0.5, -0.015, 0.012, 0.42, CityMesh.shade(tile, -0.25))
+			k.kind = CityMesh.PAINT
+			k.trim_box(t, -0.1, 0.0, -0.085, 0.04, 0.78, 0.04, Color("b9774f"))
+			k.trim_box(t, -0.1, 0.74, -0.08, 0.1, 0.05, 0.07, Color("d9b25a"))
+			k.trim_box(t, -0.1, 0.66, -0.1, 0.035, 0.08, 0.03, Color("d9b25a"))
+			CityProps._plate(k, t, -0.1, 0.8, -0.117, 0.12, 0.025, Color("cf4a3a"))
+			k.trim_box(t, 0.14, 1.15, -0.055, 0.04, 0.04, 0.11, INK)
+			CityProps._ring(k, Transform3D(Basis(), Vector3(0.14, 1.0, -0.06)), 0.17, 0.05, 0.0, 10, hose)
+			CityProps._ring(k, Transform3D(Basis(), Vector3(0.14, 1.0, -0.064)), 0.11, 0.04, 0.0, 10, CityMesh.shade(hose, -0.18))
+			k.trim_box(t, 0.26, 0.42, -0.05, 0.035, 0.5, 0.035, hose)
+			k.trim_box(t, 0.26, 0.38, -0.05, 0.045, 0.05, 0.045, Color("d9b25a"))
+		"bell":
+			# Bell board beside a door: a brass plate with a name card and a push to every flat.
+			var plate: Color = [Color("d9b25a"), STEEL, Color("3f3a45")][way]
+			k.trim_box(t, 0, 0, -0.02, 0.24, 0.48, 0.04, plate)
+			for n in 4:
+				CityProps._plate(k, t, -0.03, 0.05 + n * 0.1, -0.044, 0.12, 0.06, PAPER)
+				CityProps._plate(k, t, 0.075, 0.06 + n * 0.1, -0.044, 0.04, 0.04, Color("cf4a3a") if n == way else Color("2a2730"))
+			CityProps._plate(k, t, 0, 0.44, -0.044, 0.16, 0.02, Color("2a2730"))
+		"bills":
+			# Bills pasted straight on the wall, one over the scraps of another.
+			k.kind = CityMesh.PLAIN
+			CityProps._plate(k, t, 0.12, 0.02, -0.012, 0.3, 0.2, CityMesh.shade(PAPER, -0.12))
+			CityProps._plate(k, t, -0.3, 0.3, -0.012, 0.22, 0.26, CityMesh.shade(PAPER, -0.2))
+			k.kind = CityMesh.PAINT
+			for n in 2:
+				k.add(notice(way * 2 + n * 3), Transform3D(Basis(Vector3.BACK, (n - 0.5) * 0.09), Vector3((n - 0.5) * 0.4, 0.06 + 0.07 * n, -0.016)))
 		"cooler":
 			# Outdoor unit on two brackets: ring and blades behind a grille, its line and the drip it leaves.
 			var body: Color = [Color("dfe3e4"), Color("cfd3cf"), Color("e6dfcf")][way]

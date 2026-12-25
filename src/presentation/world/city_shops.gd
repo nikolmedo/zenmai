@@ -9,6 +9,8 @@ const WOOD := Color("7a4f38")
 const OAK := Color("c99a63")
 const STEEL := Color("9aa3a6")
 const CYAN := Color("6fe6ea")
+## A shop floor lies a finger over the paving, which runs on under the house.
+const FLOOR := 0.065
 
 ## Robots and full-size parts on show; CityDressing hangs them once the shops stand.
 static var windows: Array[Showcase] = []
@@ -52,16 +54,14 @@ class Pile:
 		return mesh
 
 
-## Robots of one shop merged in one node for each distance, plus the glints of its panes. Whoever stops at the
-## window sees the finished parts; from the square the plain figures take their place.
+## Robots of one shop merged in one node for each distance. Whoever stops at the front sees the finished parts;
+## from the square the plain figures take their place.
 class Showcase:
 	const NEAR := 11.0
 	const NEAR_LOOK := {"gloss": 0.5, "rim": 0.2}
 	var label: String
 	var _far := Pile.new()
 	var _fine: Array[Array] = [] ## what the close view shows: ["robot" | "head" | "torso", Transform3D, families or family, glow]
-	var _panes := PackedVector3Array()
-	var _tones := PackedColorArray()
 
 	func robot(t: Transform3D, size: float, families: Dictionary, glow: Color) -> void:
 		var f := t * Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3.ZERO)
@@ -88,22 +88,6 @@ class Showcase:
 		pile.add(made.torso, f)
 		pile.add(KarakuriParts.kokoro(plain), f * Transform3D(Basis.from_scale(Vector3.ONE * float(made.kokoro_r)), made.kokoro_at + Vector3(0, 0, -0.008)), glow)
 
-	## Two slanted glints and a breath of colour: enough to read as a pane, nothing hidden behind it.
-	func pane(t: Transform3D, x0: float, x1: float, y0: float, y1: float, z: float, tint: Color) -> void:
-		var w := x1 - x0
-		var lean := (y1 - y0) * 0.45
-		_glint(t, [Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, y1, z), Vector3(x0, y1, z)], Color(tint, 0.03))
-		for g: Vector2 in [Vector2(0.10, 0.17), Vector2(0.31, 0.05)]:
-			var a := x0 + w * g.x
-			var b := minf(a + w * g.y, x1 - lean)
-			if b > a:
-				_glint(t, [Vector3(a, y0, z), Vector3(b, y0, z), Vector3(b + lean, y1, z), Vector3(a + lean, y1, z)], Color(1, 1, 1, 0.09))
-
-	func _glint(t: Transform3D, p: Array[Vector3], c: Color) -> void:
-		for i: int in [0, 1, 2, 0, 2, 3]:
-			_panes.append(t * p[i])
-			_tones.append(c)
-
 	## The figures stand at once. With `close`, the finished parts follow a moment later, off the loading path.
 	func hang(parent: Node3D, close := true) -> void:
 		if not _far.ids.is_empty():
@@ -115,20 +99,6 @@ class Showcase:
 				fitter.far = far
 				fitter.label = label
 				parent.add_child(fitter)
-		if _panes.is_empty():
-			return
-		var data := []
-		data.resize(Mesh.ARRAY_MAX)
-		data[Mesh.ARRAY_VERTEX] = _panes
-		data[Mesh.ARRAY_COLOR] = _tones
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
-		var glass := StandardMaterial3D.new()
-		glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		glass.vertex_color_use_as_albedo = true
-		glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-		Showcase.node(parent, "Panes_" + label, mesh, glass, 0.0, 26.0)
 
 	static func node(parent: Node3D, id: String, mesh: ArrayMesh, paint: Material, from: float, to: float) -> MeshInstance3D:
 		var made := MeshInstance3D.new()
@@ -215,7 +185,8 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 		"boutique": _boutique(k, lot)
 		"clinic": _clinic(k, lot)
 		"ramen": _ramen(k, lot)
-	if lot.floors > 1:
+		_: CityBranches.new(self, _b).build(k, lot)
+	if lot.floors > 1 and lot.kind in CityLayout.SHOPS:
 		_sides(k, lot)
 
 
@@ -261,17 +232,127 @@ func _front(k: CityMesh, t: Transform3D, w: float, h: float, holes: Array[Vector
 	k.kind = CityMesh.PAINT
 
 
-## Lit room behind an opening. The back wall glows from `low` to `high`, so it needs no lamp.
-func _bay(k: CityMesh, t: Transform3D, o: Vector4, depth: float, low: Color, high: Color, floor_col: Color) -> void:
+## Room behind an open front, [left, right, floor, head] and back to `depth`. Its walls glow from `low` at the foot
+## to `high` under the ceiling, so it needs no lamp; the floor is laid in `skin`.
+func _room(k: CityMesh, t: Transform3D, o: Vector4, depth: float, low: Color, high: Color, floor_col: Color, skin := CityMesh.PAINT) -> void:
+	var foot := CityMesh.shade(low, -0.22)
+	var top := CityMesh.shade(high, -0.16)
 	k.kind = CityMesh.NEON
 	_face(k, t, o.x, o.y, o.z, o.w, depth, low, high)
-	var dark := CityMesh.shade(low, -0.25)
-	k.quad2(t * Vector3(o.x, o.z, depth), t * Vector3(o.x, o.z, 0), t * Vector3(o.x, o.w, 0), t * Vector3(o.x, o.w, depth), dark, low)
-	k.quad2(t * Vector3(o.y, o.z, 0), t * Vector3(o.y, o.z, depth), t * Vector3(o.y, o.w, depth), t * Vector3(o.y, o.w, 0), dark, low)
-	k.quad(t * Vector3(o.x, o.w, depth), t * Vector3(o.x, o.w, 0), t * Vector3(o.y, o.w, 0), t * Vector3(o.y, o.w, depth), low)
-	k.box(t, (o.x + o.y) / 2, o.w - 0.06, depth * 0.35, o.y - o.x - 0.3, 0.05, 0.12, Color("fff6dc"))
-	k.kind = CityMesh.PAINT
+	k.quad2(t * Vector3(o.x, o.z, depth), t * Vector3(o.x, o.z, 0), t * Vector3(o.x, o.w, 0), t * Vector3(o.x, o.w, depth), foot, top)
+	k.quad2(t * Vector3(o.y, o.z, 0), t * Vector3(o.y, o.z, depth), t * Vector3(o.y, o.w, depth), t * Vector3(o.y, o.w, 0), foot, top)
+	k.quad(t * Vector3(o.x, o.w, depth), t * Vector3(o.x, o.w, 0), t * Vector3(o.y, o.w, 0), t * Vector3(o.y, o.w, depth), CityMesh.shade(low, -0.1))
+	k.kind = skin
 	k.quad(t * Vector3(o.x, o.z, 0), t * Vector3(o.x, o.z, depth), t * Vector3(o.y, o.z, depth), t * Vector3(o.y, o.z, 0), floor_col)
+	k.kind = CityMesh.PAINT
+
+
+## Shade on the pavement before a counter, deepest at its foot.
+func _under(k: CityMesh, t: Transform3D, x0: float, x1: float, z: float, out := 0.55) -> void:
+	k.dim(t * Vector3(x1, 0.075, z - out), t * Vector3(x0, 0.075, z - out), t * Vector3(x0, 0.075, z), t * Vector3(x1, 0.075, z), 0.0, 0.5)
+
+
+## Paint on the shop floor: a flat patch a hair above it.
+func _flat(k: CityMesh, t: Transform3D, x0: float, x1: float, z0: float, z1: float, col: Color) -> void:
+	var was := k.kind
+	var y := FLOOR + 0.008
+	k.kind = CityMesh.PLAIN
+	k.quad(t * Vector3(x0, y, z0), t * Vector3(x0, y, z1), t * Vector3(x1, y, z1), t * Vector3(x1, y, z0), col)
+	k.kind = was
+
+
+## Shade on the floor of a room along its back wall and its sides.
+func _corners(k: CityMesh, t: Transform3D, o: Vector4, depth: float) -> void:
+	var y := o.z + 0.016
+	k.dim(t * Vector3(o.y, y, depth - 1.1), t * Vector3(o.x, y, depth - 1.1), t * Vector3(o.x, y, depth), t * Vector3(o.y, y, depth), 0.0, 0.5)
+	k.dim(t * Vector3(o.x + 0.7, y, 0), t * Vector3(o.x + 0.7, y, depth), t * Vector3(o.x, y, depth), t * Vector3(o.x, y, 0), 0.0, 0.4)
+	k.dim(t * Vector3(o.y - 0.7, y, depth), t * Vector3(o.y - 0.7, y, 0), t * Vector3(o.y, y, 0), t * Vector3(o.y, y, depth), 0.0, 0.4)
+
+
+## Lamp on a cord from the ceiling at `at`: a shade of `col` with the light under it.
+func _lamp(k: CityMesh, t: Transform3D, at: Vector3, drop: float, col: Color, r := 0.26) -> void:
+	k.box(t, at.x, at.y - drop, at.z, 0.02, drop, 0.02, INK)
+	var shade := t.translated_local(Vector3(at.x, at.y - drop - 0.18, at.z))
+	k.cylinder(shade, r, r * 0.3, 0.18, 10, col)
+	k.kind = CityMesh.NEON
+	k.cylinder(shade.translated_local(Vector3(0, -0.03, 0)), r * 0.7, r * 0.7, 0.03, 8, Color("ffe9b0"))
+	k.kind = CityMesh.PAINT
+
+
+## Paper globe of radius `r` on a cord, lit from inside.
+func _globe(k: CityMesh, t: Transform3D, at: Vector3, drop: float, r: float) -> void:
+	k.box(t, at.x, at.y - drop, at.z, 0.02, drop, 0.02, INK)
+	k.kind = CityMesh.NEON
+	k.ball(t.translated_local(Vector3(at.x, at.y - drop - r, at.z)), Vector3.ONE * r, 10, 6, Color("f2c98a"), Color("fff2cf"))
+	k.kind = CityMesh.PAINT
+	k.cylinder(t.translated_local(Vector3(at.x, at.y - drop - 0.03, at.z)), r * 0.3, r * 0.3, 0.05, 8, INK)
+
+
+## Coat on a hanger, seen from the front; the origin is the rail it hangs from.
+func _coat(k: CityMesh, t: Transform3D, cloth: Color, trim: Color) -> void:
+	k.box(t, 0, -0.1, 0, 0.02, 0.1, 0.02, STEEL)
+	k.box(t, 0, -0.26, 0, 0.44, 0.16, 0.08, cloth)
+	k.box(t, 0, -1.02, 0, 0.5, 0.78, 0.07, CityMesh.shade(cloth, -0.08))
+	for s: float in [-1.0, 1.0]:
+		k.beam(t * Transform3D(Basis(Vector3.BACK, s * 0.12), Vector3(s * 0.29, -0.56, 0)), Vector3(0.12, 0.66, 0.07), cloth)
+		k.beam(t * Transform3D(Basis(Vector3.BACK, s * 0.4), Vector3(s * 0.07, -0.25, -0.045)), Vector3(0.08, 0.24, 0.015), trim)
+	for i in 3:
+		k.trim_box(t, 0.03, -0.58 - i * 0.17, -0.04, 0.035, 0.035, 0.015, BRASS)
+
+
+## Slatted crate standing on the origin of `t`, a stencil on its front.
+func _crate(k: CityMesh, t: Transform3D, w: float, h: float, d: float, col: Color, mark := Color.TRANSPARENT) -> void:
+	var was := k.kind
+	k.kind = CityMesh.WOOD
+	k.box(t, 0, 0, 0, w, h, d, col)
+	for s: float in [-1.0, 1.0]:
+		k.trim_box(t, s * (w / 2 - 0.04), 0, -d / 2 - 0.012, 0.08, h, 0.024, CityMesh.shade(col, -0.2))
+	for y: float in [0.0, h - 0.07]:
+		k.trim_box(t, 0, y, -d / 2 - 0.012, w - 0.16, 0.07, 0.024, CityMesh.shade(col, -0.2))
+	k.kind = was
+	if mark.a > 0.0:
+		_print(k, t, -w * 0.2, w * 0.2, h * 0.38, h * 0.62, mark, -d / 2 - 0.004)
+
+
+## Tins in a row along x from `at`, their caps dark.
+func _tins(k: CityMesh, t: Transform3D, at: Vector3, n: int, gap: float, r: float, h: float, cols: Array[Color]) -> void:
+	for i in n:
+		var tin := t.translated_local(at + Vector3(i * gap, 0, 0))
+		k.cylinder(tin, r, r, h, 8, cols[i % cols.size()])
+		k.cylinder(tin.translated_local(Vector3(0, h, 0)), r * 0.45, r * 0.3, h * 0.16, 6, INK)
+
+
+## Shelves on steel uprights against a side wall: `x` and `z` are the middle of the rack, `d` its run along the wall.
+func _rack(k: CityMesh, t: Transform3D, x: float, z: float, w: float, d: float, tops: Array[float], col: Color) -> void:
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box(t, x + sx * (w / 2 - 0.025), FLOOR, z + sz * (d / 2 - 0.025), 0.05, tops[-1] + 0.3 - FLOOR, 0.05, col)
+	for y in tops:
+		k.box(t, x, y - 0.04, z, w, 0.04, d, CityMesh.shade(col, 0.2))
+
+
+## Drawer fronts with brass pulls on a cabinet whose front lies at `z`.
+func _drawers(k: CityMesh, t: Transform3D, x: float, y: float, z: float, w: float, h: float, cols: int, rows: int, col: Color) -> void:
+	var cw := w / cols
+	var rh := h / rows
+	for i in cols * rows:
+		var cx := x - w / 2 + (i % cols + 0.5) * cw
+		var cy := y + (i / cols) * rh
+		k.trim_box(t, cx, cy + 0.03, z - 0.015, cw - 0.06, rh - 0.06, 0.03, col)
+		k.trim_box(t, cx, cy + rh * 0.55, z - 0.04, minf(0.2, cw * 0.4), 0.035, 0.025, BRASS)
+
+
+## Plinth round the house, left out across the stretches of the front in `gaps` [left, right], where a room opens
+## lower than its top.
+func _foot(k: CityMesh, t: Transform3D, w: float, d: float, h: float, col: Color, skin: int, gaps: Array[Vector2]) -> void:
+	for s: float in [-1.0, 1.0]:
+		k.faced_box(t, s * w / 2, 0, d / 2, 0.14, h, d + 0.14, col, skin)
+	k.faced_box(t, 0, 0, d, w - 0.14, h, 0.14, col, skin)
+	var x := -w / 2 + 0.07
+	for gap: Vector2 in gaps + [Vector2(w / 2 - 0.07, 0)]:
+		if gap.x - x > 0.05:
+			k.faced_box(t, (x + gap.x) / 2, 0, 0, gap.x - x, h, 0.14, col, skin)
+		x = gap.y
 
 
 ## Painted frame around an opening with a thin line of light on its inner edge.
@@ -282,7 +363,9 @@ func _frame(k: CityMesh, t: Transform3D, o: Vector4, col: Color, glow: Color, si
 		k.box(t, mid + s * (w / 2 + 0.03), o.z, -0.03, 0.14, o.w - o.z, 0.2, col)
 	k.box(t, mid, o.w - 0.04, -0.03, w + 0.2, 0.16, 0.2, col)
 	if sill:
-		k.box(t, mid, o.z - 0.1, -0.08, w + 0.3, 0.12, 0.34, col)
+		# A sill at the knee stays close to the wall, where nothing set down on the pavement meets it.
+		var out := 0.34 if o.z > 0.6 else 0.2
+		k.box(t, mid, o.z - 0.1, 0.09 - out / 2, w + 0.3, 0.12, out, col)
 	k.kind = CityMesh.NEON
 	for s: float in [-1.0, 1.0]:
 		k.box(t, mid + s * (w / 2 - 0.06), o.z + 0.02, 0.02, 0.035, o.w - o.z - 0.08, 0.05, glow)
@@ -358,14 +441,19 @@ func _spool(k: CityMesh, t: Transform3D, r: float, h: float, thread: Color) -> v
 	k.cylinder(t.translated_local(Vector3(0, h * 0.88, 0)), r, r, h * 0.12, 10, Color("e3b07a"))
 
 
-## Arm or leg hanging from a hook, seen from the front.
-func _hung(k: CityMesh, t: Transform3D, family: int, slot: String, s: float) -> void:
+## Arm or leg hanging from a hook, seen from the front. With `cord` it hangs that far under the rail on a line and
+## a loop, by its middle.
+func _hung(k: CityMesh, t: Transform3D, family: int, slot: String, s: float, cord := 0.0) -> void:
 	var piece := CityTech.part(family, slot)
 	if piece.is_empty():
 		return
-	var top := piece.bounds().end.y * s
+	var size := piece.bounds()
 	k.box(t, 0, -0.02, 0.05, 0.025, 0.06, 0.12, STEEL)
-	k.add(piece, t * Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(0, -top, 0)))
+	if cord > 0.0:
+		k.box(t, 0, -0.035, 0, 0.07, 0.07, 0.07, STEEL)
+		k.box(t, 0, -cord, 0, 0.022, cord, 0.022, INK)
+		k.box(t, 0, -cord - 0.03, 0, 0.1, 0.045, 0.05, STEEL)
+	k.add(piece, t * Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(-size.get_center().x * s if cord > 0.0 else 0.0, -size.end.y * s - cord + (0.025 if cord > 0.0 else 0.0), 0)))
 
 
 ## Gear plate whose front lies on the origin of `t`; the kit's wheel is mirrored so its faces look outwards.
@@ -430,7 +518,7 @@ func _windows(k: CityMesh, t: Transform3D, kind: String, xs: Array[float], y: fl
 		k.add(_b._stamp(kind, accent, trim), t.translated_local(Vector3(x, y, 0)))
 
 
-## Workshop: white panels, indigo steel, a glazed work bay and three bells on a gantry.
+## Workshop: white panels, indigo steel, an open work bay and three bells on a gantry.
 func _taller(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var t := lot.transform()
 	var w := lot.width
@@ -438,11 +526,12 @@ func _taller(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var h := 7.0
 	var navy := Color("34508c")
 	var panel := Color("ddd6c8")
-	var bench := Vector4(-4.8, -1.74, 0.6, 3.05)
-	var stage := Vector4(1.74, 4.8, 0.62, 3.05)
+	var bench := Vector4(-4.8, -1.74, FLOOR, 3.05)
+	var stage := Vector4(1.74, 4.8, 0.3, 3.05)
 	_shell(k, t, w, h, d, 3.4, panel)
 	_front(k, t, w, 3.4, [bench, stage], panel, CityMesh.PANEL)
-	k.faced_box(t, 0, 0, d / 2, w + 0.14, 0.6, d + 0.14, Color("4b4450"), CityMesh.STONE)
+	_foot(k, t, w, d, 0.6, Color("4b4450"), CityMesh.STONE, [Vector2(bench.x, bench.y), Vector2(stage.x, stage.y)])
+	k.faced_box(t, (stage.x + stage.y) / 2, 0, 0, stage.y - stage.x, 0.3, 0.14, Color("4b4450"), CityMesh.STONE)
 	for x: float in [-w / 2, -1.55, 1.55, w / 2]:
 		k.box(t, x, 0, -0.05, 0.34, h, 0.4, navy)
 		k.box(t, x, 0, -0.08, 0.42, 0.5, 0.46, INK)
@@ -493,37 +582,44 @@ func _taller(k: CityMesh, lot: CityLayout.Lot) -> void:
 	k.wind_key(t.translated_local(Vector3(w / 2 - 0.9, h + 0.3, 7.5)), 2.6, BRASS)
 
 
-## Open bench under the rolled shutter: a robot half apart, its tools on the board behind and the counter in front.
+## Open workshop behind the counter: a robot half apart on the bench against the back wall, its tools on the board
+## over it and a rack of parts along the flank.
 func _repair_bay(k: CityMesh, t: Transform3D, o: Vector4, navy: Color) -> void:
 	var c := (o.x + o.y) / 2
-	_bay(k, t, o, 1.5, Color("5a4630"), Color("b98a4e"), WOOD)
+	var deep := 3.0
+	_room(k, t, o, deep, Color("5a4630"), Color("b98a4e"), Color("a07a56"), CityMesh.WOOD)
+	_corners(k, t, o, deep)
 	for i in 3:
 		k.box(t, c, o.w - 0.32 + i * 0.12, -0.12, 3.0, 0.1, 0.12, CityMesh.shade(Color("dfe6ee"), -0.1 if i % 2 else 0.0))
 	k.box(t, c, o.w - 0.38, -0.12, 3.0, 0.06, 0.16, Color("f2b33d"))
 	# Tool board.
-	k.box(t, c - 0.35, 1.45, 1.42, 1.9, 1.15, 0.05, Color("8a6448"))
+	k.trim_box(t, c - 0.35, 1.45, deep - 0.025, 1.9, 1.15, 0.05, Color("8a6448"))
 	for i in 7:
-		_tool(k, t.translated_local(Vector3(c - 1.12 + i * 0.26, 1.68 + (i % 2) * 0.12, 1.39)), i, 1.0)
-	k.box(t, c - 0.35, 1.52, 1.34, 1.8, 0.04, 0.12, OAK)
+		_tool(k, t.translated_local(Vector3(c - 1.12 + i * 0.26, 1.68 + (i % 2) * 0.12, deep - 0.055)), i, 1.0)
+	k.box(t, c - 0.35, 1.52, deep - 0.11, 1.8, 0.04, 0.12, OAK)
 	for i in 5:
-		k.box(t, c - 1.05 + i * 0.34, 1.56, 1.34, 0.12, 0.1, 0.1, [Color("e2543b"), Color("2f8f98"), Color("f2b33d"), CREAM, navy][i])
+		k.box(t, c - 1.05 + i * 0.34, 1.56, deep - 0.11, 0.12, 0.1, 0.1, [Color("e2543b"), Color("2f8f98"), Color("f2b33d"), CREAM, navy][i])
 	# Drawers of small parts.
 	for i in 12:
-		k.trim_box(t, c + 0.86 + (i % 3) * 0.26, 1.3 + int(i / 3) * 0.26, 1.42, 0.24, 0.24, 0.16, CityMesh.shade(Color("b8764c"), 0.06 * (i % 3 - 1)))
-		k.trim_box(t, c + 0.86 + (i % 3) * 0.26, 1.38 + int(i / 3) * 0.26, 1.34, 0.08, 0.05, 0.03, BRASS)
+		k.trim_box(t, c + 0.86 + (i % 3) * 0.26, 1.3 + int(i / 3) * 0.26, deep - 0.08, 0.24, 0.24, 0.16, CityMesh.shade(Color("b8764c"), 0.06 * (i % 3 - 1)))
+		k.trim_box(t, c + 0.86 + (i % 3) * 0.26, 1.38 + int(i / 3) * 0.26, deep - 0.175, 0.08, 0.05, 0.03, BRASS)
 	# Bench, patient and the lamp over it.
-	k.box(t, c, 0.6, 0.75, 2.9, 0.5, 0.6, Color("6a4531"))
-	k.box(t, c, 1.1, 0.7, 3.0, 0.07, 0.75, OAK)
-	k.box(t, c - 0.1, 1.17, 0.7, 0.36, 0.05, 0.3, INK)
-	k.box(t, c - 0.1, 1.17, 0.85, 0.05, 0.42, 0.05, STEEL)
-	_show.torso(t.translated_local(Vector3(c - 0.1, 1.22, 0.62)), 1.15, "komainu", Color("ffb347"))
-	_show.head(t * Transform3D(Basis(Vector3.UP, 0.5), Vector3(c + 0.72, 1.17, 0.55)), 1.15, "komainu", Color("ffb347"))
-	k.add(CityTech.part(4, "arm_r"), t * Transform3D(Basis(Vector3.BACK, PI / 2 - 0.05), Vector3(c - 0.62, 1.28, 0.5)))
-	CityTech.repair_arm(k, t.translated_local(Vector3(c - 0.95, 1.17, 0.95)), Vector3(0.62, 0.72, -0.3), Color("f28a3c"), 0.42)
-	k.box(t, c + 0.35, 2.5, 0.6, 0.02, 0.5, 0.02, INK)
-	k.cylinder(t.translated_local(Vector3(c + 0.35, 2.3, 0.6)), 0.3, 0.08, 0.2, 12, Color("2f8086"))
-	k.kind = CityMesh.NEON
-	k.cylinder(t.translated_local(Vector3(c + 0.35, 2.27, 0.6)), 0.2, 0.2, 0.04, 10, Color("ffe2a0"))
+	k.box(t, c, FLOOR, deep - 0.32, 2.9, 1.1 - FLOOR, 0.6, Color("6a4531"))
+	_drawers(k, t, c, 0.2, deep - 0.62, 2.7, 0.82, 4, 2, Color("8a5a3c"))
+	k.box(t, c, 1.1, deep - 0.37, 3.0, 0.07, 0.72, OAK)
+	k.box(t, c - 0.1, 1.17, deep - 0.4, 0.36, 0.05, 0.3, INK)
+	k.box(t, c - 0.1, 1.17, deep - 0.25, 0.05, 0.42, 0.05, STEEL)
+	_show.torso(t.translated_local(Vector3(c - 0.1, 1.22, deep - 0.48)), 1.15, "komainu", Color("ffb347"))
+	_show.head(t * Transform3D(Basis(Vector3.UP, 0.5), Vector3(c + 0.72, 1.17, deep - 0.55)), 1.15, "komainu", Color("ffb347"))
+	k.add(CityTech.part(4, "arm_r"), t * Transform3D(Basis(Vector3.BACK, PI / 2 - 0.05), Vector3(c - 0.62, 1.28, deep - 0.6)))
+	CityTech.repair_arm(k, t.translated_local(Vector3(c - 0.95, 1.17, deep - 0.2)), Vector3(0.62, 0.72, -0.3), Color("f28a3c"), 0.42)
+	_lamp(k, t, Vector3(c + 0.35, o.w, deep - 1.1), 0.5, Color("2f8086"), 0.3)
+	# Rack of parts along the flank, and a stool.
+	_rack(k, t, o.x + 0.3, 1.35, 0.52, 1.5, [0.6, 1.25, 1.9], Color("5a6670"))
+	for i in 6:
+		k.box(t, o.x + 0.3, [0.6, 1.25, 1.9][i / 2], 1.0 + (i % 2) * 0.7, 0.4, 0.24 + 0.08 * (i % 3), 0.5, [Color("e2543b"), Color("2f8f98"), Color("f2b33d"), CREAM, navy, Color("f28a3c")][i])
+	k.cylinder(t.translated_local(Vector3(c + 0.9, FLOOR, 1.6)), 0.03, 0.03, 0.5, 6, STEEL, false)
+	k.cylinder(t.translated_local(Vector3(c + 0.9, FLOOR + 0.5, 1.6)), 0.19, 0.17, 0.07, 10, Color("f28a3c"))
 	k.kind = CityMesh.METAL
 	# Counter with a pressed front, an oak top and what a customer finds on it.
 	k.box(t, c, 0.1, -0.35, 2.5, 0.84, 0.6, Color("f28a3c"))
@@ -544,16 +640,25 @@ func _repair_bay(k: CityMesh, t: Transform3D, o: Vector4, navy: Color) -> void:
 	k.contact(t * Vector3(c, 0.08, -0.4), 1.6, 0.5)
 
 
-## Finished work on turning plinths, in the light of a winding gauge.
+## Finished work on turning plinths, with the room behind them open to the street: a winding gauge in light on its
+## back wall and the next orders boxed under it.
 func _winding_stage(k: CityMesh, t: Transform3D, o: Vector4) -> void:
 	var c := (o.x + o.y) / 2
-	_bay(k, t, o, 1.15, Color("173d4c"), Color("3f9fae"), Color("2a3440"))
+	var deep := 2.4
+	_room(k, t, o, deep, Color("173d4c"), Color("3f9fae"), Color("2a3440"))
 	k.kind = CityMesh.NEON
 	# Gauge drawn in light on the back wall.
 	for i in 24:
 		var a := lerpf(-0.35, PI + 0.35, i / 23.0)
-		k.beam(t * Transform3D(Basis(Vector3.BACK, a), Vector3(c + cos(a) * 1.12, 1.62 + sin(a) * 1.12, 1.13)), Vector3(0.2 if i % 4 == 0 else 0.1, 0.025, 0.01), Color("bdf6f4") if i < 17 else Color("ffb347"))
+		k.beam(t * Transform3D(Basis(Vector3.BACK, a), Vector3(c + cos(a) * 1.12, 1.72 + sin(a) * 1.12, deep - 0.02)), Vector3(0.2 if i % 4 == 0 else 0.1, 0.025, 0.01), Color("bdf6f4") if i < 17 else Color("ffb347"))
+	k.box(t, c, o.z + 0.56, deep - 0.41, 2.6, 0.03, 0.02, CYAN)
+	k.box(t, c, o.w - 0.05, 1.3, 1.6, 0.04, 0.3, Color("d8fbff"))
 	k.kind = CityMesh.PAINT
+	k.trim_box(t, c, o.z, deep - 0.2, 2.7, 0.56, 0.4, Color("22303c"))
+	for i in 5:
+		var x := c - 1.0 + i * 0.5
+		k.box(t, x, o.z + 0.56, deep - 0.2, 0.34, 0.3 + 0.08 * (i % 2), 0.26, [Color("e2543b"), Color("2f8f98"), CREAM, Color("f2b33d"), Color("34508c")][i])
+		_print(k, t, x - 0.1, x + 0.1, o.z + 0.64, o.z + 0.74, CREAM if i != 2 else INK, deep - 0.334)
 	_stand(k, t.translated_local(Vector3(c - 0.92, o.z, 0.35)), 0.42, 0.14, CYAN)
 	_stand(k, t.translated_local(Vector3(c, o.z, 0.72)), 0.44, 0.5, Color("ffd27a"))
 	_stand(k, t.translated_local(Vector3(c + 0.96, o.z, 0.35)), 0.42, 0.14, CYAN)
@@ -563,7 +668,6 @@ func _winding_stage(k: CityMesh, t: Transform3D, o: Vector4) -> void:
 	for i in 3:
 		k.beam(t * Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(c - 0.82 + i * 0.87, o.z + 0.06, 0.02)), Vector3(0.26, 0.14, 0.015), CREAM)
 	_frame(k, t, o, INK, CYAN)
-	_show.pane(t, o.x + 0.05, o.y - 0.05, o.z, o.w - 0.1, -0.02, CYAN)
 
 
 ## Parts bazaar: turquoise metal front with a half gear sun rising over it.
@@ -573,11 +677,11 @@ func _bazar(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var d := lot.depth
 	var h := 7.2
 	var teal := Color("6b9490")
-	var stock := Vector4(-5.1, -1.46, 0.5, 3.2)
-	var stars := Vector4(1.46, 5.1, 0.5, 3.2)
+	var stock := Vector4(-5.1, -1.46, FLOOR, 3.2)
+	var stars := Vector4(1.46, 5.1, FLOOR, 3.2)
 	_shell(k, t, w, h, d, 3.4, teal)
 	_front(k, t, w, 3.4, [stock, stars], Color("d8b98a"), CityMesh.PANEL)
-	k.faced_box(t, 0, 0, d / 2, w + 0.14, 0.5, d + 0.14, Color("5d5260"), CityMesh.STONE)
+	_foot(k, t, w, d, 0.5, Color("5d5260"), CityMesh.STONE, [Vector2(stock.x, stock.y), Vector2(stars.x, stars.y)])
 	for i in int(w / 0.5):
 		k.box(t, -w / 2 + 0.25 + i * 0.5, 4.9, -0.03, 0.14, 2.2, 0.1, CityMesh.shade(teal, 0.22))
 	k.box(t, 0, h - 0.1, d / 2, w + 0.4, 0.35, d + 0.4, CREAM)
@@ -604,11 +708,14 @@ func _bazar(k: CityMesh, lot: CityLayout.Lot) -> void:
 	k.cylinder(t.translated_local(Vector3(-w / 2 + 0.9, h + 1.8, 1.6)), 0.6, 0.1, 0.4, 8, INK)
 
 
-## Warm half of the bazaar: heads at the front, boxed parts and limbs behind, jars of kokoro on top.
+## Warm half of the bazaar: heads on the counter at the door, and the stock room behind it: boxed parts on a chest,
+## jars of kokoro on the shelf over them, limbs on hooks under the lintel.
 func _stockroom(k: CityMesh, t: Transform3D, o: Vector4) -> void:
 	var c := (o.x + o.y) / 2
+	var deep := 3.0
 	var glow: Array[Color] = [Color("58d8ff"), Color("ffb347"), Color("7be06a"), Color("ff6f9a")]
-	_bay(k, t, o, 1.25, Color("6b3d22"), Color("d99a4c"), OAK)
+	_room(k, t, o, deep, Color("6b3d22"), Color("d99a4c"), Color("b98f62"), CityMesh.WOOD)
+	_corners(k, t, o, deep)
 	# Counter of drawers that carries the front row.
 	k.kind = CityMesh.METAL
 	k.box(t, c, 0.12, -0.12, 3.5, 0.62, 0.62, Color("d5573a"))
@@ -634,21 +741,32 @@ func _stockroom(k: CityMesh, t: Transform3D, o: Vector4) -> void:
 		_print(k, card, -0.08, 0.03, 0.004, 0.016, INK, -0.008)
 		_print(k, card, -0.08, 0.055, -0.014, -0.006, Color("8d8880"), -0.008)
 		_print(k, card, 0.0, 0.08, -0.042, -0.022, Color("c9402f"), -0.008)
-	# Second row: boxes on a step, with a chest among them.
-	k.box(t, c, 0.8, 0.55, 3.5, 0.5, 0.5, Color("8a5a3c"))
-	k.box(t, c, 1.3, 0.55, 3.56, 0.04, 0.56, OAK)
+	# Against the back wall: boxes on a chest of drawers, with a chest among them.
+	k.box(t, c, FLOOR, deep - 0.28, 3.5, 0.95, 0.5, Color("8a5a3c"))
+	_drawers(k, t, c, 0.14, deep - 0.53, 3.3, 0.8, 5, 1, Color("a06a45"))
+	k.box(t, c, FLOOR + 0.95, deep - 0.28, 3.56, 0.04, 0.56, OAK)
 	for i in 6:
 		if i == 3:
-			_show.torso(t.translated_local(Vector3(c + 0.3, 1.36, 0.5)), 0.95, "shirasagi", glow[0])
+			_show.torso(t.translated_local(Vector3(c + 0.3, 1.08, deep - 0.33)), 0.95, "shirasagi", glow[0])
 		elif i != 4:
-			_boxed(k, t * Transform3D(Basis(Vector3.UP, (i % 3 - 1) * 0.12), Vector3(c - 1.45 + i * 0.58, 1.34, 0.5)), 0.44, 0.5, 0.3, [Color("e2543b"), Color("2f8f98"), Color("f2b33d"), CREAM, CREAM, Color("7d3f6d")][i], i)
-	k.box(t, c, 2.02, 0.95, 3.5, 0.05, 0.5, OAK)
+			_boxed(k, t * Transform3D(Basis(Vector3.UP, (i % 3 - 1) * 0.12), Vector3(c - 1.45 + i * 0.58, 1.06, deep - 0.33)), 0.44, 0.5, 0.3, [Color("e2543b"), Color("2f8f98"), Color("f2b33d"), CREAM, CREAM, Color("7d3f6d")][i], i)
+	for y: float in [1.78, 2.5]:
+		k.box(t, c, y, deep - 0.22, 3.5, 0.05, 0.42, OAK)
 	for i in 9:
-		var at := t.translated_local(Vector3(c - 1.55 + i * 0.39, 2.07, 0.9))
+		var at := t.translated_local(Vector3(c - 1.55 + i * 0.39, 1.83, deep - 0.25))
 		match i % 3:
 			0: _jar(k, at, 1.15, glow[(i / 3) % 4])
 			1: _boxed(k, at, 0.32, 0.4, 0.26, [Color("6fae58"), Color("34508c"), Color("f58f6c")][i / 3], i + 1)
 			2: _spool(k, at, 0.13, 0.3, [Color("d98a4e"), BRASS, Color("7fd0cf")][i / 3])
+	for i in 4:
+		_crate(k, t.translated_local(Vector3(c - 1.3 + i * 0.86, 2.55, deep - 0.24)), 0.6, 0.34, 0.36, [Color("b8845a"), Color("c59a68"), Color("9a6b48"), Color("b8845a")][i], Color("d5573a") if i % 2 else CREAM)
+	# A ladder to the top shelf, and a lamp over the aisle.
+	for z: float in [1.45, 1.9]:
+		k.strut(t * Vector3(o.x + 0.75, FLOOR, z), t * Vector3(o.x + 0.1, 2.7, z), 0.05, 0.05, Color("c59a68"))
+	for i in 6:
+		var u := 0.12 + i * 0.15
+		k.box(t, lerpf(o.x + 0.75, o.x + 0.1, u), lerpf(FLOOR, 2.7, u), 1.675, 0.04, 0.035, 0.45, Color("c59a68"))
+	_lamp(k, t, Vector3(c + 0.3, o.w, 1.55), 0.45, Color("d5573a"), 0.3)
 	# Limbs on hooks along the lintel.
 	k.box(t, c, 2.98, 0.05, 3.4, 0.05, 0.05, STEEL)
 	for i in 6:
@@ -657,10 +775,12 @@ func _stockroom(k: CityMesh, t: Transform3D, o: Vector4) -> void:
 	k.contact(t * Vector3(c, 0.08, -0.3), 1.9, 0.5)
 
 
-## Cool half: three champions of the season on a stepped podium.
+## Cool half: three champions of the season on a stepped podium at the door of their hall, their cups on the
+## bench under a wall of light.
 func _star_case(k: CityMesh, t: Transform3D, o: Vector4) -> void:
 	var c := (o.x + o.y) / 2
-	_bay(k, t, o, 1.3, Color("152c48"), Color("2f86a6"), Color("26323c"))
+	var deep := 2.8
+	_room(k, t, o, deep, Color("152c48"), Color("2f86a6"), Color("26323c"))
 	k.kind = CityMesh.NEON
 	for i in 9:
 		# Honeycomb of light behind the podium.
@@ -670,13 +790,14 @@ func _star_case(k: CityMesh, t: Transform3D, o: Vector4) -> void:
 		for n in 6:
 			var a := TAU * n / 6 + PI / 6
 			var b := a + TAU / 6
-			k.strut(t * Vector3(c + h.x + cos(a) * 0.33, 1.95 + h.y + sin(a) * 0.33, 1.28), t * Vector3(c + h.x + cos(b) * 0.33, 1.95 + h.y + sin(b) * 0.33, 1.28), 0.02, 0.01, Color("4fb6cc"), t.basis.z)
+			k.strut(t * Vector3(c + h.x + cos(a) * 0.33, 1.95 + h.y + sin(a) * 0.33, deep - 0.02), t * Vector3(c + h.x + cos(b) * 0.33, 1.95 + h.y + sin(b) * 0.33, deep - 0.02), 0.02, 0.01, Color("4fb6cc"), t.basis.z)
 	k.kind = CityMesh.METAL
-	k.box(t, c, 0.12, -0.1, 3.5, 0.5, 0.6, Color("2c3a4c"))
+	k.box(t, c, 0.12, 0.1, 3.5, 0.5, 1.0, Color("2c3a4c"))
 	k.kind = CityMesh.NEON
 	k.box(t, c, 0.5, -0.41, 3.3, 0.04, 0.02, CYAN)
+	k.box(t, c, FLOOR + 0.62, deep - 0.52, 3.0, 0.03, 0.02, CYAN)
 	k.kind = CityMesh.PAINT
-	k.box(t, c, 0, -0.08, 3.4, 0.14, 0.5, INK)
+	k.box(t, c, 0, 0.1, 3.4, 0.14, 0.9, INK)
 	k.box(t, c, 0.62, 0.1, 3.6, 0.06, 1.1, Color("46566a"))
 	var cast: Array[Dictionary] = [
 		{"head": "kitsune", "torso": "kitsune", "arm_r": "kitsune", "arm_l": "hanabi", "legs": "kitsune"},
@@ -687,12 +808,19 @@ func _star_case(k: CityMesh, t: Transform3D, o: Vector4) -> void:
 		var at := t * Transform3D(Basis(Vector3.UP, (i - 1) * 0.3), Vector3(c - 1.1 + i * 1.1, 0.68, 0.5 if i == 1 else 0.2))
 		_stand(k, at, 0.46, tall, [Color("ff9ad0"), Color("ffd27a"), Color("a8f06a")][i])
 		_show.robot(at.translated_local(Vector3(0, tall + 0.03, 0)), 1.32, cast[i], [Color("ff6f9a"), Color("ffb347"), Color("7be06a")][i])
+	# Cups of the seasons before on a bench along the back wall.
+	k.box(t, c, FLOOR, deep - 0.3, 3.2, 0.62, 0.44, Color("2c3a4c"))
+	for i in 5:
+		var cup := t.translated_local(Vector3(c - 1.2 + i * 0.6, FLOOR + 0.62, deep - 0.3))
+		var metal: Color = [BRASS, STEEL, BRASS, Color("c98a58"), BRASS][i]
+		k.cylinder(cup, 0.09, 0.07, 0.05, 8, INK)
+		k.cylinder(cup.translated_local(Vector3(0, 0.05, 0)), 0.025, 0.025, 0.12 + 0.04 * (i % 2), 6, metal, false)
+		k.cylinder(cup.translated_local(Vector3(0, 0.17 + 0.04 * (i % 2), 0)), 0.05, 0.13, 0.2 + 0.05 * (i % 3), 8, metal, false, CityMesh.shade(metal, 0.3))
 	_frame(k, t, o, Color("34508c"), CYAN, false)
-	_show.pane(t, o.x + 0.05, o.y - 0.05, 0.72, o.w - 0.1, -0.02, CYAN)
 	k.contact(t * Vector3(c, 0.08, -0.3), 1.9, 0.5)
 
 
-## Boutique: rose plaster, arched displays and a giant threaded needle.
+## Boutique: rose plaster, arches open on its salon and a giant threaded needle.
 func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var t := lot.transform()
 	var w := lot.width
@@ -701,7 +829,7 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var rose := Color("cdaaa2")
 	var plum := Color("7d3f6d")
 	_shell(k, t, w, h, d, 3.5, rose)
-	k.faced_box(t, 0, 0, d / 2, w + 0.14, 0.6, d + 0.14, CREAM, CityMesh.STONE)
+	_foot(k, t, w, d, 0.6, CREAM, CityMesh.STONE, [Vector2(-4.465, -1.935), Vector2(1.935, 4.465)])
 	k.box(t, 0, 3.55, d / 2, w + 0.3, 0.22, d + 0.3, CREAM)
 	k.box(t, 0, h - 0.1, d / 2, w + 0.6, 0.35, d + 0.6, CREAM)
 	for i in 14:
@@ -752,12 +880,15 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 		k.ball(t.translated_local(Vector3(w / 2 - 0.8 + i * 0.35, h + 2.6 + i * 0.6, 4)), Vector3.ONE * (0.4 + i * 0.16), 14, 9, Color("f0ece7"), Color.WHITE)
 
 
-## Arched window lit like a dressing room: coats on busts to the left, a robot in its scarf and bolts of cloth to the right.
+## Arch open on a dressing room: coats on busts or a robot in its scarf on the low sill, and behind them the rail,
+## the shelves of cloth and the lamp of the salon.
 func _salon(k: CityMesh, t: Transform3D, side: float, plum: Color) -> void:
 	var r := 1.27
 	var spring := 3.3 - r
-	var o := Vector4(-r, r, 0.62, 3.3)
-	_bay(k, t, o, 1.0, Color("a0676b"), Color("f0c39a"), Color("8a5a3c"))
+	var sill := 0.3
+	var deep := 2.6
+	var o := Vector4(-r, r, sill, 3.3)
+	_room(k, t, o, deep, Color("a0676b"), Color("f0c39a"), Color("b08a66"), CityMesh.WOOD)
 	for i in 12:
 		var a := PI * i / 12
 		var b := PI * (i + 1) / 12
@@ -768,29 +899,45 @@ func _salon(k: CityMesh, t: Transform3D, side: float, plum: Color) -> void:
 		var u := 1.09
 		k.quad(t * (pa + Vector3(0, 0, -0.05)), t * (pb + Vector3(0, 0, -0.05)), t * Vector3(pb.x * u, spring + sin(b) * r * u, -0.17), t * Vector3(pa.x * u, spring + sin(a) * r * u, -0.17), CREAM)
 	for s: float in [-1.0, 1.0]:
-		k.box(t, s * (r + 0.05), 0.6, -0.06, 0.13, spring - 0.6, 0.22, CREAM)
-	k.box(t, 0, 0.5, -0.16, r * 2 + 0.4, 0.14, 0.5, CREAM)
+		k.box(t, s * (r + 0.05), sill, -0.06, 0.13, spring - sill, 0.22, CREAM)
+	k.box(t, 0, sill - 0.12, -0.16, r * 2 + 0.4, 0.14, 0.5, CREAM)
+	k.faced_box(t, 0, 0, 0, r * 2 - 0.01, sill - 0.12, 0.14, CREAM, CityMesh.STONE)
 	# Drapes tied back at both sides.
 	for s: float in [-1.0, 1.0]:
 		for n in 3:
-			k.box(t, s * (r - 0.1 - n * 0.09), 0.95 + n * 0.35, 0.16 + n * 0.03, 0.1, 2.0 - n * 0.35, 0.06, CityMesh.shade(plum, 0.1 * (n % 2) + 0.12))
+			k.box(t, s * (r - 0.1 - n * 0.09), sill + 0.33 + n * 0.35, 0.16 + n * 0.03, 0.1, 2.62 - sill - n * 0.35, 0.06, CityMesh.shade(plum, 0.1 * (n % 2) + 0.12))
 	if side < 0:
-		_bust(k, t.translated_local(Vector3(-0.55, 0.62, 0.32)), Color("e2543b"), Color("ffe2b8"), 0)
-		_bust(k, t.translated_local(Vector3(0.12, 0.62, 0.55)), Color("2f9fa8"), CREAM, 1)
-		k.box(t, 0.78, 0.62, 0.3, 0.44, 0.34, 0.4, OAK)
-		_hat(k, t.translated_local(Vector3(0.78, 0.96, 0.3)), Color("34508c"), BRASS)
+		_bust(k, t.translated_local(Vector3(-0.55, sill, 0.32)), Color("e2543b"), Color("ffe2b8"), 0)
+		_bust(k, t.translated_local(Vector3(0.12, sill, 0.55)), Color("2f9fa8"), CREAM, 1)
+		k.box(t, 0.78, sill, 0.3, 0.44, 0.34, 0.4, OAK)
+		_hat(k, t.translated_local(Vector3(0.78, sill + 0.34, 0.3)), Color("34508c"), BRASS)
 		for i in 3:
-			_spool(k, t.translated_local(Vector3(0.55 + i * 0.2, 0.62, 0.0)), 0.075, 0.18, [Color("f2b33d"), Color("e2543b"), Color("2f9fa8")][i])
+			_spool(k, t.translated_local(Vector3(0.55 + i * 0.2, sill, 0.0)), 0.075, 0.18, [Color("f2b33d"), Color("e2543b"), Color("2f9fa8")][i])
+		# Ready to wear on a rail along the back wall, hats on the shelf over it.
+		k.box(t, 0, 2.05, deep - 0.3, 2.2, 0.035, 0.035, BRASS)
+		for i in 4:
+			_coat(k, t.translated_local(Vector3(-0.8 + i * 0.54, 2.05, deep - 0.3)), [Color("34508c"), Color("f2b33d"), Color("7fd0cf"), Color("e58a72")][i], CREAM)
+		k.box(t, 0, 2.42, deep - 0.2, 2.3, 0.04, 0.36, OAK)
+		_hat(k, t.translated_local(Vector3(-0.6, 2.46, deep - 0.2)), Color("e2543b"), CREAM)
+		_hat(k, t.translated_local(Vector3(0.55, 2.46, deep - 0.2)), Color("2f9fa8"), BRASS)
 	else:
-		_stand(k, t.translated_local(Vector3(-0.42, 0.62, 0.42)), 0.42, 0.12, Color("ffc08a"))
-		_show.robot(t * Transform3D(Basis(Vector3.UP, -0.15), Vector3(-0.42, 0.77, 0.42)), 1.25, {"head": "shirasagi", "torso": "kitsune", "arm_r": "shirasagi", "arm_l": "shirasagi", "legs": "kitsune"}, Color("ff9ad0"))
-		_bust(k, t.translated_local(Vector3(0.45, 0.62, 0.6)), Color("f2b33d"), Color("34508c"), 2)
+		_stand(k, t.translated_local(Vector3(-0.42, sill, 0.42)), 0.42, 0.12, Color("ffc08a"))
+		_show.robot(t * Transform3D(Basis(Vector3.UP, -0.15), Vector3(-0.42, sill + 0.15, 0.42)), 1.25, {"head": "shirasagi", "torso": "kitsune", "arm_r": "shirasagi", "arm_l": "shirasagi", "legs": "kitsune"}, Color("ff9ad0"))
+		_bust(k, t.translated_local(Vector3(0.45, sill, 0.6)), Color("f2b33d"), Color("34508c"), 2)
 		for i in 5:
 			# Bolts of cloth lean in the corner.
-			k.cylinder(t * Transform3D(Basis(Vector3.BACK, -0.1), Vector3(0.72 + (i % 3) * 0.17, 0.62, 0.15 + (i / 3) * 0.2)), 0.075, 0.075, 0.7 + 0.12 * (i % 3), 8, [Color("2f9fa8"), Color("e2543b"), CREAM, Color("7d3f6d"), Color("6fae58")][i])
+			k.cylinder(t * Transform3D(Basis(Vector3.BACK, -0.1), Vector3(0.72 + (i % 3) * 0.17, sill, 0.15 + (i / 3) * 0.2)), 0.075, 0.075, 0.7 + 0.12 * (i % 3), 8, [Color("2f9fa8"), Color("e2543b"), CREAM, Color("7d3f6d"), Color("6fae58")][i])
 		for i in 4:
-			k.box(t, -1.0 + (i % 2) * 0.02, 0.62 + i * 0.08, 0.1, 0.36, 0.07, 0.3, [Color("34508c"), CREAM, Color("e58a72"), Color("2f9fa8")][i])
-	_show.pane(t, -r + 0.05, r - 0.05, 0.64, spring + r * 0.62, -0.02, CREAM)
+			k.box(t, -1.0 + (i % 2) * 0.02, sill + i * 0.08, 0.1, 0.36, 0.07, 0.3, [Color("34508c"), CREAM, Color("e58a72"), Color("2f9fa8")][i])
+		# The cutting counter at the back, cloth by the bolt on the wall behind it.
+		k.box(t, 0, sill, deep - 0.75, 1.7, 0.86, 0.5, plum)
+		k.box(t, 0, sill + 0.86, deep - 0.75, 1.8, 0.05, 0.58, OAK)
+		k.box(t, 0.5, sill + 0.91, deep - 0.75, 0.3, 0.2, 0.26, BRASS)
+		for row in 3:
+			k.box(t, 0, 1.55 + row * 0.48, deep - 0.16, 2.3, 0.04, 0.3, OAK)
+			for i in 8:
+				k.trim_box(t, -0.98 + i * 0.28, 1.59 + row * 0.48, deep - 0.16, 0.22, 0.3 + 0.05 * ((i + row) % 2), 0.24, [Color("2f9fa8"), Color("e2543b"), CREAM, Color("f2b33d"), Color("34508c"), Color("7fd0cf"), Color("e58a72"), Color("6fae58")][(i * 3 + row * 5) % 8])
+	_globe(k, t, Vector3(0, 3.3, 1.45), 0.28, 0.32)
 
 
 ## Dressmaker's bust: 0 long coat with belt, 1 short jacket and scarf, 2 cape.
@@ -837,11 +984,13 @@ func _clinic(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var h := 7.0
 	var white := Color("f7fbf6")
 	var mint := Color("6cc3ab")
-	var ward := Vector4(-5.15, -2.55, 0.95, 3.05)
-	var rehab := Vector4(2.55, 5.15, 0.95, 3.05)
+	var ward := Vector4(-5.15, -2.55, 0.3, 3.05)
+	var rehab := Vector4(2.55, 5.15, 0.3, 3.05)
 	_shell(k, t, w, h, d, 3.4, white)
 	_front(k, t, w, 3.4, [ward, rehab], white, CityMesh.PANEL)
-	k.faced_box(t, 0, 0, d / 2, w + 0.14, 0.9, d + 0.14, mint, CityMesh.CLAD)
+	_foot(k, t, w, d, 0.9, mint, CityMesh.CLAD, [Vector2(ward.x, ward.y), Vector2(rehab.x, rehab.y)])
+	for o: Vector4 in [ward, rehab]:
+		k.faced_box(t, (o.x + o.y) / 2, 0, 0, o.y - o.x, o.z - 0.1, 0.14, mint, CityMesh.CLAD)
 	k.box(t, 0, 3.4, d / 2, w + 0.3, 0.2, d + 0.3, mint)
 	k.box(t, 0, h - 0.1, d / 2, w + 0.5, 0.4, d + 0.5, mint)
 	k.box(t, 0, h + 0.3, d / 2, w + 0.1, 0.3, d + 0.1, white)
@@ -878,15 +1027,18 @@ func _clinic(k: CityMesh, lot: CityLayout.Lot) -> void:
 		CityTech.solar(k, t * Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(s * 3.4, h + 1.0, 4.6)), 3.4, 2.6, h + 0.6)
 
 
-## Recovery bay: a patient on the pad, wired to a monitor while an arm winds it up.
+## Recovery ward, open to the square: a patient on the pad, wired to a monitor while an arm winds it up, and behind
+## it the couch, the screen and the cabinet.
 func _ward(k: CityMesh, t: Transform3D, o: Vector4, mint: Color) -> void:
 	var c := (o.x + o.y) / 2
-	_bay(k, t, o, 1.15, Color("2c6f66"), Color("a9e4d2"), Color("dfe8e4"))
+	var deep := 2.5
+	var white := Color("f7fbf6")
+	_room(k, t, o, deep, Color("2c6f66"), Color("a9e4d2"), Color("dfe8e4"))
 	_stand(k, t.translated_local(Vector3(c + 0.35, o.z, 0.5)), 0.48, 0.12, Color("8ff0d0"))
 	_show.robot(t * Transform3D(Basis(Vector3.UP, 0.25), Vector3(c + 0.35, o.z + 0.15, 0.5)), 1.22, {"head": "komainu", "torso": "hanabi", "arm_r": "komainu", "arm_l": "silent", "legs": "hanabi"}, Color("7be06a"))
 	CityTech.repair_arm(k, t.translated_local(Vector3(c + 1.02, o.z, 0.75)), Vector3(-0.28, 1.05, -0.2), mint, 0.42)
 	# Monitor with the beat of a kokoro.
-	k.box(t, c - 0.72, o.z, 0.62, 0.42, 0.62, 0.4, Color("f7fbf6"))
+	k.box(t, c - 0.72, o.z, 0.62, 0.42, 0.62, 0.4, white)
 	k.trim_box(t, c - 0.72, o.z + 0.12, 0.42, 0.32, 0.16, 0.02, mint)
 	k.trim_box(t, c - 0.72, o.z + 0.36, 0.42, 0.32, 0.16, 0.02, mint)
 	k.box(t, c - 0.72, o.z + 0.62, 0.66, 0.08, 0.16, 0.08, STEEL)
@@ -898,6 +1050,7 @@ func _ward(k: CityMesh, t: Transform3D, o: Vector4, mint: Color) -> void:
 		var next := Vector3(c - 1.05 + p.x, o.z + 1.04 + p.y, 0.54)
 		k.strut(t * last, t * next, 0.018, 0.005, Color("8dffb0"), t.basis.z)
 		last = next
+	k.box(t, c, o.w - 0.05, 1.5, 1.5, 0.04, 0.4, Color("e6fff6"))
 	k.kind = CityMesh.PAINT
 	for i in 2:
 		var a := Vector3(c - 0.4, o.z + 0.9 - i * 0.12, 0.62)
@@ -905,21 +1058,46 @@ func _ward(k: CityMesh, t: Transform3D, o: Vector4, mint: Color) -> void:
 		var m := (a + b) / 2 - Vector3(0, 0.3, 0)
 		k.strut(t * a, t * m, 0.02, 0.02, [Color("e2543b"), INK][i])
 		k.strut(t * m, t * b, 0.02, 0.02, [Color("e2543b"), INK][i])
-	_frame(k, t, o, Color("f7fbf6"), Color("7be0c0"))
-	_show.pane(t, o.x + 0.05, o.y - 0.05, o.z, o.w - 0.1, -0.02, mint)
+	# Couch along the back wall, a folding screen at its head and the cabinet of springs over its foot.
+	k.box(t, c - 0.35, o.z, deep - 0.4, 1.7, 0.4, 0.66, white)
+	k.box(t, c - 0.35, o.z + 0.4, deep - 0.4, 1.66, 0.1, 0.62, mint)
+	k.box(t, c - 1.0, o.z + 0.5, deep - 0.4, 0.36, 0.08, 0.5, white)
+	for i in 3:
+		k.beam(t * Transform3D(Basis(Vector3.UP, 0.45 if i % 2 else -0.45), Vector3(c + 0.34 + i * 0.36, o.z + 0.85, deep - 0.5)), Vector3(0.42, 1.6, 0.03), mint if i % 2 else CityMesh.shade(mint, 0.25))
+	k.trim_box(t, c - 0.2, o.z + 1.3, deep - 0.11, 0.9, 0.8, 0.22, white)
+	for s: float in [-1.0, 1.0]:
+		k.trim_box(t, c - 0.2 + s * 0.22, o.z + 1.35, deep - 0.235, 0.4, 0.7, 0.03, mint)
+		k.trim_box(t, c - 0.2 + s * 0.05, o.z + 1.62, deep - 0.26, 0.03, 0.14, 0.03, BRASS)
+	_frame(k, t, o, white, Color("7be0c0"))
 
 
-## Dispensary: replacement limbs on hooks, springs and kokoro cells in rows.
+## Dispensary, open to the square: replacement limbs on hooks and heads on their pads at the front, the counter
+## behind them and kokoro cells in rows on the back wall.
 func _rehab(k: CityMesh, t: Transform3D, o: Vector4, mint: Color) -> void:
 	var c := (o.x + o.y) / 2
-	_bay(k, t, o, 0.95, Color("2c6f66"), Color("b8ead9"), Color("dfe8e4"))
+	var deep := 2.5
+	var white := Color("f7fbf6")
+	_room(k, t, o, deep, Color("2c6f66"), Color("b8ead9"), Color("dfe8e4"))
 	k.box(t, c, 2.84, 0.4, 2.4, 0.05, 0.05, STEEL)
 	for i in 5:
 		_hung(k, t.translated_local(Vector3(c - 0.96 + i * 0.48, 2.84, 0.4)), [3, 0, 7, 2, 5][i], "arm_l" if i % 2 else "arm_r", 1.0)
-	for row in 2:
-		k.box(t, c, 1.42 + row * 0.44, 0.75, 2.5, 0.04, 0.36, Color("f7fbf6"))
+	for row in 3:
+		k.box(t, c, 1.42 + row * 0.44, deep - 0.2, 2.5, 0.04, 0.36, white)
 	for i in 6:
-		_jar(k, t.translated_local(Vector3(c - 1.0 + i * 0.4, 1.46, 0.72)), 1.0, [Color("7be06a"), Color("58d8ff"), Color("ff9a4a")][i % 3])
+		_jar(k, t.translated_local(Vector3(c - 1.0 + i * 0.4, 1.46, deep - 0.23)), 1.0, [Color("7be06a"), Color("58d8ff"), Color("ff9a4a")][i % 3])
+	for i in 7:
+		k.box(t, c - 1.05 + i * 0.35, 1.9, deep - 0.2, 0.26, 0.22 + 0.06 * (i % 2), 0.26, [white, mint, Color("ff9a4a"), white, Color("58d8ff"), mint, white][i])
+		_print(k, t, c - 1.13 + i * 0.35, c - 0.97 + i * 0.35, 1.96, 2.04, Color("1f6f66") if i % 2 == 0 else white, deep - 0.334)
+	# Counter of the dispensary.
+	k.box(t, c, o.z, deep - 0.95, 2.2, 0.82, 0.5, white)
+	k.trim_box(t, c, o.z + 0.1, deep - 1.215, 2.0, 0.6, 0.03, mint)
+	k.box(t, c, o.z + 0.82, deep - 0.95, 2.3, 0.05, 0.58, mint)
+	k.box(t, c + 0.6, o.z + 0.87, deep - 0.95, 0.34, 0.05, 0.26, INK)
+	k.cylinder(t.translated_local(Vector3(c + 0.6, o.z + 0.92, deep - 0.95)), 0.03, 0.03, 0.16, 6, STEEL, false)
+	k.cylinder(t.translated_local(Vector3(c + 0.6, o.z + 1.08, deep - 0.95)), 0.16, 0.13, 0.03, 10, BRASS)
+	k.kind = CityMesh.NEON
+	k.box(t, c, o.w - 0.05, 1.5, 1.5, 0.04, 0.4, Color("e6fff6"))
+	k.kind = CityMesh.PAINT
 	_show.head(t * Transform3D(Basis(Vector3.UP, 0.25), Vector3(c - 0.78, o.z + 0.06, 0.35)), 1.2, "shirasagi", Color("7be06a"))
 	_show.head(t * Transform3D(Basis(Vector3.UP, -0.2), Vector3(c + 0.8, o.z + 0.06, 0.35)), 1.2, "silent", Color("ff9a4a"))
 	k.box(t, c - 0.78, o.z, 0.35, 0.44, 0.07, 0.36, mint)
@@ -931,8 +1109,7 @@ func _rehab(k: CityMesh, t: Transform3D, o: Vector4, mint: Color) -> void:
 		var b := (i + 1) * 0.62
 		var ra := 0.05 + i * 0.0068
 		k.strut(t * Vector3(c + cos(a) * ra, o.z + 0.3 + sin(a) * ra, 0.35), t * Vector3(c + cos(b) * (ra + 0.0068), o.z + 0.3 + sin(b) * (ra + 0.0068), 0.35), 0.016, 0.12, BRASS, t.basis.z)
-	_frame(k, t, o, Color("f7fbf6"), Color("7be0c0"))
-	_show.pane(t, o.x + 0.05, o.y - 0.05, o.z, o.w - 0.1, -0.02, mint)
+	_frame(k, t, o, white, Color("7be0c0"))
 
 
 ## Ramen counter: vermilion stall with a steaming bowl the size of a cart.
@@ -942,11 +1119,18 @@ func _ramen(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var d := lot.depth
 	var h := 4.2
 	var red := Color("b4553f")
-	k.walls(t, 0, 0, d / 2 + 0.6, w, h, d - 1.2, CityMesh.shade(red, -0.25), red)
+	# Flanks and rear: the kitchen stands open to the counter.
+	k.kind = CityMesh.PLASTER
+	var p: Array[Vector3] = [Vector3(-w / 2, 0, 1.2), Vector3(w / 2, 0, 1.2), Vector3(w / 2, 0, d), Vector3(-w / 2, 0, d)]
+	for i in range(1, 4):
+		k.quad2(t * p[(i + 1) % 4], t * p[i], t * (p[i] + Vector3(0, h, 0)), t * (p[(i + 1) % 4] + Vector3(0, h, 0)), CityMesh.shade(red, -0.25), red)
+	_face(k, t, -w / 2, w / 2, 3.45, h, 1.2, red, red)
+	k.kind = CityMesh.PAINT
 	k.box(t, 0, 0, d / 2, w + 0.1, 0.25, d, Color("86827d"))
 	for x: float in [-w / 2 + 0.15, -1.7, 1.7, w / 2 - 0.15]:
 		k.box(t, x, 0, 0.1, 0.26, h, 0.26, WOOD)
 	_kitchen(k, t, w, red)
+	_ramen_walls(k, t, w, d, h, red)
 	k.kind = CityMesh.WOOD
 	k.box(t, 0, 0.1, 0.25, w - 0.7, 0.95, 0.5, WOOD)
 	for i in 9:
@@ -1023,29 +1207,61 @@ func _ramen(k: CityMesh, lot: CityLayout.Lot) -> void:
 		k.ball(bowl.translated_local(Vector3(-0.9 + sin(i * 1.7) * 0.5, 2.9 + i * 0.75, 0.3)), Vector3.ONE * (0.32 + i * 0.13), 14, 9, Color("f0ece7"), Color.WHITE)
 
 
-## Behind the counter: menu slats, a shelf of bowls, two steaming pots and the cook.
+## Behind the counter: the cook at the pass with two pots on, and the kitchen as far as its back wall: the menu on
+## slats, a shelf of bowls, the range under its hood and the cold store.
 func _kitchen(k: CityMesh, t: Transform3D, w: float, red: Color) -> void:
+	var deep := 2.9
+	var x := w / 2 - 0.01
+	var low := Color("8a5a2e")
+	var high := Color("e0a050")
 	k.kind = CityMesh.NEON
-	_face(k, t, -w / 2 + 0.4, w / 2 - 0.4, 1.0, 3.45, 1.12, Color("8a5a2e"), Color("e0a050"))
+	_face(k, t, -x, x, 0.25, 3.45, deep, low, high)
+	for s: float in [-1.0, 1.0]:
+		var a := Vector3(s * x, 0.25, deep if s < 0 else 1.2)
+		var b := Vector3(s * x, 0.25, 1.2 if s < 0 else deep)
+		k.quad2(t * a, t * b, t * (b + Vector3(0, 3.2, 0)), t * (a + Vector3(0, 3.2, 0)), CityMesh.shade(low, -0.22), CityMesh.shade(high, -0.16))
+	k.quad(t * Vector3(-x, 3.45, deep), t * Vector3(-x, 3.45, 1.1), t * Vector3(x, 3.45, 1.1), t * Vector3(x, 3.45, deep), CityMesh.shade(low, -0.1))
 	k.kind = CityMesh.PAINT
 	k.box(t, 0, 3.4, 0.5, w - 0.6, 0.06, 1.2, WOOD)
-	k.box(t, 0, 2.0, 0.98, w - 1.0, 0.05, 0.3, OAK)
+	# The cook's deck, a step over the kitchen floor.
+	k.box(t, 0, 0.25, 0.85, w - 0.9, 0.77, 0.7, Color("6a4531"))
+	k.box(t, 0, 1.55, deep - 0.16, w - 1.0, 0.05, 0.3, OAK)
 	for i in 14:
-		var x := -4.0 + i * 0.62
-		if i in [6, 7]:
+		var bx := -4.0 + i * 0.62
+		if i in [3, 4, 11, 12]:
 			continue
 		if i % 3 == 2:
-			k.cylinder(t.translated_local(Vector3(x, 2.05, 0.95)), 0.07, 0.05, 0.3, 8, [Color("2f5a4a"), Color("8a2f28"), Color("34508c")][i % 3])
+			k.cylinder(t.translated_local(Vector3(bx, 1.6, deep - 0.19)), 0.07, 0.05, 0.3, 8, [Color("2f5a4a"), Color("8a2f28"), Color("34508c")][i % 3])
 		else:
 			for n in 3:
-				k.cylinder(t.translated_local(Vector3(x, 2.05 + n * 0.065, 0.95)), 0.07, 0.15, 0.08, 10, CREAM if (i + n) % 2 else Color("34508c"), n == 2)
-	# Dishes of the day on hanging slats.
-	for i in 13:
-		var x := -3.96 + i * 0.66
-		k.trim_box(t, x, 2.5, 1.06, 0.3, 0.78, 0.03, [CREAM, Color("f0cf78"), CREAM][i % 3])
-		k.trim_box(t, x, 3.14, 1.04, 0.3, 0.06, 0.02, red)
+				k.cylinder(t.translated_local(Vector3(bx, 1.6 + n * 0.065, deep - 0.19)), 0.07, 0.15, 0.08, 10, CREAM if (i + n) % 2 else Color("34508c"), n == 2)
+	# Dishes of the day on slats.
+	for i in 9:
+		var sx := -1.5 + i * 0.66
+		k.trim_box(t, sx, 2.02, deep - 0.02, 0.3, 0.7, 0.03, [CREAM, Color("f0cf78"), CREAM][i % 3])
+		k.trim_box(t, sx, 2.6, deep - 0.04, 0.3, 0.06, 0.02, red)
 		for n in 3:
-			k.trim_box(t, x + (n % 2) * 0.03 - 0.015, 2.66 + n * 0.15, 1.04, 0.13 - 0.03 * (n % 2), 0.07, 0.015, INK)
+			k.trim_box(t, sx + (n % 2) * 0.03 - 0.015, 2.14 + n * 0.14, deep - 0.04, 0.13 - 0.03 * (n % 2), 0.07, 0.015, INK)
+	# Range under its hood at one end of the back wall, the cold store at the other.
+	k.kind = CityMesh.METAL
+	k.box(t, -3.4, 0.25, deep - 0.4, 2.2, 1.05, 0.7, Color("8f98a2"))
+	k.box(t, -3.4, 2.25, deep - 0.45, 2.3, 0.4, 0.8, Color("aab3bb"))
+	k.box(t, -3.4, 2.65, deep - 0.3, 0.6, 0.8, 0.5, Color("8f98a2"))
+	k.box(t, 3.7, 0.25, deep - 0.42, 1.5, 2.15, 0.76, Color("c5ccd0"))
+	k.kind = CityMesh.PAINT
+	k.trim_box(t, 3.7, 1.42, deep - 0.81, 1.4, 0.03, 0.02, INK)
+	for s: float in [-1.0, 1.0]:
+		k.trim_box(t, 3.7 + s * 0.08, 1.05, deep - 0.82, 0.04, 0.9, 0.04, STEEL)
+	k.box(t, -3.4, 2.2, deep - 0.84, 2.3, 0.07, 0.03, red)
+	for i in 5:
+		k.box(t, -4.3 + i * 0.45, 1.78, deep - 0.82, 0.02, 0.44, 0.02, STEEL)
+		k.cylinder(t.translated_local(Vector3(-4.3 + i * 0.45, 1.7, deep - 0.82)), 0.03, 0.08, 0.08, 8, STEEL if i % 2 else BRASS)
+	for i in 2:
+		var wok := t.translated_local(Vector3(-3.95 + i * 1.1, 1.3, deep - 0.42))
+		k.cylinder(wok, 0.2, 0.36, 0.16, 12, INK, false, Color("4a4450"))
+		k.cylinder(wok.translated_local(Vector3(0, 0.13, 0)), 0.33, 0.33, 0.02, 12, [Color("e8a24a"), Color("6fae58")][i])
+		for n in 3:
+			k.bead(wok * Vector3(sin(n * 2.1 + i) * 0.1, 0.38 + n * 0.19, 0), 0.09 + n * 0.03, Color("f6ead8"))
 	# Stove with pots.
 	k.kind = CityMesh.METAL
 	k.box(t, -1.6, 0.6, 0.86, 2.4, 0.72, 0.44, Color("8f98a2"))
@@ -1058,6 +1274,193 @@ func _kitchen(k: CityMesh, t: Transform3D, w: float, red: Color) -> void:
 		for n in 3:
 			k.bead(pot * Vector3(sin(n * 2.1 + i) * 0.1, 0.55 + n * 0.2, 0), 0.1 + n * 0.035, Color("f6ead8"))
 	_show.robot(t * Transform3D(Basis(Vector3.UP, 0.2), Vector3(0.45, 1.02, 0.75)), 1.2, {"head": "kamado", "torso": "kamado", "arm_r": "namazu", "arm_l": "kamado", "legs": "kamado"}, Color("ffb347"))
+	for lx: float in [-2.6, 2.2]:
+		_lamp(k, t, Vector3(lx, 3.45, 1.9), 0.45, red, 0.3)
+
+
+## Downpipe on a wall from the roof edge at `top` to the pavement: a hopper at its head, a clip at every storey
+## and a shoe at its foot. Under the hopper it stands a hand proud of the wall.
+func _downpipe(k: CityMesh, wall: Transform3D, x: float, top: float, col: Color) -> void:
+	var dark := CityMesh.shade(col, -0.25)
+	k.box(wall, x, 0.12, -0.055, 0.09, top - 0.34, 0.09, col)
+	k.box(wall, x, top - 0.24, -0.12, 0.24, 0.2, 0.22, col)
+	k.box(wall, x, top - 0.04, -0.12, 0.28, 0.05, 0.24, dark)
+	k.box(wall, x, 0.05, -0.055, 0.11, 0.09, 0.11, dark)
+	var f := k.fine()
+	var y := 1.7
+	while y < top - 0.5:
+		f.box(wall, x, y, -0.055, 0.17, 0.05, 0.11, dark)
+		y += CityBuildings.FLOOR_H
+
+
+## Service door painted flat on a wall, with a kick plate, a grille, the meter beside it and a lamp over it.
+func _back_door(k: CityMesh, wall: Transform3D, x: float, leaf: Color, frame: Color) -> void:
+	k.trim_box(wall, x, 0, -0.035, 1.16, 2.2, 0.07, frame)
+	k.trim_box(wall, x, 0.06, -0.045, 0.96, 2.06, 0.09, leaf)
+	k.trim_box(wall, x - 0.34, 0.98, -0.055, 0.06, 0.18, 0.11, BRASS)
+	_print(k, wall, x - 0.44, x + 0.44, 0.1, 0.4, STEEL, -0.093)
+	for i in 4:
+		_print(k, wall, x - 0.26, x + 0.26, 1.56 + i * 0.09, 1.61 + i * 0.09, CityMesh.shade(leaf, -0.3), -0.093)
+	k.trim_box(wall, x + 0.95, 1.0, -0.05, 0.4, 0.56, 0.1, Color("c9ccce"))
+	_print(k, wall, x + 0.82, x + 1.08, 1.3, 1.46, Color("5c6b80"), -0.103)
+	_print(k, wall, x + 0.84, x + 1.0, 1.1, 1.14, INK, -0.103)
+	_b._shed_lamp(k, wall.translated_local(Vector3(x, 2.72, 0)))
+
+
+## Frame of one wall of a shell `w` wide and `d` deep, looking out of it: 1 and -1 the flanks on +X and -X, 2 the rear.
+func _side(t: Transform3D, w: float, d: float, face: int) -> Transform3D:
+	if face == 2:
+		return t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, d))
+	return t * Transform3D(Basis(Vector3.UP, -face * PI / 2), Vector3(face * w / 2, 0, 0))
+
+
+## Dark timbers on a wall from `x0` to `x1`: posts, a rail over head height and a pale frieze with studs above it.
+func _timbers(k: CityMesh, wall: Transform3D, x0: float, x1: float, h: float, bays: int) -> void:
+	var rail := 3.2
+	var mid := (x0 + x1) / 2
+	_print(k, wall, x0, x1, rail, h, Color("ecdcbc"), -0.012)
+	k.kind = CityMesh.WOOD
+	k.trim_box(wall, mid, rail, -0.03, x1 - x0, 0.14, 0.06, WOOD)
+	k.trim_box(wall, mid, h - 0.12, -0.03, x1 - x0, 0.12, 0.06, WOOD)
+	for i in bays + 1:
+		k.trim_box(wall, lerpf(x0, x1, float(i) / bays), 0.25, -0.035, 0.16, h - 0.25, 0.07, WOOD)
+	var studs := int((x1 - x0) / 0.7)
+	for i in range(1, studs):
+		k.trim_box(wall, lerpf(x0, x1, float(i) / studs), rail + 0.14, -0.022, 0.06, h - rail - 0.26, 0.045, WOOD)
+	k.kind = CityMesh.PAINT
+
+
+## The house mark painted on a wall: a bowl under three curls of steam and a pair of chopsticks, on a round field.
+func _bowl_mark(k: CityMesh, wall: Transform3D, x: float, y: float, r: float, red: Color) -> void:
+	var dark := CityMesh.shade(red, -0.3)
+	for i in 2:
+		k.cylinder(wall * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(x, y, -0.012)), r * (1.08 - i * 0.08), r * (1.08 - i * 0.08), 0.006 + i * 0.008, 20, [dark, CREAM][i])
+	var z := -0.03
+	var was := k.kind
+	k.kind = CityMesh.PLAIN
+	k.quad(wall * Vector3(x + r * 0.26, y - r * 0.56, z), wall * Vector3(x - r * 0.26, y - r * 0.56, z), wall * Vector3(x - r * 0.6, y - r * 0.1, z), wall * Vector3(x + r * 0.6, y - r * 0.1, z), red)
+	k.kind = was
+	_print(k, wall, x - r * 0.66, x + r * 0.66, y - r * 0.1, y - r * 0.02, dark, z - 0.003)
+	_print(k, wall, x - r * 0.2, x + r * 0.2, y - r * 0.64, y - r * 0.56, dark, z)
+	_print(k, wall, x - r * 0.4, x + r * 0.4, y - r * 0.36, y - r * 0.3, CREAM, z - 0.003)
+	for i in 3:
+		for n in 3:
+			var lean := 0.5 if (i + n) % 2 else -0.5
+			k.beam(wall * Transform3D(Basis(Vector3.BACK, lean), Vector3(x + (i - 1) * r * 0.3, y + r * (0.14 + n * 0.19), z)), Vector3(r * 0.07, r * 0.25, 0.008), red)
+	for i in 2:
+		k.beam(wall * Transform3D(Basis(Vector3.BACK, 1.05), Vector3(x - r * 0.3, y + r * (0.05 + i * 0.09), z - 0.008)), Vector3(r * 0.035, r * 0.9, 0.008), WOOD)
+
+
+## Gas bottles behind a mesh door, drawn on a wall: nothing of it stands far enough out to stop anyone.
+func _gas_cage(k: CityMesh, wall: Transform3D, x: float) -> void:
+	var y := 0.27
+	_print(k, wall, x - 0.55, x + 0.55, y, y + 1.45, Color("2f333b"), -0.062)
+	for s: float in [-1.0, 1.0]:
+		var col := Color("d8452f") if s < 0 else Color("6fae58")
+		_print(k, wall, x + s * 0.26 - 0.17, x + s * 0.26 + 0.17, y + 0.04, y + 0.98, col, -0.066)
+		_print(k, wall, x + s * 0.26 - 0.11, x + s * 0.26 + 0.11, y + 0.98, y + 1.06, CityMesh.shade(col, -0.2), -0.066)
+		_print(k, wall, x + s * 0.26 - 0.045, x + s * 0.26 + 0.045, y + 1.06, y + 1.2, BRASS, -0.066)
+		_print(k, wall, x + s * 0.26 - 0.17, x + s * 0.26 + 0.17, y + 0.56, y + 0.62, CREAM, -0.068)
+		k.trim_box(wall, x + s * 0.55, y, -0.045, 0.06, 1.5, 0.09, STEEL)
+	k.trim_box(wall, x, y + 1.45, -0.045, 1.16, 0.06, 0.09, STEEL)
+	for i in 6:
+		_print(k, wall, x - 0.39 + i * 0.156 - 0.008, x - 0.39 + i * 0.156 + 0.008, y, y + 1.45, STEEL, -0.07)
+	for i in 5:
+		_print(k, wall, x - 0.52, x + 0.52, y + 0.24 + i * 0.26, y + 0.256 + i * 0.26, STEEL, -0.07)
+	_print(k, wall, x - 0.52, x + 0.52, y, y + 0.05, STEEL, -0.07)
+	_print(k, wall, x - 0.1, x + 0.1, y + 0.8, y + 1.0, Color("f2b33d"), -0.072)
+	_print(k, wall, x - 0.06, x + 0.06, y + 0.84, y + 0.96, Color("d8452f"), -0.074)
+
+
+## Bottle crates stacked `n` high against a wall, a hand deep.
+func _crate_stack(k: CityMesh, wall: Transform3D, x: float, n: int, col: Color) -> void:
+	for i in n:
+		var y := 0.27 + i * 0.3
+		k.trim_box(wall, x, y, -0.05, 0.48, 0.28, 0.1, col)
+		_print(k, wall, x - 0.12, x + 0.12, y + 0.15, y + 0.21, CityMesh.shade(col, -0.4), -0.102)
+		_print(k, wall, x - 0.21, x + 0.21, y + 0.04, y + 0.07, CityMesh.shade(col, -0.25), -0.102)
+	for i in 4:
+		_print(k, wall, x - 0.2 + i * 0.118, x - 0.154 + i * 0.118, 0.27 + n * 0.3 - 0.02, 0.27 + n * 0.3 + 0.07, Color("3d6b4f") if i % 2 else Color("8a5a2e"), -0.06)
+
+
+## Vent with fixed slats in a timber frame, high on a wall, and the streak the rain has left under it.
+func _louvre(k: CityMesh, wall: Transform3D, x: float, y: float, w: float, h: float, col: Color) -> void:
+	k.trim_box(wall, x, y - 0.07, -0.035, w + 0.14, h + 0.14, 0.07, WOOD)
+	_print(k, wall, x - w / 2, x + w / 2, y, y + h, Color("2b2630"), -0.072)
+	var n := int(h / 0.12)
+	for i in n:
+		k.beam(wall * Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(x, y + (i + 0.5) * h / n, -0.075)), Vector3(w, 0.1, 0.015), col)
+	k.trim_box(wall, x, y - 0.12, -0.06, w + 0.24, 0.05, 0.12, WOOD)
+	k.drip(wall * Vector3(x + w * 0.4, y - 1.3, -0.014), wall * Vector3(x - w * 0.4, y - 1.3, -0.014), wall * Vector3(x - w * 0.4, y - 0.12, -0.014), wall * Vector3(x + w * 0.4, y - 0.12, -0.014), 0.7)
+
+
+## Kitchen flue on a wall: out through it at `y`, up in a square duct strapped back every little way, to a cowl at `top`.
+func _flue(k: CityMesh, wall: Transform3D, x: float, y: float, top: float, col: Color) -> void:
+	var dark := CityMesh.shade(col, -0.3)
+	k.kind = CityMesh.METAL
+	k.trim_box(wall, x, y, -0.21, 0.46, 0.42, 0.42, col)
+	k.box(wall, x, y + 0.42, -0.25, 0.34, top - y - 0.42, 0.3, col)
+	k.kind = CityMesh.PAINT
+	var at := y + 0.95
+	while at < top - 0.2:
+		k.trim_box(wall, x, at, -0.2, 0.42, 0.06, 0.4, dark)
+		at += 0.75
+	k.box(wall, x, top, -0.28, 0.5, 0.24, 0.5, dark)
+	for i in 3:
+		k.trim_box(wall, x, top + 0.03 + i * 0.07, -0.535, 0.4, 0.035, 0.01, INK)
+	k.drip(wall * Vector3(x + 0.2, y - 1.5, -0.014), wall * Vector3(x - 0.2, y - 1.5, -0.014), wall * Vector3(x - 0.2, y, -0.014), wall * Vector3(x + 0.2, y, -0.014), 0.8)
+
+
+## The outside of the kitchen: timbers and a frieze round the three blind walls, the door the deliveries use, the
+## flue of the range, gas and crates, a rack of pots and the house mark painted large.
+func _ramen_walls(k: CityMesh, t: Transform3D, w: float, d: float, h: float, red: Color) -> void:
+	var zinc := Color("aab3bb")
+	var yellow := Color("e8b23a")
+	var blue := Color("3d6fa8")
+	var rear := _side(t, w, d, 2)
+	var south := _side(t, w, d, -1)
+	var north := _side(t, w, d, 1)
+	var bay := (d - 1.2) / 3
+	_timbers(k, rear, -w / 2, w / 2, h, 4)
+	_timbers(k, south, -d, -1.2, h, 3)
+	_timbers(k, north, 1.2, d, h, 3)
+	# The street behind: the mark, crates and gas in the middle, the door at one end, the vent of the cold store at the other.
+	_bowl_mark(k, rear, -w * 0.125, 2.0, 0.92, red)
+	_back_door(k, rear, w * 0.33, Color("2f4a78"), CREAM)
+	_gas_cage(k, rear, w * 0.18)
+	_crate_stack(k, rear, w * 0.04, 3, yellow)
+	_crate_stack(k, rear, w * 0.092, 2, blue)
+	_louvre(k, rear, -w * 0.375, 2.15, 1.0, 0.6, zinc)
+	_downpipe(k, rear, -w / 2 + 0.24, h, zinc)
+	# The side on the plaza: the flue of the range over its switch box, the mark again, pots on a rack over more crates.
+	var a := -(1.2 + bay * 0.5)
+	_flue(k, south, a, 2.3, 4.5, zinc)
+	k.trim_box(south, a, 0.95, -0.045, 0.42, 0.56, 0.09, Color("c9ccce"))
+	_print(k, south, a - 0.14, a + 0.14, 1.24, 1.42, Color("5c6b80"), -0.092)
+	_print(k, south, a - 0.03, a + 0.03, 1.02, 1.16, red, -0.092)
+	_b._shed_lamp(k, south.translated_local(Vector3(a + 0.62, 2.85, 0)))
+	_bowl_mark(k, south, -(1.2 + bay * 1.5), 2.0, 0.8, red)
+	var c := -(1.2 + bay * 2.5)
+	for y: float in [1.76, 2.42]:
+		k.trim_box(south, c, y, -0.17, 1.5, 0.04, 0.34, WOOD)
+		for s: float in [-1.0, 1.0]:
+			k.strut(south * Vector3(c + s * 0.62, y - 0.2, -0.03), south * Vector3(c + s * 0.62, y, -0.3), 0.04, 0.04, INK)
+	for i in 3:
+		var pot := south.translated_local(Vector3(c - 0.45 + i * 0.45, 1.8, -0.18))
+		k.cylinder(pot, 0.16 - i * 0.02, 0.17 - i * 0.02, 0.26 - i * 0.04, 10, STEEL, true, CityMesh.shade(STEEL, 0.2))
+		k.box(pot, 0, 0.16 - i * 0.03, 0, 0.42 - i * 0.05, 0.03, 0.04, INK)
+	k.box(south, c - 0.36, 2.46, -0.17, 0.56, 0.3, 0.3, yellow)
+	k.box(south, c + 0.34, 2.46, -0.17, 0.44, 0.22, 0.28, Color("c59a68"))
+	_crate_stack(k, south, c - 0.52, 3, yellow)
+	_crate_stack(k, south, c, 2, blue)
+	_crate_stack(k, south, c + 0.52, 1, red)
+	k.drip(south * Vector3(c + 0.7, 0.3, -0.014), south * Vector3(c - 0.7, 0.3, -0.014), south * Vector3(c - 0.7, 1.74, -0.014), south * Vector3(c + 0.7, 1.74, -0.014), 0.5)
+	# The alley by the clinic: a vent, the cooler and crates by the corner.
+	_louvre(k, north, 1.2 + bay * 1.5, 2.15, 1.0, 0.6, zinc)
+	_b._ac_unit(k, north.translated_local(Vector3(1.2 + bay * 2.5, 2.2, 0)))
+	_crate_stack(k, north, 1.2 + bay * 0.38, 2, blue)
+	_crate_stack(k, north, 1.2 + bay * 0.62, 3, yellow)
+	_b._shed_lamp(k, north.translated_local(Vector3(1.2 + bay * 0.5, 2.85, 0)))
 
 
 func _ramen_bowl(k: CityMesh, t: Transform3D, china: Color) -> void:

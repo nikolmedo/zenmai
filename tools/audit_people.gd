@@ -4,6 +4,7 @@ extends "res://tools/playthrough.gd"
 ##   tools/shot.sh res://tools/audit_people.gd -- people          everyone as the street is set out
 ##   tools/shot.sh res://tools/audit_people.gd -- strolls [secs]  the same while the player stands on every walk in turn
 ##   tools/shot.sh res://tools/audit_people.gd -- beside [ids]    the player's karakuri as the player stands and walks by every front
+##   tools/shot.sh res://tools/audit_people.gd -- flights [secs]  the pigeons in the air while the player goes along every walk
 ## Run it through tools/godot.sh when it fails: shot.sh keeps only the last lines, and a town that does not compile
 ## prints its error first.
 ## Each ends with `inside=N`; a picture of every case goes to artifacts/play_inside_<n>.png.
@@ -68,7 +69,8 @@ func _strolls(_game: Node, _main: Node, city: Node) -> void:
 func _beside(_game: Node, _main: Node, city: Node) -> void:
 	await _feel(city)
 	var stood := 0
-	var ids: Array = ["workshop", "bazaar", "boutique", "clinic", "ramen", "plaza", "stadium", "shrine", "cable_car", "lighthouse", "pier"]
+	var ids: Array = ["workshop", "bazaar", "boutique", "clinic", "ramen", "plaza", "stadium", "shrine", "cable_car", "lighthouse", "pier",
+		"tinker", "tailor", "drydock", "pit"]
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 1:
 		ids = Array(args[1].split(","))
@@ -116,6 +118,103 @@ func _beside(_game: Node, _main: Node, city: Node) -> void:
 
 
 ## True where the player can stand: the ground is there and no wall, counter or prop that is felt.
+## The pigeons, while the player goes along the walks of the town: none in the air inside anything drawn, none
+## skipping from one place to another, none set down or taken away where the player can see it. Also tells
+## how much of that time the player's own view had a pigeon in it.
+func _flights(_game: Node, _main: Node, city: Node) -> void:
+	await _feel(city)
+	var pigeons = city.pigeons
+	while not pigeons.settled:
+		await process_frame
+	var args := OS.get_cmdline_user_args()
+	var secs := float(args[1]) if args.size() > 1 and args[1].is_valid_float() else 150.0
+	var ball := PhysicsShapeQueryParameters3D.new()
+	ball.shape = SphereShape3D.new()
+	ball.shape.radius = 0.14
+	ball.collision_mask = DRAWN
+	var count := {"t": 0.0, "sights": 0, "leaps": 0, "pops": 0, "air": 0.0, "ground": 0.0, "any": 0.0, "slow": 0.0}
+	var stood := {} # where every bird was a frame ago
+	var flew := {} # and those that were in the air then
+	var routes: Array = city.city.routes()
+	var turn := 0
+	while count.t < secs:
+		var route: PackedVector3Array = routes[turn % routes.size()]
+		turn += 1
+		var along := 0.0
+		var i := 0
+		# A stretch of this walk, at a brisk walk, looking the way they go.
+		while count.t < secs and along < 130.0 and i < route.size():
+			var a := route[i]
+			var b := route[(i + 1) % route.size()]
+			var gone := 0.0
+			while gone < a.distance_to(b) and count.t < secs:
+				var at := a.move_toward(b, gone)
+				city.player.place(Transform3D(Basis.looking_at((b - a) * Vector3(1, 0, 1), Vector3.UP), at + Vector3.UP * 0.05))
+				await process_frame
+				var delta := root.get_process_delta_time()
+				gone += 4.2 * delta
+				along += 4.2 * delta
+				_flight_frame(city, ball, count, stood, flew, delta)
+			i += 1
+	print("flights: %d s along %d walks, %d sights of a bird in the air, %d skips, %d moved in sight; in the player's view a bird in the air %.0f%% of the time, one on the ground %.0f%%, either %.0f%%; tally %s" % [
+		int(count.t), turn, count.sights, count.leaps, count.pops, 100.0 * count.air / count.t, 100.0 * count.ground / count.t, 100.0 * count.any / count.t, pigeons.tally])
+	_expect(count.sights > 2000, "hardly a pigeon was in the air: %d sights" % count.sights)
+	_expect(count.leaps == 0, "a bird in the air skips from one place to another")
+	_expect(count.pops == 0, "a flock is set down or taken away where the player sees it")
+	await _report(city)
+
+
+func _flight_frame(city: Node, ball: PhysicsShapeQueryParameters3D, count: Dictionary, stood: Dictionary, flew: Dictionary, delta: float) -> void:
+	var cam: Camera3D = root.get_camera_3d()
+	var eye := cam.global_position
+	var air := false
+	var ground := false
+	count.t += delta
+	for bird in city.pigeons.birds:
+		var at: Vector3 = bird.at
+		# Put somewhere else on purpose: neither where it was nor where it is may be in sight.
+		if stood.has(bird) and city.pigeons.clock - bird.flock.seated < 0.3 and at.distance_to(stood[bird]) > 3.0:
+			flew.erase(bird)
+			for spot: Vector3 in [stood[bird], at]:
+				if eye.distance_to(spot) < 150.0 and _in_sight(cam, spot + Vector3.UP * 0.2, DRAWN):
+					count.pops += 1
+					print("flights: a bird was %s somewhere in sight, %.0f m off, at %.1f, %.1f, %.1f" % ["set down" if spot == at else "taken from", eye.distance_to(spot), spot.x, spot.y, spot.z])
+		stood[bird] = at
+		var shown := eye.distance_to(at) < 60.0 and _in_sight(cam, at)
+		if not bird.flying:
+			flew.erase(bird)
+			ground = ground or (shown and eye.distance_to(at) < 40.0)
+			continue
+		air = air or shown
+		# Faster than any of them flies, in this frame or the one before it.
+		if flew.has(bird) and at.distance_to(flew[bird]) > 14.0 * maxf(delta, count.slow) + 0.12:
+			count.leaps += 1
+			print("flights: a bird skipped %.2f m in a frame at %.1f, %.1f, %.1f" % [at.distance_to(flew[bird]), at.x, at.y, at.z])
+		flew[bird] = at
+		if at.y < 0.6:
+			continue
+		count.sights += 1
+		ball.transform = Transform3D(Basis.IDENTITY, at)
+		var hits := _space.intersect_shape(ball, 2)
+		var key := "pigeon|%d|%d|%d" % [roundi(at.x), roundi(at.y), roundi(at.z)]
+		if not hits.is_empty() and not _found.has(key):
+			var into := {}
+			for hit: Dictionary in hits:
+				into[String(hit.collider.name).rstrip("0123456789")] = true
+			_found[key] = {"who": "a pigeon in the air", "at": at, "into": ", ".join(into.keys()), "node": city}
+	count.slow = delta
+	count.air += delta * float(air)
+	count.ground += delta * float(ground)
+	count.any += delta * float(air or ground)
+
+
+## True when the player's camera has that point in its picture with nothing before it: nothing drawn, by
+## the hollow copy alone, which is how a bird moved on purpose is judged, since the game itself goes by the
+## colliders; or neither drawn nor solid.
+func _in_sight(cam: Camera3D, at: Vector3, mask := DRAWN | 1) -> bool:
+	return cam.is_position_in_frustum(at) and _space.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, at, mask)).is_empty()
+
+
 func _walkable(at: Vector3) -> bool:
 	var body := PhysicsShapeQueryParameters3D.new()
 	body.shape = CylinderShape3D.new()

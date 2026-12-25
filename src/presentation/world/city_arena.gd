@@ -1101,6 +1101,62 @@ static func _tickets(k: CityMesh, f: Transform3D) -> void:
 		k.quad(cloth[0], cloth[1], cloth[2], cloth[3], c)
 		k.quad(cloth[1], cloth[0], cloth[3], cloth[2], CityMesh.shade(c, -0.1))
 		k.box(f, x, 3.2, -1.7, 0.74, 0.26, 0.04, c)
+	for n in 4:
+		_ticket_window(k, k.fine(), f.translated_local(Vector3(2.55 - n * 1.7, 0, 0)), TEAL if n % 2 else NAVY, n)
+	var trim := k.fine()
+	for n in 5:
+		var x := 3.4 - n * 1.7
+		trim.strut(f * Vector3(x, 2.95, -0.4), f * Vector3(x, 3.44, -1.6), 0.05, 0.06, DARK, f.basis.x)
+		if n % 4 == 0:
+			continue
+		# Between two windows: a cover strip, and the socket the rope of the queue hooks into.
+		trim.trim_box(f, x, 1.33, -0.41, 0.06, 1.5, 0.02, DARK)
+		trim.trim_box(f, x, 0.14, -0.528, 0.14, 0.24, 0.016, STEEL)
+		trim.cylinder(f * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(x, 0.26, -0.536)), 0.05, 0.045, 0.03, 8, BRASS)
+		CityLandmarks._plate(trim, f, x - 0.02, x + 0.02, 0.24, 0.28, -0.569, DARK)
+
+
+## Joinery of one window: framed panel and kick plate below the counter, a coin tray on it, a speaking grille and a
+## list of prices on the glass, and a lamp under the number.
+static func _ticket_window(k: CityMesh, trim: CityMesh, f: Transform3D, paint: Color, pick: int) -> void:
+	var pale := CityMesh.shade(paint, 0.16)
+	for y: float in [0.5, 1.16]:
+		trim.trim_box(f, 0, y, -0.5525, 1.6, 0.09, 0.025, pale)
+	for x: float in [-0.755, 0.755]:
+		trim.trim_box(f, x, 0.59, -0.5525, 0.09, 0.57, 0.025, pale)
+		for y: float in [0.545, 1.205]:
+			CityLandmarks._plate(trim, f, x - 0.016, x + 0.016, y - 0.016, y + 0.016, -0.569, BRASS)
+	trim.trim_box(f, 0, 0.67, -0.547, 1.2, 0.41, 0.014, CityMesh.shade(paint, 0.07))
+	k.dim(f * Vector3(0.8, 0.9, -0.572), f * Vector3(-0.8, 0.9, -0.572), f * Vector3(-0.8, 1.25, -0.572), f * Vector3(0.8, 1.25, -0.572), 0.0, 0.6)
+	trim.kind = CityMesh.METAL
+	trim.trim_box(f, 0, 0.1, -0.528, 1.46, 0.3, 0.016, STEEL)
+	trim.kind = CityMesh.PAINT
+	for x: float in [-0.68, 0.68]:
+		for y: float in [0.15, 0.35]:
+			CityLandmarks._plate(trim, f, x - 0.016, x + 0.016, y - 0.016, y + 0.016, -0.54, DARK)
+	trim.trim_box(f, 0, 1.262, -0.857, 1.5, 0.05, 0.014, BRASS)
+	trim.box(f, 0, 1.33, -0.68, 0.46, 0.012, 0.24, STEEL)
+	trim.box(f, 0, 1.342, -0.68, 0.38, 0.004, 0.17, DARK)
+	# Sash round the glass, in the paint of the panel.
+	for y: float in [1.4, 2.68]:
+		trim.trim_box(f, 0, y, -0.505, 1.36, 0.07, 0.05, paint)
+	for x: float in [-0.645, 0.645]:
+		trim.trim_box(f, x, 1.47, -0.505, 0.07, 1.21, 0.05, paint)
+	trim.cylinder(f * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 1.78, -0.5)), 0.13, 0.12, 0.03, 10, BRASS)
+	for n in 4:
+		var half := 0.05 if n % 3 == 0 else 0.08
+		CityLandmarks._plate(trim, f, -half, half, 1.72 + n * 0.035, 1.735 + n * 0.035, -0.534, DARK)
+	# Prices: a bar for what it is and a short one for what it costs.
+	CityLandmarks._plate(trim, f, 0.14, 0.57, 2.14, 2.62, -0.506, WHITE, CityMesh.PAINT)
+	CityLandmarks._plate(trim, f, 0.16, 0.55, 2.52, 2.6, -0.51, CORAL)
+	for n in 4:
+		var y := 2.19 + n * 0.08
+		CityLandmarks._plate(trim, f, 0.33 - ((n + pick) % 3) * 0.03, 0.53, y, y + 0.035, -0.51, NAVY)
+		CityLandmarks._plate(trim, f, 0.18, 0.24, y, y + 0.035, -0.51, TEAL)
+	trim.trim_box(f, 0, 2.8, -0.52, 1.1, 0.07, 0.24, DARK)
+	trim.kind = CityMesh.NEON
+	trim.trim_box(f, 0, 2.77, -0.53, 1.0, 0.03, 0.18, Color("fff3cf"))
+	trim.kind = CityMesh.PAINT
 
 
 ## Light racks over the stepped piers: their backs carry the mark of the cup towards the street.

@@ -2,14 +2,16 @@ class_name KarakuriModel
 extends ActorRig
 ## Mechanical battle robot assembled from any mix of families, one per slot. Front is -Z.
 
-const PLATE := {"gloss": 0.5, "outline": 2.2, "calm": 0.12, "rim": 0.12}
+const PLATE := {"gloss": 0.2, "outline": 2.2, "calm": 0.12, "rim": 0.12}
 ## The small key goes without outline to save a draw.
-const BARE := {"gloss": 0.3, "rim": 0.12}
+const BARE := {"gloss": 0.12, "rim": 0.12}
 const BROKEN_TINT := Color(0.42, 0.4, 0.48)
+## Paint is never as white as the sun on it: a plate keeps a little under full white, so a lit one does not burn out.
+const PAINT := Color(0.92, 0.92, 0.93)
 const GLASS := {"glow": 0.5}
 const EYES := {"glow": 0.75}
 ## Shared look of the static figures.
-const FIGURE := {"gloss": 0.5, "rim": 0.12}
+const FIGURE := {"gloss": 0.2, "rim": 0.12}
 const HEAD_SCALE := 1.2
 const THIGH := 0.19
 const SEAT := 0.255 ## hip height when sitting on the floor
@@ -162,7 +164,7 @@ func set_broken(slot: String, broken: bool) -> void:
 	if not _meshes.has(slot):
 		return
 	_broken[slot] = broken
-	var tint := BROKEN_TINT if broken else Color.WHITE
+	var tint := BROKEN_TINT if broken else PAINT
 	var mat := Toon.material(tint, PLATE)
 	for node: MeshInstance3D in _meshes[slot]:
 		var bare: bool = _key != null and node.get_parent() == _key
@@ -198,7 +200,7 @@ func _spot(joint: String, at: Vector3) -> Vector3:
 
 
 func _add(slot: String, parent: Node3D, mesh: Mesh, size := Vector3.ONE) -> void:
-	var node := _mesh(parent, mesh, Toon.material(Color.WHITE, PLATE))
+	var node := _mesh(parent, mesh, Toon.material(PAINT, PLATE))
 	node.scale = size
 	_meshes[slot].append(node)
 

@@ -18,6 +18,8 @@ const TRIMS: Array[Color] = [Color("5e4c41"), Color("d3cdc1"), Color("3f474e"), 
 const ACCENTS: Array[Color] = [Color("e2543b"), Color("2f9fa8"), Color("f2b33d"), Color("34508c"), Color("6fae58"), Color("f58f6c"), Color("b8568a")]
 const SIGNS: Array[String] = ["BREAD", "FLOWERS", "BOOKS", "TEA", "PARTS", "ICE", "RADIO", "FABRICS", "SWEETS", "DRONES", "FRUIT",
 	"CIRCUITS", "PAPER", "OPTICS", "COFFEE", "CLOCKS", "BATTERIES", "BIKES", "MOTORS", "WELDING"]
+## Who sets produce out on the pavement.
+const FRESH: Array[String] = ["FRUIT", "BREAD", "TEA", "FLOWERS", "SWEETS", "ICE", "COFFEE"]
 const GLASS_LOW := Color("2c6d92")
 const GLASS_HIGH := Color("a8e0ee")
 
@@ -152,6 +154,10 @@ func _roof_known(lot: CityLayout.Lot, flat: bool) -> void:
 	_waiting.erase(lot.id)
 
 
+## Where the door of the house in hand stands along its front.
+var _door_x := 0.0
+
+
 ## Marks a part of the front as taken: middle x, base y, width and height.
 func _claim(x: float, y: float, w: float, h: float) -> void:
 	_front.append(Rect2(x - w / 2, y, w, h))
@@ -204,13 +210,14 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 	# Doors, shutters and kick panels stay quiet; awnings and signs keep the full accent.
 	var quiet := Color.from_hsv(accent.h, accent.s * 0.55, accent.v * 0.72)
 
-	body(k, t, w, d, h, wall, trim, style, lot.floors)
+	var shop := lot.kind == "store"
+	var open := CityInteriors.opens(lot) if shop else 0
+	body(k, t, w, d, h, wall, trim, style, lot.floors, w / 2 - 0.33 if open > 0 else 0.0)
 	var skin := CityMesh.BRICK if style == 2 else (CityMesh.PANEL if style == 0 else CityMesh.PLASTER)
 	_sides.clear()
 	for s: float in [-1.0, 1.0]:
 		_sides.append(CityWalls.note(t * Transform3D(Basis(Vector3.UP, -s * PI / 2), Vector3(s * w / 2, 0, d / 2)), d, h, skin, wall))
 	_sides.append(CityWalls.note(t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, d)), w, h, skin, wall))
-	var shop := lot.kind == "store"
 	var word := SIGNS[rng.randi() % SIGNS.size()]
 	# What climbs the flank is settled before the windows, so an escape stair gets a bay of its own.
 	_plan_run(lot, _stains(k, t, w, h, lot, shop))
@@ -219,7 +226,7 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 	for a in CityLayout.ARCADES:
 		covered = covered or a.grow(0.5).has_point(lot.front)
 	if shop:
-		storefront(k, t, w, accent, trim, word, rng)
+		storefront(k, t, w, accent, trim, word, rng, open)
 	else:
 		_home_front(k, t, w, trim, quiet, rng)
 	if lot.floors >= 5:
@@ -229,7 +236,7 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 		_openings(k, t, w, d, lot.floors, trim, quiet, style, rng, shop, 3 if covered else (2 if shop else 1))
 	if (shop and not covered and rng.randf() < 0.45) or lot.floors >= 6:
 		_holo_sign(k, t, w, h, lot.floors, rng)
-	_services(k, t, w, h, lot.floors, shop, accent, rng)
+	_services(k, t, w, h, lot.floors, shop, accent, rng, open > 0)
 	var flat := lot.floors >= 4 or rng.randf() < 0.55
 	_roof_known(lot, flat)
 	if flat:
@@ -246,6 +253,35 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 	if not covered:
 		_front_fittings(k, t, w, lot.floors, shop)
 	_climb(k, t, w, h, lot, flat)
+	if not shop:
+		_foot_fittings(k, t, w)
+
+
+## What a house keeps at the foot of its front, where the street reads it best: the bells by the door, a cellar
+## light or a coal hatch in the plinth, a yard tap, bills pasted on. All of it lies flat against the wall, so the
+## pavement stays as wide as it was, and it has dice of its own.
+func _foot_fittings(k: CityMesh, t: Transform3D, w: float) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([CityLayout.SEED + 47, t.origin])
+	var cellar: Array[String] = ["grate", "hatch"]
+	CityWalls.shuffle(cellar, dice)
+	var kit: Array[String] = [cellar[0], "tap", "bills"]
+	CityWalls.shuffle(kit, dice)
+	kit.insert(0, "bell")
+	if w >= 9.0:
+		kit.append(cellar[1])
+	var left := 2 if w < 8.0 else 3
+	for id in kit:
+		if left == 0:
+			break
+		var size: Vector3 = CityWalls.KIT[id]
+		var wish := _door_x + (1.25 if dice.randf() < 0.5 else -1.25) if id == "bell" else dice.randf_range(-0.42, 0.42) * w
+		var x := _bare(wish, size.z, size.x + 0.12, size.y, w / 2 - 0.6, 1.2 if id == "bell" else INF)
+		if is_nan(x) or (id == "bell" and dice.randf() < 0.25):
+			continue
+		left -= 1
+		_claim(x, size.z, size.x, size.y)
+		CityWalls.hang(k, "%s%d" % [id, dice.randi() % 3], t.translated_local(Vector3(x, size.z, 0)))
 
 
 ## Small things on the wall between the windows of a front, one or two to a storey, and a lamp near the door of a
@@ -448,13 +484,18 @@ func _billboard(k: CityMesh, t: Transform3D, w: float, y: float, dice: RandomNum
 		k.box(at, x, high + 0.42, -0.85, 0.42, 0.1, 0.22, Color("d8d4cb"))
 
 
-func body(k: CityMesh, t: Transform3D, w: float, d: float, h: float, wall: Color, trim: Color, style: int, floors: int) -> void:
+## Shell of a house. With `gap` the ground floor of the front stands open that far to either side of its middle,
+## and nothing solid fills the room behind it.
+func body(k: CityMesh, t: Transform3D, w: float, d: float, h: float, wall: Color, trim: Color, style: int, floors: int, gap := 0.0) -> void:
 	var skin := CityMesh.BRICK if style == 2 else (CityMesh.PANEL if style == 0 else CityMesh.PLASTER)
-	k.walls(t, 0, 0, d / 2, w, h, d, CityMesh.shade(wall, -0.10), wall, skin)
-	occlude(k, t, w, d, h)
+	if gap > 0.0:
+		_cut_walls(k, t, w, d, h, gap, CityMesh.shade(wall, -0.10), wall, skin)
+	else:
+		k.walls(t, 0, 0, d / 2, w, h, d, CityMesh.shade(wall, -0.10), wall, skin)
+	occlude(k, t, w, d, h, gap)
 	for f in range(1, floors):
 		_ring(k, t, w, d, 0.02, GROUND_H + (f - 1) * FLOOR_H - 0.6, GROUND_H + (f - 1) * FLOOR_H - 0.12, 0.0, 0.42)
-	k.faced_box(t, 0, 0, d / 2, w + 0.12, 0.55, d + 0.12, Color("a6a39f") if style != 0 else Color("807b74"), CityMesh.STONE)
+	_around(k, t, w + 0.12, d, 0.06, 0.0, 0.55, gap, Color("a6a39f") if style != 0 else Color("807b74"), CityMesh.STONE)
 	for f in range(1, floors):
 		var y := GROUND_H + (f - 1) * FLOOR_H - 0.12
 		k.box(t, 0, y, d / 2, w + 0.16, 0.2, d + 0.16, trim if style != 3 else CityMesh.shade(wall, 0.35))
@@ -463,14 +504,46 @@ func body(k: CityMesh, t: Transform3D, w: float, d: float, h: float, wall: Color
 		k.box(t, x, 0, d, 0.24, h, 0.24, trim)
 	if style == 0:
 		# Modern cladding: a steel wainscot, and a light line down the corner post, where nothing else is hung.
-		k.faced_box(t, 0, 0.5, d / 2, w + 0.08, 1.3, d - 0.1, Color("8c8680"), CityMesh.CLAD)
+		_around(k, t, w + 0.08, d, -0.05, 0.5, 1.3, gap, Color("8c8680"), CityMesh.CLAD)
 		k.box(t, -w / 2, 0.6, -0.13, 0.12, h - 1.0, 0.03, Color("8ff0ee"))
 		_neon(k, t, -w / 2, 0.7, -0.165, 0.05, h - 1.2)
 
 
+## The four walls of a house whose front is cut open below the head of a shop. The parts of the front keep the
+## place and the size of the whole wall in their paint, so courses run through and no ink is drawn where they meet.
+func _cut_walls(k: CityMesh, t: Transform3D, w: float, d: float, h: float, gap: float, low: Color, high: Color, skin: int) -> void:
+	var was := k.kind
+	k.kind = skin
+	var out := t.basis * Vector3.FORWARD
+	for r: Rect2 in [Rect2(-w / 2, 0, w / 2 - gap, h), Rect2(gap, 0, w / 2 - gap, h), Rect2(-gap, CityInteriors.HEAD, gap * 2, h - CityInteriors.HEAD)]:
+		for c: Vector2 in [Vector2(r.end.x, r.position.y), r.position, Vector2(r.position.x, r.end.y), r.end]:
+			k.verts.append(t * Vector3(c.x, c.y, 0))
+			k.normals.append(out)
+			k.colors.append(k._ink(low.lerp(high, c.y / h)))
+			k.uvs.append(Vector2(0.5 - c.x / w, c.y / h))
+			k.sizes.append(Vector2(w, h))
+	var p: Array[Vector3] = [Vector3(w / 2, 0, 0), Vector3(w / 2, 0, d), Vector3(-w / 2, 0, d), Vector3(-w / 2, 0, 0)]
+	var up := Vector3(0, h, 0)
+	for i in 3:
+		k.quad2(t * p[i + 1], t * p[i], t * (p[i] + up), t * (p[i + 1] + up), low, high)
+	k.kind = was
+
+
+## Band of another surface round the foot of a house, `wide` across and `out` past its front and back, from `y`
+## up by `h`. With `gap` it leaves the room of an open shop free.
+func _around(k: CityMesh, t: Transform3D, wide: float, d: float, out: float, y: float, h: float, gap: float, col: Color, skin: int) -> void:
+	if gap <= 0.0:
+		k.faced_box(t, 0, y, d / 2, wide, h, d + out * 2, col, skin)
+		return
+	var deep := CityInteriors.DEPTH + 0.05
+	k.faced_box(t, 0, y, (deep + d + out) / 2, wide, h, d + out - deep, col, skin)
+	for s: float in [-1.0, 1.0]:
+		k.faced_box(t, s * (gap + wide / 2) / 2, y, (deep - out) / 2, wide / 2 - gap, h, deep + out, col, skin)
+
+
 ## Painted corner shade: wall foot, under the eave and on the pavement around.
-static func occlude(k: CityMesh, t: Transform3D, w: float, d: float, h: float) -> void:
-	_ring(k, t, w, d, 0.075, 0.05, 1.3, 0.6, 0.0)
+static func occlude(k: CityMesh, t: Transform3D, w: float, d: float, h: float, gap := 0.0) -> void:
+	_ring(k, t, w, d, 0.075, 0.05, 1.3, 0.6, 0.0, gap)
 	_ring(k, t, w, d, 0.02, h - 0.9, h, 0.0, 0.5)
 	var o := 1.1
 	var x := w / 2
@@ -482,12 +555,17 @@ static func occlude(k: CityMesh, t: Transform3D, w: float, d: float, h: float) -
 		k.dim(t * inner[j], t * inner[i], t * outer[i], t * outer[j], 0.7, 0.0)
 
 
-static func _ring(k: CityMesh, t: Transform3D, w: float, d: float, out: float, y0: float, y1: float, low: float, high: float) -> void:
+static func _ring(k: CityMesh, t: Transform3D, w: float, d: float, out: float, y0: float, y1: float, low: float, high: float, gap := 0.0) -> void:
 	var x := w / 2 + out
 	var c: Array[Vector2] = [Vector2(x, -out), Vector2(-x, -out), Vector2(-x, d + out), Vector2(x, d + out)]
 	for i in 4:
 		var a := c[i]
 		var b := c[(i + 1) % 4]
+		if i == 0 and gap > 0.0:
+			# Nothing darkens the view into an open shop.
+			for s: float in [1.0, -1.0]:
+				k.dim(t * Vector3(s * x, y0, a.y), t * Vector3(s * gap, y0, a.y), t * Vector3(s * gap, y1, a.y), t * Vector3(s * x, y1, a.y), low, high)
+			continue
 		k.dim(t * Vector3(a.x, y0, a.y), t * Vector3(b.x, y0, b.y), t * Vector3(b.x, y1, b.y), t * Vector3(a.x, y1, a.y), low, high)
 
 
@@ -496,7 +574,7 @@ func _face_dim(k: CityMesh, t: Transform3D, x: float, w: float, y0: float, y1: f
 
 
 ## Meter, conduits, vents, notices and lamps: the working side of every facade.
-func _services(k: CityMesh, t: Transform3D, w: float, h: float, floors: int, shop: bool, accent: Color, rng: RandomNumberGenerator) -> void:
+func _services(k: CityMesh, t: Transform3D, w: float, h: float, floors: int, shop: bool, accent: Color, rng: RandomNumberGenerator, open := false) -> void:
 	var f := k.fine()
 	var steel := Color("a9b4c2")
 	var dark := Color("4d4151")
@@ -563,6 +641,8 @@ func _services(k: CityMesh, t: Transform3D, w: float, h: float, floors: int, sho
 		for q in 2:
 			# Card in the window: the mark of the house over two lines.
 			var tint := rng.randi() % 3
+			if open:
+				continue # no glass to stick it on
 			var card := t.translated_local(Vector3(-w * 0.3 + q * w * 0.62, 1.9, -0.18))
 			CityProps._plate(f, card, 0, 0, 0, 0.3, 0.24, [Color("ffd98a"), Color("ff9d86"), Color("9fe3df")][tint])
 			CityArena._crest(f, card.translated_local(Vector3(0.08, 0.13, -0.006)), 0.042, tint + q, dark)
@@ -572,6 +652,7 @@ func _services(k: CityMesh, t: Transform3D, w: float, h: float, floors: int, sho
 
 func _home_front(k: CityMesh, t: Transform3D, w: float, trim: Color, accent: Color, rng: RandomNumberGenerator) -> void:
 	var door_x := rng.randf_range(-w / 2 + 1.3, w / 2 - 1.3)
+	_door_x = door_x
 	k.add(_stamp("door", accent, trim), t.translated_local(Vector3(door_x, 0.06, 0)))
 	_note_door(t, door_x)
 	_claim(door_x, 0, 1.75, 2.45)
@@ -681,6 +762,8 @@ func _neon(k: CityMesh, t: Transform3D, x: float, y: float, z: float, w: float, 
 func _ribbons(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, wall: Color, trim: Color, style: int, rng: RandomNumberGenerator, shop: bool) -> void:
 	var faces: Array[Transform3D] = [t, t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, d)),
 		t * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(w / 2, 0, d / 2)), t * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-w / 2, 0, d / 2))]
+	var life := RandomNumberGenerator.new()
+	life.seed = hash([CityLayout.SEED + 53, t.origin])
 	for n in 4:
 		var f := faces[n]
 		var wide := (w if n < 2 else d) - 1.1
@@ -703,6 +786,8 @@ func _ribbons(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, wall
 				k.glass(f * Vector3(x + half, y, -0.03), f * Vector3(x - half, y, -0.03), f * Vector3(x - half, y + 1.5, -0.03), f * Vector3(x + half, y + 1.5, -0.03))
 				k.trim_box(f, x, y - 0.14, -0.1, half * 2 + 0.16, 0.14, 0.2, trim)
 				k.trim_box(f, x, y + 1.5, -0.08, half * 2 + 0.16, 0.1, 0.16, CityMesh.shade(wall, 0.02))
+				if n == 0:
+					_band_life(k, f, x, y, half * 2, life)
 				_face_dim(k, f, x, half * 2, y + 1.12, y + 1.5, -0.045, 0.0, 0.7)
 				_face_dim(k, f, x, half * 2, y - 0.5, y - 0.14, -0.022, 0.0, 0.5)
 		if n == 0 and style == 3:
@@ -715,6 +800,30 @@ func _ribbons(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, wall
 	for i in 1 + rng.randi() % 3:
 		var ux := rng.randf_range(-0.3, 0.3) * w
 		_units.append(Vector2(ux, 2 + rng.randi() % (floors - 2)))
+
+
+## What shows behind one window band of a front, pane by pane as the bars divide it: a blind let down as far as
+## whoever works there likes it, or a pair of curtains drawn back.
+func _band_life(k: CityMesh, f: Transform3D, x: float, y: float, wide: float, dice: RandomNumberGenerator) -> void:
+	var panes := int(wide / 1.25) if wide > 2.5 else 1
+	var pane := wide / panes
+	var fine := k.fine()
+	for i in panes:
+		var px := x - wide / 2 + pane * (i + 0.5)
+		var roll := dice.randf()
+		var cloth: Color = [Color("f4efe4"), Color("dfe3e4"), Color("e9dcc0"), Color("cfe0dc")][dice.randi() % 4]
+		if roll < 0.4:
+			var drop: float = [0.45, 0.45, 0.8, 1.15][dice.randi() % 4]
+			CityProps._plate(k, f, px, y + 1.5 - drop, -0.05, pane - 0.2, drop, cloth)
+			fine.kind = CityMesh.PLAIN
+			CityProps._plate(fine, f, px, y + 1.5 - drop, -0.054, pane - 0.2, 0.035, CityMesh.shade(cloth, -0.3))
+			if drop > 0.5:
+				CityProps._plate(fine, f, px, y + 1.5 - drop * 0.5, -0.054, pane - 0.2, 0.012, CityMesh.shade(cloth, -0.14))
+			fine.kind = CityMesh.PAINT
+		elif roll < 0.52:
+			var tint := ACCENTS[dice.randi() % ACCENTS.size()].lerp(cloth, 0.6)
+			for s: float in [-1.0, 1.0]:
+				CityProps._plate(k, f, px + s * (pane / 2 - 0.26), y + 0.02, -0.05, 0.3, 1.46, tint)
 
 
 ## Translucent panel with one of the town's own symbols: wave, wind key, spark or gears.
@@ -831,25 +940,70 @@ func _ac_unit(k: CityMesh, t: Transform3D) -> void:
 	k.dim(t * Vector3(0.5, -0.4, -0.025), t * Vector3(-0.5, -0.4, -0.025), t * Vector3(-0.5, 0.02, -0.025), t * Vector3(0.5, 0.02, -0.025), 0.0, 0.7)
 
 
+## The two leaves of a glazed shop door, `wide` across both, round the meeting bar and the pull the front already
+## has: stiles, a head rail under the fanlight, kick plates, push bars, hinges, a closer and the card that says
+## the shop is open. Nothing of it stands further out than the meeting bar, so the doorway is as wide as before.
+func _shop_door(k: CityMesh, t: Transform3D, x: float, wide: float, trim: Color, paint: Color) -> void:
+	var f := k.fine()
+	var brass := Color("e3c274")
+	var dark := CityMesh.shade(paint, -0.3)
+	for s: float in [-1.0, 1.0]:
+		k.trim_box(t, x + s * (wide / 2 - 0.05), 0.18, -0.09, 0.1, 1.96, 0.05, paint)
+		f.trim_box(t, x + s * wide / 4, 1.02, -0.1, wide / 2 - 0.24, 0.04, 0.028, brass)
+		for y: float in [0.6, 1.25, 1.9]:
+			CityProps._plate(f, t, x + s * (wide / 2 - 0.05), y, -0.117, 0.035, 0.12, dark)
+	k.trim_box(t, x - 0.12, 1.0, -0.097, 0.05, 0.4, 0.035, brass)
+	k.trim_box(t, x, 0.18, -0.09, wide - 0.2, 0.3, 0.05, paint)
+	k.trim_box(t, x, 2.14, -0.09, wide, 0.1, 0.05, paint)
+	k.faced_box(t, x, 0.1, -0.06, wide + 0.06, 0.08, 0.12, Color("b9b6b1"), CityMesh.STONE)
+	f.trim_box(t, x - wide / 4, 2.06, -0.1, 0.24, 0.06, 0.03, Color("5c6672"))
+	var was := f.kind
+	f.kind = CityMesh.PLAIN
+	CityProps._plate(f, t, x, 0.2, -0.117, wide - 0.24, 0.02, brass)
+	CityProps._plate(f, t, x, 0.18, -0.119, 0.012, 1.96, dark)
+	# The card hangs inside the glass of one leaf, the hours are stuck on the other.
+	var card := x - wide / 4
+	CityProps._plate(f, t, card, 1.42, -0.083, 0.3, 0.2, Color("fdf6e4"))
+	CityProps._plate(f, t, card, 1.53, -0.086, 0.3, 0.06, paint)
+	CityProps._plate(f, t, card, 1.46, -0.086, 0.2, 0.02, Color("4a4d52"))
+	CityProps._plate(f, t, card, 1.62, -0.083, 0.012, 0.12, Color("4a4d52"))
+	CityProps._plate(f, t, x + wide / 4, 1.3, -0.083, 0.24, 0.17, Color("fdf6e4"))
+	for n in 3:
+		CityProps._plate(f, t, x + wide / 4 - 0.02 * n, 1.33 + n * 0.045, -0.086, 0.18 - n * 0.04, 0.018, Color("4a4d52") if n < 2 else paint)
+	f.kind = was
+
+
 ## Glazed shop front with awning and lettered board. Reused by the arcade.
-func storefront(k: CityMesh, t: Transform3D, w: float, accent: Color, trim: Color, word: String, rng: RandomNumberGenerator) -> void:
+## `room` 1 leaves the front open, with its shutters up and the doors folded back, onto a stocked room; 2 does
+## the same with a sparser room.
+func storefront(k: CityMesh, t: Transform3D, w: float, accent: Color, trim: Color, word: String, rng: RandomNumberGenerator, room := 0) -> void:
 	var inner := w - 0.7
-	k.box(t, 0, 0.1, 0.0, inner + 0.2, 2.75, 0.14, CityMesh.shade(trim, -0.1))
 	var door := rng.randi_range(0, 2)
 	var pane := inner / 3.0
+	if room > 0:
+		CityInteriors.front(k, t, inner, door, CityMesh.shade(trim, -0.1), trim)
+	else:
+		k.box(t, 0, 0.1, 0.0, inner + 0.2, 2.75, 0.14, CityMesh.shade(trim, -0.1))
 	for i in 3:
 		var x := -inner / 2 + pane * (i + 0.5)
 		var low := 0.18 if i == door else 0.75
-		_glass(k, t.translated_local(Vector3(x, low, -0.08)), pane - 0.16, 2.7 - low)
+		if room == 0:
+			_glass(k, t.translated_local(Vector3(x, low, -0.08)), pane - 0.16, 2.7 - low)
 		if i == door:
 			_note_door(t, x)
-			k.box(t, x, 0.18, -0.09, 0.07, 2.5, 0.05, trim)
-			k.box(t, x + 0.12, 1.0, -0.12, 0.05, 0.4, 0.05, Color("e3c274"))
+			if room == 0:
+				k.box(t, x, 0.18, -0.09, 0.07, 2.5, 0.05, trim)
+				k.box(t, x + 0.12, 1.0, -0.12, 0.05, 0.4, 0.05, Color("e3c274"))
+				_shop_door(k, t, x, pane - 0.16, trim, Color.from_hsv(accent.h, accent.s * 0.5, accent.v * 0.6))
 			k.box(t, x, 2.5, -0.14, pane - 0.2, 0.12, 0.08, Color("9ff4f0"))
 		else:
 			k.box(t, x, 0.12, -0.1, pane - 0.1, 0.6, 0.1, Color.from_hsv(accent.h, accent.s * 0.5, accent.v * 0.6))
-			_goods(k, t.translated_local(Vector3(x, 0.76, -0.1)), pane - 0.3, word, i, rng)
-	_face_dim(k, t, 0, inner, 1.5, 2.85, -0.2, 0.0, 0.8)
+			_goods(k, t.translated_local(Vector3(x, 0.76, -0.1)), pane - 0.3, word, i, rng, room > 0)
+	if room > 0:
+		CityInteriors.room(k, t, inner, door, word, accent, room == 2)
+		_face_dim(k, t, 0, inner, 2.2, 2.85, -0.2, 0.0, 0.5)
+	else:
+		_face_dim(k, t, 0, inner, 1.5, 2.85, -0.2, 0.0, 0.8)
 	awning(k, t.translated_local(Vector3(0, 2.95, -0.05)), w - 0.3, 1.35, accent, Color("fff8e8"))
 	var board := accent if rng.randf() < 0.5 else Color("fdf3dc")
 	k.box(t, 0, 3.02, -0.12, w - 0.5, 0.78, 0.18, trim)
@@ -866,8 +1020,12 @@ func storefront(k: CityMesh, t: Transform3D, w: float, accent: Color, trim: Colo
 			var into := CityMesh.new() if door == 1 and x + 0.28 > 0.05 - pane / 2 else k
 			if into == k:
 				row = Vector2(minf(row.x, x - 0.28), maxf(row.y, x + 0.28))
-			# Tight against the shop front: the guide strip of the avenues runs 0.47 m out.
-			produce(into, t.translated_local(Vector3(x, 0, -0.27)), 0.56, 0.42, 0.36, i + rng.randi() % 5, rng)
+			# Tight against the shop front: the guide strip of the avenues runs 0.47 m out. Only who sells food
+			# sets out produce; the rest have a delivery standing there, and the crate draws its dice alone.
+			var fresh := word in FRESH
+			produce(into if fresh else CityMesh.new(), t.translated_local(Vector3(x, 0, -0.27)), 0.56, 0.42, 0.36, i + rng.randi() % 5, rng)
+			if into == k and not fresh:
+				_carton(k, t.translated_local(Vector3(x, 0, -0.27)), i)
 		if row.x < row.y:
 			var a := t * Vector3(row.x, 0, -0.27)
 			var b := t * Vector3(row.y, 0, -0.27)
@@ -887,21 +1045,24 @@ func _board_print(k: CityMesh, t: Transform3D, w: float, word: String, ink: Colo
 
 ## Window display on the glass line, matched to the trade on the board. `w` is the clear width.
 ## Shapes and colours come from dice of their own, so changing a display leaves the rest of the house as it is.
-func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng: RandomNumberGenerator) -> void:
+func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng: RandomNumberGenerator, open := false) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash([t.origin, word, slot, rng.seed])
 	var f := k.fine()
 	var tone := func() -> Color: return ACCENTS[dice.randi() % ACCENTS.size()].lerp(Color.WHITE, 0.2)
 	# Back panel in a deep tone, a stepped stand with a cloth and a lit sill: every trade shares the stage.
 	var back: Color = [Color("4a5a66"), Color("5e4f4a"), Color("3f5a58"), Color("5a4a60")][dice.randi() % 4]
-	k.quad(t * Vector3(w / 2, 0, -0.005), t * Vector3(-w / 2, 0, -0.005), t * Vector3(-w / 2, 1.42, -0.005), t * Vector3(w / 2, 1.42, -0.005), back)
-	_face_dim(k, t, 0, w, 0.9, 1.42, -0.01, 0.0, 0.7)
+	if not open:
+		k.quad(t * Vector3(w / 2, 0, -0.005), t * Vector3(-w / 2, 0, -0.005), t * Vector3(-w / 2, 1.42, -0.005), t * Vector3(w / 2, 1.42, -0.005), back)
+		_face_dim(k, t, 0, w, 0.9, 1.42, -0.01, 0.0, 0.7)
 	k.trim_box(t, 0, 0, -0.16, w, 0.1, 0.3, Color("e9dfca"))
 	k.trim_box(t, 0, 0.1, -0.09, w * 0.94, 0.34, 0.16, Color("d8c9ac"))
-	k.kind = CityMesh.NEON
-	k.trim_box(t, 0, 1.4, -0.06, w * 0.94, 0.04, 0.1, Color("ffe9b8"))
-	k.kind = CityMesh.PAINT
-	if word not in ["FABRICS", "PAPER", "BOOKS", "CLOCKS", "OPTICS"]:
+	if not open:
+		k.kind = CityMesh.NEON
+		k.trim_box(t, 0, 1.4, -0.06, w * 0.94, 0.04, 0.1, Color("ffe9b8"))
+		k.kind = CityMesh.PAINT
+	# With the front open there is no back panel: nothing is hung, and what stood against it stands on the step.
+	if not open and word not in ["FABRICS", "PAPER", "BOOKS", "CLOCKS", "OPTICS"]:
 		# Crest of the house painted on the panel between two lines.
 		CityArena._crest(f, t.translated_local(Vector3(0, 1.12, -0.012)), 0.13, hash(word) % 4, back.lerp(Color("f6e6c4"), 0.6))
 		for q: float in [-1.0, 1.0]:
@@ -924,7 +1085,7 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 					_:
 						f.add(_ware("wheel", Color("c5a25c") if n % 2 else Color("a9b4c2")), at * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.13, 0.02)))
 		"FABRICS":
-			for n in 5:
+			for n in 0 if open else 5:
 				var x := (n - 2) * w * 0.19
 				var long := dice.randf_range(0.5, 0.8)
 				var c: Color = tone.call()
@@ -933,13 +1094,18 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 					f.quad(t * Vector3(x + q * w * 0.04 + w * 0.045, 1.3 - long, -0.12 - q * 0.02), t * Vector3(x + q * w * 0.04 - w * 0.045, 1.3 - long, -0.12 + q * 0.02), t * Vector3(x + q * w * 0.04 - w * 0.045, 1.3, -0.12), t * Vector3(x + q * w * 0.04 + w * 0.045, 1.3, -0.12), CityMesh.shade(c, q * 0.07))
 				f.box(t, x, 1.3 - long + 0.04, -0.15, w * 0.17, 0.05, 0.02, Color("fdf3dc"))
 				_print_cloth(f, t.translated_local(Vector3(x, 1.3 - long + 0.1, -0.146)), w * 0.16, long - 0.14, (n + slot) % 3, c)
-			f.box(t, 0, 1.29, -0.11, w * 0.96, 0.035, 0.035, Color("e3c274"))
+			if open:
+				for n in 3:
+					for fold in 2 + (n + slot) % 3:
+						f.trim_box(high, (n - 1) * w * 0.3, fold * 0.055, 0, w * 0.22, 0.05, 0.14, tone.call())
+			else:
+				f.box(t, 0, 1.29, -0.11, w * 0.96, 0.035, 0.035, Color("e3c274"))
 			for n in 4:
 				# Bolts lying on the step, their rolled ends towards the street.
 				var end := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3((n - 1.5) * w * 0.22, 0.19, 0))
 				f.add(_ware("bolt", tone.call()), t * end)
 		"PAPER", "BOOKS":
-			for row in 2:
+			for row in 1 if open else 2:
 				var x := -w * 0.45
 				while x < w * 0.42:
 					var thick := dice.randf_range(0.05, 0.1)
@@ -952,15 +1118,20 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 					for bar: Vector3 in [Vector3(0.45, 0.72, 0.8), Vector3(0.45, 0.1, 0.13), Vector3(0.14, 0.24, 0.62)]:
 						f.quad(book * Vector3(thick * bar.x, tall * bar.y, -0.142), book * Vector3(-thick * bar.x, tall * bar.y, -0.142), book * Vector3(-thick * bar.x, tall * bar.z, -0.142), book * Vector3(thick * bar.x, tall * bar.z, -0.142), Color("fdf3dc") if bar.x > 0.2 else CityMesh.shade(c, -0.45))
 					x += thick + (0.05 if lean > 0.0 else 0.004)
-				if row == 0:
+				if row == 0 and not open:
 					_shelf(k, t, w, 0.84)
 			for n in 3:
 				# Open volumes on the step, or fans of folded paper.
 				for q: float in [-1.0, 1.0]:
 					f.add(_ware("page" if word == "BOOKS" else "fold", Color("fdf6e4") if word == "BOOKS" else tone.call()), low * Transform3D(Basis(Vector3.UP, q * 0.35) * Basis(Vector3.RIGHT, 0.5), Vector3((n - 1) * w * 0.3 + q * 0.085, 0.12, 0)))
 		"CLOCKS", "OPTICS":
-			for n in 6:
+			for n in 3 if open else 6:
 				var at := Vector3((n % 3 - 1) * w * 0.3, 0.72 + (n / 3) * 0.42, -0.02)
+				if open:
+					# No panel to hang them on: each stands on a foot of its own.
+					var slim := word == "OPTICS"
+					at = Vector3(at.x, 0.6 if slim else 0.68, -0.03)
+					f.trim_box(t, at.x, 0.44, -0.05 if slim else -0.07, 0.05 if slim else 0.16, 0.16 if slim else (0.05 if n % 2 else 0.09), 0.05 if slim else 0.1, Color("7a4f38"))
 				if word == "CLOCKS":
 					var r := 0.19 if n % 2 else 0.15
 					var dial := t * Transform3D(Basis(Vector3.RIGHT, -PI / 2), at)
@@ -995,6 +1166,12 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 					f.box(at, w * 0.045, 0.09 + q * 0.055, -0.1, w * 0.1, 0.02, 0.01, Color("4a4d52"))
 				f.cylinder(at * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(-w * 0.07, 0.2, -0.08)), 0.05, 0.045, 0.03, 9, Color("e3c274"))
 				f.strut(at * Vector3(0.1, 0.34, 0), at * Vector3(0.24, 0.72, 0), 0.015, 0.015, Color("c5ced6"))
+				# A carrying handle, the needle on its scale and a small knob under the big one.
+				f.trim_box(at, -w * 0.02, 0.38, 0, w * 0.13, 0.025, 0.03, Color("4a4d52"))
+				for q: float in [-1.0, 1.0]:
+					f.trim_box(at, -w * 0.02 + q * w * 0.058, 0.34, 0, 0.02, 0.04, 0.03, Color("4a4d52"))
+				f.trim_box(at, w * 0.045 + (n - 1) * w * 0.025, 0.07, -0.101, 0.012, 0.18, 0.006, Color("c9402f"))
+				f.trim_box(at, -w * 0.07, 0.06, -0.085, 0.05, 0.05, 0.02, Color("4a4d52"))
 			for n in 4:
 				f.box(low, (n - 1.5) * w * 0.22, 0, 0, w * 0.15, 0.13, 0.1, tone.call())
 		"FLOWERS", "TEA", "FRUIT":
@@ -1011,8 +1188,13 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 			for n in 3 if word != "FLOWERS" else 0:
 				var at := low.translated_local(Vector3((n - 1) * w * 0.31, 0, 0))
 				if word == "TEA":
-					f.ball(at.translated_local(Vector3(0, 0.09, 0)), Vector3(0.11, 0.09, 0.1), 9, 5, tone.call())
-					f.strut(at * Vector3(0.08, 0.08, 0), at * Vector3(0.18, 0.15, 0), 0.03, 0.03, Color("4a4d52"))
+					# A pot in the middle of its set.
+					var glaze: Color = tone.call()
+					if n == 1:
+						f.add(_ware("teapot", glaze), at)
+					else:
+						for q: float in [-0.5, 0.5]:
+							f.add(_ware("cup", glaze.lerp(Color("fdf3dc"), 0.5)), at.translated_local(Vector3(q * w * 0.15, 0, (n - 1) * q * 0.04)))
 				else:
 					_heap(f, at, w * 0.13, n + slot, dice)
 			if word == "FRUIT":
@@ -1037,13 +1219,12 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 				var at := high.translated_local(Vector3((n - 2) * w * 0.19, 0, 0))
 				var c: Color = tone.call()
 				if word == "ICE":
-					f.cylinder(at, 0.02, 0.075, 0.2, 8, Color("d9a45c"))
-					f.bead(at * Vector3(0, 0.24, 0), 0.08, c, true)
-					f.bead(at * Vector3(0, 0.34, 0), 0.06, c.lerp(Color.WHITE, 0.5), true)
+					# Each in the ring of a stand.
+					f.trim_box(at, 0, 0, 0, 0.1, 0.05, 0.1, Color("e9dfca"))
+					f.add(_ware("cone", c), at.translated_local(Vector3(0, 0.02, 0)))
 				elif word == "COFFEE":
-					f.cylinder(at, 0.05, 0.075, 0.17, 9, Color("fdf6e4"), true, Color("fdf6e4"))
-					f.cylinder(at.translated_local(Vector3(0, 0.05, 0)), 0.066, 0.074, 0.07, 9, c, false)
-					f.cylinder(at.translated_local(Vector3(0, 0.17, 0)), 0.08, 0.07, 0.03, 9, Color("4a3a34"))
+					# Set back so that the saucer comes no further forward than the shelf it stands on.
+					f.add(_ware("cup", c if n % 2 else Color("fdf6e4")), Transform3D(at.basis.scaled(Vector3.ONE * 1.1), at * Vector3(0, 0, 0.06)))
 				else:
 					f.add(_ware("jar", c), at)
 			for n in 3:
@@ -1055,7 +1236,7 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 		"BIKES":
 			_cycle(f, high.translated_local(Vector3(0, 0.0, -0.02)), minf(w * 0.8, 1.15), tone.call())
 			for n in 3:
-				f.ball(low.translated_local(Vector3((n - 1) * w * 0.3, 0.05, 0)), Vector3(0.12, 0.1, 0.11), 8, 4, tone.call())
+				f.add(_ware("helmet", tone.call()), low.translated_local(Vector3((n - 1) * w * 0.3, 0, 0.01)))
 		_:
 			for n in 3:
 				f.box(high, (n - 1) * w * 0.3, 0, 0, w * 0.2, 0.3 + 0.12 * (n % 2), 0.14, tone.call())
@@ -1162,6 +1343,55 @@ static func _ware(id: String, c: Color) -> CityMesh:
 				k.quad(crumb - side * 0.3, crumb + out * 0.007, crumb + side * 0.3, crumb - out * 0.007, [Color("e8543f"), Color("ffc94a"), Color("7a4f38")][i % 3])
 			k.bead(Vector3(0, 0.12, 0), 0.03, Color("e8543f"), true)
 			k.quad(Vector3(0.004, 0.145, -0.002), Vector3(-0.004, 0.145, -0.002), Vector3(0.012, 0.19, -0.002), Vector3(0.018, 0.187, -0.002), Color("3f8a4c"))
+		"teapot":
+			# Round belly with a band, a lid and its knob, the spout to one side and the handle to the other.
+			k.ball(t.translated(Vector3(0, 0.1, 0)), Vector3(0.13, 0.1, 0.12), 7, 4, CityMesh.shade(c, -0.22), c)
+			k.cylinder(t, 0.07, 0.085, 0.02, 7, dark, false)
+			k.cylinder(t.translated(Vector3(0, 0.185, 0)), 0.075, 0.05, 0.025, 7, CityMesh.shade(c, 0.15))
+			k.box(t, 0, 0.21, 0, 0.04, 0.035, 0.04, Color("e3c274"))
+			_print(k, Rect2(-0.085, 0.105, 0.17, 0.018), -0.118, cream)
+			_print(k, Rect2(-0.02, 0.07, 0.04, 0.03), -0.121, Color("e3c274"))
+			for i in 3:
+				# The spout climbs and narrows.
+				var a := Vector3(0.1 + i * 0.045, 0.08 + i * 0.042, 0)
+				var b := Vector3(0.145 + i * 0.045, 0.122 + i * 0.042, 0)
+				k.strut(a, b, 0.05 - i * 0.011, 0.05 - i * 0.011, c, Vector3.BACK)
+			for i in 4:
+				var a := -PI * 0.42 + i * PI * 0.26
+				var b := a + PI * 0.26
+				k.strut(Vector3(-0.115 - cos(a) * 0.07, 0.105 + sin(a) * 0.07, 0), Vector3(-0.115 - cos(b) * 0.07, 0.105 + sin(b) * 0.07, 0), 0.022, 0.03, dark, Vector3.BACK)
+		"cup":
+			# On its saucer, with a band under the rim, the drink inside and an ear to hold it by.
+			k.cylinder(t, 0.085, 0.1, 0.012, 9, cream, true, CityMesh.shade(cream, -0.06))
+			k.cylinder(t.translated(Vector3(0, 0.012, 0)), 0.038, 0.066, 0.085, 9, CityMesh.shade(c, -0.12), false, c)
+			k.cylinder(t.translated(Vector3(0, 0.074, 0)), 0.0635, 0.0675, 0.014, 9, dark if c.v > 0.8 else cream, false)
+			_disc(k, 0.09, 0.058, Color("5a3a2c"))
+			_disc(k, 0.092, 0.03, Color("8a6248"))
+			for i in 4:
+				var a := -PI * 0.4 + i * PI * 0.2
+				var b := a + PI * 0.2
+				k.strut(Vector3(0.062 + cos(a) * 0.03, 0.054 + sin(a) * 0.03, 0), Vector3(0.062 + cos(b) * 0.03, 0.054 + sin(b) * 0.03, 0), 0.014, 0.018, c, Vector3.BACK)
+		"cone":
+			# Wafer with its lattice, a paper sleeve, two scoops and a wafer stuck in the upper one.
+			var wafer := Color("d9a45c")
+			k.cylinder(t, 0.012, 0.07, 0.19, 6, CityMesh.shade(wafer, -0.2), false, wafer)
+			k.cylinder(t.translated(Vector3(0, 0.05, 0)), 0.03, 0.05, 0.07, 6, cream, false)
+			for i in 3:
+				_print(k, Rect2(-0.045 + i * 0.012, 0.13 + i * 0.016, 0.09 - i * 0.024, 0.006), -0.062 + i * 0.004, CityMesh.shade(wafer, -0.35))
+			k.cylinder(t.translated(Vector3(0, 0.19, 0)), 0.07, 0.078, 0.014, 6, wafer, false)
+			k.ball(t.translated(Vector3(0, 0.225, 0)), Vector3(0.08, 0.06, 0.08), 6, 3, CityMesh.shade(c, -0.15), c)
+			var top := c.lerp(Color.WHITE, 0.5)
+			k.ball(t.translated(Vector3(0.008, 0.295, 0)), Vector3(0.062, 0.05, 0.062), 6, 3, CityMesh.shade(top, -0.12), top)
+			k.beam(Transform3D(Basis(Vector3.BACK, -0.35), Vector3(0.04, 0.35, 0)), Vector3(0.012, 0.08, 0.04), wafer)
+			k.box(t, -0.012, 0.335, -0.01, 0.028, 0.028, 0.028, Color("e8543f"))
+		"helmet":
+			# Shell with vents and a stripe over the crown, a peak and the strap hanging under it.
+			k.ball(t.translated(Vector3(0, 0.07, 0)), Vector3(0.12, 0.1, 0.14), 8, 5, CityMesh.shade(c, -0.2), c)
+			k.box(t, 0, 0.0, 0, 0.2, 0.03, 0.24, dark)
+			k.box(t, 0, 0.045, -0.15, 0.17, 0.012, 0.06, dark)
+			for i in 3:
+				k.box(t, (i - 1) * 0.06, 0.1 + (0.058 if i == 1 else 0.04), -0.03, 0.022, 0.012, 0.12, cream if i == 1 else Color("2f2730"))
+			_print(k, Rect2(-0.035, 0.06, 0.07, 0.018), -0.132, cream)
 	_wares[key] = k
 	return k
 
@@ -1271,7 +1501,7 @@ func _heap(k: CityMesh, t: Transform3D, r: float, crop: int, dice: RandomNumberG
 
 
 ## Side view of a small bicycle for a window, `size` metres long.
-func _cycle(k: CityMesh, t: Transform3D, size: float, col: Color) -> void:
+static func _cycle(k: CityMesh, t: Transform3D, size: float, col: Color) -> void:
 	var r := size * 0.21
 	var hubs: Array[Vector3] = [Vector3(size * 0.29, r, 0), Vector3(-size * 0.29, r, 0)]
 	for hub in hubs:
@@ -1295,6 +1525,23 @@ func _shelf(k: CityMesh, t: Transform3D, w: float, y: float) -> void:
 
 
 static var _crates := {}
+
+
+## Sealed carton of a delivery, in the footprint of a crate of produce: tape over the flaps, a label, and now
+## and then a smaller one on top. Its front is -Z.
+static func _carton(k: CityMesh, t: Transform3D, n: int) -> void:
+	var kraft: Color = [Color("c9a06a"), Color("b98d5a"), Color("d2ad7a")][n % 3]
+	var tape := Color("ecdfc2")
+	k.box(t, 0, 0, 0, 0.54, 0.4, 0.36, kraft)
+	k.box(t, 0, 0.4, 0, 0.07, 0.004, 0.362, tape)
+	k.box(t, 0, 0.24, -0.181, 0.07, 0.16, 0.004, tape)
+	k.box(t, -0.15, 0.1, -0.181, 0.17, 0.12, 0.004, Color("f6f1e6"))
+	for line in 2:
+		k.box(t, -0.15, 0.135 + line * 0.04, -0.184, 0.12, 0.014, 0.002, Color("3a3c42"))
+	if n % 2 == 0:
+		var top := t * Transform3D(Basis(Vector3.UP, 0.25 - n * 0.2), Vector3(0.05, 0.404, 0.02))
+		k.box(top, 0, 0, 0, 0.32, 0.22, 0.24, [Color("b98d5a"), Color("d2ad7a")][(n >> 1) % 2])
+		k.box(top, 0, 0.22, 0, 0.05, 0.004, 0.242, tape)
 
 
 ## Slatted crate heaped with round fruit or leafy greens, with the grower's label on its front. `rng` belongs to the

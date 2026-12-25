@@ -5,7 +5,8 @@ extends UiScreen
 
 signal travel(stop: String)
 
-const PLACE_KINDS := {"workshop": "workshop", "bazaar": "bazaar", "boutique": "boutique", "clinic": "clinic"}
+const PLACE_KINDS := {"workshop": "workshop", "bazaar": "bazaar", "boutique": "boutique", "clinic": "clinic",
+	"tinker": "bazaar", "tailor": "boutique", "drydock": "clinic", "pit": "workshop"}
 
 var map: UiCityMap
 var guide: StreetGuide

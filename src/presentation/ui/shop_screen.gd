@@ -5,6 +5,7 @@ extends UiBrowse
 const CLOTHES_TABS := [["top", "Tops"], ["hat", "Hats"], ["accessory", "Accessories"], ["top_color", "Dyes"]]
 
 var kind := "bazaar"
+var place := "" ## the shop it is opened at, when that is a branch with a name of its own
 
 
 ## Call it before or after adding the screen to the tree.
@@ -34,11 +35,11 @@ func _tab_list() -> Array:
 func _build() -> void:
 	super()
 	if kind == "boutique":
-		set_title("Thread & Steam", "Try things on. The mirror doesn't charge.")
+		set_title(Cast.SHOPS.get(place, "Thread & Steam"), Cast.MOTTOS.get(place, "Try things on. The mirror doesn't charge."))
 		set_hints([["ui_accept", "Buy or wear"], ["ui_cancel", "Exit"]])
 	else:
 		var cut := roundi(session().discount() * 100.0)
-		set_title("Gearwork Bazaar", UiTheme.t("All used, all checked.") + (UiTheme.t(" Artisan discount: %d%%.") % cut if cut > 0 else ""))
+		set_title(Cast.SHOPS.get(place, "Gearwork Bazaar"), UiTheme.t(Cast.MOTTOS.get(place, "All used, all checked.")) + (UiTheme.t(" Artisan discount: %d%%.") % cut if cut > 0 else ""))
 		set_hints([["ui_accept", "Select"], ["ui_cancel", "Exit"]])
 
 

@@ -1,12 +1,19 @@
 class_name Sparring
 extends Node3D
-## Two robots trading blows in the plaza ring while people watch. Scenery only: nobody wins.
+## Two robots trading blows in a ring while people watch. Scenery only: nobody wins. They fight in bouts, with a
+## breather between them, and whoever watches has something to answer to.
+
+signal landed(strong: bool) ## a blow got through; the last of a bout is the strong one
+signal rested ## the bout is over
 
 const GAP := 1.25
 const NEAR := 60.0
 
+var _blows := 7 ## left in this bout
+
 var _pair: Array[KarakuriModel] = []
 var _wait := 1.0
+var _rest := 0.0 ## till both wind up again after a bout
 var _turn := 0
 var _inked := true
 
@@ -43,11 +50,27 @@ func _process(delta: float) -> void:
 	if _inked != (camera.global_position.distance_to(global_position) < ActorRig.INK_REACH):
 		_inked = not _inked
 		ActorRig.ink(self, _inked)
+	if _rest > 0.0:
+		_rest -= delta
+		if _rest <= 0.0:
+			for robot in _pair:
+				robot.play("wind")
+			rested.emit()
 	_wait -= delta
 	if _wait > 0.0:
 		return
 	_wait = randf_range(1.5, 2.6)
 	_turn = 1 - _turn
-	_pair[_turn].play("melee" if randf() < 0.7 else "ranged")
+	_blows -= 1
+	var last := _blows <= 0
+	_pair[_turn].play("melee" if last or randf() < 0.7 else "ranged")
 	await get_tree().create_timer(0.35).timeout
-	_pair[1 - _turn].play("hit" if randf() < 0.6 else "wind")
+	var through := last or randf() < 0.6
+	_pair[1 - _turn].play("hit" if through else "wind")
+	if through:
+		landed.emit(last)
+	if last:
+		# A breather: both wind up again before the next bout.
+		_blows = randi_range(5, 9)
+		_wait = randf_range(9.0, 14.0)
+		_rest = 1.6 # counted here, not awaited: the town may be put away for a duel meanwhile

@@ -475,7 +475,7 @@ func _hedge(p: Vector2, yaw: float) -> bool:
 ## Tall slim things must not stand between a shop sign and the street.
 func _hides_sign(p: Vector2) -> bool:
 	for lot in _layout.lots:
-		if lot.kind in ["house", "warehouse"]:
+		if lot.dressed_as() in ["house", "warehouse"]:
 			continue
 		var v := p - lot.front
 		var out := v.dot(lot.facing)
@@ -715,11 +715,11 @@ func _on_guide(p: Vector2) -> bool:
 
 func _shop_fronts() -> void:
 	for lot in _layout.lots:
-		if lot.kind == "warehouse":
+		if lot.dressed_as() == "warehouse":
 			continue
 		var side := lot.facing.orthogonal()
 		var yaw := atan2(-lot.facing.x, -lot.facing.y)
-		var shop := lot.kind != "house"
+		var shop := lot.dressed_as() != "house"
 		for s: float in [-1.0, 1.0]:
 			var p := lot.front + lot.facing * 0.62 + side * s * (lot.width * 0.5 - 0.65)
 			if CityLayout.in_road(p, 0.2):
@@ -728,14 +728,19 @@ func _shop_fronts() -> void:
 			if not by_wall:
 				p = lot.front + lot.facing * 1.95 + side * s * (lot.width * 0.5 - 0.65)
 			var roll := _rng.randf()
-			if lot.kind in ["workshop", "bazaar", "boutique", "clinic", "ramen"]:
+			if lot.kind in CityLayout.SHOPS:
 				# Their pavement is laid out by hand; the second roll keeps the dice of the rest of the town in step.
 				if roll < 0.85:
 					_rng.randi()
 				continue
 			if shop and roll < 0.22:
-				# Its back stands clear of the sill of the shop window, which reaches 0.41 m out.
-				_put("vending", p + lot.facing * (0.3 if by_wall else 0.0), yaw, 0.55, 1.0, [Color.WHITE, Color("ffb9a0"), Color("a5e0e4"), Color("ffe29a")][_rng.randi() % 4])
+				var tone := _rng.randi() % 4
+				if lot.kind == "store" and CityInteriors.opens(lot) != 0:
+					# A front that is seen into keeps nothing taller than its sill before it.
+					_put("board", p + lot.facing * 0.3, yaw + (tone - 1.5) * 0.18, 0.35)
+				else:
+					# Its back stands clear of the sill of the shop window, which reaches 0.41 m out.
+					_put("vending", p + lot.facing * (0.3 if by_wall else 0.0), yaw, 0.55, 1.0, [Color.WHITE, Color("ffb9a0"), Color("a5e0e4"), Color("ffe29a")][tone])
 			elif shop and roll < 0.5:
 				_put("board", p + lot.facing * 0.3, yaw + _rng.randf_range(-0.3, 0.3), 0.35)
 			elif shop and roll < 0.62:
@@ -1245,16 +1250,6 @@ func _street_kit() -> void:
 	for spot: Vector3 in [Vector3(22.6, 50.6, PI / 2), Vector3(37.8, 57.0, 0.0)]:
 		_put("bench", Vector2(spot.x, spot.y), spot.z, 0.8)
 	_banners()
-	# Pigeons on the kerb of the canal and round the ring.
-	for i in 26:
-		var p := CityLayout.canal_offset(rng.randf_range(-60, 70), (5.75 if i % 2 else -5.75))
-		if i > 17:
-			p = Vector2(25, 53) + Vector2(rng.randf(), rng.randf()) * 3.0
-		var clear := true
-		for b in _layout.bridges:
-			clear = clear and absf(b.z - p.y) > b.width * 0.5 + 2.0
-		if clear:
-			_city.at(p.x, p.y).fine().add(CityProps.kit("bird"), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(p.x, 0.05, p.y)))
 
 
 ## The box at the kerb: a junction box of the mains, except round the stadium, where each place in the row has

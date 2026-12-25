@@ -206,6 +206,23 @@ func _crowded(mine: Array) -> bool:
 	return false
 
 
+## Every prop that stands over the ground, for whatever flies: x, z, how far it reaches from there, and its top.
+func stands() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for id: String in kinds:
+		var k: Kind = kinds[id]
+		var box := k.mesh.get_aabb()
+		if box.end.y < 0.45:
+			continue
+		var reach := maxf(box.size.x, box.size.z) * 0.5
+		for cell: Vector2i in k.cells:
+			for t: Transform3D in k.cells[cell][0]:
+				var s := t.basis.get_scale().x
+				var c := t * box.get_center()
+				out.append_array([c.x, c.z, reach * s, t.origin.y + box.end.y * s])
+	return out
+
+
 func put(kind: String, at: Vector3, yaw := 0.0, scale := 1.0, tint := Color.WHITE) -> void:
 	var cell := Vector2i(floori(at.x / FIELD), floori(at.z / FIELD))
 	var k: Kind = kinds[kind]
@@ -598,19 +615,47 @@ func _crate() -> CityMesh:
 	return k
 
 
+## Cask of twelve staves, each a facet of its own with a seam to the next, under four hoops: boards in the
+## head, a bung in it and a plug in the belly, and the cooper's label on the front.
 func _barrel() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
-	k.cylinder(t, 0.29, 0.355, 0.26, 12, Color("a5673f"), false, Color("b8764c"))
-	k.cylinder(t.translated(Vector3(0, 0.26, 0)), 0.355, 0.375, 0.24, 12, Color("b8764c"), false)
-	k.cylinder(t.translated(Vector3(0, 0.5, 0)), 0.375, 0.355, 0.24, 12, Color("c08050"), false)
-	k.cylinder(t.translated(Vector3(0, 0.74, 0)), 0.355, 0.29, 0.26, 12, Color("c98a58"))
+	var girth: Array[Vector2] = [Vector2(0.0, 0.29), Vector2(0.26, 0.355), Vector2(0.5, 0.375), Vector2(0.74, 0.355), Vector2(1.0, 0.29)]
+	var foot := Color("a5673f")
+	var head := Color("c98a58")
+	for i in 12:
+		var da := Vector3(cos(TAU * i / 12), 0, sin(TAU * i / 12))
+		var db := Vector3(cos(TAU * (i + 1) / 12), 0, sin(TAU * (i + 1) / 12))
+		var out := (da + db).normalized()
+		# No two staves took the stain alike.
+		var stain: float = [0.0, -0.09, 0.05, -0.04][(i * 5) % 4]
+		for n in 4:
+			var low := girth[n]
+			var high := girth[n + 1]
+			var normal := (out + Vector3.UP * (low.y - high.y) / (high.x - low.x)).normalized()
+			var c0 := CityMesh.shade(foot.lerp(head, low.x), stain)
+			var c1 := CityMesh.shade(foot.lerp(head, high.x), stain)
+			k.quad_n([db * low.y + Vector3.UP * low.x, da * low.y + Vector3.UP * low.x, da * high.y + Vector3.UP * high.x, db * high.y + Vector3.UP * high.x],
+				[normal, normal, normal, normal], [c0, c0, c1, c1], Vector2(0.19, 0))
+		k.tri(Vector3(0, 1.0, 0), db * 0.29 + Vector3.UP, da * 0.29 + Vector3.UP, Color("8a5a3c"))
 	for y: Vector2 in [Vector2(0.06, 0.32), Vector2(0.28, 0.375), Vector2(0.65, 0.375), Vector2(0.88, 0.335)]:
 		k.cylinder(t.translated(Vector3(0, y.x, 0)), y.y, y.y, 0.06, 12, INK, false)
-	k.cylinder(t.translated(Vector3(0, 1.0, 0)), 0.24, 0.24, 0.015, 12, Color("9a6a42"))
+	k.cylinder(t.translated(Vector3(0, 1.0, 0)), 0.24, 0.24, 0.015, 12, Color("9a6a42"), true, Color("b07a4e"))
+	k.kind = CityMesh.PLAIN
+	for z: float in [-0.085, 0.085]:
+		k.quad(Vector3(0.22, 1.017, z - 0.006), Vector3(0.22, 1.017, z + 0.006), Vector3(-0.22, 1.017, z + 0.006), Vector3(-0.22, 1.017, z - 0.006), Color("6a4632"))
+	k.kind = CityMesh.PAINT
 	k.box(t, 0.08, 1.01, -0.08, 0.07, 0.03, 0.07, Color("d9a854"))
-	k.box(t, 0, 0.44, -0.37, 0.24, 0.17, 0.02, Color("fff6e2"))
-	k.box(t, 0, 0.48, -0.385, 0.14, 0.09, 0.01, Color("2f8f98"))
+	# The plug sits in the middle of a stave, half way up.
+	var plug := Transform3D(Basis(Vector3.UP, -PI / 4 - PI / 2), Vector3(cos(PI / 4), 0, sin(PI / 4)) * 0.352 + Vector3(0, 0.5, 0))
+	k.trim_box(plug, 0, -0.045, -0.01, 0.09, 0.09, 0.02, Color("6a4632"))
+	k.trim_box(plug, 0, -0.025, -0.018, 0.05, 0.05, 0.016, Color("d9a854"))
+	k.trim_box(t, 0, 0.44, -0.37, 0.24, 0.17, 0.02, Color("fff6e2"))
+	k.trim_box(t, 0, 0.53, -0.386, 0.2, 0.05, 0.008, Color("2f8f98"))
+	k.kind = CityMesh.PLAIN
+	for n in 2:
+		_plate(k, t, -0.02 * n, 0.47 + n * 0.028, -0.381, 0.16 - 0.04 * n, 0.012, Color("4a4d52"))
+	k.kind = CityMesh.PAINT
 	return k
 
 
@@ -1385,6 +1430,13 @@ func _parasol() -> CityMesh:
 		k.cylinder(cup, 0.1, 0.11, 0.015, 9, Color("8fc3cb"))
 		k.cylinder(cup.translated(Vector3(0, 0.015, 0)), 0.045, 0.06, 0.09, 9, Color("fffaf0"))
 		k.cylinder(cup.translated(Vector3(0, 0.106, 0)), 0.048, 0.048, 0.004, 9, Color("6b4030"))
+		# The ear of the cup, turned to whoever sits there.
+		var ear := cup.origin + Vector3(0.055 if i else -0.055, 0.062, 0)
+		for n in 3:
+			var a := -PI * 0.4 + n * PI * 0.27
+			var b := a + PI * 0.27
+			var side := 1.0 if i else -1.0
+			k.strut(ear + Vector3(side * cos(a), sin(a), 0) * 0.03, ear + Vector3(side * cos(b), sin(b), 0) * 0.03, 0.014, 0.018, Color("fffaf0"), Vector3.BACK)
 	k.cylinder(t.translated(Vector3(-0.05, 0.74, 0.34)), 0.14, 0.17, 0.02, 10, Color("e58a72"))
 	for i in 3:
 		k.bead(Vector3(-0.05 + cos(i * 2.1) * 0.07, 0.8, 0.34 + sin(i * 2.1) * 0.07), 0.065, Color("e3a35c"), true)
@@ -1470,7 +1522,6 @@ static func kit(id: String) -> CityMesh:
 			"banner": _banner(k)
 			"rack": _rack(k)
 			"cover": _cover(k)
-			"bird": _bird(k)
 			"lean_to": _lean_to(k)
 			"glasshouse": _glasshouse(k)
 			"timetable": _timetable(k)
@@ -1535,6 +1586,29 @@ static func _cabinet(k: CityMesh) -> void:
 	k.strut(Vector3(-0.255, 0.85, -0.22), Vector3(-0.21, 0.85, -0.22), 0.025, 0.008, INK, Vector3.BACK)
 	k.strut(Vector3(-0.21, 0.85, -0.22), Vector3(-0.255, 0.77, -0.22), 0.025, 0.008, INK, Vector3.BACK)
 	k.trim_box(t, 0.26, 0.88, -0.205, 0.2, 0.09, 0.015, Color("fff6e2"))
+	# The back is what the street sees: a bolted service panel with louvres, the cable duct at its foot, a label
+	# and a lifting eye at each end of the roof. Grilles breathe on both flanks.
+	var back := _face(PI)
+	k.trim_box(back, 0, 0.16, -0.19, 0.8, 0.96, 0.02, CityMesh.shade(green, 0.07))
+	for i in 5:
+		_plate(k, back, 0.12, 0.74 + i * 0.062, -0.202, 0.46, 0.028, CityMesh.shade(green, -0.4))
+	for x: float in [-0.36, 0.36]:
+		for y: float in [0.2, 1.06]:
+			_plate(k, back, x, y, -0.202, 0.035, 0.035, CityMesh.shade(green, -0.45))
+	k.trim_box(back, -0.2, 0.36, -0.205, 0.26, 0.2, 0.01, Color("fff6e2"))
+	k.kind = CityMesh.PLAIN
+	_plate(k, back, -0.28, 0.4, -0.212, 0.07, 0.12, Color("2f8086"))
+	for i in 3:
+		_plate(k, back, -0.16, 0.39 + i * 0.05, -0.212, 0.13 - i * 0.02, 0.016, Color("4a4d52"))
+	k.kind = CityMesh.PAINT
+	k.trim_box(back, 0.3, 0.1, -0.2, 0.16, 0.3, 0.04, Color("8f98a2"))
+	k.trim_box(back, 0.3, 0.4, -0.2, 0.2, 0.035, 0.04, Color("6b727c"))
+	for s: float in [-1.0, 1.0]:
+		var flank := _face(s * PI / 2)
+		k.trim_box(flank, 0, 0.5, -0.474, 0.22, 0.4, 0.012, CityMesh.shade(green, 0.07))
+		for i in 5:
+			_plate(k, flank, 0, 0.54 + i * 0.07, -0.488, 0.17, 0.03, CityMesh.shade(green, -0.4))
+		k.box(t, s * 0.4, 1.2, 0, 0.07, 0.05, 0.035, Color("5c6672"))
 
 
 ## Times of the trams on a post with a small roof, the same on both sides: rows of figures, the next one in amber.
@@ -1678,6 +1752,30 @@ static func _papers(k: CityMesh) -> void:
 		k.trim_box(t, 0.09, 0.7 + i * 0.034, -0.228, 0.12, 0.014, 0.008, Color("8f98a2"))
 	k.trim_box(t, 0, 0.53, -0.215, 0.24, 0.035, 0.04, INK)
 	k.box(t, 0.18, 1.08, -0.05, 0.08, 0.1, 0.1, Color("8f98a2"))
+	# Round the sides and the back: the band of the paper with its headline strip, the mark of the town, a
+	# stacked bundle seen through the grille of the back, and rails that tie the legs.
+	var band := Color("2f8f98")
+	for s: float in [-1.0, 1.0]:
+		var flank := _face(s * PI / 2)
+		k.kind = CityMesh.PLAIN
+		_plate(k, flank, 0, 0.78, -0.254, 0.4, 0.13, band)
+		_plate(k, flank, 0, 0.815, -0.257, 0.3, 0.02, Color("f4efe4"))
+		_plate(k, flank, -0.04, 0.855, -0.257, 0.22, 0.02, Color("f4efe4"))
+		_plate(k, flank, 0, 0.47, -0.254, 0.4, 0.035, CityMesh.shade(coat, -0.25))
+		k.kind = CityMesh.PAINT
+		k.box(t, s * 0.19, 0.12, 0, 0.03, 0.03, 0.26, INK)
+	k.box(t, 0, 0.12, 0.14, 0.36, 0.03, 0.03, INK)
+	var back := _face(PI)
+	k.kind = CityMesh.PLAIN
+	_plate(k, back, 0, 0.78, -0.204, 0.5, 0.13, band)
+	_key_mark(k, back.translated_local(Vector3(0, 0.845, -0.208)), 0.1, Color("f4efe4"))
+	_plate(k, back, 0, 0.47, -0.204, 0.5, 0.035, CityMesh.shade(coat, -0.25))
+	_plate(k, back, 0, 0.53, -0.204, 0.34, 0.2, Color("3f3a45"))
+	for i in 4:
+		_plate(k, back, 0, 0.545 + i * 0.045, -0.208, 0.3, 0.03, Color("f4efe4") if i % 2 else Color("d9d2c4"))
+	k.kind = CityMesh.PAINT
+	for x: float in [-0.21, 0.21]:
+		k.trim_box(back, x, 0.96, -0.205, 0.05, 0.035, 0.008, INK)
 
 
 ## Hand truck with a delivery strapped on.
@@ -1785,14 +1883,3 @@ static func _cover(k: CityMesh) -> void:
 	for i in 8:
 		k.box(t * Transform3D(Basis(Vector3.UP, TAU * i / 8), Vector3.ZERO), 0.25, 0.016, 0, 0.12, 0.006, 0.07, Color("5c5c63"))
 	k.cylinder(t.translated(Vector3(0, 0.016, 0)), 0.12, 0.12, 0.006, 12, Color("2f8086"))
-
-
-## Pigeon at rest.
-static func _bird(k: CityMesh) -> void:
-	var grey := Color("8f9bb0")
-	k.ball(Transform3D(Basis(Vector3.RIGHT, 0.35), Vector3(0, 0.12, 0)), Vector3(0.065, 0.065, 0.125), 7, 4, grey, CityMesh.shade(grey, 0.2))
-	k.ball(Transform3D(Basis(), Vector3(0, 0.225, -0.095)), Vector3.ONE * 0.045, 6, 4, Color("4f7f86"))
-	k.beam(Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(0, 0.075, 0.16)), Vector3(0.06, 0.02, 0.13), Color("5a6478"))
-	k.box(Transform3D.IDENTITY, 0, 0.21, -0.15, 0.018, 0.018, 0.04, Color("f0a050"))
-	for s: float in [-1.0, 1.0]:
-		k.box(Transform3D.IDENTITY, s * 0.025, 0, 0, 0.012, 0.07, 0.012, Color("e58a72"))
