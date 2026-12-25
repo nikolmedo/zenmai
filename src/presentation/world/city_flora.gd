@@ -4,8 +4,13 @@ extends RefCounted
 
 const GREENS: Array[Color] = [Color("3f7446"), Color("568f49"), Color("76a950")]
 const DEEP: Array[Color] = [Color("35684a"), Color("477f4b"), Color("639a50")]
-## Bark from its furrows to the ridges that hands and weather have rubbed pale.
-const BARK: Array[Color] = [Color("453a38"), Color("625149"), Color("7f6b60"), Color("9d8a78")]
+## Bark of each kind of tree from its furrows to the ridges that hands and weather have rubbed pale. The hues keep
+## clear of the browns that CityMesh turns into planks.
+const BARK: Array[Color] = [Color("3d3331"), Color("625149"), Color("7f6b60"), Color("a4917f")]
+const CEDAR: Array[Color] = [Color("42302f"), Color("6d4a42"), Color("84594d"), Color("a87f70")]
+const PINE: Array[Color] = [Color("372b2d"), Color("66504b"), Color("7f6259"), Color("a98778")]
+const CHERRY: Array[Color] = [Color("40303a"), Color("5f484d"), Color("77595c"), Color("b7a297")]
+const MOSS: Array[Color] = [Color("566b41"), Color("738750")]
 const PETALS: Array[Color] = [Color("c98098"), Color("e3a3b2"), Color("f3c6cc")]
 
 
@@ -18,7 +23,7 @@ static func material() -> ShaderMaterial:
 
 
 ## Each entry: crown mesh buffer and trunk buffer.
-static func round_tree(seed_id: int, cards := 15, tones := GREENS) -> Array[CityMesh]:
+static func round_tree(seed_id: int, cards := 15, tones := GREENS, bark := BARK) -> Array[CityMesh]:
 	var crown := CityMesh.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_id
@@ -30,7 +35,7 @@ static func round_tree(seed_id: int, cards := 15, tones := GREENS) -> Array[City
 		var a := TAU * i / 3.0 + rng.randf()
 		blobs.append(Vector4(cos(a) * 0.95, 4.95 + rng.randf() * 0.3, sin(a) * 0.95, rng.randf_range(0.75, 0.95)))
 	_crown(crown, blobs, Vector3(0, 4.3, 0), cards, rng, tones)
-	return [crown, _trunk(2.9, 0.18, rng)]
+	return [crown, _trunk(2.9, 0.18, rng, bark, seed_id)]
 
 
 static func tall_tree(seed_id: int, cards := 14) -> Array[CityMesh]:
@@ -44,7 +49,7 @@ static func tall_tree(seed_id: int, cards := 14) -> Array[CityMesh]:
 		var out := lerpf(0.85, 0.15, u)
 		blobs.append(Vector4(cos(a) * out, 2.8 + u * 4.0, sin(a) * out, lerpf(1.15, 0.7, u)))
 	_crown(crown, blobs, Vector3(0, 4.4, 0), cards, rng, DEEP)
-	return [crown, _trunk(2.6, 0.17, rng)]
+	return [crown, _trunk(2.6, 0.17, rng, CEDAR, seed_id)]
 
 
 ## Seaside pine: flat pads on a leaning trunk.
@@ -63,7 +68,7 @@ static func pine(seed_id: int) -> Array[CityMesh]:
 		if i >= 1:
 			var a := i * 2.4
 			var c := next + Vector3(cos(a), 0.1, sin(a)) * (1.1 - i * 0.15)
-			_limb(trunk, PackedVector3Array([next, c]), PackedFloat32Array([0.08, 0.045]), 6, BARK[1])
+			_limb(trunk, PackedVector3Array([next, c]), PackedFloat32Array([0.08, 0.045]), 6, PINE[1])
 			blobs.append(Vector4(c.x, c.y, c.z, 1.35 - i * 0.12))
 	# The bends are rounded off, and the foot flares into its roots.
 	var line := PackedVector3Array()
@@ -73,13 +78,14 @@ static func pine(seed_id: int) -> Array[CityMesh]:
 		var u := i * 0.5 - n
 		line.append(bends[n].cubic_interpolate(bends[n + 1], bends[maxi(n - 1, 0)], bends[mini(n + 2, 5)], u))
 		thick.append(0.2 - i * 0.0125 + (0.07 if i == 0 else 0.0))
-	_bark(trunk, line, thick, 7, seed_id)
+	_limb(trunk, line, _within(thick), 10, PINE[0])
+	_scales(trunk, line, thick, seed_id)
 	_crown(crown, blobs, Vector3(0.4, 2.6, 0), 14, rng, DEEP, 0.45)
 	return [crown, trunk]
 
 
 static func blossom(seed_id: int) -> Array[CityMesh]:
-	return round_tree(seed_id, 15, PETALS)
+	return round_tree(seed_id, 15, PETALS, CHERRY)
 
 
 static func bush(seed_id: int) -> CityMesh:
@@ -179,6 +185,30 @@ static func tuft() -> CityMesh:
 	return k
 
 
+static var _sprigs := {}
+
+
+## Clump of `n` bent leaves one metre in reach, kept so that every pot and window box stamps the same few; `bloom` 0 to 3
+## picks the flowers, more means none.
+static func sprig(n: int, bloom: int) -> CityMesh:
+	var key := Vector2i(n, mini(bloom, 4))
+	if _sprigs.has(key):
+		return _sprigs[key]
+	var tints: Array[Color] = [Color("ff7f8f"), Color("ffc94a"), Color("fff3f0"), Color("b98be0")]
+	var k := CityMesh.new()
+	for i in n:
+		var a := i * 2.399
+		var u := float(i) / n
+		var d := Vector3(cos(a) * lerpf(0.35, 1.0, 1.0 - u), lerpf(0.55, 1.5, u), sin(a) * lerpf(0.35, 1.0, 1.0 - u)).normalized()
+		var root := Vector3(cos(a), 0, sin(a)) * 0.25
+		var c := Color("2f7f4c").lerp(Color("62b04c"), fmod(i * 0.37, 1.0))
+		k.leaf(root, d, 1.0 + 0.35 * fmod(i * 0.61, 1.0), 0.48, c, c.lerp(Color("c4e86a"), 0.55))
+		if bloom < 4 and i % 3 == 1:
+			k.flower(root + d * 1.08, 0.3, tints[bloom] if i % 2 else tints[bloom].lerp(Color.WHITE, 0.35), root, i * 0.9)
+	_sprigs[key] = k
+	return k
+
+
 ## Blades of a lawn for the ground's own mesh: same paint and same light as the grass they grow from.
 static func blades(k: CityMesh, at: Vector3, count: int, high: float, turn: float, root: Color, tip: Color) -> void:
 	var was := k.kind
@@ -271,59 +301,185 @@ static func _limb(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Arr
 			k.quad_n([line[i] + n[0] * thick[i], line[i] + n[1] * thick[i], line[i + 1] + n[2] * thick[i + 1], line[i + 1] + n[3] * thick[i + 1]], n, [col, col, col, col])
 
 
-## Trunk in long plates of bark, each in one flat tone, with dark furrows that wander between them and close here and there.
-static func _bark(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Array, plates: int, seed_id: int) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_id
-	var was := k.kind
-	k.kind = CityMesh.PAINT
-	# Two edges for every furrow on every ring, as angles around the trunk.
-	var edges: Array[PackedFloat32Array] = []
-	for i in line.size():
-		var ring := PackedFloat32Array()
-		for s in plates:
-			var middle := TAU * (s + rng.randf_range(-0.17, 0.17)) / plates
-			var half := TAU / plates * (rng.randf_range(0.09, 0.17) if rng.randf() < 0.8 else 0.012)
-			ring.append_array([middle - half, middle + half])
-		edges.append(ring)
-	var tones := PackedInt32Array()
-	for s in plates:
-		tones.append(1 + rng.randi() % 2)
-	for i in line.size() - 1:
-		for s in plates:
-			# A plate keeps its tone over a few lengths, then breaks off.
-			if rng.randf() < 0.5:
-				tones[s] = 3 if rng.randf() < 0.28 else 1 + rng.randi() % 2
-			for part in 2:
-				var from := s * 2 + part
-				var to := (from + 1) % (plates * 2)
-				var n: Array[Vector3] = []
-				var p: Array[Vector3] = []
-				for c: Vector2i in [Vector2i(to, i), Vector2i(from, i), Vector2i(from, i + 1), Vector2i(to, i + 1)]:
-					var along := (line[mini(c.y + 1, line.size() - 1)] - line[maxi(c.y - 1, 0)]).normalized()
-					var x := along.cross(Vector3.BACK).normalized()
-					var a := edges[c.y][c.x]
-					var out := x * cos(a) + x.cross(along) * sin(a)
-					n.append(out)
-					p.append(line[c.y] + out * thick[c.y])
-				var col := BARK[0 if part == 0 else tones[s]]
-				k.quad_n(p, n, [col, col, col, col])
-	k.kind = was
+## The wood under the bark: thin enough that no flat plate laid over it is pierced by one of its edges.
+static func _within(thick: PackedFloat32Array) -> PackedFloat32Array:
+	var out := thick.duplicate()
+	for i in out.size():
+		out[i] *= 0.93
+	return out
 
 
-static func _trunk(h: float, r: float, rng: RandomNumberGenerator) -> CityMesh:
+## Lengths along `line` at which its points stand.
+static func _marks(line: PackedVector3Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array([0.0])
+	for i in range(1, line.size()):
+		out.append(out[i - 1] + line[i].distance_to(line[i - 1]))
+	return out
+
+
+## Lays one flat piece of bark on a limb. Its corners are (angle, length along the limb, share of the limb's girth
+## it stands at), in the order lower far, lower near, upper near, upper far, with `far` the larger angle.
+static func _lay(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Array, marks: PackedFloat32Array, corners: Array[Vector3], low: Color, high: Color) -> void:
+	var p: Array[Vector3] = []
+	var n: Array[Vector3] = []
+	for c in corners:
+		var i := clampi(marks.bsearch(c.y) - 1, 0, line.size() - 2)
+		var u := clampf((c.y - marks[i]) / (marks[i + 1] - marks[i]), 0.0, 1.0)
+		var below := (line[i + 1] - line[maxi(i - 1, 0)]).normalized()
+		var above := (line[mini(i + 2, line.size() - 1)] - line[i]).normalized()
+		var along := below.lerp(above, u).normalized()
+		var x := along.cross(Vector3.BACK).normalized()
+		var out := x * cos(c.x) + x.cross(along) * sin(c.x)
+		n.append(out)
+		p.append(line[i].lerp(line[i + 1], u) + out * (lerpf(thick[i], thick[i + 1], u) * c.z))
+	k.quad_n(p, n, [low, low, high, high])
+
+
+## Paint of a piece of bark at `s` metres up and `a` round the trunk. Splashes darken the foot to an uneven height,
+## moss climbs the side at angle 0, and the side across from it is rubbed pale where shoulders and hands reach.
+static func _weather(tones: Array[Color], tone: int, a: float, s: float, luck: float) -> Color:
+	var c := tones[tone]
+	if s > 0.5 + luck * 0.4 and s < 1.7 + luck * 0.5 and cos(a) < -0.45:
+		c = c.lerp(tones[3], 0.55)
+	if cos(a) > 0.35 and s < 0.5 + luck * 1.5:
+		c = c.lerp(MOSS[tone % 2], 0.75)
+	return c.lerp(tones[0], 0.62 * (1.0 - smoothstep(0.05, 0.45 + luck * 0.5, s)))
+
+
+## Girth at which the sides of a ridge pass into the wood, see `_within`.
+const SUNK := 0.88
+
+
+## Upright ridges in `columns` round a limb, broken at uneven heights: `reach` holds the shortest and the longest
+## piece. Each is a roof of two slopes, one of them lit, whose eaves sink into the dark wood that shows between them.
+static func _ridges(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Array, tones: Array[Color], columns: int, reach: Vector2, top: float, dice: RandomNumberGenerator, weathered := true) -> void:
+	var marks := _marks(line)
+	top = minf(top, marks[-1])
+	var pitch := TAU / columns
+	for c in columns:
+		var s := -dice.randf() * reach.x * 0.5
+		while s < top - 0.05:
+			# Out of sight among the leaves the pieces run longer.
+			var end := s + dice.randf_range(reach.x, reach.y) * (1.0 if s < 2.0 else 1.8)
+			# Short pieces follow the flare of the foot, which a long one would bridge.
+			if s < 0.4 and weathered:
+				end = 0.16 + dice.randf() * 0.05 if s < 0.12 else minf(end, 0.5 + dice.randf() * 0.12)
+			var a := pitch * (c + dice.randf_range(-0.09, 0.09))
+			var half := pitch * dice.randf_range(0.36, 0.46)
+			var from := maxf(s, 0.0)
+			var to := minf(end, top)
+			var slant := dice.randf_range(-0.07, 0.07)
+			var luck := dice.randf()
+			var tone := 1 + dice.randi() % 2
+			var low := _weather(tones, tone, a, from, luck) if weathered else tones[tone]
+			var high := _weather(tones, tone, a, to, luck) if weathered else tones[tone]
+			var lean := pitch * dice.randf_range(-0.1, 0.1)
+			var tip := half * dice.randf_range(0.45, 0.9)
+			var ridge := a - half * 0.45
+			var peak := a + lean - tip * 0.4
+			var head := minf(to + slant, top)
+			if to - from > 0.06:
+				_lay(k, line, thick, marks, [Vector3(a + half, from, SUNK), Vector3(ridge, from, 1.03), Vector3(peak, head, 1.03), Vector3(a + lean + tip, to, SUNK)], low, high)
+				_lay(k, line, thick, marks, [Vector3(ridge, from, 1.03), Vector3(a - half, from + absf(slant) * 0.5, SUNK), Vector3(a + lean - tip, to, SUNK), Vector3(peak, head, 1.03)], low.lerp(tones[3], 0.34), high.lerp(tones[3], 0.42))
+			s = end + dice.randf_range(0.015, 0.05)
+
+
+## Plates of an old pine: broad scales in staggered rows, wide in the middle, redder and paler towards the crown.
+static func _scales(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Array, seed_id: int) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = seed_id
+	var marks := _marks(line)
+	var columns := 7
+	var pitch := TAU / columns
+	for c in columns:
+		var s := -0.14 * (c % 2) - dice.randf() * 0.08
+		while s < marks[-1] - 0.1:
+			var up := clampf(s / 4.5, 0.0, 1.0)
+			var end := s + dice.randf_range(0.2, 0.32) * lerpf(1.0, 1.9, up)
+			var a := pitch * (c + dice.randf_range(-0.07, 0.07))
+			var half := pitch * dice.randf_range(0.4, 0.46)
+			var from := maxf(s, 0.0)
+			var to := minf(end, marks[-1])
+			var waist := lerpf(from, to, dice.randf_range(0.4, 0.6))
+			var luck := dice.randf()
+			var tone := 1 + dice.randi() % 2
+			var col := _weather(PINE, tone, a, waist, luck).lerp(Color("ae6f5e"), up * 0.55)
+			var foot := half * dice.randf_range(0.45, 0.75)
+			var tip := half * dice.randf_range(0.45, 0.75)
+			_lay(k, line, thick, marks, [Vector3(a + foot, from, 1.01), Vector3(a - foot, from, 1.01), Vector3(a - half, waist, 1.01), Vector3(a + half, waist, 1.01)], CityMesh.shade(col, -0.22), CityMesh.shade(col, -0.1))
+			_lay(k, line, thick, marks, [Vector3(a + half, waist, 1.01), Vector3(a - half, waist, 1.01), Vector3(a - tip, to, 1.01), Vector3(a + tip, to, 1.01)], col, col.lerp(PINE[3], 0.3))
+			s = end + 0.025
+
+
+## Skin of a cherry: smooth, with a satin side and short level scars, some pale and some dark.
+static func _scars(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Array, dice: RandomNumberGenerator) -> void:
+	var marks := _marks(line)
+	for i in 5:
+		# Long washes that lap over each other towards the worn side.
+		var a := PI + (i - 2) * 0.55
+		var from := 0.35 + 0.2 * absf(i - 2.0)
+		var z := 0.985 + 0.004 * (i % 2)
+		var tone := CHERRY[2].lerp(CHERRY[3], 0.28 - 0.11 * absf(i - 2.0))
+		_lay(k, line, thick, marks, [Vector3(a + 0.3, from, z), Vector3(a - 0.3, from + 0.1, z), Vector3(a - 0.3, 1.55, z), Vector3(a + 0.3, 1.55, z)], CHERRY[1], tone)
+		_lay(k, line, thick, marks, [Vector3(a + 0.3, 1.55, z), Vector3(a - 0.3, 1.55, z), Vector3(a - 0.28, 2.9 - 0.15 * i, z), Vector3(a + 0.28, 3.0 - 0.15 * i, z)], tone, CHERRY[1])
+	for i in 58:
+		var s := 0.42 + 2.5 * (i + dice.randf()) / 58.0
+		var a := i * 2.39996 + dice.randf_range(-0.4, 0.4)
+		var half := dice.randf_range(0.14, 0.34)
+		var high := dice.randf_range(0.014, 0.034)
+		var col := CHERRY[3] if i % 3 else CHERRY[0]
+		_lay(k, line, thick, marks, [Vector3(a + half, s, 1.01), Vector3(a - half, s + high * 0.3, 1.01), Vector3(a - half * 0.8, s + high, 1.01), Vector3(a + half * 0.7, s + high, 1.01)], col, col)
+
+
+## Scar of a lost branch: a swollen collar round a dark eye, `r` metres across the trunk.
+static func _knot(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Array, a: float, s: float, r: float, tones: Array[Color]) -> void:
+	var marks := _marks(line)
+	var girth := thick[clampi(marks.bsearch(s) - 1, 0, thick.size() - 1)]
+	for ring: Vector3 in [Vector3(1.0, 1.06, 3), Vector3(0.62, 1.085, 0), Vector3(0.26, 1.1, 1)]:
+		var wide := r * ring.x / girth
+		var tall := r * ring.x * 1.35
+		var col := tones[int(ring.z)]
+		var dark := col.lerp(tones[0], 0.35)
+		_lay(k, line, thick, marks, [Vector3(a + wide * 0.5, s - tall, ring.y), Vector3(a - wide * 0.5, s - tall, ring.y), Vector3(a - wide, s, ring.y), Vector3(a + wide, s, ring.y)], dark, dark)
+		_lay(k, line, thick, marks, [Vector3(a + wide, s, ring.y), Vector3(a - wide, s, ring.y), Vector3(a - wide * 0.5, s + tall, ring.y), Vector3(a + wide * 0.5, s + tall, ring.y)], col, col)
+
+
+## Trunk with its boughs. The bark follows the kind of tree that `tones` names: broken ridges, the long strips of a
+## cedar or the smooth scarred skin of a cherry.
+static func _trunk(h: float, r: float, rng: RandomNumberGenerator, tones: Array[Color], seed_id: int) -> CityMesh:
 	var k := CityMesh.new()
+	var dice := RandomNumberGenerator.new()
+	dice.seed = seed_id
 	var line := PackedVector3Array()
 	var thick := PackedFloat32Array()
 	for step: Vector2 in [Vector2(0.0, 1.65), Vector2(0.16, 1.25), Vector2(0.5, 1.02), Vector2(1.0, 0.96), Vector2(1.55, 0.9), Vector2(2.15, 0.84), Vector2(h + 0.5, 0.75)]:
 		line.append(Vector3(0, step.x, 0))
 		thick.append(r * step.y)
-	_bark(k, line, thick, 7, int(h * 100.0))
+	if tones == CHERRY:
+		_limb(k, line, _within(thick), 12, CHERRY[1])
+		_scars(k, line, thick, dice)
+		_ridges(k, line, thick, tones, 9, Vector2(0.16, 0.34), 0.62, dice)
+	elif tones == CEDAR:
+		_limb(k, line, _within(thick), 10, tones[0])
+		_ridges(k, line, thick, tones, 13, Vector2(0.55, 1.3), h + 0.4, dice)
+	else:
+		_limb(k, line, _within(thick), 10, tones[0])
+		_ridges(k, line, thick, tones, 10, Vector2(0.2, 0.55), h + 0.4, dice)
+	for i in 2 if tones == CEDAR else 3:
+		_knot(k, line, thick, dice.randf() * TAU, 0.85 + i * 0.6 + dice.randf() * 0.25, dice.randf_range(0.045, 0.07), tones)
 	for i in 4:
 		var a := TAU * i / 4.0 + rng.randf()
-		k.strut(Vector3(0, h * (0.68 + i * 0.07), 0), Vector3(cos(a) * 1.2, h + 0.7, sin(a) * 1.2), 0.12, 0.12, BARK[1])
+		var out := Vector3(cos(a), 0, sin(a))
+		var from := Vector3(0, h * (0.68 + i * 0.07), 0)
+		var to := out * 1.2 + Vector3(0, h + 0.7, 0)
+		# A bough leaves the trunk steeply and thins on its way out.
+		var bough := PackedVector3Array([from, from.lerp(to, 0.45) + Vector3(0, 0.07, 0) - out * 0.04, to])
+		var girth := PackedFloat32Array([0.082, 0.064, 0.042])
+		_limb(k, bough, _within(girth), 5, tones[0] if tones != CHERRY else tones[1])
+		_ridges(k, bough, girth, tones, 4, Vector2(0.4, 0.8), 1.4, dice, false)
 	# Stub of a sawn branch, its cut face pale.
 	var stub := Transform3D(Basis(Vector3.RIGHT, 1.1), Vector3(0, 1.32, r * 0.7))
-	k.cylinder(stub, 0.062, 0.05, 0.15, 6, BARK[1], false)
+	k.cylinder(stub, 0.062, 0.05, 0.15, 6, tones[1], false)
 	k.cylinder(stub.translated_local(Vector3(0, 0.15, 0)), 0.05, 0.0, 0.004, 6, Color("b3a48f"), false)
+	k.cylinder(stub.translated_local(Vector3(0, 0.153, 0)), 0.024, 0.0, 0.003, 6, Color("8d7d6c"), false)
 	return k

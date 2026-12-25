@@ -94,27 +94,33 @@ func faces_near(center: Vector3, radius: float, low: float, high: float, taken: 
 	return out
 
 
-## Folded leaf: two halves share a midrib that arches, and the tip bends down a little.
+## Folded leaf: two halves share a midrib that arches, and the tip bends down a little. The rib is drawn by the paint
+## of the halves, pale on one side of it and dark on the other.
 func leaf(at: Vector3, dir: Vector3, length: float, width: float, low: Color, high: Color) -> void:
 	var side := dir.cross(Vector3.UP).normalized() * width * 0.5
 	var mid := at + dir * length * 0.52 + Vector3(0, length * 0.05, 0)
+	var rib := mid - Vector3(0, length * 0.02, 0)
 	var tip := at + dir * length - Vector3(0, length * 0.1, 0)
 	var was := kind
 	kind = PLAIN
 	var n: Array[Vector3] = [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
-	quad_n([at, mid + side, tip, mid - side], n, [low, high, high, low.lerp(high, 0.45)])
+	var pale := high.lerp(Color("eef6b4"), 0.45)
+	quad_n([at, mid + side, tip, rib], n, [low, high, high, pale])
+	quad_n([at, rib, tip, mid - side], n, [low, low, low.lerp(high, 0.7), low.lerp(high, 0.45)])
 	quad_n([mid - side, tip, mid + side, at], n, [low, low, low, low])
 	kind = was
 
 
 ## Cupped flower on a stem that reaches down among the leaves, or to `from` when the plant it grows on is given.
-func flower(at: Vector3, r: float, col: Color, from := Vector3.INF) -> void:
+## Its petals are notched, darker at the throat and split by a pale vein; the eye is a ring round a bright button.
+func flower(at: Vector3, r: float, col: Color, from := Vector3.INF, turn := at.x * 9.0) -> void:
 	var was := kind
 	kind = PLAIN
 	var n: Array[Vector3] = [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
-	var dark := shade(col, -0.24)
+	var throat := shade(col, -0.34)
+	var dark := shade(col, -0.16)
+	var vein := col.lerp(Color.WHITE, 0.5)
 	var green := Color("3f8a4c")
-	var turn := at.x * 9.0
 	var foot := at - Vector3(cos(turn) * r * 0.5, r * 2.6, sin(turn) * r * 0.5) if from == Vector3.INF else from
 	for i in 2:
 		var w := Vector3(cos(turn + i * PI), 0, sin(turn + i * PI)).cross(Vector3.UP) * r * 0.09
@@ -122,14 +128,17 @@ func flower(at: Vector3, r: float, col: Color, from := Vector3.INF) -> void:
 	for i in 5:
 		var a := TAU * i / 5 + turn
 		var d := Vector3(cos(a), 0.55, sin(a)) * r
-		var e := Vector3(-sin(a), 0, cos(a)) * r * 0.42
-		quad_n([at, at + d * 0.6 - e, at + d, at + d * 0.6 + e], n, [dark, col, col, col])
-		quad_n([at + d * 0.6 + e, at + d, at + d * 0.6 - e, at], n, [dark, col, dark, dark])
-	var eye := Color("ffd45c")
-	var top := at + Vector3(0, r * 0.26, 0)
-	var x := Vector3(r * 0.27, 0, 0)
-	var z := Vector3(0, 0, r * 0.27)
-	quad_n([top - x, top + z, top + x, top - z], n, [eye, eye, eye, eye])
+		var e := Vector3(-sin(a), 0, cos(a)) * r
+		var notch := at + d * 0.84
+		quad_n([at, at + d * 0.62 - e * 0.36, at + d * 1.02 - e * 0.17, notch], n, [throat, col, col, vein])
+		quad_n([at, notch, at + d * 1.02 + e * 0.17, at + d * 0.62 + e * 0.36], n, [throat, dark, dark, dark])
+		quad_n([at + d * 0.62 + e * 0.36, notch, at + d * 0.62 - e * 0.36, at], n, [dark, col, dark, throat])
+	for eye: Array in [[0.27, 0.2, Color("a8552f")], [0.18, 0.24, Color("ffd45c")]]:
+		var top := at + Vector3(0, r * eye[1], 0)
+		var x := Vector3(r * eye[0], 0, 0)
+		var z := Vector3(0, 0, r * eye[0])
+		for half: float in [-1.0, 1.0]:
+			quad_n([top - x * half, top - x * half * 0.5 + z * half, top + x * half * 0.5 + z * half, top + x * half], n, [eye[2], eye[2], eye[2], eye[2]])
 	kind = was
 
 
@@ -270,6 +279,14 @@ func strut(a: Vector3, b: Vector3, w: float, h: float, col: Color, side := Vecto
 		x = Vector3.RIGHT.cross(z)
 	x = x.normalized()
 	beam(Transform3D(Basis(x, z.cross(x), z), (a + b) * 0.5), Vector3(w, h, a.distance_to(b)), col, Vector3(w, h, 0))
+
+
+## Box in the paint of another surface, such as a plinth laid in stone or a wainscot of steel plates.
+func faced_box(t: Transform3D, x: float, y: float, z: float, w: float, h: float, d: float, col: Color, skin: int) -> void:
+	var was := kind
+	kind = skin
+	box(t, x, y, z, w, h, d, col)
+	kind = was
 
 
 ## Four side walls whose lower edge is tinted darker, a cheap painted occlusion.

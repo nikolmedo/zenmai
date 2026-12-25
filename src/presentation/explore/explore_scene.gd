@@ -15,6 +15,7 @@ const LANE := 2.3
 const SHUTTLES: Array[Vector3] = [Vector3(-51, 47, 0), Vector3(-51, 47, -66)]
 const ROUNDS: Array[int] = [1, 2]
 const PAINTS: Array[String] = ["2f9fa8", "e2543b", "f6ead2", "34508c"]
+const SPARES := 42 ## people made ready while the town goes up, for the seats, meetings and rings in the first view
 
 var player := Player.new()
 var companion := Companion.new()
@@ -34,6 +35,8 @@ var _busy := false
 var _people: Array[Npc] = []
 var _hosts := {} ## point id -> Npc
 var street_full := false ## everyone who fills the streets has arrived
+var peopled := false ## whoever sits or stands in the first view has arrived: the town can be shown
+var _spares: Array = [] ## people made ready while the town went up, as [look, families], for whoever comes first
 var _refresh := 0.0
 var _rng := RandomNumberGenerator.new()
 var _neighbour_looks: Array[Dictionary] = []
@@ -53,6 +56,17 @@ func _ready() -> void:
 		look.merge(row[5], true)
 		_neighbour_looks.append(look)
 	var pairs := _standing()
+	var fights: Array = []
+	for i in CityLayout.RINGS.size():
+		var families: Array[Dictionary] = [Cast.random_robot(_rng, Game.catalog), Cast.random_robot(_rng, Game.catalog)]
+		fights.append(families)
+		for one in families:
+			pairs.append([HumanModel.DEFAULT_LOOK, one])
+	# Some people are made ready while the town goes up, for the first view to be peopled when it is shown:
+	# whoever comes later into a place the player is looking at has to wait until they look away.
+	for i in SPARES:
+		_spares.append(_invent(i % 6 == 2, "sit" if i % 6 < 2 else "lean"))
+	pairs.append_array(_spares)
 	var crew := WorkerThreadPool.add_group_task(func(i: int): _prepare(pairs[i]), pairs.size())
 	add_child(city)
 	city.build()
@@ -66,6 +80,8 @@ func _ready() -> void:
 	hud.setup(city.map_shapes())
 	guide.setup(city.map_shapes(), city.limits)
 	_populate()
+	for i in mini(city.rings.size(), fights.size()):
+		_start_sparring(city.rings[i], fights[i])
 	var state: GameState = Game.session.state
 	add_child(gears)
 	gears.setup(state.gears)
@@ -81,6 +97,8 @@ func _ready() -> void:
 		player.place(Transform3D(Basis.IDENTITY, Vector3(state.position[0], state.position[1], state.position[2])))
 	companion.room = _room
 	companion.kit = city.touches
+	companion.lift = city.lift
+	player.lift = city.lift
 	companion.setup(player)
 	companion.snap()
 	var minded: Array[Node3D] = [player] # the karakuri at their heels is never pushed, and would block half the pavement
@@ -125,7 +143,10 @@ func _populate() -> void:
 		owner_npc.bring(data.bots[0].families, Color(Game.catalog.kokoros[data.bots[0].kokoro].color))
 	for i in Cast.NEIGHBOURS.size():
 		var row: Array = Cast.NEIGHBOURS[i]
-		_stand(row[0], row[1], _neighbour_looks[i]).lines = row[4]
+		var neighbour := _stand(row[0], row[1], _neighbour_looks[i])
+		neighbour.lines = row[4]
+		if row[0] == Cast.KITE_FLYER:
+			Kite.new().fly(neighbour, Cast.KITE_WIND)
 	_fill_streets()
 
 
@@ -135,6 +156,7 @@ func _room(at: Vector3, girth: float, who: Node = null, people := true) -> bool:
 		return false
 	if not people:
 		return true
+	var apart := girth + (0.46 if who is Npc else 0.3) # the arms of a karakuri that stays there reach past its body
 	for child in get_children():
 		if child == who or not (child is Npc or child == player or child == companion):
 			continue
@@ -143,7 +165,7 @@ func _room(at: Vector3, girth: float, who: Node = null, people := true) -> bool:
 			bodies.append(child.partner)
 		for body in bodies:
 			var to := body.global_position - at
-			if absf(to.y) < 1.8 and Vector2(to.x, to.z).length() < girth + 0.3 and body != who:
+			if absf(to.y) < 1.8 and Vector2(to.x, to.z).length() < apart and body != who:
 				return false
 	return true
 
@@ -159,76 +181,178 @@ func _fill_streets() -> void:
 		person.settle()
 	if not _room(companion.global_position, 0.3, companion):
 		companion.snap()
-	for ring: Vector3 in city.rings:
-		await _gather_around(ring)
-	await _start_rides()
-	for seat in city.seats:
-		if _rng.randf() < (0.75 if seat.at.origin.x > 78.0 else 0.55):
-			await _extra(seat.at, seat.pose, false)
-	for spot in city.meetings:
-		var size := 2 + _rng.randi() % 2
-		var from := _rng.randf() * TAU
-		# Turned until everyone has room: a post or a planter may stand a step from the spot.
-		for turn in 8:
-			var fits := true
+	# First whoever is in the first view, while the town is not shown yet; then everybody else, as the game goes on.
+	var came := {} ## the rings, seats and meeting spots that had their turn
+	for first: bool in [true, false]:
+		for ring: Vector3 in city.rings:
+			if not came.has(ring) and (not first or _in_view(ring, 58.0, 11.0)):
+				came[ring] = true
+				await _gather_around(ring)
+		if not first:
+			await _start_rides()
+		for seat in city.seats:
+			if came.has(seat) or (first and not (_in_view(seat.at.origin, 48.0, 1.6) and _fits(false, seat.pose))):
+				continue
+			came[seat] = true
+			# Few on the steps by the stadium, which has a crowd of its own, and more along the streets.
+			if _rng.randf() < (0.3 if seat.at.origin.x > 78.0 else 0.55):
+				await _extra(seat.at, seat.pose, false)
+		for spot in city.meetings:
+			if came.has(spot) or (first and not (_in_view(spot, 48.0, 2.4) and _fits(true, "idle") and _fits(false, "idle"))):
+				continue
+			came[spot] = true
+			var size := 2 + _rng.randi() % 2
+			var from := _rng.randf() * TAU
+			# Turned until everyone has room: a post or a planter may stand a step from the spot.
+			for turn in 8:
+				var fits := true
+				for i in size:
+					fits = fits and _room(spot + Vector3(cos(from + TAU * i / size), 0, sin(from + TAU * i / size)) * 0.72, 0.32)
+				if fits:
+					break
+				from += TAU / 8.0 / size
 			for i in size:
-				fits = fits and _room(spot + Vector3(cos(from + TAU * i / size), 0, sin(from + TAU * i / size)) * 0.72, 0.32)
-			if fits:
-				break
-			from += TAU / 8.0 / size
-		for i in size:
-			var out := Vector3(cos(from + TAU * i / size), 0, sin(from + TAU * i / size))
-			if _room(spot + out * 0.72, 0.32):
-				await _extra(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), spot + out * 0.72), "talk" if i == 0 else "idle", i == 1)
+				var out := Vector3(cos(from + TAU * i / size), 0, sin(from + TAU * i / size))
+				if _room(spot + out * 0.72, 0.32):
+					await _extra(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), spot + out * 0.72), "talk" if i == 0 else "idle", i == 1)
+		if first:
+			for row in Cast.COMPANY.size():
+				var one: Array = Cast.COMPANY[row]
+				if not (_in_view(one[0], 48.0, 1.6) and _fits(one[4], one[2])):
+					continue
+				came[row] = true
+				var pair := _company(one, _spare(one[4], one[2]))
+				_prepare(pair) # a moment at most: all but what the row asks for is made already
+				var person := await _arrive(pair)
+				if person == null:
+					return
+				_take_place(person, one)
+			# A frame for each of them to take their place, and the town is shown.
+			await get_tree().process_frame
+			await get_tree().process_frame
+			peopled = true
 	var routes := city.routes()
 	var crowd: Array = []
+	var rows: Array[int] = [] ## for each of the crowd: their row of Cast.COMPANY, -1 for a stroller, -2 for the lane
 	for i in WALKERS if not routes.is_empty() else 0:
 		crowd.append(_invent(i % 2 == 0))
+		rows.append(-1)
 	var strollers := crowd.size()
-	for one: Array in Cast.COMPANY:
-		crowd.append(_invent(one[4], one[2], one[3]))
-		if one.size() > 5:
-			crowd[-1][0].merge(one[5], true)
+	for row in Cast.COMPANY.size():
+		if not came.has(row):
+			crowd.append(_company(Cast.COMPANY[row]))
+			rows.append(row)
 	for i in 2:
 		crowd.append(_invent(false))
+		rows.append(-2)
 	await _prepare_crowd(crowd)
+	var set_out := {} ## corners of the walks where a stroller began
 	for i in crowd.size():
-		var spot := i - strollers
-		var stands := spot >= 0 and spot < Cast.COMPANY.size()
 		var route := PackedVector3Array()
 		var start := 0.0 # evenly along the route, or two of them would walk as one
-		if spot < 0:
+		if rows[i] == -1:
 			route = routes[i % routes.size()]
 			start = float(i / routes.size()) / ceilf(float(strollers) / routes.size())
-		elif not stands:
+		elif rows[i] == -2:
 			route = Cast.LANE_WALK
 			start = (crowd.size() - 1 - i) / 2.0
-		var person := await _arrive(crowd[i], route, int(start * route.size()))
+		var from := int(start * route.size())
+		# A stroller sets out from a corner nobody is looking at, or would stand there unseen until they look away;
+		# and not from the corner another one took, or the two would walk as one.
+		for further in route.size():
+			var corner := [rows[i], i % maxi(routes.size(), 1), (from + further) % route.size()]
+			if not set_out.has(corner) and not _watched(route[corner[2]], 48.0, 1.6):
+				set_out[corner] = true
+				from += further
+				break
+		var person := await _arrive(crowd[i], route, from)
 		if person == null:
 			return
-		if stands:
-			var one: Array = Cast.COMPANY[spot]
-			person.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(one[1])), one[0])
-			person.model.play(one[2])
-			person.settle()
+		if rows[i] >= 0:
+			_take_place(person, Cast.COMPANY[rows[i]])
+		else:
+			person.arrive()
 	await _start_deliveries()
 	# Now that everybody has come, each karakuri takes its place again: the side it chose may have filled since.
 	for child in get_children():
 		if child is Npc and child.partner and child.stays():
-			child.settle()
-			# Only passers-by step aside for it: whoever has a name is looked for where they are known to stand.
-			if not child.partner.visible and child.npc_name == "" and child.rival_id == "":
-				_make_room(child)
+			if child.visible and _watched(child.global_position, child.sight, 3.2):
+				child.when_unseen(_find_side.bind(child))
+			else:
+				_find_side(child)
 	street_full = true
 
 
-## Two robots training and people watching them.
+## Somebody for a row of Cast.COMPANY, as [look, families]: new, or `from` one who was made ready already.
+func _company(one: Array, from: Array = []) -> Array:
+	var pair := _invent(one[4], one[2], one[3]) if from.is_empty() else from
+	if one[3] != "" and one[2] not in HumanModel.SEATS:
+		pair[0].hold = one[3]
+	if one.size() > 5:
+		pair[0].merge(one[5], true)
+	return pair
+
+
+func _take_place(person: Npc, one: Array) -> void:
+	person.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(one[1])), one[0])
+	person.model.play(one[2])
+	person.settle()
+	person.arrive()
+
+
+## Somebody made ready while the town went up, who fits the pose; nothing once they have all come.
+func _spare(with_robot: bool, pose: String) -> Array:
+	for pair: Array in _spares:
+		if pair[1].is_empty() != with_robot and pair[0].get("seated", false) == (pose in HumanModel.SEATS):
+			_spares.erase(pair)
+			return pair
+	return []
+
+
+## True while one of them is left for such a pose.
+func _fits(with_robot: bool, pose: String) -> bool:
+	for pair: Array in _spares:
+		if pair[1].is_empty() != with_robot and pair[0].get("seated", false) == (pose in HumanModel.SEATS):
+			return true
+	return false
+
+
+## A free side for the karakuri of somebody who stays.
+func _find_side(person: Npc) -> void:
+	person.settle()
+	# Only passers-by step aside for it: whoever has a name is looked for where they are known to stand.
+	if not person.partner.visible and person.npc_name == "" and person.rival_id == "":
+		_make_room(person)
+
+
+## True when the player would notice somebody appear or move at once at `at`: it is on the screen or just outside,
+## no farther than `reach`, or next to them. `around` is the room, in metres, that the change takes up.
+func _watched(at: Vector3, reach: float, around: float) -> bool:
+	return peopled and _in_view(at, reach, around) # nothing is watched before the town is shown
+
+
+func _in_view(at: Vector3, reach: float, around: float) -> bool:
+	for body: Node3D in [player, companion]:
+		if body.global_position.distance_to(at) < around:
+			return true
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or camera.global_position.distance_to(at) > reach + around:
+		return false
+	var place := camera.global_transform.affine_inverse() * (at + Vector3.UP)
+	if place.z > around:
+		return false
+	# A margin of 15% of the screen on each side.
+	var half := tan(deg_to_rad(camera.fov) * 0.5) * maxf(-place.z, 0.0) * 1.3 + around
+	var size := get_viewport().get_visible_rect().size
+	return absf(place.y) < half and absf(place.x) < (half - around) * size.x / size.y + around
+
+
+## The people who watch the two robots training.
 func _gather_around(ring: Vector3) -> void:
-	await _start_sparring(ring)
 	for i in 16:
 		var a := TAU * (i + 0.5) / 16
-		# The north and south sides of the ring stay open for whoever duels.
-		if absf(cos(a)) < 0.4:
+		# The north and south sides of the ring stay open for whoever duels, and the circle has gaps.
+		if absf(cos(a)) < 0.4 or i % 5 == 0:
 			continue
 		var out := Vector3(cos(a), 0, sin(a))
 		var at := ring + out * _rng.randf_range(9.7, 10.4)
@@ -253,8 +377,11 @@ func _start_deliveries() -> void:
 			# Few corners on the flat, close together where the bridge rises.
 			var arched := plan.ground_y(Vector2(x - 3.0, road.z)) + plan.ground_y(Vector2(x, road.z)) + plan.ground_y(Vector2(x + 3.0, road.z)) > 0.0
 			if arched or x == road.x or x == road.y:
-				there.append(Vector3(x, plan.ground_y(Vector2(x, road.z)) + 0.02, road.z + LANE))
-				back.append(Vector3(x, plan.ground_y(Vector2(x, road.z)) + 0.02, road.z - LANE))
+				# Wheels roll on the road; the deck of a bridge is drawn a finger over the ramp that carries them.
+				var y := plan.ground_y(Vector2(x, road.z))
+				y += 0.02 if y > 0.0 else 0.0
+				there.append(Vector3(x, y, road.z + LANE))
+				back.append(Vector3(x, y, road.z - LANE))
 			x += 2.0
 		back.reverse()
 		there.append_array(back)
@@ -266,7 +393,7 @@ func _around(rect: Rect2) -> PackedVector3Array:
 	var block := rect.grow(-LANE)
 	var a := block.position
 	var b := block.end
-	return PackedVector3Array([Vector3(a.x, 0.02, a.y), Vector3(b.x, 0.02, a.y), Vector3(b.x, 0.02, b.y), Vector3(a.x, 0.02, b.y)])
+	return PackedVector3Array([Vector3(a.x, 0, a.y), Vector3(b.x, 0, a.y), Vector3(b.x, 0, b.y), Vector3(a.x, 0, b.y)])
 
 
 func _set_riding(loop: PackedVector3Array, cargo: bool, metres: float) -> void:
@@ -277,22 +404,32 @@ func _set_riding(loop: PackedVector3Array, cargo: bool, metres: float) -> void:
 	if not is_inside_tree():
 		return
 	var rider := Cyclist.new()
+	rider.lift = city.lift
 	add_child(rider)
 	rider.setup(look, loop, paint, cargo)
-	rider.start_at(metres)
+	# Somewhere along the way where nobody sees them come out of nowhere.
+	for further in 40:
+		rider.start_at(metres + further * 7.0)
+		if not _watched(rider.global_position, 80.0, 2.0):
+			break
 
 
 func _extra(at: Transform3D, pose: String, with_robot: bool) -> void:
-	var pair := _invent(with_robot, pose)
-	await _aside(_prepare.bind(pair))
+	var pair := _spare(with_robot, pose)
+	if pair.is_empty():
+		pair = _invent(with_robot, pose)
+		await _aside(_prepare.bind(pair))
 	var person := await _arrive(pair)
 	if person == null:
 		return
+	if pose not in Npc.RESTING:
+		at.origin.y = 0.0 if at.origin.y < 0.06 else at.origin.y # on the floor: what is drawn over it is Npc.lift's business
 	person.global_transform = at
 	person.model.play(pose)
 	person.settle()
 	if person.partner and not person.partner.visible:
 		_make_room(person)
+	person.arrive()
 
 
 ## Somebody whose karakuri finds no room on any side takes a step or two to where it does.
@@ -323,33 +460,32 @@ func _invent(with_robot: bool, pose := "", holds := "") -> Array:
 	return [look, Cast.random_robot(_rng, Game.catalog) if with_robot else {}]
 
 
-## Puts somebody whose meshes are ready in the street. Null once the scene is gone.
+## Somebody whose meshes are ready, out of sight until they are given a place and arrive(). Null once the scene is gone.
 func _arrive(pair: Array, route := PackedVector3Array(), start := 0) -> Npc:
 	if not is_inside_tree():
 		return null
 	var person := Npc.new()
 	add_child(person)
+	person.lift = city.lift
 	person.setup("", pair[0])
 	person.room = _room
+	person.watched = _watched
 	person.sight = 48.0
 	if not route.is_empty():
 		person.stroll(route, start)
 	if not pair[1].is_empty():
 		person.bring(pair[1], _any_tint())
-	await Engine.get_main_loop().process_frame
+	person.stand_by()
+	if peopled: # one a frame while the game goes on; all at once before the town is shown
+		await Engine.get_main_loop().process_frame
 	await _on_stage()
 	return person if is_inside_tree() else null
 
 
-func _start_sparring(ring: Vector3) -> void:
-	var families: Array[Dictionary] = [Cast.random_robot(_rng, Game.catalog), Cast.random_robot(_rng, Game.catalog)]
-	for one in families:
-		await _aside(_prepare.bind([HumanModel.DEFAULT_LOOK, one]))
-	if not is_inside_tree():
-		return
+func _start_sparring(ring: Vector3, families: Array[Dictionary]) -> void:
 	var match_ := Sparring.new()
 	add_child(match_)
-	match_.position = ring + Vector3.UP * 0.05
+	match_.position = Vector3(ring.x, CityLayout.RING_FLOOR.y, ring.z)
 	match_.setup(families, [_any_tint(), _any_tint()])
 
 
@@ -415,8 +551,10 @@ func _stand(point: String, display_name: String, look: Dictionary) -> Npc:
 	var npc := Npc.new()
 	add_child(npc)
 	npc.global_transform = city.point(point)
+	npc.lift = city.lift
 	npc.setup(display_name, look)
 	npc.room = _room
+	npc.watched = _watched
 	_people.append(npc)
 	return npc
 

@@ -308,6 +308,16 @@ func _boxed(k: CityMesh, t: Transform3D, w: float, h: float, d: float, col: Colo
 	k.trim_box(t, -w * 0.12, h * 0.12, f - 0.012, w * 0.4, h * 0.035, 0.01, CityMesh.shade(col, -0.35))
 	k.trim_box(t, w * 0.27, h * 0.105, f - 0.012, w * 0.1, h * 0.08, 0.01, Color("f2b33d"))
 	k.trim_box(t, 0, h * 0.86, f, w, h * 0.06, 0.015, CityMesh.shade(col, 0.45))
+	# Print on the sides: a broad stripe, a seal and lines too small to read.
+	for s: float in [-1.0, 1.0]:
+		var side := t * Transform3D(Basis(Vector3.UP, -s * PI / 2), Vector3(s * (w / 2 + 0.002), 0, 0))
+		_print(k, side, -d / 2, d / 2, h * 0.68, h * 0.8, CityMesh.shade(col, -0.35))
+		_print(k, side, -d * 0.2, d * 0.2, h * 0.36, h * 0.6, CREAM)
+		_print(k, side.translated_local(Vector3(0, 0, -0.002)), -d * 0.1, d * 0.1, h * 0.42, h * 0.54, CityMesh.shade(col, -0.35))
+		for i in 3:
+			_print(k, side, -d * 0.36, d * (0.36 - i * 0.1), h * (0.24 - i * 0.07), h * (0.265 - i * 0.07), CityMesh.shade(col, 0.4))
+	for i in 5:
+		_print(k, t, w * (0.36 - i * 0.045), w * (0.375 - i * 0.045 + (i % 2) * 0.012), h * 0.79, h * 0.845, CREAM, f - 0.004)
 	var slot: String = ["head", "torso", "arm_l", "legs"][n % 4]
 	var piece := CityTech.part((n * 3 + 1) % 8, slot)
 	if not piece.is_empty():
@@ -315,6 +325,14 @@ func _boxed(k: CityMesh, t: Transform3D, w: float, h: float, d: float, col: Colo
 		var s := minf(w * 0.66 / size.size.x, h * 0.46 / size.size.y)
 		# Pressed flat against the window of the box.
 		k.add(piece, t * Transform3D(Basis.from_scale(Vector3(s, s, s * 0.14)), Vector3(-size.get_center().x * s, h * 0.33, f - 0.015 - size.end.z * s * 0.14)))
+
+
+## Flat print on a front that looks towards -Z, from `x0` to `x1` and from `y0` to `y1`.
+func _print(k: CityMesh, t: Transform3D, x0: float, x1: float, y0: float, y1: float, col: Color, z := 0.0) -> void:
+	var was := k.kind
+	k.kind = CityMesh.PLAIN
+	k.quad(t * Vector3(x1, y0, z), t * Vector3(x0, y0, z), t * Vector3(x0, y1, z), t * Vector3(x1, y1, z), col)
+	k.kind = was
 
 
 ## Kokoro kept in a lantern of brass and glass.
@@ -333,6 +351,10 @@ func _jar(k: CityMesh, t: Transform3D, s: float, glow: Color) -> void:
 func _spool(k: CityMesh, t: Transform3D, r: float, h: float, thread: Color) -> void:
 	k.cylinder(t, r, r, h * 0.12, 10, Color("d9a06a"))
 	k.cylinder(t.translated_local(Vector3(0, h * 0.12, 0)), r * 0.74, r * 0.74, h * 0.76, 10, thread, false, CityMesh.shade(thread, 0.25))
+	# Turns of thread, and the strip of paper that holds the loose end.
+	for i in 4:
+		k.cylinder(t.translated_local(Vector3(0, h * (0.2 + i * 0.17), 0)), r * 0.765, r * 0.765, h * 0.035, 10, CityMesh.shade(thread, -0.28), false)
+	k.cylinder(t.translated_local(Vector3(0, h * 0.42, 0)), r * 0.775, r * 0.775, h * 0.1, 10, CREAM, false)
 	k.cylinder(t.translated_local(Vector3(0, h * 0.88, 0)), r, r, h * 0.12, 10, Color("e3b07a"))
 
 
@@ -420,7 +442,7 @@ func _taller(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var stage := Vector4(1.74, 4.8, 0.62, 3.05)
 	_shell(k, t, w, h, d, 3.4, panel)
 	_front(k, t, w, 3.4, [bench, stage], panel, CityMesh.PANEL)
-	k.box(t, 0, 0, d / 2, w + 0.14, 0.6, d + 0.14, INK)
+	k.faced_box(t, 0, 0, d / 2, w + 0.14, 0.6, d + 0.14, Color("4b4450"), CityMesh.STONE)
 	for x: float in [-w / 2, -1.55, 1.55, w / 2]:
 		k.box(t, x, 0, -0.05, 0.34, h, 0.4, navy)
 		k.box(t, x, 0, -0.08, 0.42, 0.5, 0.46, INK)
@@ -555,7 +577,7 @@ func _bazar(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var stars := Vector4(1.46, 5.1, 0.5, 3.2)
 	_shell(k, t, w, h, d, 3.4, teal)
 	_front(k, t, w, 3.4, [stock, stars], Color("d8b98a"), CityMesh.PANEL)
-	k.box(t, 0, 0, d / 2, w + 0.14, 0.5, d + 0.14, Color("493d4c"))
+	k.faced_box(t, 0, 0, d / 2, w + 0.14, 0.5, d + 0.14, Color("5d5260"), CityMesh.STONE)
 	for i in int(w / 0.5):
 		k.box(t, -w / 2 + 0.25 + i * 0.5, 4.9, -0.03, 0.14, 2.2, 0.1, CityMesh.shade(teal, 0.22))
 	k.box(t, 0, h - 0.1, d / 2, w + 0.4, 0.35, d + 0.4, CREAM)
@@ -597,6 +619,8 @@ func _stockroom(k: CityMesh, t: Transform3D, o: Vector4) -> void:
 	for i in 5:
 		k.trim_box(t, c - 1.36 + i * 0.68, 0.48, -0.47, 0.2, 0.05, 0.04, BRASS)
 		k.trim_box(t, c - 1.36 + i * 0.68, 0.33, -0.46, 0.16, 0.09, 0.01, CREAM)
+		for q in 2:
+			_print(k, t, c - 1.42 + i * 0.68, c - 1.31 + i * 0.68 - q * 0.04, 0.35 + q * 0.03, 0.362 + q * 0.03, INK, -0.467)
 	k.box(t, c, 0.74, -0.1, 3.62, 0.06, 0.74, OAK)
 	var fronts: Array[String] = ["kitsune", "hanabi", "tsubame", "kamado", "namazu"]
 	for i in 5:
@@ -604,7 +628,12 @@ func _stockroom(k: CityMesh, t: Transform3D, o: Vector4) -> void:
 		k.cylinder(at, 0.17, 0.15, 0.06, 8, INK)
 		k.cylinder(at.translated_local(Vector3(0, 0.06, 0)), 0.05, 0.05, 0.07, 6, STEEL)
 		_show.head(at * Transform3D(Basis(Vector3.UP, 0.35 - i * 0.17), Vector3(0, 0.13, 0.02)), 1.3, fronts[i], glow[i % 4])
-		k.beam(at * Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0, 0.05, -0.23)), Vector3(0.2, 0.11, 0.012), CREAM)
+		var card := at * Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0, 0.05, -0.23))
+		k.beam(card, Vector3(0.2, 0.11, 0.012), CREAM)
+		_print(k, card, -0.1, 0.1, 0.03, 0.055, glow[i % 4].lerp(INK, 0.3), -0.008)
+		_print(k, card, -0.08, 0.03, 0.004, 0.016, INK, -0.008)
+		_print(k, card, -0.08, 0.055, -0.014, -0.006, Color("8d8880"), -0.008)
+		_print(k, card, 0.0, 0.08, -0.042, -0.022, Color("c9402f"), -0.008)
 	# Second row: boxes on a step, with a chest among them.
 	k.box(t, c, 0.8, 0.55, 3.5, 0.5, 0.5, Color("8a5a3c"))
 	k.box(t, c, 1.3, 0.55, 3.56, 0.04, 0.56, OAK)
@@ -672,7 +701,7 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var rose := Color("cdaaa2")
 	var plum := Color("7d3f6d")
 	_shell(k, t, w, h, d, 3.5, rose)
-	k.box(t, 0, 0, d / 2, w + 0.14, 0.6, d + 0.14, CREAM)
+	k.faced_box(t, 0, 0, d / 2, w + 0.14, 0.6, d + 0.14, CREAM, CityMesh.STONE)
 	k.box(t, 0, 3.55, d / 2, w + 0.3, 0.22, d + 0.3, CREAM)
 	k.box(t, 0, h - 0.1, d / 2, w + 0.6, 0.35, d + 0.6, CREAM)
 	for i in 14:
@@ -812,7 +841,7 @@ func _clinic(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var rehab := Vector4(2.55, 5.15, 0.95, 3.05)
 	_shell(k, t, w, h, d, 3.4, white)
 	_front(k, t, w, 3.4, [ward, rehab], white, CityMesh.PANEL)
-	k.box(t, 0, 0, d / 2, w + 0.14, 0.9, d + 0.14, mint)
+	k.faced_box(t, 0, 0, d / 2, w + 0.14, 0.9, d + 0.14, mint, CityMesh.CLAD)
 	k.box(t, 0, 3.4, d / 2, w + 0.3, 0.2, d + 0.3, mint)
 	k.box(t, 0, h - 0.1, d / 2, w + 0.5, 0.4, d + 0.5, mint)
 	k.box(t, 0, h + 0.3, d / 2, w + 0.1, 0.3, d + 0.1, white)

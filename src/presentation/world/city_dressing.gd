@@ -218,6 +218,7 @@ func _inlay(p: Array[Vector2], col: Color) -> void:
 	k.kind = CityMesh.PAVE
 	k.quad(Vector3(p[0].x, 0.066, p[0].y), Vector3(p[1].x, 0.066, p[1].y), Vector3(p[2].x, 0.066, p[2].y), Vector3(p[3].x, 0.066, p[3].y), col)
 	k.kind = CityMesh.PAINT
+	_layout.inlay(PackedVector2Array(p), 0.066) # whoever stands on it is shown on it, not in it
 
 
 ## Sagging cord with small triangles in the colours of the cup.

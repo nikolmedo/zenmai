@@ -22,71 +22,114 @@ const NEIGHBOURS := [
 	["npc_15", "Retired Mail Carrier", "buzz", "2f9fa8", ["Break a karakuri's legs and it loses half its turns."], {"build": "elder", "hair_color": "a9a6b4", "hold": "none"}],
 	["npc_16", "Clockmaking Student", "long", "6b5a9a", ["Run out of winding and you're stuck. Watch the six coils."], {"build": "young"}],
 ]
+## Who flies a kite, and where the wind blows it, in degrees: over open street, clear of fronts, wires and trees.
+const KITE_FLYER := "npc_13"
+const KITE_WIND := 215.0
 
 
 ## People who keep the quieter streets company: where, which way they face in degrees, pose, what they hold
-## ("" leaves it to chance), whether a karakuri stands to their right and, if
-## need be, what they wear. Each spot is clear of props, doors,
-## the points of the story and the lines strollers follow.
+## ("" leaves it to chance), whether a karakuri stands to their right and, if need be, what they wear.
+## On the ground the height is 0, that of the floor: Npc.lift shows them on the paving. Each spot is clear of props,
+## doors, the points of the story and the lines strollers follow.
 const COMPANY: Array = [
 	# The lane, east and west of the canal.
-	[Vector3(39.55, 0.05, -30.42), 102, "talk", "", false], [Vector3(38.45, 0.05, -30.18), 282, "idle", "bag", true],
-	[Vector3(-31.45, 0.05, -30.42), 102, "talk", "cup", false], [Vector3(-32.55, 0.05, -30.18), 282, "talk", "", true],
+	[Vector3(39.55, 0.0, -30.42), 102, "talk", "", false], [Vector3(38.45, 0.0, -30.18), 282, "idle", "bag", true],
+	[Vector3(-31.45, 0.0, -30.42), 102, "talk", "cup", false], [Vector3(-32.55, 0.0, -30.18), 282, "talk", "", true],
 	# Middle road: before the bridge and its west half.
-	[Vector3(-12.55, 0.05, 6.68), 258, "idle", "phone", false], [Vector3(-11.45, 0.05, 6.92), 78, "idle", "", true],
-	[Vector3(-38.95, 0.05, 5.28), 102, "talk", "", false], [Vector3(-40.05, 0.05, 5.52), 282, "idle", "cup", true],
-	[Vector3(-79.55, 0.05, 5.68), 258, "talk", "", false], [Vector3(-78.45, 0.05, 5.92), 18, "idle", "phone", true],
+	[Vector3(-12.55, 0.0, 6.68), 258, "idle", "phone", false], [Vector3(-11.45, 0.0, 6.92), 78, "idle", "", true],
+	[Vector3(-38.95, 0.0, 5.28), 102, "talk", "", false], [Vector3(-40.05, 0.0, 5.52), 282, "idle", "cup", true],
+	[Vector3(-79.55, 0.0, 5.68), 258, "talk", "", false], [Vector3(-78.45, 0.0, 5.92), 18, "idle", "phone", true],
 	# The avenue, south and north.
-	[Vector3(-54.52, 0.05, -10.55), 192, "idle", "bag", false], [Vector3(-54.28, 0.05, -9.45), 12, "talk", "", true],
-	[Vector3(-54.92, 0.05, 37.55), 348, "talk", "", false], [Vector3(-54.68, 0.05, 36.45), 198, "idle", "none", true],
-	[Vector3(-54.52, 0.05, -28.05), 192, "idle", "phone", false], [Vector3(-54.28, 0.05, -26.95), 342, "idle", "", true],
+	[Vector3(-54.52, 0.0, -10.55), 192, "idle", "bag", false], [Vector3(-54.28, 0.0, -9.45), 12, "talk", "", true],
+	[Vector3(-54.92, 0.0, 37.55), 348, "talk", "", false], [Vector3(-54.68, 0.0, 36.45), 198, "idle", "none", true],
+	[Vector3(-54.52, 0.0, -28.05), 192, "idle", "phone", false], [Vector3(-54.28, 0.0, -26.95), 342, "idle", "", true],
 	# North road.
-	[Vector3(-1.55, 0.05, -61.12), 258, "talk", "", false], [Vector3(-0.45, 0.05, -60.88), 78, "idle", "cup", true],
-	[Vector3(34.1, 0.05, -60.72), 102, "talk", "bag", false], [Vector3(33.0, 0.05, -60.48), 282, "talk", "", true],
-	[Vector3(-41.45, 0.05, -71.98), 60, "idle", "phone", true], [Vector3(-42.55, 0.05, -72.21), 258, "talk", "", false],
+	[Vector3(-1.55, 0.0, -61.12), 258, "talk", "", false], [Vector3(-0.45, 0.0, -60.88), 78, "idle", "cup", true],
+	[Vector3(34.1, 0.0, -60.72), 102, "talk", "bag", false], [Vector3(33.0, 0.0, -60.48), 282, "talk", "", true],
+	[Vector3(-41.45, 0.0, -71.98), 60, "idle", "phone", true], [Vector3(-42.55, 0.0, -72.21), 258, "talk", "", false],
 	# West road.
-	[Vector3(-107.12, 0.05, 37.55), 348, "talk", "none", false], [Vector3(-106.88, 0.05, 36.45), 198, "idle", "", true],
-	[Vector3(-117.72, 0.05, -32.55), 192, "idle", "cup", false], [Vector3(-117.48, 0.05, -31.45), 12, "idle", "none", true],
+	[Vector3(-107.12, 0.0, 37.55), 348, "talk", "none", false], [Vector3(-106.88, 0.0, 36.45), 198, "idle", "", true],
+	[Vector3(-117.72, 0.0, -32.55), 192, "idle", "cup", false], [Vector3(-117.48, 0.0, -31.45), 12, "idle", "none", true],
 	[Vector3(-105.0 - HumanModel.LEAN, 0.05, 48.5), 90, "lean", "none", false],
 	# East quay.
-	[Vector3(21.45, 0.05, 81.82), 282, "idle", "cup", true], [Vector3(22.56, 0.05, 81.98), 82, "talk", "", false],
+	[Vector3(21.45, 0.0, 81.82), 282, "idle", "cup", true], [Vector3(22.56, 0.0, 81.98), 82, "talk", "", false],
 	# On the bridge at the mouth of the canal, and where the promenade leaves the square.
-	[Vector3(0.0, 1.07, 85.5), 180, "talk", "none", false], [Vector3(0.0, 1.07, 86.62), 0, "idle", "bag", false],
-	[Vector3(-7.75, 0.05, 30.5), 180, "idle", "cup", true], [Vector3(-7.75, 0.05, 31.62), 0, "talk", "", false],
+	[Vector3(0.0, 1.061, 85.5), 180, "talk", "none", false], [Vector3(0.0, 1.044, 86.62), 0, "idle", "bag", false],
+	[Vector3(-7.75, 0.0, 30.5), 180, "idle", "cup", true], [Vector3(-7.75, 0.0, 31.62), 0, "talk", "", false],
 	# On the kerb by the long sides of the stadium, waiting for the gates.
-	[Vector3(107.75, 0.05, -36.5), 0, "talk", "", false], [Vector3(107.75, 0.05, -37.62), 180, "idle", "bag", true],
-	[Vector3(60.25, 0.05, -30.75), 0, "idle", "phone", true], [Vector3(60.25, 0.05, -31.87), 180, "talk", "none", false],
+	[Vector3(107.75, 0.0, -36.5), 0, "talk", "", false], [Vector3(107.75, 0.0, -37.62), 180, "idle", "bag", true],
+	[Vector3(60.25, 0.0, -30.75), 0, "idle", "phone", true], [Vector3(60.25, 0.0, -31.87), 180, "talk", "none", false],
 	# Before the shrine, the lighthouse and the window of the bazaar.
 	[Vector3(14.95, 12.0, -108.12), 258, "talk", "", false], [Vector3(16.05, 12.0, -107.88), 78, "idle", "none", true],
-	[Vector3(104.9, 0.05, 101.98), 258, "talk", "none", false], [Vector3(106.0, 0.05, 102.22), 78, "idle", "phone", true],
-	[Vector3(107.62, 0.05, 97.55), 12, "wave", "", true],
-	[Vector3(92.0, 0.05, 104.0), 180, "talk", "", false], [Vector3(92.0, 0.05, 105.12), 0, "idle", "phone", true],
-	[Vector3(31.8, 0.05, 27.88), 102, "talk", "", false], [Vector3(30.7, 0.05, 28.12), 312, "idle", "bag", true],
+	[Vector3(105.5, 0.0, 101.08), 258, "talk", "none", false], [Vector3(106.6, 0.0, 101.32), 78, "idle", "phone", true],
+	[Vector3(107.62, 0.0, 97.55), 12, "wave", "", true],
+	[Vector3(92.0, 0.0, 104.0), 180, "talk", "", false], [Vector3(92.0, 0.0, 105.12), 0, "idle", "phone", true],
+	[Vector3(31.8, 0.0, 27.88), 102, "talk", "", false], [Vector3(30.7, 0.0, 28.12), 312, "idle", "bag", true],
 	# Yards behind the houses: the washing by the canal, a flower bed, a crate and the back lot. Somebody has
 	# dropped by at each.
-	[Vector3(-14.7, 0.05, 53.9), 320, "talk", "none", false], [Vector3(-14.7, 0.05, 52.78), 180, "idle", "", true],
-	[Vector3(-41.85, 0.05, 51.9), 150, "talk", "none", false], [Vector3(-41.85, 0.05, 53.02), 0, "idle", "cup", true],
-	[Vector3(-77.3, 0.05, 52.4), 110, "idle", "none", false], [Vector3(-78.4, 0.05, 52.59), 280, "talk", "", true],
-	[Vector3(-83.5, 0.05, 43.0), 270, "talk", "cup", false], [Vector3(-82.38, 0.05, 43.0), 90, "idle", "", true],
+	[Vector3(-14.7, 0.0, 53.9), 320, "talk", "none", false], [Vector3(-14.7, 0.0, 52.78), 180, "idle", "", true],
+	[Vector3(-41.85, 0.0, 51.9), 150, "talk", "none", false], [Vector3(-41.85, 0.0, 53.02), 0, "idle", "cup", true],
+	[Vector3(-77.3, 0.0, 52.4), 110, "idle", "none", false], [Vector3(-78.4, 0.0, 52.59), 280, "talk", "", true],
+	[Vector3(-83.5, 0.0, 43.0), 270, "talk", "cup", false], [Vector3(-82.38, 0.0, 43.0), 90, "idle", "", true],
 	# On the way up to the shrine (no karakuri on the steps: it would stand a tread too high or too low), on the
 	# deck of the cable car behind its barrier and on the west pier.
 	[Vector3(21.9, 3.2, -82.2), 120, "idle", "none", false], [Vector3(20.78, 3.2, -82.2), 240, "talk", "none", false],
-	[Vector3(18.3, 8.1, -92.0), 270, "talk", "", false], [Vector3(19.42, 8.1, -92.0), 90, "idle", "bag", false],
+	[Vector3(18.3, 8.2, -92.0), 270, "talk", "", false], [Vector3(19.42, 8.2, -92.0), 90, "idle", "bag", false],
 	[Vector3(92.6, 5.85, 70.7), 300, "idle", "none", false, {"top": "uniform", "hat": "cap"}],
-	[Vector3(-77.2, 0.1, 104.5), 320, "idle", "none", false], [Vector3(-77.2, 0.1, 103.38), 180, "talk", "", true],
+	[Vector3(-77.2, 0.06, 104.5), 320, "idle", "none", false], [Vector3(-77.2, 0.06, 103.38), 180, "talk", "", true],
 	# Outer roads: north, west, beside the stadium and before the station.
-	[Vector3(-34.0, 0.05, -59.95), 60, "idle", "cup", true], [Vector3(-81.0, 0.05, -59.25), 210, "talk", "", true],
-	[Vector3(75.5, 0.05, -57.5), 330, "talk", "", true], [Vector3(-117.4, 0.05, -19.0), 270, "idle", "phone", true],
-	[Vector3(-106.2, 0.05, 54.6), 30, "wave", "none", false], [Vector3(104.95, 0.05, -42.5), 300, "talk", "", true],
-	[Vector3(63.0, 0.05, -54.0), 100, "idle", "bag", false], [Vector3(79.6, 0.05, 51.3), 150, "idle", "bag", false],
+	[Vector3(-34.0, 0.0, -59.95), 60, "idle", "cup", true], [Vector3(-81.0, 0.0, -59.25), 210, "talk", "", true],
+	[Vector3(75.5, 0.0, -57.5), 330, "talk", "", true], [Vector3(-117.4, 0.0, -19.0), 270, "idle", "phone", true],
+	[Vector3(-106.2, 0.0, 54.6), 30, "wave", "none", false], [Vector3(104.95, 0.0, -42.5), 300, "talk", "", true],
+	[Vector3(63.0, 0.0, -54.0), 100, "idle", "bag", false], [Vector3(79.6, 0.0, 51.3), 150, "idle", "bag", false],
 	# Both long sides of the stadium, south of the duellists' doors, and the end of the east pier.
-	[Vector3(61.5, 0.05, -27.2), 192, "talk", "", false], [Vector3(61.7, 0.05, -26.1), 12, "idle", "cup", true],
-	[Vector3(106.5, 0.05, -27.2), 192, "idle", "phone", true], [Vector3(106.3, 0.05, -26.1), 12, "talk", "", false],
-	[Vector3(-29.4, 0.05, 108.0), 270, "idle", "none", true],
+	[Vector3(61.5, 0.0, -27.2), 192, "talk", "", false], [Vector3(61.7, 0.0, -26.1), 12, "idle", "cup", true],
+	[Vector3(106.5, 0.0, -27.2), 192, "idle", "phone", true], [Vector3(106.3, 0.0, -26.1), 12, "talk", "", false],
+	[Vector3(-29.4, 0.06, 108.0), 270, "idle", "none", true],
+	# One at a time between the groups, so that no stretch of a street is empty.
+	# Along the quay.
+	[Vector3(-85.5, 0.0, 90.5), 176, "idle", "none", true], [Vector3(-44.5, 0.0, 86.0), 190, "idle", "cup", false],
+	[Vector3(53.0, 0.0, 80.0), 164, "talk", "", true], [Vector3(108.5, 0.0, 86.0), 82, "idle", "none", true],
+	[Vector3(-32.4, 0.06, 111.0), 172, "idle", "none", false],
+	[Vector3(-109.0, 0.0, 86.0), 285, "idle", "phone", false], [Vector3(-98.5, 0.0, 90.5), 172, "talk", "phone", true],
+	[Vector3(-61.0, 0.0, 77.0), 203, "talk", "phone", true], [Vector3(-34.0, 0.0, 77.0), 163, "idle", "phone", false],
+	[Vector3(-23.5, 0.0, 86.0), 352, "talk", "cup", true], [Vector3(27.5, 0.0, 78.5), 211, "idle", "bag", false],
+	[Vector3(69.5, 0.0, 78.5), 200, "idle", "phone", false],
+	# West road.
+	[Vector3(-118.51, 0.05, -43.0), 270, "lean", "none", false], [Vector3(-118.0, 0.0, -7.0), 247, "idle", "bag", false],
+	[Vector3(-118.0, 0.0, 26.0), 260, "idle", "bag", false], [Vector3(-118.0, 0.0, 41.0), 300, "idle", "", false],
+	[Vector3(-118.0, 0.0, 56.0), 239, "idle", "none", false], [Vector3(-106.0, 0.0, 6.5), 61, "idle", "bag", true],
+	# North road, a few steps between one and the next.
+	[Vector3(-38.5, 0.05, -57.81), 0, "lean", "none", false], [Vector3(14.0, 0.0, -71.5), 186, "idle", "phone", false],
+	[Vector3(-118.0, 0.0, -58.0), 299, "idle", "", true], [Vector3(-116.5, 0.0, -71.5), 207, "idle", "bag", false],
+	[Vector3(-89.5, 0.05, -72.51), 180, "lean", "none", false], [Vector3(-77.0, 0.0, -71.5), 208, "idle", "none", true],
+	[Vector3(-68.5, 0.0, -56.5), 272, "idle", "cup", false], [Vector3(-53.5, 0.0, -59.5), 62, "idle", "phone", false],
+	[Vector3(-11.5, 0.0, -71.5), 194, "talk", "", true], [Vector3(2.0, 0.0, -61.0), 21, "idle", "bag", false],
+	[Vector3(50.0, 0.0, -59.5), 278, "talk", "phone", true], [Vector3(69.5, 0.0, -71.5), 198, "idle", "cup", false],
+	[Vector3(89.0, 0.0, -58.0), 8, "talk", "cup", true], [Vector3(117.5, 0.0, -65.5), 15, "talk", "", true],
+	# The lane and the main road by the canal.
+	[Vector3(24.5, 0.0, -31.0), 40, "idle", "bag", false], [Vector3(-6.0, 1.32, 3.5), 170, "idle", "none", false],
+	[Vector3(-4.0, 0.0, -34.0), 23, "idle", "cup", true], [Vector3(20.0, 0.0, -31.0), 154, "idle", "", false],
+	[Vector3(39.5, 0.0, 5.0), 357, "idle", "", false],
+	# The streets east of the lane and down to the station.
+	[Vector3(63.5, 0.0, -43.0), 75, "idle", "", true],
+	[Vector3(50.0, 0.0, -46.0), 300, "idle", "bag", false], [Vector3(50.0, 0.0, -8.5), 295, "idle", "cup", false],
+	[Vector3(65.84, 0.05, 30.5), 270, "lean", "none", false], [Vector3(66.21, 0.05, 62.0), 270, "lean", "none", false],
+	[Vector3(66.5, 0.0, 42.5), 301, "talk", "none", true],
+	# The avenue and the streets by the park.
+	[Vector3(-88.0, 0.0, 27.4), 12, "idle", "bag", false],
+	[Vector3(-52.0, 0.0, -5.5), 200, "idle", "phone", false],
+	[Vector3(-92.5, 0.0, 5.0), 335, "talk", "cup", true], [Vector3(-70.0, 0.0, 6.5), 24, "idle", "bag", false],
+	[Vector3(-68.5, 0.0, -44.5), 240, "idle", "cup", false], [Vector3(-67.0, 0.0, 41.0), 266, "talk", "phone", false],
+	[Vector3(-55.0, 0.0, -40.0), 74, "idle", "cup", false], [Vector3(-54.22, 0.05, 24.5), 90, "lean", "none", false],
+	[Vector3(-53.5, 0.0, 6.5), 337, "idle", "", false], [Vector3(-52.0, 0.05, 61.66), 0, "lean", "none", false],
+	# East road.
+	[Vector3(104.0, 0.05, 51.77), 180, "lean", "none", false], [Vector3(104.0, 0.0, 60.5), 270, "talk", "phone", true],
+	[Vector3(117.5, 0.0, 47.0), 116, "idle", "", false],
 ]
 
 ## Loop along the lane for a couple of strollers, on the side the groups leave free.
-const LANE_WALK: PackedVector3Array = [Vector3(3, 0.05, -32.3), Vector3(26, 0.05, -32.3), Vector3(49, 0.05, -32.3), Vector3(49, 0.05, -33.3), Vector3(26, 0.05, -33.3), Vector3(3, 0.05, -33.3)]
+const LANE_WALK: PackedVector3Array = [Vector3(3, 0.0, -32.3), Vector3(26, 0.0, -32.3), Vector3(49, 0.0, -32.3), Vector3(49, 0.0, -33.3), Vector3(26, 0.0, -33.3), Vector3(3, 0.0, -33.3)]
 
 
 static func look_for(host: Dictionary, catalog: Catalog) -> Dictionary:

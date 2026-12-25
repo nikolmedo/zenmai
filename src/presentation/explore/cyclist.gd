@@ -31,6 +31,9 @@ var _shaded := false
 var _inked := true
 var _cargo := false
 var _body_shape: CollisionShape3D
+## Tells how far over the floor the ground is drawn under a point: `lift.call(point, standing still)`. See CityBuilder.lift().
+var lift := Callable()
+var _raised := 0.0 ## how far it rides over its route, where that crosses paving
 
 
 ## Builds the meshes ahead of time. Safe on a worker thread.
@@ -156,7 +159,9 @@ func _place(delta: float) -> void:
 	if not _cargo:
 		_lean = lerpf(_lean, clampf(atan(_pace * turning / 9.8), -0.4, 0.4), 1.0 - exp(-delta * 5.0))
 	var slope := atan2(ahead.y, Vector2(ahead.x, ahead.z).length())
-	position = here
+	if lift.is_valid():
+		_raised = lerpf(_raised, lift.call(here, false), 1.0 - exp(-delta * 12.0))
+	position = here + Vector3.UP * _raised
 	rotation = Vector3(slope, _heading, _lean)
 	var step := _pace * delta
 	_along = fposmod(_along + step, length)

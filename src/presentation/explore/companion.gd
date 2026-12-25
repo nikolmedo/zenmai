@@ -16,6 +16,8 @@ var _player_up := false
 var room := Callable()
 ## Tells whether a round body of a girth would touch street kit at a point: `kit.call(point, girth)`.
 var kit := Callable()
+## Tells how far over the floor the ground is drawn under a point: `lift.call(point, standing still)`. See CityBuilder.lift().
+var lift := Callable()
 
 ## Where it may be set down beside the player, best first: at their right, their left, then behind them.
 const SIDES: Array[Vector3] = [Vector3(1.35, 0, -0.5), Vector3(-1.35, 0, -0.5), Vector3(0.9, 0, 0.9), Vector3(-0.9, 0, 0.9), Vector3(0, 0, 1.2)]
@@ -138,6 +140,8 @@ func _find_ground(weight: float) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
 	if hit:
 		_ground = lerpf(_ground, hit.position.y, weight)
+	if lift.is_valid(): # shown on the paving, which is drawn a kerb over the floor it stands on
+		model.position.y = lerpf(model.position.y, lift.call(Vector3(global_position.x, _ground, global_position.z), _speed.length() < 0.2), weight)
 
 
 func _hop(delta: float) -> void:
