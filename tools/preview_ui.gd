@@ -297,7 +297,7 @@ func _neighbours() -> void:
 	for person: Node3D in street._people.filter(func(npc: Node3D) -> bool: return npc.npc_name != "" and npc.rival_id == "" and npc not in street._hosts.values()):
 		var front: Vector3 = person.global_position - person.model.global_basis.z.normalized() * 1.7
 		street.player.place(Transform3D(Basis.looking_at(person.global_position - front), front + person.model.global_basis.x.normalized() * 0.9))
-		person.face(front)
+		person.face(front, true)
 		street.say([[person.npc_name, person.lines[0]]])
 		await create_timer(3.5).timeout
 		await RenderingServer.frame_post_draw

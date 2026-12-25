@@ -28,6 +28,15 @@ const PARK := Rect2(-100, -60, 34, 40)
 const LANE := Rect2(-56, -34, 108, 4)
 const ARCADES: Array[Rect2] = [Rect2(-106, 26, 42, 8), Rect2(-56, 26, 44, 8)]
 const STATION := Rect2(80, 52, 24, 22)
+## The five shops round the plaza.
+const SHOPS: Array[String] = ["workshop", "bazaar", "boutique", "clinic", "ramen"]
+## What other quarters have of their own: a lot near each of these places is given over to it. A spare-parts
+## stall on the west street, fitters on the quay, a tuning pit north of the plaza and a tailor on the east street,
+## between the cable car and the lighthouse.
+const BRANCHES := {"tinker": Vector2(-84.0, 7.0), "drydock": Vector2(-35.2, 73.0), "pit": Vector2(49.0, -25.0), "tailor": Vector2(119.0, 61.1)}
+## How deep behind its front each of them stands open to the street: nothing of the building hides what is in there.
+const KEEPER_IN := 1.25 ## metres behind the front line of a branch where its keeper stands
+const OPEN_DEPTH := {"tinker": 3.2, "drydock": 5.0, "pit": 4.2, "tailor": 3.2}
 ## Low roofs along this line leave the stadium in sight from the plaza.
 const SIGHT: Array[Vector2] = [Vector2(56, -90), Vector2(56, -34), Vector2(58.5, -20), Vector2(64, -9), Vector2(69.5, 2), Vector2(72, 16), Vector2(72, 80)]
 const STADIUM := Vector3(84, 0, -33)
@@ -63,6 +72,11 @@ class Lot:
 	var depth: float
 	var floors: int
 	var kind: String
+	var was := "" ## what it was laid out as, when a branch took it over: the street outside is dressed as for that
+
+	## The kind the street outside is dressed for.
+	func dressed_as() -> String:
+		return was if was != "" else kind
 
 	func center() -> Vector2:
 		return front - facing * depth * 0.5
@@ -108,6 +122,7 @@ func _init() -> void:
 	_bridge(30, 5, 1.7, "steel")
 	_bridge(84, 7, 1.3, "stone")
 	_place_lots()
+	_place_branches()
 	_place_points()
 	_place_walks()
 	_index()
@@ -281,6 +296,24 @@ static func _fill(grid: Dictionary, box: Rect2, item: Variant) -> void:
 			if not grid.has(key):
 				grid[key] = []
 			grid[key].append(item)
+
+
+## Whether a lot of this kind is one of the shops or their branches, built by CityShops.
+static func is_shop(kind: String) -> bool:
+	return kind in SHOPS or BRANCHES.has(kind)
+
+
+## Every lot was laid out before the branches were thought of, and the dice of the town depend on that order: a
+## branch takes the store or warehouse that already stands nearest its place, and keeps its ground.
+func _place_branches() -> void:
+	for id: String in BRANCHES:
+		var best: Lot = null
+		for lot in lots:
+			# A shop takes the place of a shop or a shed, or of the very house it is aimed at: the east has only houses.
+			if (lot.kind in ["store", "warehouse"] or lot.front.distance_to(BRANCHES[id]) < 2.0) and (best == null or lot.front.distance_to(BRANCHES[id]) < best.front.distance_to(BRANCHES[id])):
+				best = lot
+		best.was = best.kind
+		best.kind = id
 
 
 func lot_of(kind: String) -> Lot:
@@ -464,9 +497,13 @@ func _point(id: String, p: Vector2, facing: Vector2) -> void:
 
 
 func _place_points() -> void:
-	for id: String in ["workshop", "bazaar", "boutique", "clinic", "ramen"]:
+	for id: String in SHOPS + BRANCHES.keys():
 		var lot := lot_of(id)
-		_point(id, lot.front + lot.facing * (3.4 if id == "ramen" else 2.6), lot.facing)
+		# A branch is called at across its counter, so its place is nearer the front than a plaza shop's.
+		_point(id, lot.front + lot.facing * (3.4 if id == "ramen" else 1.5 if BRANCHES.has(id) else 2.6), lot.facing)
+		# Whoever keeps a branch stands inside its open front, behind the counter.
+		if BRANCHES.has(id):
+			_point(id + "_counter", lot.front - lot.facing * KEEPER_IN, lot.facing)
 	_point("spawn", SPAWN, Vector2(LIGHTHOUSE.x - SPAWN.x, LIGHTHOUSE.z - SPAWN.y).normalized())
 	_point("plaza", Vector2(38, 51.5), Vector2(0, -1))
 	_point("stadium", Vector2(STADIUM.x, -7), Vector2(0, 1))

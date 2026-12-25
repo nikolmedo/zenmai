@@ -192,13 +192,81 @@ static func _pier(city: CityBuilder, layout: CityLayout, far: CityMesh, t: Trans
 		k.contact(Vector3(p.x, 0.09, p.y), 2.4, 0.7)
 		# Plate of the line on both faces: teal field, amber stripe, wave.
 		for way: float in [0.0, PI]:
-			var plate := base * Transform3D(Basis(Vector3.UP, way), Vector3(0, 2.1, -0.66))
+			var plate := base * Transform3D(Basis(Vector3.UP, way), Vector3(0, 2.1, 0)).translated_local(Vector3(0, 0, -0.66))
 			trim.box(plate, 0, 0, 0, 0.9, 0.62, 0.05, TEAL)
 			trim.box(plate, 0, 0.08, -0.03, 0.9, 0.08, 0.02, AMBER)
 			for n in 4:
 				trim.strut(plate * Vector3(0.3 - n * 0.15, 0.32 + (n % 2) * 0.12, -0.035), plate * Vector3(0.15 - n * 0.15, 0.32 + ((n + 1) % 2) * 0.12, -0.035), 0.05, 0.02, CREAM, plate.basis.z)
+		_pier_foot(k, trim, base, foot, piers.size())
 		city.solid_box(Vector3(p.x, 4.2, p.y), Vector3(1.6, 8.4, 1.3), t.basis)
 	return true
+
+
+## Bars of the stencilled figures, one bit each: top, upper right, lower right, foot, lower left, upper left, middle.
+const FIGURES: Array[int] = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F]
+
+
+## What is seen of a pier from the pavement: slanted warning marks on its bands, a splayed course where the shaft
+## meets the plinth, the hatch of the cables with its conduit, and the number of the pier. Nothing stands more than
+## 5 cm proud of the shaft, which is where its solid box ends.
+static func _pier_foot(k: CityMesh, trim: CityMesh, base: Transform3D, top: float, number: int) -> void:
+	var dark := Color("3a3c42")
+	var steel := Color("8b9094")
+	for side in 4:
+		var f := base * Transform3D(Basis(Vector3.UP, side * PI / 2), Vector3.ZERO)
+		var half := 0.6 if side % 2 else 0.75
+		var out := 0.75 if side % 2 else 0.6
+		var marks := 3 if side % 2 else 4
+		for band in 3:
+			var y := 0.7 + band * 0.36
+			for n in marks:
+				var x := (n - (marks - 1) * 0.5) * 0.38
+				trim.quad(f * Vector3(x + 0.14, y, -out - 0.025), f * Vector3(x - 0.02, y, -out - 0.025), f * Vector3(x - 0.14, y + 0.18, -out - 0.025), f * Vector3(x + 0.02, y + 0.18, -out - 0.025), dark)
+		trim.kind = CityMesh.STONE
+		trim.quad(f * Vector3(half + 0.05, 0.5, -out - 0.05), f * Vector3(-half - 0.05, 0.5, -out - 0.05), f * Vector3(-half, 0.63, -out), f * Vector3(half, 0.63, -out), CityMesh.shade(CONCRETE, 0.12))
+		trim.kind = CityMesh.PAINT
+		# Rust and rain run off the edge of the plinth.
+		var wet := out + 0.305
+		k.drip(f * Vector3(0.5, 0.1, -wet), f * Vector3(-0.3, 0.1, -wet), f * Vector3(-0.3, 0.5, -wet), f * Vector3(0.5, 0.5, -wet), 0.7)
+		if side % 2 == 0:
+			_pier_number(trim, f.translated_local(Vector3(0, 1.7, -out)), number)
+	# Hatch and conduit on the side away from the rain pipe.
+	var h := base * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-0.75, 0, 0))
+	trim.trim_box(h, 0.16, 1.78, -0.015, 0.5, 0.66, 0.03, steel)
+	CityLandmarks._plate(trim, h, -0.03, 0.35, 1.84, 2.38, -0.034, CityMesh.shade(steel, 0.2), CityMesh.PAINT)
+	for n in 4:
+		var x := -0.06 if n % 2 else 0.38
+		var y := 1.81 if n < 2 else 2.41
+		CityLandmarks._plate(trim, h, x - 0.016, x + 0.016, y - 0.016, y + 0.016, -0.035, dark)
+	for n in 3:
+		CityLandmarks._plate(trim, h, 0.04, 0.28, 1.92 + n * 0.06, 1.945 + n * 0.06, -0.038, dark)
+	CityLandmarks._plate(trim, h, 0.0, 0.03, 2.14, 2.26, -0.038, dark)
+	trim.trim_box(h, -0.36, 0.5, -0.0225, 0.05, top - 0.5, 0.045, Color("75797c"))
+	trim.trim_box(h, -0.21, 2.1, -0.02, 0.25, 0.04, 0.04, Color("75797c"))
+	for y: float in [1.3, 2.7]:
+		trim.trim_box(h, -0.36, y, -0.025, 0.13, 0.05, 0.05, dark)
+	k.drip(h * Vector3(0.4, 1.0, -0.03), h * Vector3(-0.08, 1.0, -0.03), h * Vector3(-0.08, 1.78, -0.03), h * Vector3(0.4, 1.78, -0.03), 0.8)
+
+
+## Cast plate with the number of the pier in stencil bars. `f` stands at the middle of its lower edge.
+static func _pier_number(trim: CityMesh, f: Transform3D, number: int) -> void:
+	trim.trim_box(f, 0, 0, -0.012, 0.46, 0.32, 0.024, Color("5b5f63"))
+	CityLandmarks._plate(trim, f, -0.2, 0.2, 0.03, 0.29, -0.028, CREAM)
+	for place in 2:
+		var figure: int = FIGURES[(number / 10 if place == 0 else number) % 10]
+		var x := 0.085 if place == 0 else -0.085
+		for bar in 7:
+			if figure & (1 << bar) == 0:
+				continue
+			var w := 0.05
+			var low := 0.0
+			if bar in [0, 3, 6]:
+				low = {0: 0.234, 3: 0.06, 6: 0.147}[bar]
+				CityLandmarks._plate(trim, f, x - w, x + w, low, low + 0.026, -0.031, Color("3a3c42"))
+			else:
+				var edge := x - w if bar < 3 else x + w
+				low = 0.166 if bar in [1, 5] else 0.079
+				CityLandmarks._plate(trim, f, edge - 0.014, edge + 0.014, low, low + 0.075, -0.031, Color("3a3c42"))
 
 
 ## Outline of a car from the beam slot up to the middle of the roof, on the +X side: the body hangs

@@ -18,6 +18,10 @@ func _init(layout: CityLayout, city: CityBuilder) -> void:
 	_city = city
 
 
+const COUNTER_H := 1.3 ## the counter of an open shop: seen and spoken over, and a hand higher than a jump
+const COUNTER_D := 0.7
+const KEEPER_ROOM := 1.1 ## half the width of the place its keeper has behind it
+
 func build(drawn: Array[CityMesh]) -> void:
 	_city.solid_box(Vector3(0, -1, 6), Vector3(260, 2, 172))
 	var p := CityLayout.PROMONTORY
@@ -27,6 +31,17 @@ func build(drawn: Array[CityMesh]) -> void:
 	for lot in _layout.lots:
 		var c := lot.center()
 		var h := CityBuildings.GROUND_H + (lot.floors - 1) * CityBuildings.FLOOR_H + 2.0
+		if CityLayout.BRANCHES.has(lot.kind):
+			# An open room is seen into, not walked into: its counter stops the feet, and the keeper has a place
+			# of their own behind it. All the rest of the lot is as solid as any other.
+			var t := lot.transform()
+			var open: float = CityLayout.OPEN_DEPTH[lot.kind]
+			var aside := lot.width * 0.5 - KEEPER_ROOM
+			_city.solid_box(t * Vector3(0, h / 2, (open + lot.depth) / 2), Vector3(lot.width, h, lot.depth - open), t.basis)
+			_city.solid_box(t * Vector3(0, COUNTER_H / 2, COUNTER_D / 2), Vector3(lot.width, COUNTER_H, COUNTER_D), t.basis)
+			for side: float in [-1.0, 1.0]:
+				_city.solid_box(t * Vector3(side * (KEEPER_ROOM + aside / 2), h / 2, open / 2), Vector3(aside, h, open), t.basis)
+			continue
 		_city.solid_box(Vector3(c.x, h / 2, c.y), Vector3(lot.width, h, lot.depth), lot.transform().basis)
 		if lot.kind == "store":
 			_city.solid_box(lot.transform() * Vector3(0, 2.68, -0.7), Vector3(lot.width - 0.3, 0.75, 1.4), lot.transform().basis)
@@ -66,7 +81,8 @@ func measure_fronts(drawn: Array) -> void:
 						seen[square] = 1
 					if not fronts.size() in by_square[square]:
 						by_square[square].append(fronts.size())
-			fronts.append({"at": t, "back": t.affine_inverse(), "half": half, "proud": proud, "open": lot.kind in ["workshop", "bazaar", "boutique", "clinic"]})
+			fronts.append({"at": t, "back": t.affine_inverse(), "half": half, "proud": proud, "open": CityLayout.is_shop(lot.kind) and lot.kind != "ramen",
+				"low": CityLayout.BRANCHES.has(lot.kind)})
 	for k in drawn:
 		for mesh: CityMesh in [k, k.fine_mesh]:
 			if mesh == null:
@@ -123,7 +139,9 @@ func _front_kit() -> void:
 				continue
 			if proud[from] > 0.0:
 				var deep := proud[from] + 0.3
-				_city.solid_box(t * Vector3((from + i) * STEP * 0.5 - half, 1.2, 0.3 - deep * 0.5), Vector3((i - from) * STEP, 2.4, deep), t.basis)
+				# What stands proud of an open room is its counter: it is seen and spoken over.
+				var tall := COUNTER_H if front.low else 2.4
+				_city.solid_box(t * Vector3((from + i) * STEP * 0.5 - half, tall / 2, 0.3 - deep * 0.5), Vector3((i - from) * STEP, tall, deep), t.basis)
 			from = i
 
 
@@ -302,8 +320,17 @@ func _limits() -> void:
 	# Perimeter with openings for the shrine stairs, piers and promontory.
 	_wall(Vector2(-119, -73), Vector2(CityLayout.STAIR_X - 3.2, -73))
 	_wall(Vector2(CityLayout.STAIR_X + 3.2, -73), Vector2(119, -73))
-	_wall(Vector2(-119, -73), Vector2(-119, 92))
-	_wall(Vector2(119, -73), Vector2(119, 92))
+	# The walls of the west and east edges run along the house fronts there: a shop among those houses is called
+	# at across its counter, so the wall stops short of it. Its own counter and walls close the gap.
+	for x: float in [-119.0, 119.0]:
+		var from_z := -73.0
+		var shops: Array = _layout.lots.filter(func(lot: CityLayout.Lot) -> bool:
+			return CityLayout.BRANCHES.has(lot.kind) and absf(lot.front.x - x) < 0.5 and absf(lot.facing.x) > 0.5)
+		shops.sort_custom(func(one: CityLayout.Lot, other: CityLayout.Lot) -> bool: return one.front.y < other.front.y)
+		for lot: CityLayout.Lot in shops:
+			_wall(Vector2(x, from_z), Vector2(x, lot.front.y - lot.width * 0.5))
+			from_z = lot.front.y + lot.width * 0.5
+		_wall(Vector2(x, from_z), Vector2(x, 92))
 	var openings: Array[Rect2] = [CityLayout.PIERS[0], CityLayout.PIERS[1], CityLayout.PROMONTORY]
 	var from := -119.0
 	for o in openings:

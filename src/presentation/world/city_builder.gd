@@ -17,6 +17,11 @@ var _room: PhysicsShapeQueryParameters3D
 var _chunks := {}
 var _mirror: WaterMirror
 var _built := false
+## How high the town stands over its ground, for what flies over it. Surveyed on the side when `surveyed` is
+## set before `build`; `skyline.ready` tells when it can be asked.
+var skyline := CitySkyline.new()
+var surveyed := false
+var _survey := -1
 
 
 func build() -> void:
@@ -40,7 +45,7 @@ func build() -> void:
 	var shops := CityShops.new(houses)
 	for lot in _layout.lots:
 		var c := lot.center()
-		if lot.kind in ["workshop", "bazaar", "boutique", "clinic", "ramen"]:
+		if CityLayout.is_shop(lot.kind):
 			shops.build(at(c.x, c.y), lot)
 		else:
 			houses.build(at(c.x, c.y), lot)
@@ -117,6 +122,15 @@ func build() -> void:
 	solid.append_array(_chunks.values())
 	WorkerThreadPool.wait_for_task_completion(fronts)
 	walls.build(solid)
+	if surveyed:
+		var stands := props.stands()
+		# All that is drawn standing over the ground: houses, what is raised of the paving, the trim of both,
+		# the stadium and the slopes at the edge of town. Not what is only light: holograms are flown through.
+		var drawn: Array = _chunks.values() + paving.values() + [teal, coral, dials, slopes]
+		for k: CityMesh in _chunks.values() + paving.values():
+			if k.fine_mesh:
+				drawn.append(k.fine_mesh)
+		_survey = WorkerThreadPool.add_task(skyline.survey.bind(_layout, drawn, viaduct, stands))
 	add_child(body)
 	add_child(GondolaLine.new())
 	add_child(trains)
@@ -277,9 +291,12 @@ func _add_occluders() -> void:
 		var h := CityBuildings.GROUND_H + (lot.floors - 1) * CityBuildings.FLOOR_H - 0.2
 		var node := OccluderInstance3D.new()
 		var core := BoxOccluder3D.new()
-		core.size = Vector3(lot.width - 0.4, h, lot.depth - 0.4)
+		# Where a front stands open, the core begins behind the room: whoever keeps shop in there is seen.
+		var open: float = CityLayout.OPEN_DEPTH.get(lot.kind, 0.0)
+		var middle := lot.center() - lot.facing * open * 0.5
+		core.size = Vector3(lot.width - 0.4, h, lot.depth - 0.4 - open)
 		node.occluder = core
-		node.transform = Transform3D(lot.transform().basis, Vector3(lot.center().x, h / 2, lot.center().y))
+		node.transform = Transform3D(lot.transform().basis, Vector3(middle.x, h / 2, middle.y))
 		add_child(node)
 
 
@@ -291,6 +308,18 @@ func _add_caster(key: Vector2i, k: CityMesh) -> void:
 	node.mesh = k.caster()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(node)
+
+
+## Lets go of the survey's thread once the skyline is ready.
+func close_survey() -> void:
+	if _survey >= 0:
+		WorkerThreadPool.wait_for_task_completion(_survey)
+		_survey = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		close_survey()
 
 
 ## Buffer of the chunk that owns a ground position.
@@ -338,6 +367,36 @@ func clear(at: Vector3, girth := 0.3) -> bool:
 	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 0.5, 1)).is_empty()
 
 
+## True when the level floor of the town lies open at `p`: outside every plot, off the duel rings, and with
+## nothing taller than a kerb within a step of it, or within `reach` when that is less. A `calm` place has two
+## steps clear and is, besides, off the roads, off the ways people stroll and away from where somebody stands
+## or sits. Needs the skyline.
+func open_ground(p: Vector2, reach: float, calm := false) -> bool:
+	if not CityLayout.TOWN.grow(-2.0).has_point(p) or p.y > CityLayout.QUAY_Z - 1.5 or _layout.ground_y(p) > 0.01:
+		return false
+	if _layout.in_lot(p, reach):
+		return false
+	if skyline.top_near(p, minf(reach, 1.8 if calm else 1.0)) > 0.45:
+		return false
+	for ring in CityLayout.RINGS:
+		if ring.distance_to(p) < CityLayout.RING_FLOOR.x + 1.5 + reach:
+			return false
+	if calm:
+		if CityLayout.in_road(p, 1.2):
+			return false
+		if _layout.near_walk(p, reach - 0.4):
+			return false
+		if _layout.near_point(p, 3.0):
+			return false
+		for spot in meetings:
+			if Vector2(spot.x, spot.z).distance_to(p) < reach + 2.0:
+				return false
+		for seat in seats:
+			if Vector2(seat.at.origin.x, seat.at.origin.z).distance_to(p) < reach + 1.2:
+				return false
+	return true
+
+
 ## How far over the floor the ground is drawn under `at`: nothing for whoever is off the floor, on a deck or a stair.
 ## Whoever is not `still` strides over the kerb stones.
 func lift(at: Vector3, still := true) -> float:
@@ -364,6 +423,15 @@ func point_ids() -> Array[String]:
 
 
 ## Closed loops: after the last vertex walkers return to the first one.
+## The shop fronts there are to look at from the pavement, as [middle of the front, the way it faces, half its width].
+func shop_fronts() -> Array:
+	var out: Array = []
+	for lot in _layout.lots:
+		if lot.kind == "store" or (CityLayout.is_shop(lot.kind) and lot.kind != "ramen"):
+			out.append([Vector3(lot.front.x, 0.0, lot.front.y), Vector3(lot.facing.x, 0.0, lot.facing.y), lot.width * 0.5])
+	return out
+
+
 func routes() -> Array[PackedVector3Array]:
 	return _layout.walks
 

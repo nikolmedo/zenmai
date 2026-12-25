@@ -48,7 +48,62 @@ static func charger() -> CityMesh:
 	k.cylinder(t.translated(Vector3(0, 0.085, -0.95)), 0.38, 0.38, 0.012, 6, STEEL)
 	for s: float in [-1.0, 1.0]:
 		k.box(t, s * 0.12, 0.097, -0.95, 0.11, 0.008, 0.26, Color("ffb83d"))
+	_charger_panels(k, teal)
 	return k
+
+
+## Sheet work of the charger, all of it in the main buffer because props draw no fine trim: vents, seams and a lit
+## strip on both flanks, the service door on one and the socket with its cable hook on the other, a door behind.
+static func _charger_panels(k: CityMesh, teal: Color) -> void:
+	var paint := CityMesh.PAINT
+	var seam := CityMesh.shade(teal, -0.5)
+	for s: float in [-1.0, 1.0]:
+		var f := Transform3D(Basis(Vector3.UP, -s * PI / 2), Vector3(s * 0.2475, 0, 0.05))
+		_louvres(k, f, 0.105, CityMesh.shade(teal, 0.15))
+		CityLandmarks._plate(k, f, -0.16, 0.16, 0.585, 0.597, -0.003, seam, paint)
+		CityLandmarks._plate(k, f, -0.12, 0.12, 1.36, 1.42, -0.004, INK, paint)
+		CityLandmarks._plate(k, f, -0.105, 0.105, 1.375, 1.405, -0.007, Color("37b6c4"), CityMesh.NEON)
+		_bolts(k, f, 0.138, 0.2, 1.46)
+		if s < 0.0:
+			k.trim_box(f, 0, 0.66, -0.006, 0.26, 0.62, 0.012, CityMesh.shade(teal, 0.12))
+			_lock(k, f, 0.09, 0.95, -0.015)
+			for y: float in [0.74, 1.14]:
+				CityLandmarks._plate(k, f, -0.145, -0.105, y, y + 0.07, -0.015, STEEL, paint)
+		else:
+			# The plug hangs in front of a steel plate with a dark well in it; the hook over it takes the cable.
+			k.trim_box(f, -0.05, 0.66, -0.006, 0.21, 0.46, 0.012, STEEL)
+			CityLandmarks._plate(k, f, -0.14, 0.04, 0.69, 1.09, -0.015, INK, paint)
+			k.trim_box(f, -0.05, 1.2, -0.025, 0.06, 0.03, 0.05, STEEL)
+			k.trim_box(f, -0.05, 1.23, -0.0425, 0.06, 0.035, 0.015, STEEL)
+	var back := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 0.2))
+	_louvres(k, back, 0.13, Color("cfd6d8"))
+	k.trim_box(back, 0, 0.6, -0.006, 0.33, 0.82, 0.012, Color("cfd6d8"))
+	_lock(k, back, 0.12, 0.98, -0.015)
+	CityLandmarks._plate(k, back, -0.08, 0.08, 1.2, 1.32, -0.015, Color("ffb83d"), paint)
+	for n in 2:
+		CityLandmarks._plate(k, back, -0.055, 0.055 - n * 0.04, 1.23 + n * 0.035, 1.245 + n * 0.035, -0.018, INK, paint)
+	_bolts(k, Transform3D(Basis(), Vector3(0, 0, -0.1)), 0.186, 0.2, 1.46)
+	for x: float in [-0.315, 0.315]:
+		for z: float in [-0.265, 0.265]:
+			k.box(Transform3D.IDENTITY, x, 0.07, z, 0.04, 0.022, 0.04, STEEL)
+
+
+## Dark well with four slats that lean out of it. `f` looks along -Z from the face they are cut in.
+static func _louvres(k: CityMesh, f: Transform3D, half: float, col: Color) -> void:
+	CityLandmarks._plate(k, f, -half, half, 0.26, 0.53, -0.003, INK, CityMesh.PAINT)
+	for n in 4:
+		var y := 0.275 + n * 0.062
+		k.quad(f * Vector3(half - 0.012, y, -0.022), f * Vector3(0.012 - half, y, -0.022), f * Vector3(0.012 - half, y + 0.042, -0.006), f * Vector3(half - 0.012, y + 0.042, -0.006), col)
+
+
+static func _lock(k: CityMesh, f: Transform3D, x: float, y: float, z: float) -> void:
+	CityLandmarks._plate(k, f, x - 0.018, x + 0.018, y, y + 0.06, z, Color("d9a854"), CityMesh.PAINT)
+	CityLandmarks._plate(k, f, x - 0.005, x + 0.005, y + 0.015, y + 0.045, z - 0.003, INK, CityMesh.PAINT)
+
+
+static func _bolts(k: CityMesh, f: Transform3D, x: float, low: float, high: float) -> void:
+	for at: Vector2 in [Vector2(-x, low), Vector2(x, low), Vector2(-x, high), Vector2(x, high)]:
+		CityLandmarks._plate(k, f, at.x - 0.011, at.x + 0.011, at.y - 0.011, at.y + 0.011, -0.004, STEEL, CityMesh.PAINT)
 
 
 ## Knee-high sweeper unit: tracks with a hazard skirt, two spinning brushes in front, an optic bar, a dust hatch with

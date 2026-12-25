@@ -69,6 +69,13 @@ A line written `[speaker, text, quest]` is only said once that quest is done, so
 A quest with a `page` leaves a page of Aya's notebook in the journal when it ends. Rivals have a `victory` line for when
 they win, street rivals a `rematch` greeting, and `look_of` borrows another rival's look.
 
+Shops: the four around the plaza (workbench, parts, clothes, repairs) and four branches in other quarters that ply
+the same trades under their own names (`CityLayout.BRANCHES`, `Cast.TRADES`): Second Wind Spares on the west
+street (parts), Slipway Fitters on the quay (repairs), The Pit Stop north of the plaza (a workbench, without
+Grandma's free patch-up) and Needle & Tide on the east street, between the cable car and the lighthouse
+(clothes). A branch takes over a lot the layout already has, so the rest of the town keeps its dice. Stock,
+prices and saves are those of the trade: a branch adds a place, not a second economy.
+
 ## Saving
 From the pause menu at any point while exploring, with 3 slots plus the automatic slot.
 `GameState.autosave` starts at `ASK`: nothing saves by itself until the player agrees, and they are asked after the first
@@ -192,12 +199,17 @@ still shows the fourth round.
 
 - **Materials**: every kind of tree has its own bark, the station's band has panels, joints and a stone foot,
   house plinths are coursed stone, shelf goods carry print and planter flowers have notched petals and an eye;
-  arena floors are worn. Still plain up close: teapots, cups and cones in the windows, the drum of the cable
-  pylon's base.
+  arena floors are worn. Since then the goods in the windows, the doors of the plain stores, the barrel, the
+  street cabinet and the newspaper box were built again; the piers of the rail have striped bands, a hatch, a
+  conduit and their number, the stadium's ticket windows frames, grilles and price boards, and the charger
+  vents, seams and a socket. Still plain up close: the blinds of the mid-rise fronts, flat and very white in
+  the sun, and the rooms of the optician and the florist, which are thinly stocked.
 - **Street life**: the seven spots the round named have people near them. Of 136 views on a grid over the
   streets, 127 show three figures or more and none is empty, against 105 and 8 before; twelve are still thin,
   along the quay at its ends, on the north road and at (40, 0) looking west. The people added are mostly single
-  standers: nobody was added walking or sitting, and nobody sweeps or carries more than a bag.
+  standers: nobody was added walking or sitting, and nobody sweeps or carries more than a bag. Since then
+  whoever stood alone with empty hands strolls, keepers have customers and four shops stand away from the plaza
+  (see "A street with reasons"); the grid of views was not counted again.
 - **People**: hair is layered locks with a highlight from behind, a standing apron is two halves that follow
   the legs, the wave bends the elbow, clothes have hems, cuffs, pockets and turn-ups, and the stadium crowd has
   collars, bands, four lengths of hair and varied trousers. Known flaws: pocket strokes on a lifted thigh when
@@ -206,6 +218,8 @@ still shows the fourth round.
 
 Lapses the round found where the score is 4.5: collectible gears now have a closed outline, arenas are lit by
 their own hour with haze and a backdrop of ridges, roofs and landmarks; robots far away are still plain boxes.
+The painted shine of a karakuri's plates read as a wet reflection in street sun and was taken down (`gloss` 0.5 to 0.2 and `rim` 0.3 to the shader's floor of 0.18 in `KarakuriModel`, and plates are tinted `PAINT`, a little under full white): the colour of a plate now holds across it and the highlight is a
+soft band. Not scored again.
 
 The sharper picture at 2880 x 1920, which draws without edge smoothing, was looked at in five street views:
 ink lines hold, thin diagonals show mild stair-stepping. Nothing in motion has been reviewed.
@@ -225,20 +239,150 @@ screen, or within 15% of its edge, and nearer than their sight, waits hidden unt
 (`Npc.arrive`, `ExploreScene._watched`); a karakuri changes side, and a rider sets out, the same way. People for
 the seats, meeting spots and rings of the first view are made ready on other threads while the town goes up
 (`ExploreScene.SPARES`), and the loading card stays until they stand there. Left as it was: people are cut in
-and out at 48 m (70 m for the cast), which shows on long streets, and somebody spoken to turns at once.
+and out at 48 m (70 m for the cast), which shows on long streets. Somebody spoken to turns to the player over a
+few frames, and their karakuri looks up from where it stands (`Npc.face`).
+
+### Who a rider brakes for
+Whoever is on the road ahead or crossing it: the player and their karakuri, another rider, a stroller. Not a
+stroller who keeps to the pavement beside the lane, walking the way the road goes or stopped at a window
+(`Npc.keeps_off`, asked through `Traffic.walker_near`): the rider passes, no nearer than 0.62 m between the
+line of the road and them (0.82 m for a cargo trike), and 0.15 m more for their karakuri. Before that a rider
+behind somebody strolling 0.7 m off its lane rode at their walking pace until their ways parted. Watched for
+ten minutes at six places, the nearest a rider came level with a person was 0.70 m between centres, and
+1.65 m with a karakuri; none overlapped. Riders stand or crawl as rarely as before (under 1.5 m/s in 1.8% of
+samples, against 1.9%).
+
+### Open fronts
+Shops are seen into, not walked into. The four plaza shops lost their glass and show a room behind each bay;
+the four branches are one open room each, with the keeper behind the counter (`<id>_counter`), called at from
+the pavement across it; and 18 of the 50 plain stores, chosen by a dice of their own per lot, open onto a room
+stocked after their sign (`CityInteriors`). A lot stays solid: a branch is felt as its counter (1.3 m: seen and spoken
+over, and above the 1.18 m a running jump reaches, which `playthrough -- shops` tries at each one), its walls and the place its keeper has (`CityCollision`), and its occluder begins behind the room
+(`CityLayout.OPEN_DEPTH`). Before a front that is seen into stands nothing taller than its sill: a board where
+another store has a vending machine. Only who sells food sets produce out on the pavement (`CityBuildings.FRESH`);
+the rest have a delivery of cartons there.
+
+### A street with reasons
+Whoever stands has a reason to. The two karakuri in a ring fight in bouts with a breather between them
+(`Sparring.landed`, `rested`), and the people round it answer: a few cheer a blow that lands, most of them the
+one that ends a bout, some talk it over in the breather, and nobody cheers otherwise. Two who stand face to face
+take turns talking (`Npc.chat`), as do a keeper and the customer at a branch counter; somebody alone is on a
+call or has a word for their karakuri, or waits and looks up and down the street (`looks_about`); every other
+one with nothing in their hands strolls the town instead. A waver greets whoever comes by, once
+(`greets`). Strollers stop at a shop front now and then, take a step towards it, look, and walk on
+(`Npc.browse`, `CityBuilder.shop_fronts`).
+
+### Pigeons
+Fifty-one of them (`Pigeons`): eight on the plaza, nine smaller flocks of two to five on quiet open ground
+about town, and three flocks in the air, of five, five and four. A flock on the ground pecks, looks about and
+walks a few steps until somebody comes too near: the player at 2.4 m (3.7 m at a run), their karakuri at 1.5 m,
+a rider at 2.4 m, a stroller or a stroller's karakuri at 0.8 m. Then it goes up, the nearest bird first, flies
+together to another of its places 20 to 95 m off and at least 14 m from the player, comes down there and stays
+until it is come upon again; come upon somewhere else, the flock of the plaza tries the plaza first six times
+in ten.
+
+The flocks in the air fly where they are seen from the street. Each next stretch goes to a place before the
+player that their eye has a clear line to, 5 to 13 m up over a street or a square and under the upper edge of
+the picture (`_sight`); a flock that has flown past banks round on an arc of 7 to 11 m to come by again, and
+where it finds no such place it flies on over the roofs. From each of them one bird comes down every 30 to
+70 s, 6 to 24 m from the player and mostly where the camera looks, on open floor, street or pavement; it stays
+22 to 60 s, or until come upon, and goes back up to where its flock passes.
+
+What the player has left behind comes nearer only where they do not see it. A flock of the air that has been
+out of their view for 4 to 9 s comes in again from beside it, 42 to 60 m off, and takes with it a bird of its
+own that was left more than 70 m behind; one that is down nearer than that stays down. A flock on the ground
+more than 60 m away and behind them, or more than 90 m away, turns up at a place 36 to 80 m off, to one side of
+where they look, when every bird's old and new standing place is at least 6 m outside their view. What is inside
+the view counts as seen even behind a wall: a first version went by the colliders, and set birds down behind
+glass, railings and trees where the camera saw them. The flock of the plaza is never moved so: it stays where
+it came down until somebody comes up to it.
+
+Nothing that stands is flown through. While the town opens, a worker thread surveys how high everything drawn
+stands, in squares of 1.5 m (`CitySkyline`: the buildings and their trim, raised paving, the stadium, the
+slopes at the edge of town, street kit, the railway with a train on it, the cable masts; every triangle is
+walked along its edges and across, so a long beam counts between its ends too), and every stretch of flight is
+laid over that before a bird takes it: 1.3 m clear of whatever lies under it and a metre to either side, no
+steeper than a pigeon climbs, never above 30 m. A stretch over the roofs ends only where there is room for a
+circle of 3 m, on which a flock that finds no way on turns and looks again; one that ends low in a street is
+taken only if the flock could climb straight out of it to such room. A flock on the ground with no way out
+stays on the ground. They are three meshes drawn in instances: the standing bird, the body in flight and the
+wing, which casts no shadow.
+
+Two checks stay in the tools. `tools/playthrough.gd -- pigeons` walks into the flock of the plaza twice and
+waits for a bird to come down: over three runs the flock flew 34 to 89 m and came down within 1.3 m of the
+middle of its place, and a bird landed 17 to 22 m from the player 7 to 35 s into the wait and went back up when
+walked up to. One of the three failed its first check: the flock was not where it had come down three seconds
+before, with the player eleven metres off. What flushed it was not found; the check now waits for it to land again and names
+how far from the player the cause was. `tools/audit_people.gd -- flights` takes the player along the walks of
+the town and feels every bird in the air against the hollow copy of what is drawn: in 180 s and 93,863 sights
+none was inside anything, none skipped from one place to another, and of 13 flocks moved nearer none was set
+down or taken away where the camera had a clear line to it, by the hollow copy alone.
+
+How often they are seen was counted with the player's own camera, a bird counting when it is in the picture
+within 60 m with nothing drawn before it. Each figure is one run, and runs differ. Along the walks, which hug
+the fronts and turn every few seconds: a bird in the air 11% of the time, one on the ground 18%, either 26%
+(12 to 19%, 21 to 30% and 26 to 40% in four runs before the last changes). On five routes along the streets
+with the game's own controls, walking and running: 37%, 29% and 50% (35 to 43% in the air in four runs
+before), 296,437 sights, none inside, none skipped, none of 23 moves in sight; standing still at three places
+78%, 84% and 90%. The routes are not alike: on the way from the plaza to the pier a bird in the air was in the
+picture 7 s of 48, on the short run to the lighthouse 1 s of 16, and a run up to the shrine, which showed none
+in 67 s because the plateau lies beyond the survey, was swapped for one to the plaza. With the first version of
+these flights, which kept the flocks over the roofs round the player, the figure was 5%. Four minutes with the
+player standing at the start flushed no flock on the ground, and the plaza's stayed on the plaza throughout.
+
+### The karakuri at your heel
+The player's karakuri keeps a step behind on the side it is on, seen along the way the player has come
+(`Companion`): it does not swap sides while they stand or turn, never crosses through them, goes round street
+kit by one side, and where there is no straight way it follows the player's own trail. Held up for a second and
+a half, or 18 m behind, it rejoins: at a free spot behind the camera with a clear way to the player, or, failing
+that, set down beside them with a short drop. Its height is eased, but on the way up it gains at least 15 cm a frame: up a stair at a run
+it stays on top of the steps.
 
 Nobody stands inside what is drawn: `tools/audit_people.gd` checks everyone who stands, every walking pair and
 the player's karakuri along every shop front and landmark against a hollow copy of the drawn town.
 
 Frame time on the development PC, full screen at 2880 x 1920, mean of 120 frames at five points of the town,
-in runs taken in turn with the build before this round, so that both share the state of the machine: 11.2 to
-18.2 ms in the sharper picture over seven runs (the build before: 11.2 to 18.6 ms) and 10.2 to 13.8 ms in the
-smoother one over two (9.1 to 15.0 ms), against 16.7 ms for 60 fps. Run against run, the graphics card takes
-longer than before at the plaza in the sharper picture in all seven, by 0.1 to 0.4 ms in five of them, and
-about as much at the shrine in six; the stadium and the ramen stall are even and the first street a little quicker. The plaza and
-the ramen stall pass 16.7 ms in the sharper picture in some runs, in this build and in the one before. Single
-frames reached 31 ms in both builds. Entering the town takes 7.3 to 7.6 s, a second more than before (5.7 to
-6.5 s): the loading card now stays until the people of the first view stand there, and people and trees have
-more faces; how much each of the two costs was not measured.
+in runs taken in turn with the build before this round, so that both share the state of the machine. The
+whole frame moves more with that state than between builds: 11.3 to 17.7 ms in the sharper picture over the
+last three runs (the build before: 13.0 to 18.4 ms), and 11.4 to 14.9 ms against 11.2 to 14.8 ms in three
+quieter ones taken before the last pass on the shops; 9.5 to 16.6 ms in the smoother picture over two (9.2 to
+16.2 ms); against 16.7 ms for 60 fps. The graphics card's share is the steady figure. Run against run it takes
+the same at the plaza (13.4 to 13.6 ms against 13.6), the ramen stall and the shrine, 0.1 to 0.2 ms more on
+the first street and 0.3 ms less at the stadium. In the quieter runs the first street, measured right after
+arriving, took 0.6 to 1.4 ms longer per frame than before, and measured again later in the same run it did
+not: the customers are still taking their places at the counters. At the four branches a frame takes 7.8 to
+12.4 ms. Single frames reached 30 ms in both builds. Entering the town takes 7.9 to 8.2 s, over half a second
+more than before (7.1 to 7.5 s). Two more pairs after the rule for riders went in, at the first street, the
+plaza and the stadium: 13.2 and 14.6, 12.6 and 13.2, 11.4 and 12.3 ms, against 12.6 and 13.9, 12.1 and 12.5,
+10.7 and 12.2 ms before; the card's share within 0.4 ms; the town opened in 7.4 and 8.0 s against 7.3 and 7.4 s.
 Seven still frames of duels, taken on the order screen, cost the graphics card 10.4 to 13.3 ms each; they
-were not measured again.
+were not measured again. The pigeons were measured apart, three rounds of the same three points with them,
+without them and on the build before, in turn: with them 15.3 to 15.8, 15.6 to 15.9 and 13.3 to 13.6 ms,
+without 12.9 to 14.9, 13.8 to 15.2 and 11.4 to 12.8 ms, the build before 13.5 to 14.5, 14.0 to 15.3 and 12.1 to
+12.9 ms. In the two rounds where the machine held still they cost a frame 0.4 to 1.1 ms, of which the card's
+share is 0.3 to 0.8 ms; the third round moved by more than that between runs. The town opened in 7.6 to 7.7 s
+with them, 7.3 to 7.7 s without and 6.8 to 7.3 s on the build before. The survey of the skyline takes a worker
+thread about 5 s after that, and until it is done only the plaza's eight are out.
+
+### Left as it is
+- People are cut in and out at 48 m (70 m for the cast), and robots far away are plain boxes.
+- Nobody steps up for a kerb stone while walking; a foot goes through it for an instant.
+- Shops are not walked into, and each branch offers what its trade does on the plaza: nothing is sold only there.
+- Pigeons make no sound, perch only on the ground and keep to the town: the survey does not reach the plateau
+  of the shrine, and none flies there. What is only light is flown through, holograms and the glass of the
+  duel rings, and so are the cables and cabins of the cable car, which are not in the survey. A flock come
+  upon in a place with no way out stays where it is and can be walked through. How often they are seen depends
+  on the way taken: little along the waterfront, and on a short hop after a rickshaw ride the flocks of the air
+  have not come by yet. They cost a frame about half a millisecond to one. Nobody has watched them in motion:
+  all of the above is counted by the tools and read off still pictures.
+- Called at from straight on, the player's own head covers the keeper of a branch: the two stand on one line
+  with the camera. A step to either side shows them.
+- In the shops: the planter of the clinic hides a patient's feet, the awning of the bazaar cuts the parts hung
+  under it as seen from the pavement, a tree and a lamp cover the east end of the spare-parts stall, a pier of
+  the rail stands before one end of the tailor's board, the tea shop and the café share a room, and the cellar
+  fittings of the houses repeat.
+- How the karakuri follows was measured with a probe that was not kept as a tool: over seven routes (along the
+  plaza's fronts, turning on the spot and five ways across town at a run) it never rose or dropped more than
+  5 cm in a frame and, in three runs of four, made no jump and never stood held; in the fourth it was held for
+  a second and a half on the way from the cable car to the workshop and rejoined 9 m on, out of view. The build
+  before made eight jumps, two of them in view. Nobody has yet watched it in motion with their own eyes.

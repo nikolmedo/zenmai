@@ -2,6 +2,7 @@ class_name ClinicScreen
 extends UiBrowse
 ## Repairs, one part at a time or all at once.
 
+var place := "" ## the shop it is opened at, when that is a branch with a name of its own
 var _all: UiButton
 
 
@@ -11,7 +12,7 @@ func _tab_list() -> Array:
 
 func _build() -> void:
 	super()
-	set_title("Winding Clinic", "Doctor Mori: \"Breathe. They're the ones I'm fixing.\"")
+	set_title(Cast.SHOPS.get(place, "Winding Clinic"), Cast.MOTTOS.get(place, "Doctor Mori: \"Breathe. They're the ones I'm fixing.\""))
 	set_hints([["ui_accept", "Repair"], ["ui_cancel", "Exit"]])
 	_all = UiButton.make("", repair_all, true)
 	_all.sound = ""
