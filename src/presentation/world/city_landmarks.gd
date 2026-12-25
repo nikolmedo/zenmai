@@ -649,7 +649,7 @@ static func shrine(k: CityMesh) -> void:
 		k.box(Transform3D.IDENTITY, court.get_center().x, y - 0.3, court.get_center().y + s * court.size.y / 2, court.size.x, 0.33, 0.4, STONE)
 	for i in 6:
 		for s: float in [-1.0, 1.0]:
-			k.box(Transform3D.IDENTITY, 20 + s * 0.86, y - 0.3, -100.8 - i * 1.7, 1.68, 0.335, 1.66, CityMesh.shade(STONE, -0.24 if (i + int(s)) % 2 else -0.16))
+			k.box(Transform3D.IDENTITY, 20 + s * 0.86, y - 0.3, -100.8 - i * 1.7, 1.68, 0.3 + CityLayout.SHRINE_WAY_Y, 1.66, CityMesh.shade(STONE, -0.24 if (i + int(s)) % 2 else -0.16))
 	_hall(k, Transform3D(Basis(Vector3.UP, PI), Vector3(20, y, -113.5)))
 
 
@@ -1254,6 +1254,9 @@ static func cable_line(k: CityMesh) -> void:
 		var t := Transform3D(Basis(Vector3.UP, atan2(-along.x, -along.z)), Vector3(c.x, 0, c.z))
 		# A round plinth takes the same room on the pavement whichever way the line runs.
 		k.cylinder(t, 0.82, 0.74, 1.0, 10, STONE)
+		k.cylinder(t, 0.86, 0.85, 0.16, 10, CityMesh.shade(STONE, -0.32), false)
+		k.cylinder(t.translated_local(Vector3(0, 0.66, 0)), 0.775, 0.765, 0.14, 10, TEAL, false)
+		_run_marks(k, t, 0.775, 0.81, 0.16, 0.66)
 		for x: float in [-0.5, 0.5]:
 			k.strut(t * Vector3(x, 0.9, 0), t * Vector3(x * 0.6, c.y - 0.2, 0), 0.34, 0.34, TEAL)
 		for n in int(c.y / 2.4):
@@ -1372,15 +1375,16 @@ static func _cabin_mark(k: CityMesh, f: Transform3D, x: float, y: float, s: floa
 static func _station_hall(k: CityMesh, t: Transform3D) -> void:
 	k.walls(t, 0, 0, 0, 15, 5.4, 11, Color("e4c79a"), CREAM)
 	k.box(t, 0, 0, 0, 15.2, 0.8, 11.2, TEAL)
-	k.box(t, 0, 0, 0, 15.3, 0.16, 11.3, CityMesh.shade(TEAL, -0.4))
+	k.faced_box(t, 0, 0, 0, 15.3, DADO_FOOT, 11.3, STONE, CityMesh.STONE)
 	k.box(t, 0, 0.8, 0, 15.3, 0.1, 11.3, STONE)
 	k.box(t, 0, 5.14, 0, 15.36, 0.26, 11.36, CityMesh.shade(CREAM, -0.1))
-	k.box(t, 0, 5.4, 0, 16.4, 0.4, 12.6, INDIGO)
+	k.faced_box(t, 0, 5.4, 0, 16.4, 0.4, 12.6, INDIGO, CityMesh.CLAD)
 	k.box(t, 0, 5.5, 0, 16.48, 0.07, 12.68, BRASS)
 	var south := t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 5.5))
 	var west := t * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-7.5, 0, 0))
 	var north := t.translated_local(Vector3(0, 0, -5.5))
 	for f: Transform3D in [south, north]:
+		_station_dado(k, f.translated_local(Vector3(0, 0, -0.1)), -7.6, 7.6)
 		_station_piers(k, f, [-7.3, -2.3, 2.3, 7.3])
 		_station_door(k, f, 0, 3.0)
 		_station_name(k, f, 0, 4.5, 8.4, 0.98)
@@ -1388,6 +1392,7 @@ static func _station_hall(k: CityMesh, t: Transform3D) -> void:
 			_station_window(k, f, x, 1.3, 3.7, 2.4, 4)
 	for x: float in [-4.8, 4.8]:
 		_station_bench(k, south.translated_local(Vector3(x, 0, -0.5)))
+	_station_dado(k, west.translated_local(Vector3(0, 0, -0.1)), -5.6, 5.6)
 	_station_piers(k, west, [-5.3, -0.75, 5.3])
 	_station_door(k, west, -3.0, 2.6)
 	_station_name(k, west, 0, 4.5, 8.4, 0.98)
@@ -1400,8 +1405,77 @@ static func _station_piers(k: CityMesh, f: Transform3D, xs: Array[float]) -> voi
 	for x in xs:
 		k.trim_box(f, x, 0.9, -0.08, 0.4, 4.24, 0.16, CREAM)
 		k.trim_box(f, x, 0, -0.12, 0.5, 0.94, 0.24, CityMesh.shade(TEAL, -0.18))
+		_plate(k, f, x - 0.25, x + 0.25, 0.0, DADO_FOOT, -0.245, CityMesh.shade(STONE, -0.12), CityMesh.PAINT)
+		_plate(k, f, x - 0.25, x + 0.25, 0.7, 0.75, -0.245, CREAM)
 		k.trim_box(f, x, 4.86, -0.13, 0.5, 0.12, 0.26, BRASS)
 		k.strut(f * Vector3(x, 4.98, -0.12), f * Vector3(x, 5.44, -0.6), 0.16, 0.16, INDIGO)
+
+
+## Height of the stone course under the enamel of the station.
+const DADO_FOOT := 0.2
+
+
+## Enamel plates along the foot of a front, from `x0` to `x1` on the plane of `f`: joints and small shifts of tone, a
+## cream line, damp that climbs from the stone course, paint knocked off the upper edge, and a vent or the mouth of
+## a drain in some plates. All of it lies flat, so nothing stands out into the pavement.
+static func _station_dado(k: CityMesh, f: Transform3D, x0: float, x1: float) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(f.origin.round())
+	var n := maxi(1, roundi((x1 - x0) / 1.3))
+	var wide := (x1 - x0) / n
+	var damp := CityMesh.shade(TEAL, -0.4)
+	var bare := Color("b9c4bd")
+	var phase := dice.randf() * TAU
+	# Height of the damp: long swells with a little unrest on top, the same on both sides of a joint.
+	var climb := func(x: float) -> float: return DADO_FOOT + 0.1 + 0.05 * sin(x * 1.9 + phase) + 0.03 * sin(x * 4.7) + 0.012 * sin(x * 13.0 + phase)
+	for i in n:
+		var a := x0 + i * wide
+		_plate(k, f, a, a + wide, DADO_FOOT, 0.8, -0.006, CityMesh.shade(TEAL, dice.randf_range(-0.13, 0.09)), CityMesh.PAINT)
+		_plate(k, f, a, a + wide, 0.7, 0.75, -0.011, CREAM)
+		var was := k.kind
+		k.kind = CityMesh.PLAIN
+		for m in 8:
+			var from := a + wide * m / 8
+			var to := a + wide * (m + 1) / 8
+			k.quad(f * Vector3(to, DADO_FOOT, -0.011), f * Vector3(from, DADO_FOOT, -0.011), f * Vector3(from, climb.call(from), -0.011), f * Vector3(to, climb.call(to), -0.011), damp)
+		for m in 2:
+			var x := a + dice.randf_range(0.1, 0.9) * wide
+			var chip := dice.randf_range(0.03, 0.1)
+			k.quad(f * Vector3(x + chip, 0.8, -0.016), f * Vector3(x + chip * 0.4, 0.785 - chip * 0.35, -0.016), f * Vector3(x - chip * 0.7, 0.79 - chip * 0.2, -0.016), f * Vector3(x - chip, 0.8, -0.016), bare)
+		k.kind = was
+		var mid := a + wide / 2
+		if i % 4 == 1:
+			_plate(k, f, mid - 0.27, mid + 0.27, 0.38, 0.62, -0.015, CityMesh.shade(TEAL, -0.3), CityMesh.PAINT)
+			for m in 4:
+				_plate(k, f, mid - 0.23, mid + 0.23, 0.405 + m * 0.052, 0.425 + m * 0.052, -0.02, INK)
+			_run_marks(k, f, -0.013, -0.013, 0.22, 0.38, mid)
+		elif i % 4 == 3:
+			# Mouth of a drain, with the lime it has left on the way down.
+			_plate(k, f, mid - 0.05, mid + 0.06, DADO_FOOT, 0.4, -0.015, Color("9fb6ae"))
+			_plate(k, f, mid - 0.09, mid + 0.09, 0.36, 0.52, -0.02, BRASS, CityMesh.PAINT)
+			_plate(k, f, mid - 0.055, mid + 0.055, 0.39, 0.48, -0.024, INK)
+
+
+## Dark runs of rain from `high` down to about `low`: round a pier when `mid` is left out, whose radius at the top and
+## at the foot are `r1` and `r0`, or side by side about `mid` on the plane of a front.
+static func _run_marks(k: CityMesh, t: Transform3D, r1: float, r0: float, low: float, high: float, mid := INF) -> void:
+	var was := k.kind
+	k.kind = CityMesh.PLAIN
+	var col := CityMesh.shade(STONE if mid == INF else TEAL, -0.42)
+	for i in 10 if mid == INF else 3:
+		var end := lerpf(low, high, fmod(i * 0.618, 0.7))
+		if mid != INF:
+			var x := mid + (i - 1) * 0.17
+			k.quad(t * Vector3(x + 0.012, end, r0), t * Vector3(x - 0.012, end, r0), t * Vector3(x - 0.035, high, r1), t * Vector3(x + 0.035, high, r1), col)
+			continue
+		# In the middle of each face of a ten-sided drum, whose flats lie inside its girth.
+		var out := Vector3(cos(TAU * (i + 0.5) / 10), 0, sin(TAU * (i + 0.5) / 10))
+		var side := Vector3(-out.z, 0, out.x) * 0.05
+		var rim := out * (r1 * cos(PI / 10) + 0.012)
+		var base := out * (lerpf(r0, r1, (end - low) / (high - low)) * cos(PI / 10) + 0.012)
+		var shift := side * (fmod(i * 0.37, 1.0) - 0.5) * 4.0
+		k.quad(t * (base + shift + side * 0.3 + Vector3(0, end, 0)), t * (base + shift - side * 0.3 + Vector3(0, end, 0)), t * (rim + shift - side + Vector3(0, high, 0)), t * (rim + shift + side + Vector3(0, high, 0)), col)
+	k.kind = was
 
 
 static func _station_door(k: CityMesh, f: Transform3D, x: float, w: float) -> void:
@@ -1739,6 +1813,9 @@ static func _station_stair(k: CityMesh, t: Transform3D) -> void:
 	k.box(t, x1 + 0.02, 0, (STAIR_FOOT + end) / 2, 0.05, 0.8, end - STAIR_FOOT, TEAL)
 	k.box(t, mid, 0, end + 0.02, STAIR_W + 0.1, 0.8, 0.05, TEAL)
 	k.box(t, (7.5 + x0) / 2, 0, end + 0.02, x0 - 7.5, 0.8, 0.05, TEAL)
+	k.faced_box(t, x1 + 0.03, 0, (STAIR_FOOT + end) / 2, 0.07, DADO_FOOT, end - STAIR_FOOT, STONE, CityMesh.STONE)
+	k.faced_box(t, (7.5 + x1) / 2, 0, end + 0.03, x1 - 7.4, DADO_FOOT, 0.07, STONE, CityMesh.STONE)
+	_station_dado(k, t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, end + 0.045)), -x1 - 0.05, -7.5)
 	for x: float in [x0 + thick / 2, x1 - thick / 2]:
 		k.box(t, x, 0, STAIR_FOOT - 0.06, 0.3, PARAPET + 0.25, 0.3, CREAM)
 		k.box(t, x, PARAPET + 0.25, STAIR_FOOT - 0.06, 0.38, 0.08, 0.38, INDIGO)
@@ -1759,6 +1836,7 @@ static func _station_stair(k: CityMesh, t: Transform3D) -> void:
 	k.box(t, mid - thick / 2, DECK_Y - 0.2, STAIR_TOP + STAIR_HEAD / 2 - thick / 2, STAIR_W - thick, 0.2, STAIR_HEAD - thick, step)
 	# Outer face, towards the side street: piers, the name with the way to the first step, posters and store windows.
 	var side := t * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(x1, 0, 0))
+	_station_dado(k, side.translated_local(Vector3(0, 0, -0.045)), STAIR_FOOT, end)
 	for pier: Vector2 in [Vector2(-3.25, 3.72), Vector2(end - 0.2, 6.6)]:
 		k.trim_box(side, pier.x, 0.8, -0.05, 0.36, pier.y - 0.8, 0.1, CREAM)
 	_station_name(k, side, -1.15, 2.6, 3.4, 0.72)
@@ -1829,7 +1907,7 @@ static func gondola() -> CityMesh:
 
 ## Street-duel ring: inlaid disc with lit studs around it.
 static func duel_ring(k: CityMesh, veil: CityMesh, center := CityLayout.RING) -> void:
-	var t := Transform3D(Basis(), Vector3(center.x, 0.075, center.y))
+	var t := Transform3D(Basis(), Vector3(center.x, CityLayout.RING_FLOOR.y, center.y))
 	var n := 48
 	k.kind = CityMesh.PAVE
 	var bands: Array[Array] = [[0.0, 1.6, BRASS, BRASS], [1.6, 3.4, Color("8d8b88"), Color("807e7c")], [3.4, 5.6, Color("5c6266"), Color("525a5e")], [5.6, 5.95, CREAM, CREAM], [6.0, 7.1, Color("454c52"), Color("3e464c")], [7.1, 7.5, CREAM, CREAM]]
@@ -1841,7 +1919,7 @@ static func duel_ring(k: CityMesh, veil: CityMesh, center := CityLayout.RING) ->
 		for band in bands:
 			var c: Color = band[2] if int(i / 8.0) % 2 == 0 else band[3]
 			k.quad(t * (pb * band[0]), t * (pb * band[1]), t * (pa * band[1]), t * (pa * band[0]), c)
-		k.quad(t * (pb * 7.8 - Vector3(0, 0.07, 0)), t * (pa * 7.8 - Vector3(0, 0.07, 0)), t * (pa * 7.5), t * (pb * 7.5), CityMesh.shade(STONE, 0.1))
+		k.quad(t * (pb * 7.8 - Vector3(0, 0.07, 0)), t * (pa * 7.8 - Vector3(0, 0.07, 0)), t * (pa * CityLayout.RING_FLOOR.x), t * (pb * CityLayout.RING_FLOOR.x), CityMesh.shade(STONE, 0.1))
 		if i % 6 == 0:
 			for s in 5:
 				var u := lerpf(3.5, 5.4, s / 5.0)

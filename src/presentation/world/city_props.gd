@@ -548,18 +548,9 @@ func _hoop_flat(k: CityMesh, c: Vector3, inner: float, outer: float, width: floa
 		k.quad_n([c + a * outer - w, c + a * outer + w, c + b * outer + w, c + b * outer - w], [a, a, b, b], tone)
 
 
-## Clump of folded leaves; `bloom` 0 to 3 picks the flowers, more means none.
+## Clump of folded leaves `r` in reach; `bloom` 0 to 3 picks the flowers, more means none.
 static func greens(k: CityMesh, t: Transform3D, r: float, n: int, bloom: int) -> void:
-	var tints: Array[Color] = [Color("ff7f8f"), Color("ffc94a"), Color("fff3f0"), Color("b98be0")]
-	for i in n:
-		var a := i * 2.399
-		var u := float(i) / n
-		var d := Vector3(cos(a) * lerpf(0.35, 1.0, 1.0 - u), lerpf(0.55, 1.5, u), sin(a) * lerpf(0.35, 1.0, 1.0 - u)).normalized()
-		var root := t * Vector3(cos(a) * r * 0.25, 0, sin(a) * r * 0.25)
-		var c := Color("2f7f4c").lerp(Color("62b04c"), fmod(i * 0.37, 1.0))
-		k.leaf(root, t.basis * d, r * (1.0 + 0.35 * fmod(i * 0.61, 1.0)), r * 0.5, c, c.lerp(Color("c4e86a"), 0.55))
-		if bloom < 4 and i % 3 == 1:
-			k.flower(root + t.basis * d * r, r * 0.3, tints[bloom] if i % 2 else tints[bloom].lerp(Color.WHITE, 0.35), root)
+	k.add(CityFlora.sprig(n, bloom), t * Transform3D(Basis.from_scale(Vector3.ONE * r), Vector3.ZERO))
 
 
 func _pots() -> CityMesh:
@@ -570,6 +561,7 @@ func _pots() -> CityMesh:
 		var t := Transform3D(Basis(), Vector3(s.x, 0, s.y))
 		k.cylinder(t, s.z * 0.62, s.z * 0.6, 0.03, 12, CityMesh.shade(c, -0.25))
 		k.cylinder(t.translated(Vector3(0, 0.03, 0)), s.z * 0.48, s.z * 0.66, s.z * 0.9, 12, CityMesh.shade(c, -0.14), false, c)
+		k.cylinder(t.translated(Vector3(0, 0.03 + s.z * 0.5, 0)), s.z * 0.592, s.z * 0.622, s.z * 0.14, 12, CityMesh.shade(c, 0.3 if s.w < 2 else -0.4), false)
 		k.cylinder(t.translated(Vector3(0, 0.03 + s.z * 0.88, 0)), s.z * 0.74, s.z * 0.76, s.z * 0.2, 12, CityMesh.shade(c, 0.1), false)
 		k.cylinder(t.translated(Vector3(0, s.z * 0.98, 0)), s.z * 0.7, s.z * 0.7, 0.02, 12, Color("5a4038"))
 		greens(k, t.translated(Vector3(0, s.z * 1.02, 0)), s.z * 0.95, 18, 5 if s.w == 1 else int(s.w))

@@ -43,7 +43,19 @@ func enter_city() -> void:
 	_explore.battle_requested.connect(start_battle)
 	_explore.title_requested.connect(show_title)
 	_explore.reload_requested.connect(enter_city)
+	# The card stays up, over the town, until whoever stands in sight of the start has taken their place.
+	var cover := CanvasLayer.new()
+	cover.layer = 20
+	add_child(cover)
+	_current.reparent(cover)
+	_current = null
 	_swap(_explore)
+	var town := _explore
+	for wait in 300:
+		if not is_instance_valid(town) or town.peopled:
+			break
+		await get_tree().process_frame
+	cover.queue_free()
 
 
 func start_battle(rival_id: String, quest_id := "") -> void:

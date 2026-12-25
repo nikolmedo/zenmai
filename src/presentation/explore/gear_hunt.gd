@@ -58,30 +58,29 @@ func _vanish(gear: Node3D) -> void:
 	tween.chain().tween_callback(gear.queue_free)
 
 
-## Eight teeth and a hole, standing upright.
+## Eight teeth and a hole, standing upright. One closed skin with rounded edges and shared normals, which the ink
+## line needs: with a normal for each flat side the line splits at every corner and does not show.
 static func mesh() -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rim: Array[float] = []
-	for tooth in 8:
-		rim.append_array([0.3, 0.3, 0.22, 0.22])
-	var count := rim.size()
-	for i in count:
-		var a := TAU * i / count
-		var b := TAU * (i + 1) / count
-		var from := Vector3(cos(a), sin(a), 0)
-		var to := Vector3(cos(b), sin(b), 0)
-		var deep := Vector3(0, 0, 0.05)
-		var next := rim[(i + 1) % count]
-		for side: float in [1.0, -1.0]:
-			_quad(tool, from * 0.11 + deep * side, from * rim[i] + deep * side, to * next + deep * side, to * 0.11 + deep * side, Vector3(0, 0, side))
-		_quad(tool, from * rim[i] + deep, from * rim[i] - deep, to * next - deep, to * next + deep, (from * rim[i] + to * next).normalized())
-		_quad(tool, from * 0.11 + deep, from * 0.11 - deep, to * 0.11 - deep, to * 0.11 + deep, -(from + to).normalized())
-	return tool.commit()
-
-
-static func _quad(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3) -> void:
-	var flip := (b - a).cross(c - a).dot(normal) > 0.0
-	for corner: Vector3 in ([a, c, b, a, d, c] if flip else [a, b, c, a, c, d]):
-		tool.set_normal(normal)
-		tool.add_vertex(corner)
+	const BEVEL := 0.012
+	const HOLE := 0.11
+	const DEPTH := 0.05
+	var rim := PackedVector2Array()
+	for i in 32:
+		rim.append(Vector2.from_angle(TAU * i / 32) * (0.3 if i % 4 < 2 else 0.22))
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var tones := PackedColorArray()
+	# Around the section: up the front from the hole to the rim, over the edge and down the back.
+	for step: Array in [[0, 1.0, 1.0], [0, 0.0, 1.0], [1, 0.0, 1.0], [1, 1.0, 1.0], [1, 1.0, -1.0], [1, 0.0, -1.0], [0, 0.0, -1.0], [0, 1.0, -1.0], [0, 1.0, 1.0]]:
+		var edge: float = step[1] # 1 on the wall of the hole or of the rim, 0 on the flat face
+		for i in 33:
+			var k := i % 32
+			var along := (rim[(k + 1) % 32] - rim[(k + 31) % 32]).normalized()
+			var out := Vector2(along.y, -along.x) if step[0] == 1 else -rim[k].normalized()
+			var at := (rim[k] if step[0] == 1 else rim[k].normalized() * HOLE) - out * BEVEL * (1.0 - edge)
+			points.append(Vector3(at.x, at.y, (DEPTH - BEVEL * edge) * step[2]))
+			normals.append(Vector3(out.x, out.y, 0) * (0.9 if edge > 0.0 else 0.3) + Vector3(0, 0, step[2] * (0.4 if edge > 0.0 else 1.0)))
+			tones.append(Color.WHITE if edge == 0.0 else Color(0.86, 0.76, 0.7)) # the walls tell from the faces
+	var kit := MeshKit.new()
+	kit.grid(points, normals, 9, 33, Color.WHITE, Transform3D.IDENTITY, tones)
+	return kit.to_mesh(false)

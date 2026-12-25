@@ -21,15 +21,23 @@ var _tight := 0.0 ## seconds the karakuri keeps behind them, for want of room at
 var _looked := 0.0 ## seconds until the room at their side is looked at again
 ## Tells whether somebody of a girth can stand at a point: `room.call(point, girth, who asks, mind people)`.
 var room := Callable()
+## Tells how far over the floor the ground is drawn under a point: `lift.call(point, standing still)`. See CityBuilder.lift().
+var lift := Callable()
+## Tells whether the player would notice a change at a point: `watched.call(point, reach, metres around it)`.
+var watched := Callable()
+var waits := false ## arrived where the player is looking: stays out of sight until they look elsewhere
+var _later := Callable() ## what is left to do once nobody looks, see when_unseen()
 var _body_shape: CollisionShape3D
 var _partner_shape: CollisionShape3D
 
+const PARTNER_MIDDLE := 0.55 ## metres from the ground to the middle of a karakuri's body
 const REACH := 2.6 ## metres ahead a stroller minds
 const STOP := 1.0 ## and the distance kept from whoever stands there
 const PATIENCE := 1.4 ## seconds before walking round them
 ## Where their karakuri may stand, best first: at their right, at their left, then behind either shoulder.
 const SIDES: Array[Vector3] = [Vector3(0.95, 0, 0.15), Vector3(-0.95, 0, 0.15), Vector3(0.6, 0, 0.95), Vector3(-0.6, 0, 0.95), Vector3(0.1, 0, 1.15)]
 const BEHIND := Vector3(0.25, 0.0, 1.3) ## clear of the heel that swings back and of its own arms
+const RESTING: Array[String] = ["sit", "perch", "lean", "ride"] ## poses held against something, already at its height
 
 
 func setup(display_name: String, look: Dictionary) -> void:
@@ -39,6 +47,7 @@ func setup(display_name: String, look: Dictionary) -> void:
 	model.cast_coarse(false)
 	model.play("idle")
 	_body_shape = _add_collider(self, 0.28, 1.6, 0.8)
+	_raise(1.0)
 
 
 ## Gives this person a karakuri that stands or walks beside them.
@@ -49,8 +58,8 @@ func bring(families: Dictionary, color: Color) -> void:
 	partner.cast_coarse(false)
 	ActorRig.ink(partner, _inked)
 	partner.play("move" if _route.size() > 1 else "idle")
-	_partner_shape = _add_collider(partner, 0.26, 1.1, 0.55)
-	_place_partner(1.0)
+	_partner_shape = _add_collider(partner, 0.26, 1.1, PARTNER_MIDDLE)
+	settle()
 
 
 func _add_collider(parent: Node3D, radius: float, height: float, y: float) -> CollisionShape3D:
@@ -71,6 +80,51 @@ func _add_collider(parent: Node3D, radius: float, height: float, y: float) -> Co
 ## Call once this person stands where they belong: their karakuri takes a side that is free.
 func settle() -> void:
 	_place_partner(1.0)
+	_raise(1.0)
+
+
+## Shows this person and their karakuri on the paving, which is drawn a kerb over the floor that carries them.
+## Their bodies stay on the floor.
+func _raise(weight: float) -> void:
+	if not lift.is_valid():
+		return
+	var still := _route.size() < 2 # a stroller strides over the kerb stones
+	var up: float = 0.0 if model.anim in RESTING else lift.call(global_position, still)
+	model.position.y = lerpf(model.position.y, up, weight)
+	if partner:
+		var under := Vector3(partner.global_position.x, global_position.y, partner.global_position.z)
+		partner.position.y = lerpf(partner.position.y, lift.call(under, still), weight)
+		_partner_shape.position.y = PARTNER_MIDDLE - partner.position.y
+
+
+## Out of the way, unseen and unfelt, until arrive(): their place is not decided yet.
+func stand_by() -> void:
+	_vanish()
+	set_process(false)
+
+
+## Takes the place where they are now, as soon as the player is not looking at it.
+func arrive() -> void:
+	waits = true
+	set_process(true)
+
+
+## Does something that would show as a jump, once the player looks elsewhere.
+func when_unseen(act: Callable) -> void:
+	_later = act
+
+
+func _vanish() -> void:
+	visible = false
+	_body_shape.disabled = true
+	model.set_process(false)
+	if partner:
+		_partner_shape.disabled = true
+		partner.set_process(false)
+
+
+func _noticed(around: float) -> bool:
+	return watched.is_valid() and watched.call(global_position, sight, around)
 
 
 ## True for somebody who keeps to one spot.
@@ -100,6 +154,7 @@ func _place_partner(weight: float, behind := false) -> void:
 		partner.visible = found or _route.size() > 1 # no room on any side of somebody who stays: it waits elsewhere
 	if weight < 1.0 and Traffic.near(to_global(slot), 0.9): # somebody stands where it would go
 		return
+	slot.y = partner.position.y # its height is _raise()'s business
 	partner.position = partner.position.lerp(slot, weight)
 	partner.rotation.y = lerp_angle(partner.rotation.y, turn, weight)
 
@@ -111,6 +166,7 @@ func stroll(route: PackedVector3Array, offset: int) -> void:
 	_speed = randf_range(1.0, 1.5)
 	position = route[offset % route.size()]
 	model.play("move")
+	_raise(1.0)
 	Traffic.walk(self)
 
 
@@ -121,10 +177,19 @@ func _exit_tree() -> void:
 func face(point: Vector3) -> void:
 	var away := point - global_position
 	model.global_rotation.y = atan2(-away.x, -away.z)
-	_place_partner(1.0)
+	settle()
 
 
 func _process(delta: float) -> void:
+	if waits:
+		waits = _noticed(1.6)
+		if waits:
+			_vanish()
+			return
+	if _later.is_valid() and not _noticed(3.2):
+		var act := _later
+		_later = Callable()
+		act.call()
 	var camera := get_viewport().get_camera_3d()
 	var distance := camera.global_position.distance_to(global_position) if camera else INF
 	var near := distance < sight
@@ -201,6 +266,7 @@ func _process(delta: float) -> void:
 			# Through a corner it tucks in as well: its side would sweep over ground nobody looked at.
 			_tight = 0.5 if blocked or absf(turning) > 0.6 else maxf(_tight - 0.15, 0.0)
 		_place_partner(minf(1.0, delta * (6.0 if _tight > 0.0 else 4.0)), _dodge > 0.0 or _tight > 0.0)
+	_raise(1.0 - exp(-delta * 12.0))
 
 
 ## Heading that passes whoever stands ahead on one side: +1 to the left.

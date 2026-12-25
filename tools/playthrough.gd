@@ -202,7 +202,11 @@ func _yield(_game: Node, _main: Node, city: Node) -> void:
 		print("queue pace=%.2f gap=%.2f waited=%.0f" % [behind._pace, behind.global_position.distance_to(rider.global_position), waited])
 		_expect(behind._pace < 0.05 and behind.global_position.distance_to(rider.global_position) > 1.7, "riders pile up behind a stopped one")
 	_expect(city.player.global_position.distance_to(stood) < 0.05, "a rider pushes the player")
-	city.player.place(Transform3D(Basis(), spot + Vector3(0, 0.1, 6.0)))
+	# Out of its way, to whichever side its road does not run: riders set out from a different place every time.
+	var aside := spot + Vector3(0, 0.1, 6.0)
+	if rider._path.get_closest_point(aside).distance_to(aside) < 3.0:
+		aside = spot + Vector3(6.0, 0.1, 0)
+	city.player.place(Transform3D(Basis(), aside))
 	await create_timer(2.5).timeout
 	_expect(rider._pace > 1.5, "a rider does not set off again")
 	for walker in walkers:

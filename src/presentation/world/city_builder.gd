@@ -338,6 +338,16 @@ func clear(at: Vector3, girth := 0.3) -> bool:
 	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 0.5, 1)).is_empty()
 
 
+## How far over the floor the ground is drawn under `at`: nothing for whoever is off the floor, on a deck or a stair.
+## Whoever is not `still` strides over the kerb stones.
+func lift(at: Vector3, still := true) -> float:
+	if absf(at.y) < 0.03:
+		return _layout.lift(Vector2(at.x, at.z), still)
+	if absf(at.y - CityLayout.PLATEAU_Y) < 0.03 and CityLayout.SHRINE_WAY.has_point(Vector2(at.x, at.z)):
+		return CityLayout.SHRINE_WAY_Y
+	return 0.0
+
+
 ## Shop and landmark points look away from their door; -Z is the facing side.
 func point(id: String) -> Transform3D:
 	return global_transform_or_local() * (_layout.points.get(id, Transform3D.IDENTITY) as Transform3D)

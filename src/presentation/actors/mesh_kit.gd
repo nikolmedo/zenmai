@@ -332,7 +332,8 @@ func rim(mask: Surf, head: Surf, width: float, color: Color) -> void:
 
 
 ## Hair lock: a tube whose normals lean towards the head as a whole, so many locks shade as one mass,
-## with one crisp painted highlight where it crosses the `band` heights.
+## with one crisp painted highlight where it crosses the `band` heights. Down one side runs a darker strand, which
+## says which way the hair falls even where a lock is seen flat on.
 func lock(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, flat: float, thin: Vector3, segs := 8, div := 4,
 		band := Vector2(0.236, 0.262), heart := Vector3(0, 0.15, 0.01)) -> void:
 	var c := PackedVector3Array()
@@ -356,6 +357,15 @@ func lock(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, f
 		i += 1
 	var up := thin
 	var light := color.lerp(Color(1.0, 0.95, 0.9), 0.34)
+	# Columns at both edges of the strand are doubled, so its tone starts and ends sharply at no cost in triangles.
+	var strand := Vector2i(roundi(segs * 0.33), roundi(segs * 0.52))
+	var columns: Array[Vector2i] = []
+	for j in segs + 1:
+		if j == strand.x or j == strand.y:
+			columns.append(Vector2i(j, int(j == strand.y)))
+			columns.append(Vector2i(j, int(j == strand.x)))
+		else:
+			columns.append(Vector2i(j, int(j > strand.x and j < strand.y)))
 	var pts := PackedVector3Array()
 	var nrm := PackedVector3Array()
 	var tones := PackedColorArray()
@@ -370,13 +380,20 @@ func lock(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, f
 			if q == 0:
 				lit = after
 			rows += 1
-			for j in segs + 1:
-				var a := TAU * j / segs
+			# The highlight ends in a point on every lock instead of running round the head as a ribbon.
+			var sway := 0.0
+			if absf(c[q].y - band.x) < 1e-5:
+				sway = -0.3 * r[q]
+			elif absf(c[q].y - band.y) < 1e-5:
+				sway = 0.12 * r[q]
+			for column in columns:
+				var a := TAU * column.x / segs
 				var p := c[q] + (side * cos(a) + up * sin(a) * flat) * maxf(r[q], 0.0004)
+				p += dir * signf(dir.y) * sway * (sin(a) - 0.6) * float(sin(a) > 0.0)
 				pts.append(p)
 				nrm.append(((side * cos(a) * flat + up * sin(a)).normalized() * 0.7 + (p - heart).normalized() * 0.55).normalized())
-				tones.append(light if lit else color)
-	grid(pts, nrm, rows, segs + 1, color, Transform3D.IDENTITY, tones)
+				tones.append((light if lit else color).darkened(0.13 * column.y))
+	grid(pts, nrm, rows, columns.size(), color, Transform3D.IDENTITY, tones)
 
 
 static func _within(y: float, band: Vector2) -> bool:
@@ -387,6 +404,13 @@ static func _within(y: float, band: Vector2) -> bool:
 func shade(from: int, low: float, high: float, tint: Color) -> void:
 	for i in range(from, cols.size()):
 		cols[i] *= tint.lerp(Color.WHITE, smoothstep(low, high, verts[i].y))
+
+
+## Knits ribs into what was lathed since `from` with `segs` segments, between two heights: every other column is tinted.
+func ribs(from: int, segs: int, low: float, high: float, tint: Color) -> void:
+	for i in range(from, cols.size()):
+		if (i - from) % (segs + 1) % 2 == 1 and verts[i].y > low and verts[i].y < high:
+			cols[i] *= tint
 
 
 ## Turns forward-facing normals added since `from` towards `front`, for flat anime shading on faces.

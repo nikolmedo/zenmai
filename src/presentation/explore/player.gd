@@ -27,6 +27,9 @@ var _airborne := false
 var _fall := 0.0
 var _before := Vector3.ZERO ## body position one physics tick ago, to draw between ticks
 var _shown := Vector3.ZERO
+## Tells how far over the floor the ground is drawn under a point: `lift.call(point, standing still)`. See CityBuilder.lift().
+var lift := Callable()
+var _raised := 0.0 ## how far the model is shown over the body, to stand on the paving and not in it
 
 
 func _ready() -> void:
@@ -79,6 +82,16 @@ func activate_camera() -> void:
 	_camera.make_current()
 
 
+## Pressed at a run against something low, the body is now and then left a hand deep in the floor for as long as the
+## push lasts: seen at the low wall by the first ring, one run in two. The floor under its middle is asked every step,
+## and the body put back on it.
+func _stay_on_floor() -> void:
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.5, global_position, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty() and hit.position.y > global_position.y + 0.02:
+		global_position.y = hit.position.y
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if enabled and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_look(event.relative * 0.0028)
@@ -102,6 +115,7 @@ func _physics_process(delta: float) -> void:
 	_jump(delta)
 	_before = global_position
 	move_and_slide()
+	_stay_on_floor()
 	if _airborne and is_on_floor() and velocity.y <= 0.01:
 		_airborne = false
 		model.land(_fall)
@@ -145,7 +159,9 @@ func _process(delta: float) -> void:
 	# Kerbs and steps are climbed smoothly; jumps keep their exact height.
 	at.y = at.y if _airborne else lerpf(_shown.y, at.y, 1.0 - exp(-delta * 20.0))
 	_shown = at
-	model.global_position = at
+	if lift.is_valid() and not _airborne: # in the air it keeps the height it left with, and lands on the new one
+		_raised = lerpf(_raised, lift.call(global_position, velocity.length() < 0.2), 1.0 - exp(-delta * 20.0))
+	model.global_position = at + Vector3.UP * _raised
 	var flat := Vector2(velocity.x, velocity.z)
 	var turning := 0.0
 	if flat.length() > 0.3:

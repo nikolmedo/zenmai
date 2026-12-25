@@ -34,6 +34,15 @@ const STADIUM := Vector3(84, 0, -33)
 const STADIUM_R := 20.5
 const LIGHTHOUSE := Vector3(101, 0, 112)
 const PROMONTORY := Rect2(84, 92, 34, 36)
+const BANK_PAVING := Vector2(6.0, 11.2) ## paved strip along the canal: from and to, out from its middle
+const BANK_PAVING_Y := 0.07
+const RING_FLOOR := Vector2(7.5, 0.075) ## the paved disc of a duel ring: its radius and its height
+const INLAY := 0.25
+const SPAWN := Vector2(26, 33) ## where a new game begins
+## The processional way of long slabs on the shrine's plateau, and how far over the plateau's floor they are drawn.
+const SHRINE_WAY := Rect2(18.3, -110.13, 3.4, 10.16)
+const SHRINE_WAY_Y := 0.035
+const KERB := Vector2(0.12, 0.1) ## kerb stone between a road and what lies beside it: half its width, and its height
 const PIERS: Array[Rect2] = [Rect2(-82, 92, 6, 24), Rect2(-34, 92, 6, 24)]
 const ROADS: Array[Rect2] = [
 	Rect2(-116, -70, 232, 8), Rect2(-116, -4, 232, 8),
@@ -88,6 +97,8 @@ var walks: Array[PackedVector3Array] = []
 ## Coarse buckets so proximity queries only look at neighbours.
 var _lot_grid := {}
 var _walk_grid := {}
+var _lifts := PackedByteArray() ## one more than the centimetres of drawn ground over the floor in every cell, see lift()
+var _inlays := {} ## height of the coloured paving laid over the ground, by square of INLAY metres
 
 
 func _init() -> void:
@@ -162,6 +173,65 @@ func ground_y(p: Vector2) -> float:
 		if y > 0.0:
 			return y
 	return 0.0
+
+
+## Records how high over the floor the ground of one cell is drawn, as CityGround lays it.
+func lay(cell: Vector2i, height: float) -> void:
+	if _lifts.is_empty():
+		_lifts.resize(4 * HALF_CELLS * HALF_CELLS)
+	_lifts[(cell.y + HALF_CELLS) * 2 * HALF_CELLS + cell.x + HALF_CELLS] = 1 + roundi(height * 100.0)
+
+
+## One more than the centimetres laid in a cell, so that a road is told from a cell where nothing was laid.
+func _laid(cell: Vector2i) -> int:
+	var at := cell + Vector2i(HALF_CELLS, HALF_CELLS)
+	if _lifts.is_empty() or at.x < 0 or at.y < 0 or at.x >= 2 * HALF_CELLS or at.y >= 2 * HALF_CELLS:
+		return 0
+	return _lifts[at.y * 2 * HALF_CELLS + at.x]
+
+
+## Records a flat piece of paving laid over the ground, by its corners in order.
+func inlay(corners: PackedVector2Array, height: float) -> void:
+	var box := Rect2(corners[0], Vector2.ZERO)
+	for corner in corners:
+		box = box.expand(corner)
+	for x in range(floori(box.position.x / INLAY), ceili(box.end.x / INLAY)):
+		for y in range(floori(box.position.y / INLAY), ceili(box.end.y / INLAY)):
+			if Geometry2D.is_point_in_polygon((Vector2(x, y) + Vector2(0.5, 0.5)) * INLAY, corners):
+				_inlays[Vector2i(x, y)] = height
+
+
+## Height of the drawn ground over the floor that carries everybody. The floor is one slab at the level of the
+## roads, and pavements, yards and lawns are drawn a kerb above it: whoever stands there is shown that much higher,
+## or their soles would be under the paving. Without `kerbs` the stones between road and pavement are left out, for
+## whoever walks over them: a stride is longer than a stone, and the whole body would hop.
+func lift(p: Vector2, kerbs := true) -> float:
+	if p.y > CANAL_START and p.y < QUAY_Z:
+		var bank := absf(canal_distance(p))
+		if bank < BANK_PAVING.x:
+			return 0.0
+		if bank < BANK_PAVING.y:
+			return BANK_PAVING_Y
+	var laid: Variant = _inlays.get(Vector2i((p / INLAY).floor()))
+	if laid != null:
+		return laid
+	for ring: Vector2 in RINGS:
+		if p.distance_squared_to(ring) < RING_FLOOR.x * RING_FLOOR.x:
+			return RING_FLOOR.y
+	var cell := Vector2i((p / CELL).floor())
+	var here := _laid(cell)
+	if here == 0:
+		return 0.0
+	if not kerbs:
+		return (here - 1) * 0.01
+	# A kerb stone lies on every edge between a road and a cell that is not one.
+	var within := p / CELL - Vector2(cell)
+	for side: Vector2i in [Vector2i(-1 if within.x < 0.5 else 1, 0), Vector2i(0, -1 if within.y < 0.5 else 1)]:
+		var to_edge := minf(within.x, 1.0 - within.x) if side.x != 0 else minf(within.y, 1.0 - within.y)
+		var there := _laid(cell + side)
+		if to_edge * CELL < KERB.x and there != 0 and (here == 1) != (there == 1):
+			return KERB.y
+	return (here - 1) * 0.01
 
 
 func near_walk(p: Vector2, distance: float) -> bool:
@@ -397,7 +467,7 @@ func _place_points() -> void:
 	for id: String in ["workshop", "bazaar", "boutique", "clinic", "ramen"]:
 		var lot := lot_of(id)
 		_point(id, lot.front + lot.facing * (3.4 if id == "ramen" else 2.6), lot.facing)
-	_point("spawn", Vector2(26, 33), Vector2(LIGHTHOUSE.x - 26, LIGHTHOUSE.z - 33).normalized())
+	_point("spawn", SPAWN, Vector2(LIGHTHOUSE.x - SPAWN.x, LIGHTHOUSE.z - SPAWN.y).normalized())
 	_point("plaza", Vector2(38, 51.5), Vector2(0, -1))
 	_point("stadium", Vector2(STADIUM.x, -7), Vector2(0, 1))
 	_point("pier", Vector2(-50, 86), Vector2(0, 1))

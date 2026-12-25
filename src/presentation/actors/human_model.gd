@@ -50,6 +50,12 @@ var _stoop := 0.0
 var _full_skirt := false
 var _hold := "none" ## what the hands carry, see HumanParts._held()
 var _mirrored := false ## stands with the weight on the other leg
+var _standing := false ## the pose of this frame has its feet on the floor, see _stand()
+var _hop := 0.0 ## metres that pose is lifted off the floor on purpose
+var _air := 0.0 ## the same, eased
+var _grip := 0.0 ## how far the body has settled back on the floor after a jump or a seat, 0 to 1
+
+static var _treads := {} ## outline of every kind of shoe, and the lowest point of it for each way it is tilted
 
 
 ## Dressed townsperson for any number: same seed, same person. Uses every outfit, body type and age.
@@ -125,7 +131,7 @@ func build(look: Dictionary) -> void:
 	var frame: Array = BUILDS.get(full.build, BUILDS.young)
 	outfit = "%s_%s_%s" % [full.top, full.bottom, full.build]
 	_stoop = frame[5]
-	_full_skirt = full.bottom == "skirt" or full.top in ["haori", "blazer"]
+	_full_skirt = full.bottom == "skirt" or full.top in ["haori", "blazer", "apron"]
 	rig.scale = Vector3.ONE * frame[0] * full.height
 	# Weight shift, looking around, hands behind the back; pockets and crossed arms need close-fitting clothes.
 	_habits = [0, 3, 4]
@@ -145,8 +151,9 @@ func build(look: Dictionary) -> void:
 	_hold = full.hold
 	if _hold != "none":
 		_habits.assign({"phone": [7, 7, 7, 3], "cup": [8, 8, 8, 3], "bag": [0, 3, 0]}[_hold])
-	# Half the town rests on the left leg. Hands that carry something keep their side.
-	_mirrored = _hold == "none" and _seed > PI
+	# Half the town rests on the left leg. Hands that carry something keep their side, and so do those that would
+	# reach for the chin through the braid on the left shoulder.
+	_mirrored = _hold == "none" and full.hair != "braid" and _seed > PI
 	var hips := _joint("hips", rig, Vector3(0, HIPS_Y, 0))
 	var chest := _joint("chest", hips, Vector3(0, 0.03, 0))
 	var head := _joint("head", chest, Vector3(0, 0.45, -0.0016 * _stoop))
@@ -255,8 +262,11 @@ func _pose(name_: String, t: float) -> void:
 			_breathe(life)
 			_turn("chest", 0, 0, 3)
 			_turn("head", 3, 0, -7)
-			_turn("arm_r", 8, 0, 122)
-			_turn("fore_r", -6, 0, 26.0 + sin(t * 13.0) * 24.0)
+			# Elbow out at the height of the shoulder and turned back, so that bending it brings the hand up beside the
+			# head with the palm to the front. The forearm does the waving; the elbow only gives a little, late.
+			var much := _keys(t, [0.0, 0.0, 0.25, 1.0, 1.45, 1.0, 1.9, 0.0])
+			_spin.arm_r = Vector3(deg_to_rad(76.0 - _stoop), 0, deg_to_rad(74.0 + sin(t * 11.0 - 0.8) * 4.0 * much))
+			_spin.fore_r = Vector3(deg_to_rad(84.0 + sin(t * 11.0) * 25.0 * much), 0, 0)
 		"sit", "perch":
 			_breathe(life)
 			_sit(SEATS[name_])
@@ -267,7 +277,7 @@ func _pose(name_: String, t: float) -> void:
 			return
 		"lean":
 			_lean(life)
-			_plant(HIPS_Y - 0.02, 0.36, 0.42, 0.13, 0.08)
+			_stand()
 			return
 		"cheer":
 			_blend = 20.0
@@ -284,8 +294,77 @@ func _pose(name_: String, t: float) -> void:
 	if _hold == "bag": # hangs straight down whatever the arm does
 		for id: String in ["rig", "chest", "arm_l", "fore_l"]:
 			_spin.bag = _spin.get("bag", Vector3.ZERO) - _spin.get(id, Vector3.ZERO)
-	_plant(HIPS_Y - 0.02, 0.36, 0.42, 0.13, 0.08, air)
+	_stand(air)
 	_turn("skirt", maxf(_spin.get("thigh_r", Vector3.ZERO).x, _spin.get("thigh_l", Vector3.ZERO).x) * 180.0 / PI * (0.3 if _full_skirt else 0.9))
+
+
+## This pose stands on its feet, or `air` metres above them.
+func _stand(air := 0.0) -> void:
+	_standing = true
+	_hop = air
+
+
+## Whoever stands is set down on the lowest point of their shoes, measured on the joints as they are after easing:
+## the angles a pose asks for are still some frames ahead of the ones on screen. Whoever is sitting down keeps to their
+## seat, but not with their shoes through the floor while the knees are still on their way.
+func _apply(weight: float) -> void:
+	if joints.is_empty():
+		return
+	var rig: Node3D = joints.rig
+	var before := rig.position.y
+	_standing = false
+	super(weight)
+	if not _standing:
+		_grip = 0.0
+		_air = 0.0
+		if not SEATS.has(anim):
+			return
+	var seat := rig.position.y
+	rig.position.y = 0.0
+	var floor_y := -minf(_sole("r", rig.transform * joints.hips.transform), _sole("l", rig.transform * joints.hips.transform))
+	if not _standing:
+		rig.position.y = maxf(seat, floor_y)
+		return
+	_grip = lerpf(_grip, 1.0, weight)
+	_air = lerpf(_air, _hop, weight)
+	rig.position.y = maxf(lerpf(before, floor_y + _air, _grip), floor_y)
+
+
+## Height of the lowest point of a shoe, for hips that stand at `hips`.
+func _sole(side: String, hips: Transform3D) -> float:
+	return _tread(side, hips * joints["thigh_" + side].transform * joints["shin_" + side].transform)
+
+
+## The same for a shin that stands at `shin`.
+func _tread(side: String, shin: Transform3D) -> float:
+	const STEP := 0.05 # radians between the tilts whose lowest point is remembered
+	var part: MeshInstance3D = joints["shin_" + side].get_child(0)
+	var at := shin * part.transform
+	var up := Vector3(at.basis.x.y, at.basis.y.y, at.basis.z.y)
+	var out := Vector3(1.0 if side == "r" else -1.0, 1, 1) # left shoes mirror right ones
+	var way := (up * out).normalized()
+	var kind: String = dressed.shoes
+	if not _treads.has(kind):
+		var low := PackedVector3Array()
+		for p: Vector3 in (part.mesh.create_convex_shape(true, false) as ConvexPolygonShape3D).points:
+			if p.y < -0.3:
+				low.append(p * out)
+		_treads[kind] = {"outline": low}
+	var known: Dictionary = _treads[kind]
+	# A flat sole goes from its heel to its toe at once, so the tilts on all four sides of this one are asked.
+	var lean := Vector2(atan2(way.z, way.y), asin(clampf(way.x, -1.0, 1.0))) / STEP
+	var lowest := INF
+	for i in 4:
+		var tilt := Vector2i(floori(lean.x) + i % 2, floori(lean.y) + i / 2)
+		if not known.has(tilt):
+			var turn := Vector3(sin(tilt.y * STEP), cos(tilt.y * STEP) * cos(tilt.x * STEP), cos(tilt.y * STEP) * sin(tilt.x * STEP))
+			var least := INF
+			for p: Vector3 in known.outline:
+				if p.dot(turn) < least:
+					least = p.dot(turn)
+					known[tilt] = p
+		lowest = minf(lowest, (known[tilt] * out).dot(up))
+	return at.origin.y + lowest
 
 
 ## Metres covered by one full cycle, both steps: long strides when running.
@@ -477,6 +556,20 @@ func _settle(life: float) -> void:
 	_turn("thigh_" + one, 0, (-9.0 if loose else -2.0) * k)
 	_turn("shin_" + one, 7)
 	_turn("shin_" + other, -7)
+	# A leg too long for its seat lifts the knee, with the shin as it was, until the shoe rests on the floor.
+	var size: float = joints.rig.scale.y
+	for side: String in ["r", "l"]:
+		for step in 3:
+			var thigh: Vector3 = _spin["thigh_" + side]
+			var shin: Vector3 = _spin["shin_" + side]
+			var seat := Transform3D(Basis.from_scale(Vector3.ONE * size), _shift.rig + _rest.rig) * Transform3D(Basis.IDENTITY, _rest.hips)
+			var knee_at := Transform3D(Basis.from_euler(thigh), _rest["thigh_" + side]) * Transform3D(Basis.from_euler(shin), _rest["shin_" + side])
+			var deep := -_tread(side, seat * knee_at)
+			if deep < 0.0005:
+				break
+			var lift := deep / (0.36 * size * maxf(sin(thigh.x), 0.4))
+			_spin["thigh_" + side].x += lift
+			_spin["shin_" + side].x -= lift
 	var knee: float = deg_to_rad(90.0) - _spin["thigh_r"].x
 	var apron := 0.012 if _lapped() or outfit.begins_with("haori") else 0.0 # its cloth lies over the thighs
 	var lap := func(along: float, x: float, over: float) -> Vector3: return Vector3(x, over + apron - 0.02 - along * sin(knee), -along * cos(knee))

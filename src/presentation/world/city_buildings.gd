@@ -454,7 +454,7 @@ func body(k: CityMesh, t: Transform3D, w: float, d: float, h: float, wall: Color
 	occlude(k, t, w, d, h)
 	for f in range(1, floors):
 		_ring(k, t, w, d, 0.02, GROUND_H + (f - 1) * FLOOR_H - 0.6, GROUND_H + (f - 1) * FLOOR_H - 0.12, 0.0, 0.42)
-	k.box(t, 0, 0, d / 2, w + 0.12, 0.55, d + 0.12, Color("a6a39f") if style != 0 else Color("807b74"))
+	k.faced_box(t, 0, 0, d / 2, w + 0.12, 0.55, d + 0.12, Color("a6a39f") if style != 0 else Color("807b74"), CityMesh.STONE)
 	for f in range(1, floors):
 		var y := GROUND_H + (f - 1) * FLOOR_H - 0.12
 		k.box(t, 0, y, d / 2, w + 0.16, 0.2, d + 0.16, trim if style != 3 else CityMesh.shade(wall, 0.35))
@@ -463,7 +463,7 @@ func body(k: CityMesh, t: Transform3D, w: float, d: float, h: float, wall: Color
 		k.box(t, x, 0, d, 0.24, h, 0.24, trim)
 	if style == 0:
 		# Modern cladding: a steel wainscot, and a light line down the corner post, where nothing else is hung.
-		k.box(t, 0, 0.5, d / 2, w + 0.08, 1.3, d - 0.1, Color("8c8680"))
+		k.faced_box(t, 0, 0.5, d / 2, w + 0.08, 1.3, d - 0.1, Color("8c8680"), CityMesh.CLAD)
 		k.box(t, -w / 2, 0.6, -0.13, 0.12, h - 1.0, 0.03, Color("8ff0ee"))
 		_neon(k, t, -w / 2, 0.7, -0.165, 0.05, h - 1.2)
 
@@ -819,16 +819,7 @@ func _pot(k: CityMesh, t: Transform3D, s: float, rng: RandomNumberGenerator) -> 
 
 ## Tuft of bent leaves around a point; blooms 0-3 also flower.
 static func greens(k: CityMesh, t: Transform3D, r: float, n: int, bloom: int) -> void:
-	var tints: Array[Color] = [Color("ff7f8f"), Color("ffc94a"), Color("fff3f0"), Color("b98be0")]
-	for i in n:
-		var a := i * 2.399
-		var u := float(i) / n
-		var d := Vector3(cos(a) * lerpf(0.35, 1.0, 1.0 - u), lerpf(0.55, 1.5, u), sin(a) * lerpf(0.35, 1.0, 1.0 - u)).normalized()
-		var root := t * Vector3(cos(a) * r * 0.25, 0, sin(a) * r * 0.25)
-		var c := Color("2f7f4c").lerp(Color("62b04c"), fmod(i * 0.37, 1.0))
-		k.leaf(root, t.basis * d, r * (1.0 + 0.35 * fmod(i * 0.61, 1.0)), r * 0.46, c, c.lerp(Color("c4e86a"), 0.55))
-		if bloom < 4 and i % 3 == 1:
-			k.flower(root + t.basis * d * r * 1.12, r * 0.27, tints[bloom] if i % 2 else tints[bloom].lerp(Color.WHITE, 0.35))
+	k.add(CityFlora.sprig(n, bloom), t * Transform3D(Basis.from_scale(Vector3.ONE * r), Vector3.ZERO))
 
 
 func _ac_unit(k: CityMesh, t: Transform3D) -> void:
@@ -925,16 +916,13 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 				var at := low.translated_local(Vector3((n - 1.5) * w * 0.23, 0, 0))
 				match word:
 					"BATTERIES":
-						f.cylinder(at, 0.06, 0.06, 0.22, 7, tone.call())
-						f.cylinder(at.translated_local(Vector3(0, 0.22, 0)), 0.03, 0.03, 0.04, 6, Color("c5ced6"))
+						f.add(_ware("battery", tone.call()), at)
 					"CIRCUITS":
 						f.box(at, 0, 0.02, 0, 0.26, 0.2, 0.02, Color("2f7a5c"))
 						f.box(at, 0.03, 0.08, -0.02, 0.09, 0.08, 0.02, Color("2f2730"))
 						f.box(at, -0.08, 0.05, -0.02, 0.03, 0.13, 0.01, Color("e3c274"))
 					_:
-						var wheel := at * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.13, 0.02))
-						f.cylinder(wheel, 0.13, 0.12, 0.04, 9, Color("c5a25c") if n % 2 else Color("a9b4c2"))
-						f.cylinder(wheel, 0.05, 0.05, 0.07, 7, Color("4a4d52"))
+						f.add(_ware("wheel", Color("c5a25c") if n % 2 else Color("a9b4c2")), at * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.13, 0.02)))
 		"FABRICS":
 			for n in 5:
 				var x := (n - 2) * w * 0.19
@@ -944,11 +932,12 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 				for q: float in [-1.0, 1.0]:
 					f.quad(t * Vector3(x + q * w * 0.04 + w * 0.045, 1.3 - long, -0.12 - q * 0.02), t * Vector3(x + q * w * 0.04 - w * 0.045, 1.3 - long, -0.12 + q * 0.02), t * Vector3(x + q * w * 0.04 - w * 0.045, 1.3, -0.12), t * Vector3(x + q * w * 0.04 + w * 0.045, 1.3, -0.12), CityMesh.shade(c, q * 0.07))
 				f.box(t, x, 1.3 - long + 0.04, -0.15, w * 0.17, 0.05, 0.02, Color("fdf3dc"))
+				_print_cloth(f, t.translated_local(Vector3(x, 1.3 - long + 0.1, -0.146)), w * 0.16, long - 0.14, (n + slot) % 3, c)
 			f.box(t, 0, 1.29, -0.11, w * 0.96, 0.035, 0.035, Color("e3c274"))
 			for n in 4:
 				# Bolts lying on the step, their rolled ends towards the street.
 				var end := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3((n - 1.5) * w * 0.22, 0.19, 0))
-				f.cylinder(t * end, 0.09, 0.09, 0.3, 9, tone.call(), true, Color("fdf3dc"))
+				f.add(_ware("bolt", tone.call()), t * end)
 		"PAPER", "BOOKS":
 			for row in 2:
 				var x := -w * 0.45
@@ -959,14 +948,16 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 					var c: Color = tone.call()
 					var book := t * Transform3D(Basis(Vector3.BACK, lean), Vector3(x + thick / 2, 0.44 + row * 0.44, -0.1))
 					f.trim_box(book, 0, 0, 0, thick * 0.9, tall, 0.14, c)
-					f.trim_box(book, 0, tall * 0.72, -0.075, thick * 0.9, 0.03, 0.01, Color("fdf3dc"))
+					# A band and the title down the spine, flat on the cloth.
+					for bar: Vector3 in [Vector3(0.45, 0.72, 0.8), Vector3(0.45, 0.1, 0.13), Vector3(0.14, 0.24, 0.62)]:
+						f.quad(book * Vector3(thick * bar.x, tall * bar.y, -0.142), book * Vector3(-thick * bar.x, tall * bar.y, -0.142), book * Vector3(-thick * bar.x, tall * bar.z, -0.142), book * Vector3(thick * bar.x, tall * bar.z, -0.142), Color("fdf3dc") if bar.x > 0.2 else CityMesh.shade(c, -0.45))
 					x += thick + (0.05 if lean > 0.0 else 0.004)
 				if row == 0:
 					_shelf(k, t, w, 0.84)
 			for n in 3:
 				# Open volumes on the step, or fans of folded paper.
 				for q: float in [-1.0, 1.0]:
-					f.beam(low * Transform3D(Basis(Vector3.UP, q * 0.35) * Basis(Vector3.RIGHT, 0.5), Vector3((n - 1) * w * 0.3 + q * 0.085, 0.12, 0)), Vector3(0.17, 0.24, 0.015), Color("fdf6e4") if word == "BOOKS" else tone.call())
+					f.add(_ware("page" if word == "BOOKS" else "fold", Color("fdf6e4") if word == "BOOKS" else tone.call()), low * Transform3D(Basis(Vector3.UP, q * 0.35) * Basis(Vector3.RIGHT, 0.5), Vector3((n - 1) * w * 0.3 + q * 0.085, 0.12, 0)))
 		"CLOCKS", "OPTICS":
 			for n in 6:
 				var at := Vector3((n % 3 - 1) * w * 0.3, 0.72 + (n / 3) * 0.42, -0.02)
@@ -974,6 +965,13 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 					var r := 0.19 if n % 2 else 0.15
 					var dial := t * Transform3D(Basis(Vector3.RIGHT, -PI / 2), at)
 					f.cylinder(dial, r, r, 0.08, 14, [Color("b0793f"), Color("2f6d78"), Color("8a3f3a")][n % 3], true, Color("fdf6e4"))
+					for q in 8:
+						# Hours painted on the dial, the quarters longer.
+						var out := Vector3(sin(TAU * q / 8), cos(TAU * q / 8), 0)
+						var wide := Vector3(out.y, -out.x, 0) * (0.008 if q % 2 else 0.011)
+						var from := at + Vector3(0, 0, -0.083) + out * r * (0.8 if q % 2 else 0.7)
+						var to := at + Vector3(0, 0, -0.083) + out * r * 0.9
+						f.quad(t * (from + wide), t * (from - wide), t * (to - wide), t * (to + wide), Color("8a3f3a") if q == 0 else Color("4a4d52"))
 					f.strut(t * (at + Vector3(0, 0, -0.09)), t * (at + Vector3(0.0, r * 0.7, -0.09)), 0.015, 0.02, Color("2f2730"), t.basis.z)
 					f.strut(t * (at + Vector3(0, 0, -0.09)), t * (at + Vector3(-r * 0.5, -r * 0.15, -0.09)), 0.015, 0.025, Color("2f2730"), t.basis.z)
 				else:
@@ -1008,10 +1006,7 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 			elif word == "TEA":
 				for n in 5:
 					var at := high.translated_local(Vector3((n - 2) * w * 0.19, 0, 0))
-					var c: Color = tone.call()
-					f.cylinder(at, 0.095, 0.095, 0.24, 9, c)
-					f.cylinder(at.translated_local(Vector3(0, 0.24, 0)), 0.1, 0.08, 0.05, 9, CityMesh.shade(c, -0.3))
-					f.box(at, 0, 0.07, -0.095, 0.1, 0.1, 0.01, Color("fdf3dc"))
+					f.add(_ware("tin", tone.call()), at)
 				_pot(k, high.translated_local(Vector3(0, 0.4, 0)), 0.9, dice)
 			for n in 3 if word != "FLOWERS" else 0:
 				var at := low.translated_local(Vector3((n - 1) * w * 0.31, 0, 0))
@@ -1050,16 +1045,13 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 					f.cylinder(at.translated_local(Vector3(0, 0.05, 0)), 0.066, 0.074, 0.07, 9, c, false)
 					f.cylinder(at.translated_local(Vector3(0, 0.17, 0)), 0.08, 0.07, 0.03, 9, Color("4a3a34"))
 				else:
-					# Glass jars filled to different heights.
-					f.cylinder(at, 0.085, 0.085, dice.randf_range(0.16, 0.26), 9, c, true, c.lerp(Color.WHITE, 0.3))
-					f.cylinder(at.translated_local(Vector3(0, 0.28, 0)), 0.07, 0.07, 0.05, 9, Color("d9a854"))
+					f.add(_ware("jar", c), at)
 			for n in 3:
 				# A round of cake on a footed plate.
 				var at := low.translated_local(Vector3((n - 1) * w * 0.3, 0, 0))
 				var c: Color = [Color("f4c9c4"), Color("6a4638"), Color("fdf3dc")][(n + slot) % 3]
 				f.cylinder(at, 0.05, 0.03, 0.06, 7, Color("e9e4da"))
-				f.cylinder(at.translated_local(Vector3(0, 0.06, 0)), 0.13, 0.12, 0.1, 11, c, true, c.lerp(Color.WHITE, 0.35))
-				f.bead(at * Vector3(0, 0.18, 0), 0.03, Color("e8543f"), true)
+				f.add(_ware("cake", c), at.translated_local(Vector3(0, 0.06, 0)))
 		"BIKES":
 			_cycle(f, high.translated_local(Vector3(0, 0.0, -0.02)), minf(w * 0.8, 1.15), tone.call())
 			for n in 3:
@@ -1068,6 +1060,9 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 			for n in 3:
 				f.box(high, (n - 1) * w * 0.3, 0, 0, w * 0.2, 0.3 + 0.12 * (n % 2), 0.14, tone.call())
 				f.box(high, (n - 1) * w * 0.3, 0.1, -0.075, w * 0.13, 0.1, 0.01, Color("fdf3dc"))
+				for q in 3:
+					var line := (n - 1) * w * 0.3 - w * 0.01 * q
+					f.quad(high * Vector3(line + w * 0.045, 0.118 + q * 0.026, -0.083), high * Vector3(line - w * 0.04, 0.118 + q * 0.026, -0.083), high * Vector3(line - w * 0.04, 0.13 + q * 0.026, -0.083), high * Vector3(line + w * 0.045, 0.13 + q * 0.026, -0.083), Color("c9402f") if q == 2 else Color("4a4d52"))
 	# Price cards lean on the front step.
 	for n in 2:
 		var card := t * Transform3D(Basis(Vector3.RIGHT, 0.25), Vector3((n - 0.5) * w * 0.52, 0.0, -0.33))
@@ -1076,14 +1071,203 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 		f.trim_box(card, 0, 0.03, -0.008, 0.12, 0.012, 0.006, Color("4a4d52"))
 
 
+static var _wares := {}
+
+
+## Small goods of a window with their print on, each kind built once for every colour it is sold in. They stand on
+## their origin and show their front to -Z; bolts and wheels lie along Y and show the end that points up.
+static func _ware(id: String, c: Color) -> CityMesh:
+	var key := id + c.to_html(false)
+	if _wares.has(key):
+		return _wares[key]
+	var k := CityMesh.new()
+	var t := Transform3D.IDENTITY
+	var cream := Color("fdf3dc")
+	var dark := CityMesh.shade(c, -0.4)
+	match id:
+		"battery":
+			# Turned so that a flat of the can faces the street and carries the print.
+			var can := Transform3D(Basis(Vector3.UP, PI / 8), Vector3.ZERO)
+			k.cylinder(can, 0.06, 0.06, 0.15, 8, CityMesh.shade(c, -0.45), false)
+			k.cylinder(can.translated(Vector3(0, 0.15, 0)), 0.06, 0.06, 0.07, 8, c)
+			k.cylinder(can.translated(Vector3(0, 0.22, 0)), 0.03, 0.03, 0.04, 6, Color("c5ced6"))
+			_print(k, Rect2(-0.02, 0.071, 0.04, 0.013), -0.0575, cream)
+			_print(k, Rect2(-0.0065, 0.0575, 0.013, 0.04), -0.0585, cream)
+			_print(k, Rect2(-0.02, 0.175, 0.04, 0.014), -0.0575, dark)
+		"wheel":
+			k.cylinder(t, 0.13, 0.12, 0.04, 9, c)
+			_disc(k, 0.042, 0.098, dark)
+			_disc(k, 0.044, 0.078, CityMesh.shade(c, 0.12))
+			for i in 5:
+				var at := Vector3(cos(TAU * i / 5), 0, sin(TAU * i / 5)) * 0.064 + Vector3(0, 0.046, 0)
+				k.quad(at + Vector3(-0.012, 0, 0), at + Vector3(0, 0, 0.012), at + Vector3(0.012, 0, 0), at + Vector3(0, 0, -0.012), Color("3b3f45"))
+			k.cylinder(t, 0.05, 0.05, 0.07, 7, Color("4a4d52"))
+			_disc(k, 0.072, 0.022, Color("c5ced6"))
+		"bolt":
+			# Cloth wound on a card tube: the turns show at the end, and a stripe runs round the roll.
+			k.cylinder(t, 0.09, 0.09, 0.3, 9, c)
+			for y: float in [0.2, 0.255]:
+				k.cylinder(t.translated(Vector3(0, y, 0)), 0.092, 0.092, 0.018, 9, cream, false)
+			for ring: Vector2 in [Vector2(0.076, 1), Vector2(0.063, 0), Vector2(0.05, 1), Vector2(0.036, 2), Vector2(0.024, 3)]:
+				_disc(k, 0.302 + (0.09 - ring.x) * 0.06, ring.x, [CityMesh.shade(c, 0.25), dark, Color("c9a877"), Color("5a4038")][int(ring.y)])
+		"page", "fold":
+			k.beam(t, Vector3(0.17, 0.24, 0.015), c)
+			if id == "page":
+				for i in 6:
+					_print(k, Rect2(-0.06, -0.09 + i * 0.022, 0.12 if i % 3 else 0.08, 0.007), -0.009, Color("8d8880"))
+				_print(k, Rect2(-0.06, 0.045, 0.12, 0.055), -0.009, Color("7fb4c0"))
+				_print(k, Rect2(-0.06, 0.045, 0.12, 0.02), -0.0105, Color("6fae6b"))
+			else:
+				for i in 3:
+					_print(k, Rect2(-0.085, -0.085 + i * 0.07, 0.17, 0.016), -0.009, cream)
+					_print(k, Rect2(-0.055 + i * 0.04, -0.055 + i * 0.07, 0.024, 0.024), -0.009, dark)
+		"tin":
+			k.cylinder(t, 0.095, 0.095, 0.24, 9, c)
+			k.cylinder(t, 0.097, 0.097, 0.025, 9, dark, false)
+			k.cylinder(t.translated(Vector3(0, 0.205, 0)), 0.097, 0.097, 0.012, 9, Color("e3c274"), false)
+			k.cylinder(t.translated(Vector3(0, 0.24, 0)), 0.1, 0.08, 0.05, 9, CityMesh.shade(c, -0.3))
+			k.box(t, 0, 0.05, -0.092, 0.11, 0.135, 0.012, cream)
+			_print(k, Rect2(-0.045, 0.062, 0.09, 0.01), -0.1, dark)
+			_print(k, Rect2(-0.03, 0.08, 0.06, 0.007), -0.1, Color("8d8880"))
+			# Two leaves and a bud.
+			for s: float in [-1.0, 1.0]:
+				k.quad(Vector3(0.004, 0.1, -0.1), Vector3(minf(s * 0.034, 0.0) - 0.002, 0.128 - s * 0.004, -0.1), Vector3(s * 0.036, 0.158, -0.1), Vector3(maxf(s * 0.034, 0.0) + 0.002, 0.128 + s * 0.004, -0.1), Color("4f9a55") if s > 0.0 else Color("3a7a48"))
+		"jar":
+			k.cylinder(t, 0.085, 0.085, 0.2, 9, c, true, c.lerp(Color.WHITE, 0.3))
+			for i in 27:
+				# Sweets pressed against the glass.
+				var a := TAU * (i % 9 + 0.5) / 9
+				var out := Vector3(cos(a), 0, sin(a))
+				var side := Vector3(-out.z, 0, out.x) * 0.019
+				var at := out * 0.0825 + Vector3(0, 0.034 + int(i / 9) * 0.06 + (i % 2) * 0.02, 0)
+				var sweet: Color = [cream, dark, c.lerp(Color.WHITE, 0.55), Color("ffd45c")][(i * 5 + int(i / 9)) % 4]
+				k.quad(at + side, at - Vector3(0, 0.019, 0), at - side, at + Vector3(0, 0.019, 0), sweet)
+			k.cylinder(t.translated(Vector3(0, 0.2, 0)), 0.083, 0.07, 0.08, 9, Color("dbe9ea"), false)
+			k.cylinder(t.translated(Vector3(0, 0.28, 0)), 0.07, 0.07, 0.05, 9, Color("d9a854"))
+			k.cylinder(t.translated(Vector3(0, 0.292, 0)), 0.072, 0.072, 0.012, 9, Color("8a6a34"), false)
+			_print(k, Rect2(-0.036, 0.075, 0.072, 0.055), -0.089, cream)
+			_print(k, Rect2(-0.026, 0.095, 0.052, 0.012), -0.091, Color("c9402f"))
+		"cake":
+			var icing := c.lerp(Color.WHITE, 0.35)
+			k.cylinder(t, 0.13, 0.12, 0.1, 11, c, true, icing)
+			k.cylinder(t.translated(Vector3(0, 0.03, 0)), 0.1285, 0.1265, 0.018, 11, cream if c.v < 0.7 else Color("c9805a"), false)
+			for i in 11:
+				# Icing that ran over the rim, and crumbs of sugar on top.
+				var a := TAU * (i + 0.5) / 11
+				var out := Vector3(cos(a), 0, sin(a))
+				var side := Vector3(-out.z, 0, out.x) * 0.024
+				var foot := out * 0.1235 + Vector3(0, 0.074 - 0.024 * fmod(i * 0.618, 1.0), 0)
+				k.quad(foot + side * 0.5, foot - side * 0.5, out * 0.1195 - side + Vector3(0, 0.101, 0), out * 0.1195 + side + Vector3(0, 0.101, 0), icing.lerp(Color.WHITE, 0.4))
+				var crumb := out * (0.05 + 0.04 * (i % 3) * 0.7) + Vector3(0, 0.102, 0)
+				k.quad(crumb - side * 0.3, crumb + out * 0.007, crumb + side * 0.3, crumb - out * 0.007, [Color("e8543f"), Color("ffc94a"), Color("7a4f38")][i % 3])
+			k.bead(Vector3(0, 0.12, 0), 0.03, Color("e8543f"), true)
+			k.quad(Vector3(0.004, 0.145, -0.002), Vector3(-0.004, 0.145, -0.002), Vector3(0.012, 0.19, -0.002), Vector3(0.018, 0.187, -0.002), Color("3f8a4c"))
+	_wares[key] = k
+	return k
+
+
+## Flat print on a face that looks towards -Z, `z` out from the origin.
+static func _print(k: CityMesh, r: Rect2, z: float, col: Color) -> void:
+	var was := k.kind
+	k.kind = CityMesh.PLAIN
+	k.quad(Vector3(r.end.x, r.position.y, z), Vector3(r.position.x, r.position.y, z), Vector3(r.position.x, r.end.y, z), Vector3(r.end.x, r.end.y, z), col)
+	k.kind = was
+
+
+## Flat round of eight sides that looks up from height `y`.
+static func _disc(k: CityMesh, y: float, r: float, col: Color) -> void:
+	var was := k.kind
+	k.kind = CityMesh.PLAIN
+	var rim := func(i: int) -> Vector3: return Vector3(cos(TAU * i / 8), 0, sin(TAU * i / 8)) * r + Vector3(0, y, 0)
+	for i in [0, 2, 4, 6]:
+		k.quad(Vector3(0, y, 0), rim.call(i + 2), rim.call(i + 1), rim.call(i), col)
+	k.kind = was
+
+
+## Woven or printed pattern on hanging cloth `w` wide and `h` high, standing on the origin of `t`: bands, lozenges or
+## a chequer.
+static func _print_cloth(k: CityMesh, t: Transform3D, w: float, h: float, pattern: int, c: Color) -> void:
+	var was := k.kind
+	k.kind = CityMesh.PLAIN
+	var tint := c.lerp(Color("fdf3dc"), 0.55) if pattern != 1 else CityMesh.shade(c, -0.35)
+	for i in 5:
+		var y := h * (i + 0.5) / 5
+		if pattern == 0:
+			var thick := h * (0.045 if i % 2 else 0.018)
+			k.quad(t * Vector3(w / 2, y - thick, 0), t * Vector3(-w / 2, y - thick, 0), t * Vector3(-w / 2, y + thick, 0), t * Vector3(w / 2, y + thick, 0), tint)
+			continue
+		for q: float in [-1.0, 1.0]:
+			var x := w * 0.24 * q
+			var s := w * (0.13 if pattern == 1 else 0.11)
+			var lift := h * 0.05 * q
+			if pattern == 1:
+				k.quad(t * Vector3(x + s, y + lift, 0), t * Vector3(x, y + lift - s * 1.3, 0), t * Vector3(x - s, y + lift, 0), t * Vector3(x, y + lift + s * 1.3, 0), tint)
+			else:
+				k.quad(t * Vector3(x + s, y + lift - s, 0), t * Vector3(x - s, y + lift - s, 0), t * Vector3(x - s, y + lift + s, 0), t * Vector3(x + s, y + lift + s, 0), tint)
+	k.kind = was
+
+
+const CROPS: Array[Color] = [Color("e8543f"), Color("ffab3d"), Color("a7cf4f"), Color("8a5aa8"), Color("ffd95a")]
+static var _fruits := {}
+
+
+## Fruit one metre in radius, by crop: tomato, orange, lime, plum and yellow apple. `tone` 0 to 2 goes from ripe to
+## pale. Painted with a dark belly, a glint, the marks of its kind and the calyx or stalk on top.
+static func _fruit(crop: int, tone: int) -> CityMesh:
+	var key := Vector2i(crop, tone)
+	if _fruits.has(key):
+		return _fruits[key]
+	var base := CityMesh.shade(CROPS[crop], [-0.14, 0.0, 0.12][tone])
+	var k := CityMesh.new()
+	k.ball(Transform3D.IDENTITY, Vector3.ONE, 7, 4, base)
+	for ring in 4:
+		for i in 7:
+			var c := CityMesh.shade(base, [-0.3, -0.12, 0.0, 0.08][ring])
+			match crop:
+				0, 2: c = CityMesh.shade(c, 0.1 if i % 2 else -0.05)
+				3: c = c.lerp(Color("c3b4e2"), 0.35 if (i + ring) % 3 == 0 else 0.0)
+				4: c = c.lerp(Color("ef6a45"), 0.5 if i in [0, 1] else (0.22 if i in [2, 6] else 0.0))
+			if ring == 2 and i == (4 + tone) % 7:
+				c = c.lerp(Color.WHITE, 0.5)
+			var ink := k._ink(c)
+			for n in 4:
+				k.colors[(ring * 7 + i) * 4 + n] = ink
+	# The underside always lies on the heap.
+	k.verts = k.verts.slice(28)
+	k.normals = k.normals.slice(28)
+	k.colors = k.colors.slice(28)
+	k.uvs = k.uvs.slice(28)
+	k.sizes = k.sizes.slice(28)
+	k.kind = CityMesh.PLAIN
+	var green := Color("3f8a4c")
+	# Star of sepals that lies on the shoulder of a tomato; on the rest a small dark dimple.
+	var points := 5 if crop == 0 else 4
+	var reach := 0.78 if crop == 0 else 0.3
+	for i in points:
+		var a := TAU * i / points
+		var out := Vector3(cos(a), 0, sin(a)) * reach
+		var side := Vector3(-out.z, 0, out.x) * 0.24
+		var fall := Vector3(0, -0.414 * reach, 0)
+		k.quad(Vector3(0, 1.08, 0), out * 0.45 + side + fall * 0.45 + Vector3(0, 1.08, 0), out + fall + Vector3(0, 1.08, 0), out * 0.45 - side + fall * 0.45 + Vector3(0, 1.08, 0), green if crop == 0 else CityMesh.shade(base, -0.4))
+	if crop in [1, 2]:
+		k.quad(Vector3(-0.1, 1.1, 0), Vector3(0, 1.1, 0.1), Vector3(0.1, 1.1, 0), Vector3(0, 1.1, -0.1), green)
+	if crop > 2:
+		for s: float in [-1.0, 1.0]:
+			var w := Vector3(0.07 * s, 0, 0)
+			k.quad(Vector3(0, 1.0, 0) + w, Vector3(0, 1.0, 0) - w, Vector3(0.12, 1.42, 0.05) - w, Vector3(0.12, 1.42, 0.05) + w, Color("5a4038"))
+	_fruits[key] = k
+	return k
+
+
 ## Shallow bowl heaped with fruit.
 func _heap(k: CityMesh, t: Transform3D, r: float, crop: int, dice: RandomNumberGenerator) -> void:
-	var c: Color = [Color("e8543f"), Color("ffab3d"), Color("a7cf4f"), Color("8a5aa8"), Color("ffd95a")][crop % 5]
 	k.cylinder(t, r * 0.6, r, 0.07, 9, Color("c9a877"))
+	k.cylinder(t.translated_local(Vector3(0, 0.045, 0)), r * 0.87, r * 0.96, 0.014, 9, Color("8a5a3c"), false)
 	for n in 6:
 		var a := TAU * n / 5.0
 		var out := 0.0 if n == 5 else r * 0.55
-		k.bead(t * Vector3(cos(a) * out, 0.1 if n < 5 else 0.17, sin(a) * out), r * 0.36, CityMesh.shade(c, dice.randf_range(-0.14, 0.12)), true)
+		var turn := Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.0 if n == 5 else 0.35)
+		k.add(_fruit(crop % 5, dice.randi() % 3), t * Transform3D(turn.scaled(Vector3.ONE * r * 0.36), Vector3(cos(a) * out, 0.1 if n < 5 else 0.17, sin(a) * out)))
 
 
 ## Side view of a small bicycle for a window, `size` metres long.
@@ -1110,27 +1294,60 @@ func _shelf(k: CityMesh, t: Transform3D, w: float, y: float) -> void:
 	k.box(t, 0, y, -0.06, w, 0.04, 0.14, Color("d8cbb4"))
 
 
-## Slatted crate heaped with round fruit or leafy greens.
+static var _crates := {}
+
+
+## Slatted crate heaped with round fruit or leafy greens, with the grower's label on its front. `rng` belongs to the
+## whole street, so each crate draws as many numbers as it always has; they pick one of three heaps.
 static func produce(k: CityMesh, t: Transform3D, w: float, h: float, d: float, crop: int, rng: RandomNumberGenerator) -> void:
+	var luck := 0.0
+	for i in 48:
+		luck += rng.randf_range(0.0, 1.0)
+	var key := [crop % 5, int(luck * 10.0) % 3, w, h, d]
+	if not _crates.has(key):
+		_crates[key] = _crate_of(Vector3(w, h, d), key[0], key[1])
+	k.add(_crates[key], t)
+
+
+## One heaped crate of `size`, built once; `pick` is which of the three heaps of that crop it holds.
+static func _crate_of(size: Vector3, crop: int, pick: int) -> CityMesh:
+	var k := CityMesh.new()
+	var t := Transform3D.IDENTITY
+	var w := size.x
+	var h := size.y
+	var d := size.z
+	var dice := RandomNumberGenerator.new()
+	dice.seed = crop * 3 + pick
 	var f := k.fine()
 	var wood := Color("bd8a58")
 	k.box(t, 0, 0.02, 0, w - 0.05, h - 0.1, d - 0.05, Color("7d5438"))
 	for i in 3:
 		var y := 0.03 + i * (h - 0.04) / 3
 		for s: float in [-1.0, 1.0]:
-			f.box(t, 0, y, s * d / 2, w, h / 3 - 0.045, 0.025, CityMesh.shade(wood, rng.randf_range(-0.1, 0.1)))
-			f.box(t, s * w / 2, y, 0, 0.025, h / 3 - 0.045, d, CityMesh.shade(wood, rng.randf_range(-0.1, 0.1)))
+			f.box(t, 0, y, s * d / 2, w, h / 3 - 0.045, 0.025, CityMesh.shade(wood, dice.randf_range(-0.1, 0.1)))
+			f.box(t, s * w / 2, y, 0, 0.025, h / 3 - 0.045, d, CityMesh.shade(wood, dice.randf_range(-0.1, 0.1)))
 	for a: float in [-1.0, 1.0]:
 		for b: float in [-1.0, 1.0]:
 			f.box(t, a * (w / 2 - 0.02), 0, b * (d / 2 - 0.02), 0.06, h + 0.03, 0.06, Color("93633f"))
-	var tones: Array[Color] = [Color("e8543f"), Color("ffab3d"), Color("a7cf4f"), Color("8a5aa8"), Color("ffd95a")]
-	var c := tones[crop % 5]
+	# Paper label: a band in the colour of the crop, the fruit itself and two lines of print.
+	var z := -d / 2 - 0.015
+	_print(f, Rect2(-0.13, h * 0.33, 0.26, 0.14), z, Color("fdf6e4"))
+	_print(f, Rect2(-0.13, h * 0.33, 0.26, 0.03), z - 0.002, CityMesh.shade(CROPS[crop], -0.15))
+	for ring: Vector2 in [Vector2(0.042, 0.0), Vector2(0.018, 0.0)]:
+		var c := CROPS[crop] if ring.x > 0.03 else CROPS[crop].lerp(Color.WHITE, 0.5)
+		var at := Vector3(0.07, h * 0.33 + 0.085, z - 0.002 - 0.02 * (0.042 - ring.x))
+		for s: float in [-1.0, 1.0]:
+			f.quad(at + Vector3(ring.x, s * ring.x * 0.4, 0), at + Vector3(ring.x * 0.4 * s, -ring.x, 0), at - Vector3(ring.x, s * ring.x * 0.4, 0), at + Vector3(-ring.x * 0.4 * s, ring.x, 0), c)
+	for i in 2:
+		_print(f, Rect2(-0.11, h * 0.33 + 0.055 + i * 0.035, 0.11 - i * 0.03, 0.014), z - 0.002, Color("4a4d52"))
 	for i in 12:
 		var p := Vector3((i % 4 - 1.5) * w * 0.22, h - 0.03 + (0.07 if i % 4 in [1, 2] else 0.0), (int(i / 4) - 1) * d * 0.28)
-		p += Vector3(rng.randf_range(-0.02, 0.02), 0, rng.randf_range(-0.02, 0.02))
-		f.bead(t * p, w * 0.125, CityMesh.shade(c, rng.randf_range(-0.14, 0.12)), true)
+		p += Vector3(dice.randf_range(-0.02, 0.02), 0, dice.randf_range(-0.02, 0.02))
+		var turn := Basis(Vector3.UP, dice.randf() * 1.6 - 0.8) * Basis(Vector3.RIGHT, dice.randf_range(-0.5, 0.3))
+		f.add(_fruit(crop, dice.randi() % 3), Transform3D(turn.scaled(Vector3.ONE * w * 0.125), p))
 		if i % 3 == 0:
-			f.leaf(t * (p + Vector3(0, w * 0.11, 0)), Vector3(cos(i), 0.5, sin(i)), 0.11, 0.06, Color("3f8a4c"), Color("8fcf5c"))
+			f.leaf(p + Vector3(0, w * 0.11, 0), Vector3(cos(i), 0.5, sin(i)), 0.11, 0.06, Color("3f8a4c"), Color("8fcf5c"))
+	return k
 
 
 func awning(k: CityMesh, t: Transform3D, w: float, out: float, a: Color, b: Color) -> void:
@@ -1430,7 +1647,7 @@ func _shed_walls(k: CityMesh, t: Transform3D, w: float, d: float, h: float, wall
 					k.trim_box(f, x, sill + 1.58, -0.03, 0.1, h - sill - 1.58, 0.07, CityMesh.shade(wall, -0.18))
 	k.kind = CityMesh.PAINT
 	occlude(k, t, w, d, h)
-	k.box(t, 0, 0, d / 2, w + 0.14, 0.7, d + 0.14, Color("989490"))
+	k.faced_box(t, 0, 0, d / 2, w + 0.14, 0.7, d + 0.14, Color("989490"), CityMesh.STONE)
 	k.box(t, 0, dado - 0.05, d / 2, w + 0.12, 0.16, d + 0.12, trim)
 	var post := CityMesh.shade(wall, -0.14) if form == 0 else trim
 	# Against a neighbour the corner posts step in, base and all, instead of standing inside each other.

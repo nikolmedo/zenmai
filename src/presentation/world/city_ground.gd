@@ -66,6 +66,7 @@ func build(city: CityBuilder) -> void:
 				continue
 			kinds[Vector2i(ix, iz)] = kind
 			var y := 0.0 if kind == "road" else 0.05
+			_layout.lay(Vector2i(ix, iz), y)
 			var v := absi(hash(Vector2i(ix, iz))) % 4
 			var ground := city.at(p.x, p.y)
 			ground.add(_tiles[kind + str(v)], Transform3D(Basis(), Vector3(p.x, y, p.y)))
@@ -81,7 +82,8 @@ func build(city: CityBuilder) -> void:
 					var p := (Vector2(c) + Vector2(0.5, 0.5) + Vector2(d) * 0.5) * CityLayout.CELL
 					var k := city.at(p.x, p.y)
 					k.kind = CityMesh.STONE
-					k.box(Transform3D.IDENTITY, p.x, -0.05, p.y, 0.24 if d.x != 0 else 2.0, 0.15, 0.24 if d.y != 0 else 2.0,
+					var wide := CityLayout.KERB.x * 2.0
+					k.box(Transform3D.IDENTITY, p.x, -0.05, p.y, wide if d.x != 0 else 2.0, CityLayout.KERB.y + 0.05, wide if d.y != 0 else 2.0,
 						Color("b9b5ad") if (c.x + c.y) % 2 else Color("b0aca5"))
 	_lawns(city, kinds)
 	_skin(city, CityMesh.PLAIN)
@@ -289,15 +291,16 @@ func _canal(city: CityBuilder) -> void:
 			# Promenade paving follows the curve.
 			k.kind = CityMesh.PAVE
 			for r in 5:
-				var o0 := s * (6.0 + r * 1.04)
-				var o1 := s * (6.0 + (r + 1) * 1.04)
+				var wide := (CityLayout.BANK_PAVING.y - CityLayout.BANK_PAVING.x) / 5.0
+				var o0 := s * (CityLayout.BANK_PAVING.x + r * wide)
+				var o1 := s * (CityLayout.BANK_PAVING.x + (r + 1) * wide)
 				for h in 2:
 					var za := lerpf(z, z1, h * 0.5)
 					var zb := lerpf(z, z1, (h + 1) * 0.5)
 					var c := Color("a49f97")
 					if r == 0:
 						c = Color("b9b7b3")
-					var q: Array[Vector3] = [_v(CityLayout.canal_offset(za, o0), 0.07), _v(CityLayout.canal_offset(za, o1), 0.07), _v(CityLayout.canal_offset(zb, o1), 0.07), _v(CityLayout.canal_offset(zb, o0), 0.07)]
+					var q: Array[Vector3] = [_v(CityLayout.canal_offset(za, o0), CityLayout.BANK_PAVING_Y), _v(CityLayout.canal_offset(za, o1), CityLayout.BANK_PAVING_Y), _v(CityLayout.canal_offset(zb, o1), CityLayout.BANK_PAVING_Y), _v(CityLayout.canal_offset(zb, o0), CityLayout.BANK_PAVING_Y)]
 					if s > 0:
 						k.quad(q[3], q[2], q[1], q[0], c)
 					else:
@@ -398,6 +401,7 @@ func _quay(city: CityBuilder) -> void:
 			var p := r.position + Vector2(ix * 2 + 1, iz * 2 + 1)
 			var path := absf(p.x - CityLayout.LIGHTHOUSE.x) < 3.0 and p.y < 104
 			city.at(p.x, p.y).add(_tiles[("lane" if path else "grass") + str((ix * 7 + iz * 3) % 4)], Transform3D(Basis(), Vector3(p.x, 0.05, p.y)))
+			_layout.lay(Vector2i((p / CityLayout.CELL).floor()), 0.05)
 	for i in 46:
 		var a := hash([i, 3]) % 1000 / 1000.0
 		var s := 0.8 + hash([i, 4]) % 100 / 60.0
