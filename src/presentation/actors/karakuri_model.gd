@@ -271,10 +271,11 @@ func _pose(name_: String, t: float) -> void:
 			_blend = 32.0
 			var go := smoothstep(0.05, 1.3, pace)
 			var fast := smoothstep(3.0, 6.0, pace)
+			var on_stairs := gait.on if gait else 0.0
 			_partly(1.0 - go, func() -> void: _stand(life))
-			_partly(go, func() -> void: _march(stride, lerpf(27.0, 40.0, fast), lerpf(44.0, 66.0, fast), 5.0 + 9.0 * fast))
-			air = absf(cos(stride)) * 0.05 * fast
-			_turn("rig", 0, 0, bank)
+			_partly(go, func() -> void: _march(stride, lerpf(27.0, 40.0, fast), lerpf(44.0, 66.0, fast), (5.0 + 9.0 * fast) * lerpf(1.0, 0.45, on_stairs)))
+			air = absf(cos(stride)) * 0.05 * fast * (1.0 - on_stairs)
+			_turn("rig", 0, 0, bank * lerpf(1.0, 0.35, on_stairs))
 			_turn("head", 0, bank * 1.2)
 			_pair("thigh", 32.0 * squash)
 			_pair("shin", -60.0 * squash)
@@ -481,9 +482,9 @@ func put_foot(side: String, at: Vector3, weight: float, swing: float) -> void:
 	tip = maxf(tip, -0.9)
 	var set_down := level * Basis(Vector3.RIGHT, tip)
 	var to := (hips.affine_inverse() * (tip_at + set_down * arch) - thigh.position).limit_length(most)
-	var bend := _bend(Vector3(0, -Vector2(to.x, to.y).length(), to.z), _thigh, _shin)
-	thigh.basis = Basis(Vector3.BACK, atan2(to.x, -to.y)) * Basis(Vector3.RIGHT, deg_to_rad(bend.x))
-	shin.basis = Basis(Vector3.RIGHT, deg_to_rad(bend.y))
+	var ik := _leg_ik(to, _thigh, _shin)
+	thigh.basis = ik[0]
+	shin.basis = Basis(Vector3.RIGHT, ik[1])
 	foot.basis = foot.basis.orthonormalized().slerp((shin.global_basis.inverse() * set_down).orthonormalized(), weight)
 
 

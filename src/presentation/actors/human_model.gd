@@ -226,16 +226,18 @@ func _pose(name_: String, t: float) -> void:
 			_blend = 34.0
 			var go := smoothstep(0.05, 1.5, pace)
 			var fast := smoothstep(3.3, 6.0, pace)
+			var on_stairs := gait.on if gait else 0.0
 			_partly(1.0 - go, func() -> void: _idle(life))
 			_partly(go, func() -> void:
 				var step := lerpf(lerpf(19.0, 29.0, smoothstep(0.9, 3.0, pace)), 45.0, fast)
-				_stride(stride, step, lerpf(38.0, 84.0, fast), step * lerpf(0.7, 0.92, fast), lerpf(2.5, 12.0, fast))
+				var lean := lerpf(2.5, 12.0, fast) * lerpf(1.0, 0.4, on_stairs)
+				_stride(stride, step, lerpf(38.0, 84.0, fast), step * lerpf(0.7, 0.92, fast), lean)
 				_pair("fore", lerpf(5.0, 66.0, fast), 0, lerpf(1.0, -8.0, fast))
 				_turn("head", 8.0 * fast)
 				_carry(life))
-			air = absf(cos(stride)) * 0.055 * fast
+			air = absf(cos(stride)) * 0.055 * fast * (1.0 - on_stairs)
 			_lean_into_steps()
-			_turn("rig", 0, 0, bank)
+			_turn("rig", 0, 0, bank * lerpf(1.0, 0.35, on_stairs))
 			_turn("head", 0, bank * 1.2, -bank * 0.6)
 			_crouch(squash)
 		"jump":
@@ -420,18 +422,17 @@ func put_foot(side: String, at: Vector3, weight: float, _swing: float) -> void:
 	var shin: Node3D = joints["shin_" + side]
 	var goal := sole(side).lerp(at, weight)
 	var into := (joints.hips as Node3D).global_transform.affine_inverse()
-	var ball := goal
+	var lift_y := 0.0
 	# The shoe is one piece with the shin: once it is seen how that tilts it, its lowest point is put on the step.
 	for attempt in 3:
-		var to := (into * ball - thigh.position).limit_length((0.36 + BALL) * 0.995)
-		var roll := atan2(to.x, -to.y)
-		var bend := _bend(Vector3(0, -Vector2(to.x, to.y).length(), to.z), 0.36, BALL)
-		thigh.basis = Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, deg_to_rad(bend.x))
-		shin.basis = Basis(Vector3.RIGHT, deg_to_rad(bend.y) - BALL_TILT)
+		var to := (into * (goal + Vector3.UP * lift_y) - thigh.position).limit_length((0.36 + BALL) * 0.985)
+		var ik := _leg_ik(to, 0.36, BALL)
+		thigh.basis = ik[0]
+		shin.basis = Basis(Vector3.RIGHT, ik[1] - BALL_TILT)
 		var off := goal.y - _tread(side, shin.global_transform)
 		if absf(off) < 0.002:
 			break
-		ball.y += off
+		lift_y = clampf(lift_y + off, -0.08, 0.12)
 	if joints.has("skirt"):
 		var lift := maxf(joints.thigh_r.rotation.x, joints.thigh_l.rotation.x) * (0.3 if _full_skirt else 0.9)
 		joints.skirt.rotation.x = lerpf(joints.skirt.rotation.x, lift, weight)
