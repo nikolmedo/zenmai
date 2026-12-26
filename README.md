@@ -37,6 +37,12 @@ off too: peel old Cup posters off the walls, wind the street clocks that stopped
 that look hopeless until you tune them. If someone on the street looks ready for
 a duel, they probably are.
 
+The town keeps its own time, too. Every twelve minutes the tide turns, and with it what bites at the fishing posts, what
+the harbour boards ask for and where the pedlar parks his cart (he takes board stamps, never ryo, and sells what no shop
+does). Borrow a hand line and learn when to let a fish run; fish up a bottle with a riddle in it and dig where it says,
+with nothing on the ground to tell you that you are right; carry a box camera and fill an album with what the town shows
+you. The notebook keeps a page for each, and for the green bell under the clock tower that nobody has rung in years.
+
 ![Slipway Fitters, a repair shop on the quay open to the street, with its fitter behind the counter](docs/media/branch.webp)
 
 Shops are open to the street: the stock is in plain sight and you call across the counter. Besides the four around
@@ -90,6 +96,7 @@ No asset packs. The robots, the people and the whole city are modeled in code, a
 | Back | Esc | B |
 | Workbench / notebook | T / J | Y / Back |
 | City map | M | D-pad ↑ |
+| Camera (shutter / lens / put away) | C (E / Shift / Esc) | D-pad ↓ (A / run / B) |
 | Technical sheet (at the workbench) | T | Y |
 | Switch tabs | Q / E | LB / RB |
 | Pause and save | Esc | Start |
