@@ -5,6 +5,7 @@ extends RefCounted
 
 const MARGIN := 1.3 ## metres before the first nose and past the last one where feet already mind the steps
 const HEEL := 0.1 ## a foothold keeps this far from the nose behind it
+const EDGE := 0.06 ## and a shoe that lies along the nose
 
 
 ## One stair, bottom to top, rests included.
@@ -41,13 +42,23 @@ class Flight:
 	func along(p: Vector3) -> float:
 		return (p.x - foot.x) * way.x + (p.z - foot.z) * way.z
 
+	## How far from the middle, to the right of who goes up.
+	func across(p: Vector3) -> float:
+		return (p.z - foot.z) * way.x - (p.x - foot.x) * way.z
+
 	func has(p: Vector3) -> bool:
 		var s := along(p)
-		return s > noses[0] - MARGIN and s < end and absf((p.x - foot.x) * way.z - (p.z - foot.z) * way.x) < half + 0.35 \
+		return s > noses[0] - MARGIN and s < end and absf(across(p)) < half \
 				and absf(p.y - foot.y - _on_line(s)) < 1.2
 
 	func _step(s: float) -> int:
 		return noses.bsearch(s, false) - 1
+
+	## Room left before a shoe that was put down at `from` and is now at `p` comes to either edge of that tread.
+	func room(from: Vector3, p: Vector3, shoe: Vector2) -> float:
+		var i := _step(along(from))
+		var s := along(p)
+		return minf(s - shoe.y - (noses[i] if i >= 0 else -INF), (noses[i + 1] if i + 1 < noses.size() else INF) - s - shoe.x)
 
 	## Height of the tread under a point.
 	func tread(p: Vector3) -> float:
@@ -75,20 +86,44 @@ class Flight:
 		return remap(s, line[i].x, line[i + 1].x, line[i].y, line[i + 1].y)
 
 	## The nearest place to put a foot down: the middle of a tread, or anywhere on a rest or on the floor that is clear
-	## of the edges. Somebody `standing` over a point keeps both feet on the tread below it, wherever they are clear on
-	## it. `clear` is the room the shoe needs before the riser: where a tread is too short for it, the other end is what
-	## stands over the edge.
-	func foothold(p: Vector3, clear: float, standing := Vector3.INF) -> Vector3:
+	## of the edges. `clear` is the room the shoe needs before the riser: where a tread is too short for it, the other
+	## end is what stands over the edge. The less `square` to the steps somebody walks, the less a foot is drawn to the
+	## middle: anywhere clear on the tread will do.
+	func foothold(p: Vector3, clear: float, square := 1.0, heel := HEEL) -> Vector3:
 		var s := along(p)
-		var still := standing != Vector3.INF
-		var i := _step(along(standing) if still else s)
+		var i := _step(s)
 		var from := noses[i] if i >= 0 else -INF
 		var to := noses[i + 1] if i + 1 < noses.size() else INF
-		var at := (from + to) / 2 if to - from < (deep * 1.6 if not still else HEEL + clear) else clampf(s, from + HEEL, to - clear)
+		var at := s
+		if to - from < deep * 1.6:
+			at = lerpf(clampf(s, from + heel, maxf(to - clear, from + heel)), (from + to) / 2, square)
+		else:
+			at = clampf(s, from + heel, to - clear)
 		at = minf(at, to - clear)
 		var spot := p + way * (at - s)
 		spot.y = foot.y + (tops[i] if i >= 0 else 0.0)
 		return spot
+
+	## Where somebody over `p` stands with both feet on one tread, the nearest with room, clear of its edges: the point
+	## between the feet, and in `w` how much of their stance fits on it. `spread` is how far each foot is from that point along `way`.
+	func stand(p: Vector3, clear: float, spread: float, heel := HEEL) -> Vector4:
+		var s := along(p)
+		var here := _step(s)
+		var best := Vector4.ZERO
+		var least := INF
+		for i: int in [here, here + 1, here - 1]:
+			if i < -1 or i >= noses.size():
+				continue
+			var from := (noses[i] if i >= 0 else -INF) + heel
+			var to := (noses[i + 1] if i + 1 < noses.size() else INF) - clear
+			var fits := clampf((to - from) / 2 / maxf(spread, 0.001), 0.0, 1.0)
+			var at := minf((from + to) / 2, to) if fits < 1.0 else clampf(s, from + spread, to - spread)
+			var far := absf(at - s) + (0.0 if i == here else 0.06)
+			if far < least:
+				least = far
+				var spot := p + way * (at - s)
+				best = Vector4(spot.x, foot.y + (tops[i] if i >= 0 else 0.0), spot.z, fits)
+		return best
 
 
 static var _flights: Array[Flight] = []

@@ -103,6 +103,11 @@ func shoe() -> Vector2:
 	return Vector2(0.1, 0.1)
 
 
+## And how far to its sides.
+func shoe_side() -> float:
+	return CityStairs.EDGE
+
+
 ## The same, measured on the sole of a mesh whose ball lies at `ball`.
 static func _measure_shoe(mesh: Mesh, ball: float, size: float) -> Vector2:
 	var box := mesh.get_aabb()
