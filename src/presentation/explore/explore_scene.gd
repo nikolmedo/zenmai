@@ -992,12 +992,22 @@ func _travel(stop: String) -> void:
 func complete_step(id: String) -> void:
 	var quest: Dictionary = Game.catalog.quests[id]
 	var result: Dictionary = Game.session.advance_quest(id)
+	var prizes: bool = result.finished and not Prizes.names(Game.catalog, result.gains).is_empty()
 	if result.finished:
 		Audio.play("level_up")
-		hud.toast(tr("Chapter complete: %s  +%d ryo") % [tr(quest.name), result.reward.get("ryo", 0)])
+	if result.finished and not prizes:
+		hud.toast(tr("Chapter complete: %s  +%d ryo  +%d xp") % [tr(quest.name), result.gains.ryo, result.gains.xp])
+		if result.gains.levels > 0:
+			hud.toast(tr("You are now a level %d artisan") % Game.session.state.trainer.level)
+		hud.toast(Prizes.arrivals_text(result.gains.arrivals))
 	remember_position()
 	Game.autosave()
 	Game.changed.emit()
+	if prizes:
+		var screen := PrizeScreen.new()
+		_open(screen)
+		screen.open(quest, result.gains)
+		await screen.closed
 	if result.finished and quest.has("page"):
 		# What Aya wrote about the people of this story. It stays in the journal with the finished chapter.
 		var lines := [["", "A page of Aya's notebook makes sense now."]]

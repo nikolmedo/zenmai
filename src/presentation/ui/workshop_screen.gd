@@ -1,13 +1,13 @@
 class_name WorkshopScreen
 extends UiBrowse
-## Swap parts and kokoro, compare them and check their levels. The workshop key opens the technical sheet.
+## Swap parts, kokoro and gadget, tune the parts in use, compare them and check their levels. The workshop key opens the technical sheet.
 
 var blueprint: UiBlueprint
 
 
 func _tab_list() -> Array:
 	var result := Catalog.SLOTS.map(func(slot: String) -> Array: return [slot, UiTheme.SLOT_NAMES[slot]])
-	result.append(["kokoro", "Kokoro"])
+	result.append_array([["kokoro", "Kokoro"], ["gadget", "Gadgets"]])
 	return result
 
 
@@ -28,20 +28,36 @@ func refresh() -> void:
 
 
 func _open_slot() -> String:
-	return "" if _on_kokoros() else Catalog.SLOTS[tabs.current]
+	return "" if tabs.current >= Catalog.SLOTS.size() else Catalog.SLOTS[tabs.current]
 
 
 func _on_kokoros() -> bool:
 	return tabs.current == Catalog.SLOTS.size()
 
 
+func _on_gadgets() -> bool:
+	return tabs.current > Catalog.SLOTS.size()
+
+
 func _preferred_key() -> Variant:
+	if _on_gadgets():
+		return session().state.gadget
 	return session().state.kokoro_uid if _on_kokoros() else session().state.equipped[Catalog.SLOTS[tabs.current]]
+
+
+func _empty_text() -> String:
+	return "You have no gadgets yet. The bazaar sells some, and some stories end with one." if _on_gadgets() else super()
 
 
 func _items() -> Array:
 	var game := session()
 	var result := []
+	if _on_gadgets():
+		for id: String in game.state.gadgets:
+			var data: Dictionary = game.catalog.gadgets[id]
+			result.append({"key": id, "item": data, "card": {"icon": id, "tile": true, "tint": UiDetail.gadget_tint(data), "title": data.name,
+				"note": UiDetail.mods_text(data.mods), "tag": "In use" if id == game.state.gadget else ""}})
+		return result
 	if _on_kokoros():
 		for item in game.state.kokoros:
 			var data: Dictionary = game.catalog.kokoros[item.id]
@@ -65,14 +81,69 @@ func _show_entry(entry: Dictionary) -> void:
 		preview_karakuri("", entry.item.id)
 		detail.show_kokoro(game, entry.item, "" if used else "Give it this heart", "It beats in your karakuri." if used else "")
 		return
+	if _on_gadgets():
+		var carried: bool = entry.key == game.state.gadget
+		preview_karakuri()
+		detail.show_gadget(entry.item, game.catalog.gadgets.get(game.state.gadget, {}), "Take it off" if carried else "Carry it", "Your karakuri carries it." if carried else "")
+		return
 	var current := game.state.equipped_part(Catalog.SLOTS[tabs.current])
 	var in_use: bool = current.uid == entry.key
 	preview_karakuri(entry.item.id if not in_use else "")
-	detail.show_part(game, entry.item, {} if in_use else current, "" if in_use else "Equip", "Equipped." if in_use else "")
+	if in_use:
+		var ready: bool = entry.item.level < game.tune_limit()
+		var able: bool = ready and game.state.ryo >= game.tune_cost(entry.item)
+		detail.show_part(game, entry.item, {}, "Tune it up" if ready else "", _tune_text(entry.item), able or not ready)
+	else:
+		detail.show_part(game, entry.item, current, "Equip")
+
+
+func _tune_text(item: Dictionary) -> String:
+	var game := session()
+	if item.level >= Progression.CAPS.part:
+		return "It can't be tuned any further."
+	if item.level >= game.tune_limit():
+		return UiTheme.t("Tuned as far as you know how. At artisan level %d you'll manage one more.") % (item.level * 2)
+	var cost := game.tune_cost(item)
+	var text := UiTheme.t("Tune it to level %d: %s ryo.") % [item.level + 1, UiTheme.money(cost)]
+	return text if game.state.ryo >= cost else text + " " + UiTheme.t("You're %s short.") % UiTheme.money(cost - game.state.ryo)
 
 
 func _activate(entry: Dictionary) -> void:
-	equip(entry.key)
+	if _on_gadgets():
+		carry(entry.key)
+	elif not _on_kokoros() and entry.key in session().state.equipped.values() and entry.item.level < session().tune_limit():
+		if session().state.ryo < session().tune_cost(entry.item):
+			UiFx.play("cancel")
+			say("You can't afford it. Win a street duel and come back.")
+			return
+		confirm(UiTheme.t("Tune %s to level %d for %s ryo?") % [UiTheme.t(session().catalog.parts[entry.item.id].name), entry.item.level + 1, UiTheme.money(session().tune_cost(entry.item))],
+			"Tune it up", tune.bind(entry.key))
+	else:
+		equip(entry.key)
+
+
+## Raises a part one level for ryo.
+func tune(uid: int) -> bool:
+	if not session().tune_part(uid):
+		return false
+	UiFx.play("buy")
+	changed()
+	say("Finer than before. You can hear the difference.", true)
+	stage.react("wind")
+	return true
+
+
+## Hangs a gadget on the karakuri, or takes it off if it was already there.
+func carry(id: String) -> bool:
+	var off := id == session().state.gadget
+	if not session().carry("" if off else id):
+		return false
+	UiFx.play("equip")
+	changed()
+	say("Back in the drawer." if off else "Done. A perfect fit.", true)
+	if not off:
+		stage.react("wind")
+	return true
 
 
 ## Equips the part or kokoro with this uid.

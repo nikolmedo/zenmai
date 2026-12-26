@@ -6,6 +6,6 @@ suites=("$@"); [ ${#suites[@]} -eq 0 ] && for f in "$root"/tests/{unit,integrati
 pids=(); for s in "${suites[@]}"; do timeout 100 "$here/godot.sh" --headless --path "$root" --script res://tests/run.gd -- "${s}_test" > "$logs/$s.log" 2>&1 & pids+=($!); done
 status=0; for i in "${!suites[@]}"; do
   wait "${pids[$i]}" || status=1
-  grep -aE "FAIL|SCRIPT ERROR|Parse Error|tests=|^  | at: " "$logs/${suites[$i]}.log" | head -40
+  grep -aE "FAIL|SCRIPT ERROR|Parse Error|tests=|^  | at: " "$logs/${suites[$i]}.log" | head -90
   grep -aqE "SCRIPT ERROR|Parse Error" "$logs/${suites[$i]}.log" && status=1
 done; exit $status

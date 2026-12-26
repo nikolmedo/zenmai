@@ -16,6 +16,8 @@ var equipped := {} ## slot -> part uid
 var kokoro_uid := 0
 var next_uid := 1
 var clothes: Array = [] ## owned clothing ids
+var gadgets: Array = [] ## owned gadget ids
+var gadget := "" ## the one the karakuri carries, empty for none
 var quests := {} ## quest id -> {step, done}
 var tracked := ""
 var goal := "" ## world point chosen on the map; empty follows the tracked quest
@@ -62,7 +64,7 @@ func equipped_part(slot: String) -> Dictionary:
 
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "trainer": trainer, "look": look, "ryo": ryo, "parts": parts, "kokoros": kokoros,
-		"equipped": equipped, "kokoro_uid": kokoro_uid, "next_uid": next_uid, "clothes": clothes, "quests": quests,
+		"equipped": equipped, "kokoro_uid": kokoro_uid, "next_uid": next_uid, "clothes": clothes, "gadgets": gadgets, "gadget": gadget, "quests": quests,
 		"tracked": tracked, "goal": goal, "autosave": autosave, "wins": wins, "gears": gears, "stops": stops, "position": position, "has_position": has_position,
 		"play_seconds": play_seconds}.duplicate(true)
 

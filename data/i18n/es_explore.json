@@ -12,7 +12,6 @@
  "Nothing, thanks": "Nada, gracias",
  "%s is listening.": "%s te escucha.",
  "You need artisan level %d to continue. Street duels and errands help.": "Para seguir necesitás nivel %d de artesano. Los duelos en la calle y los encargos ayudan.",
- "Chapter complete: %s  +%d ryo": "Capítulo completo: %s  +%d ryo",
  "You're on!": "¡Dale, duelo!",
  "Not now": "Ahora no",
  "Game saved": "Partida guardada",
@@ -63,5 +62,7 @@
  "Sabu the Tinker": "Sabu el Remendón",
  "Mako the Tailor": "Mako la Sastre",
  "Fitter Nagisa": "Ajustadora Nagisa",
- "Pit Chief Oto": "Jefe de Boxes Oto"
+ "Pit Chief Oto": "Jefe de Boxes Oto",
+ "Chapter complete: %s  +%d ryo  +%d xp": "Capítulo completo: %s  +%d ryo  +%d xp",
+ "You are now a level %d artisan": "Ahora sos artesano nivel %d"
 }

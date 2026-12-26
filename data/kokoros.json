@@ -315,5 +315,46 @@
     "element": "spark"
    }
   ]
+ },
+ {
+  "id": "dawn",
+  "name": "Dawn",
+  "temper": "Radiant",
+  "color": "ffd27a",
+  "mods": {
+   "power": 0.16,
+   "armor": 0.22,
+   "speed": 0.17
+  },
+  "tier": 5,
+  "price": 0,
+  "desc": "The first kokoro ever wound. It says good morning at any hour.",
+  "skills": [
+   {
+    "level": 1,
+    "name": "Open Shutters",
+    "effect": "wind_team",
+    "cost": 1,
+    "value": 3,
+    "desc": "Winds the whole team, and well."
+   },
+   {
+    "level": 5,
+    "name": "Warm Hands",
+    "effect": "repair_team",
+    "cost": 3,
+    "value": 65,
+    "desc": "Repairs one part on each ally."
+   },
+   {
+    "level": 10,
+    "name": "Good Morning, Shiokaze",
+    "effect": "strike_all",
+    "cost": 5,
+    "value": 78,
+    "desc": "First light, against every rival.",
+    "element": "spark"
+   }
+  ]
  }
 ]

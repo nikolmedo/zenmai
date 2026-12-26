@@ -64,7 +64,8 @@
   },
   "intro": "Nothing's biting today. Let's fight a while.",
   "defeat": "You took the bait, and I got the hook.",
-  "look": {"build": "sturdy", 
+  "look": {
+   "build": "sturdy",
    "skin": "c98f63",
    "hair": "buzz",
    "hair_color": "2a2a30",
@@ -184,7 +185,8 @@
   },
   "intro": "Hold still. In this light you're going to lose beautifully.",
   "defeat": "That defeat came out blurry.",
-  "look": {"build": "adult", 
+  "look": {
+   "build": "adult",
    "skin": "f0c8a0",
    "hair": "bun",
    "hair_color": "22222c",
@@ -224,7 +226,8 @@
   },
   "intro": "I build walls. Today I'm building one in front of you.",
   "defeat": "Looks like the wall had a door.",
-  "look": {"build": "sturdy", 
+  "look": {
+   "build": "sturdy",
    "skin": "b57b50",
    "hair": "buzz",
    "hair_color": "1f1f26",
@@ -264,7 +267,8 @@
   },
   "intro": "These flowers need to see something exciting.",
   "defeat": "They're applauding you. I am too, a little.",
-  "look": {"build": "adult", 
+  "look": {
+   "build": "adult",
    "skin": "f0c8a0",
    "hair": "spiky",
    "hair_color": "b5533c",
@@ -344,7 +348,8 @@
   },
   "intro": "Come here, sweetheart. It won't hurt a bit.",
   "defeat": "Oh, how lovely! I hadn't lost in forty years.",
-  "look": {"build": "elder", 
+  "look": {
+   "build": "elder",
    "skin": "f0c8a0",
    "hair": "bun",
    "hair_color": "d8d8e0",
@@ -424,7 +429,8 @@
   },
   "intro": "Act one: your downfall.",
   "defeat": "Act two: mine. What a twist.",
-  "look": {"build": "adult", 
+  "look": {
+   "build": "adult",
    "skin": "f0c8a0",
    "hair": "long",
    "hair_color": "7a1f2e",
@@ -464,7 +470,8 @@
   },
   "intro": "I load ships. You weigh less.",
   "defeat": "You unloaded me completely.",
-  "look": {"build": "sturdy", 
+  "look": {
+   "build": "sturdy",
    "skin": "a86f48",
    "hair": "buzz",
    "hair_color": "2a2a30",
@@ -502,7 +509,8 @@
   },
   "intro": "Show me how strong that heart beats.",
   "defeat": "It beats strong. Just like your mother's.",
-  "look": {"build": "elder", 
+  "look": {
+   "build": "elder",
    "skin": "f0c8a0",
    "hair": "bun",
    "hair_color": "e4e4ea",
@@ -578,7 +586,8 @@
   },
   "intro": "The shrine is watching. Fight with respect.",
   "defeat": "With all due respect: what a beating.",
-  "look": {"build": "adult", 
+  "look": {
+   "build": "adult",
    "skin": "f0c8a0",
    "hair": "long",
    "hair_color": "1f2440",
@@ -657,7 +666,8 @@
   },
   "intro": "I've already stolen something from you. Guess what.",
   "defeat": "It was your time. Here, have it back.",
-  "look": {"build": "adult", 
+  "look": {
+   "build": "adult",
    "skin": "f0c8a0",
    "hair": "short",
    "hair_color": "3a2a4a",
@@ -698,7 +708,8 @@
   },
   "intro": "The world is tired of winding. I offer it rest.",
   "defeat": "It's beating. After all this time... it still beats.",
-  "look": {"build": "adult", 
+  "look": {
+   "build": "adult",
    "skin": "f0c8a0",
    "hair": "short",
    "hair_color": "e8e8f0",
@@ -761,7 +772,8 @@
   },
   "intro": "Private area. These hearts already have an owner.",
   "defeat": "They're waking up! Fall back!",
-  "look": {"build": "adult", 
+  "look": {
+   "build": "adult",
    "skin": "f0c8a0",
    "hair": "short",
    "hair_color": "2a2a30",
@@ -774,7 +786,7 @@
   },
   "street": false,
   "team": true,
-  "vigor": 0.75
+  "vigor": 0.78
  },
  "silents_shrine": {
   "name": "Foreman Muro",
@@ -824,7 +836,8 @@
   },
   "intro": "The shrine is sitting on a resonance vein. Move, or I'll move you.",
   "defeat": "I will report that the mountain... resisted.",
-  "look": {"build": "sturdy", 
+  "look": {
+   "build": "sturdy",
    "skin": "b57b50",
    "hair": "buzz",
    "hair_color": "1f1f26",
@@ -837,7 +850,7 @@
   },
   "street": false,
   "team": true,
-  "vigor": 0.65
+  "vigor": 0.74
  },
  "lighthouse": {
   "name": "Silent Guard",
@@ -887,7 +900,8 @@
   },
   "intro": "...",
   "defeat": "...tick?",
-  "look": {"build": "adult", 
+  "look": {
+   "build": "adult",
    "skin": "f0c8a0",
    "hair": "short",
    "hair_color": "e8e8f0",
@@ -963,7 +977,7 @@
   },
   "street": false,
   "team": true,
-  "vigor": 0.95
+  "vigor": 1.03
  },
  "ume_true": {
   "name": "Mrs. Ume",
@@ -1139,7 +1153,7 @@
   },
   "street": false,
   "team": true,
-  "vigor": 0.55
+  "vigor": 0.6
  },
  "aya": {
   "name": "Aya",
@@ -1207,5 +1221,205 @@
   "street": false,
   "team": false,
   "vigor": 0.86
+ },
+ "hisa_true": {
+  "name": "Grandma Hisa",
+  "title": "With Her Glasses On",
+  "victory": "Again, sweetheart. Your left hand is still in a hurry.",
+  "bots": [
+   {
+    "families": {
+     "head": "shirasagi",
+     "torso": "komainu",
+     "arm_r": "kamado",
+     "arm_l": "shirasagi",
+     "legs": "kitsune"
+    },
+    "kokoro": "lantern",
+    "level": 18
+   }
+  ],
+  "reward": {
+   "ryo": 3000,
+   "xp": 900
+  },
+  "intro": "Glasses on. Tea off the bench. Now then.",
+  "defeat": "All three hands. Good. I can go back to being old.",
+  "look_of": "tutorial",
+  "street": false,
+  "team": false,
+  "vigor": 1.0
+ },
+ "rin_true": {
+  "name": "Rin Kurose",
+  "title": "Face to Face",
+  "victory": "Ha! Seven blocks and a duel, and I'm not even out of breath!",
+  "bots": [
+   {
+    "families": {
+     "head": "tsubame",
+     "torso": "kitsune",
+     "arm_r": "tsubame",
+     "arm_l": "shirasagi",
+     "legs": "kitsune"
+    },
+    "kokoro": "gale",
+    "level": 18
+   }
+  ],
+  "reward": {
+   "ryo": 3000,
+   "xp": 900
+  },
+  "intro": "I know all your habits. I've been behind you for months!",
+  "defeat": "From the front you're even worse. I love it.",
+  "look": {
+   "skin": "f0c8a0",
+   "hair": "ponytail",
+   "hair_color": "2b3a67",
+   "top_color": "2f9fa8",
+   "bottom_color": "34405c",
+   "shoes_color": "3a3a48",
+   "top": "jacket",
+   "hat": "none",
+   "accessory": "scarf"
+  },
+  "street": false,
+  "team": false,
+  "vigor": 0.88
+ },
+ "dorobo_true": {
+  "name": "Master Dorobo",
+  "title": "No Tricks Left",
+  "victory": "Oh dear. I won. That wasn't the plan at all.",
+  "bots": [
+   {
+    "families": {
+     "head": "kitsune",
+     "torso": "namazu",
+     "arm_r": "shirasagi",
+     "arm_l": "kitsune",
+     "legs": "kitsune"
+    },
+    "kokoro": "shadow",
+    "level": 19
+   }
+  ],
+  "reward": {
+   "ryo": 3000,
+   "xp": 900
+  },
+  "intro": "Check your pockets. Force of habit: there is nothing of yours in mine.",
+  "defeat": "So that is how one loses on purpose without doing it on purpose.",
+  "look_of": "cup_4",
+  "street": false,
+  "team": false,
+  "vigor": 0.65
+ },
+ "seiran_true": {
+  "name": "Sister Seiran",
+  "title": "The Mountain, Awake",
+  "victory": "Sit. Drink some water. The bell can wait: it has practice.",
+  "bots": [
+   {
+    "families": {
+     "head": "komainu",
+     "torso": "komainu",
+     "arm_r": "komainu",
+     "arm_l": "namazu",
+     "legs": "komainu"
+    },
+    "kokoro": "rock",
+    "level": 20
+   }
+  ],
+  "reward": {
+   "ryo": 3000,
+   "xp": 900
+  },
+  "intro": "Breathe in. That was the last one I give you.",
+  "defeat": "The mountain laughed. You didn't hear it? You will.",
+  "look_of": "cup_2",
+  "street": false,
+  "team": false,
+  "vigor": 0.65
+ },
+ "last_shift": {
+  "name": "The Night Shift",
+  "title": "Guards of the Last Crate",
+  "victory": "They go back to their places, exactly where they were.",
+  "bots": [
+   {
+    "families": {
+     "head": "silent",
+     "torso": "silent",
+     "arm_r": "silent",
+     "arm_l": "silent",
+     "legs": "silent"
+    },
+    "kokoro": "shadow",
+    "level": 20
+   },
+   {
+    "families": {
+     "head": "silent",
+     "torso": "namazu",
+     "arm_r": "silent",
+     "arm_l": "silent",
+     "legs": "silent"
+    },
+    "kokoro": "rock",
+    "level": 19
+   },
+   {
+    "families": {
+     "head": "silent",
+     "torso": "silent",
+     "arm_r": "silent",
+     "arm_l": "namazu",
+     "legs": "silent"
+    },
+    "kokoro": "echo",
+    "level": 19
+   }
+  ],
+  "reward": {
+   "ryo": 3600,
+   "xp": 1000
+  },
+  "intro": "The three Silents step in front of the crate. Nobody has told them the shift is over.",
+  "defeat": "One after another, the slits of light go soft.",
+  "look_of": "lighthouse",
+  "street": false,
+  "team": true,
+  "vigor": 0.59
+ },
+ "kagami_true": {
+  "name": "Kagami Enjo",
+  "title": "Challenger",
+  "victory": "I won, and nobody paid for it. How strange. How light.",
+  "bots": [
+   {
+    "families": {
+     "head": "shirasagi",
+     "torso": "namazu",
+     "arm_r": "silent",
+     "arm_l": "shirasagi",
+     "legs": "kitsune"
+    },
+    "kokoro": "bell",
+    "level": 22
+   }
+  ],
+  "reward": {
+   "ryo": 6000,
+   "xp": 1200
+  },
+  "intro": "It says \"good morning\" when I open the case. I didn't build that in.",
+  "defeat": "So that's what it's like. ...Can we play another?",
+  "look_of": "cup_5",
+  "street": false,
+  "team": false,
+  "vigor": 0.66
  }
 }

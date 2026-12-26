@@ -49,20 +49,19 @@ func open(report: Dictionary) -> void:
 	right.custom_minimum_size.x = 440
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(right)
-	var loot := 0
-	for id in report.get("parts", []):
-		var data: Dictionary = game.catalog.parts[id]
-		right.add_child(_prize({"icon": data.slot, "slot": data.slot, "family": data.family, "tint": UiTheme.ELEMENTS[data.element], "title": data.name, "note": UiTheme.t("%s · new part") % UiTheme.t(data.family_name)}))
-		loot += 1
-	for id in report.get("kokoros", []):
-		var data: Dictionary = game.catalog.kokoros[id]
-		right.add_child(_prize({"icon": "kokoro", "kokoro": id, "tint": Color(data.color), "title": UiTheme.t("%s kokoro") % UiTheme.t(data.name), "note": UiTheme.t("%s · new heart") % UiTheme.t(data.temper)}))
-		loot += 1
-	if loot == 0:
+	var loot := Prizes.cards(game, report)
+	for card in loot:
+		right.add_child(card)
+	if loot.is_empty():
 		var hint := UiTheme.panel()
 		hint.add_child(UiTheme.paragraph("Check your parts before the next duel. The clinic makes them good as new." if won
 			else tip_text(report.get("tip", {})), 21, UiTheme.SOFT))
 		right.add_child(hint)
+	var arrivals := Prizes.arrivals_text(report.get("arrivals", []))
+	if arrivals != "":
+		var news := UiTheme.panel()
+		news.add_child(UiTheme.paragraph(arrivals, 20, UiTheme.AMBER))
+		right.add_child(news)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(gap)
@@ -144,13 +143,6 @@ static func tip_text(tip: Dictionary) -> String:
 		"aim":
 			return UiTheme.t("Every working arm covers the torso. Break the arms first, or the legs to steal turns.") + " " + patch
 	return patch
-
-
-func _prize(data: Dictionary) -> UiCard:
-	var card := UiCard.create("", data, func() -> void: pass)
-	card.focus_mode = Control.FOCUS_NONE
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return card
 
 
 func _first_focus() -> Control:

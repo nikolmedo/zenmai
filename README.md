@@ -54,21 +54,22 @@ expose the torso behind it. Lose your own torso and the duel is over.
 
 ![Rin's robot lands a Double Thrust in a three-on-three duel by the sea](docs/media/duel.webp)
 
-Fight alone in the Cup, or three on three alongside your friends Rin and Tobi.
+Fight alone in the Cup, or three on three alongside your friends Rin and Tobi: everybody gets an order, then the blows land one by one.
 
 ### Your robot, your way
 
 ![The workbench, with a robot, its five parts and the details of the selected one](docs/media/workbench.webp)
 
-Mix **40 parts from 8 families**, from the light and sharp Vector to the heavily armored Bastion. Then choose its heart: **8 kokoros**, each
-with its own temper and three skills to unlock. Parts, hearts and you all level up, and damage stays until it is repaired.
+Mix **45 parts from 9 families**, from the light and sharp Vector to the heavily armored Bastion. Then choose its heart: **9 kokoros**, each
+with its own temper and three skills to unlock, and one of **13 gadgets** to carry. Parts, hearts and you all level up, the shops bring
+new stock as you do, and damage stays until it is repaired.
 
 ### A story with heart
 
 ![The High Tide Cup stadium during the first round](docs/media/stadium.webp)
 
-- **14 stories**: 8 chapters of the main plot and 6 neighborhood tales.
-- **22 rivals and gangs**, from a baker whose dough is rising to the undefeated Mrs. Ume.
+- **29 stories**: 8 chapters of the main plot and 21 neighborhood tales, some of them for after the credits.
+- **Over 25 rivals and gangs**, from a baker whose dough is rising to the undefeated Mrs. Ume.
 - Playable in **English and Spanish**, with keyboard and mouse or a gamepad.
 
 ### Made from scratch

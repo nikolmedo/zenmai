@@ -3,7 +3,7 @@ extends RefCounted
 ## Meshes of every family and slot, built once and shared by all actors.
 ## Sockets are common, so any mix fits: neck, elbow, hip, knee and ankle pivots sit at each mesh origin.
 
-const FAMILIES: PackedStringArray = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent"]
+const FAMILIES: PackedStringArray = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent", "zenith"]
 const SLOTS: PackedStringArray = ["head", "torso", "arm_r", "arm_l", "legs"]
 
 ## Main, secondary and accent colour of each family.
@@ -16,6 +16,7 @@ const PAINT := {
 	"kitsune": [Color("6a4ab8"), Color("c3c7d8"), Color("e05aa8")],
 	"namazu": [Color("1d6177"), Color("b4e04c"), Color("d98a4e")],
 	"silent": [Color("30323f"), Color("dcdfe9"), Color("8a90a4")],
+	"zenith": [Color("f4efe4"), Color("e4b552"), Color("2b3764")],
 }
 
 ## Girth of upper arm, forearm, thigh, shin and foot: limbs swell towards their ends.
@@ -24,7 +25,7 @@ const MEDIUM: Array[float] = [1.02, 1.24, 1.0, 1.24, 1.3]
 const LIGHT: Array[float] = [1.08, 1.36, 1.08, 1.4, 1.42]
 const GIRTH := {"kamado": HEAVY, "komainu": HEAVY, "shirasagi": LIGHT, "kitsune": LIGHT, "silent": LIGHT}
 ## Overall size of heads and forearms where a family leaves the norm: [head, right forearm, left forearm].
-const BUILD := {"kamado": [0.88, 1.2, 1.08], "komainu": [0.94, 1.18, 1.14], "hanabi": [1.0, 1.14, 1.1], "kitsune": [0.9, 1.1, 1.0], "shirasagi": [0.92, 1.0, 1.0]}
+const BUILD := {"kamado": [0.88, 1.2, 1.08], "komainu": [0.94, 1.18, 1.14], "hanabi": [1.0, 1.14, 1.1], "kitsune": [0.9, 1.1, 1.0], "shirasagi": [0.92, 1.0, 1.0], "zenith": [0.94, 1.06, 1.04]}
 ## Body plan of each family. Lengths and girths multiply the common skeleton, so any mix still joins:
 ## legs: thigh, shin, girth, hip spread, foot size; stance: thigh pitch, spread, knee, toe-out, stagger;
 ## trunk: width, height, depth; hang: arms away from the body; arm: upper length and girth, forearm length and girth.
@@ -37,6 +38,7 @@ const PLAN := {
 	"kitsune": {"legs": [1.25, 1.3, 0.82, 0.95, 0.95], "stance": [40, 8, -72, 6, 1.5], "trunk": Vector3(0.84, 1.0, 0.86), "lean": -20, "neck": Vector3(0, 0, -0.02), "hang": 26, "arm": [1.25, 0.85, 1.25, 0.9], "head": 0.95},
 	"namazu": {"legs": [0.85, 1.0, 1.15, 1.15, 1.05], "stance": [8, 13, -16, 12, 0.8], "trunk": Vector3(1.12, 1.1, 1.16), "lean": 2, "neck": Vector3.ZERO, "hang": 24, "arm": [1.05, 1.05, 1.0, 1.05], "head": 0.92},
 	"silent": {"legs": [1.5, 1.6, 0.82, 0.8, 0.9], "stance": [3, 2, -5, 3, 0.3], "trunk": Vector3(0.86, 1.2, 0.85), "lean": 0, "neck": Vector3.ZERO, "hang": 10, "arm": [1.3, 0.85, 1.3, 0.85], "head": 0.9},
+	"zenith": {"legs": [1.3, 1.36, 1.0, 1.0, 1.02], "stance": [10, 8, -17, 7, 1.0], "trunk": Vector3(1.02, 1.12, 1.0), "lean": -1, "neck": Vector3.ZERO, "hang": 21, "arm": [1.14, 1.04, 1.12, 1.04], "head": 0.95},
 }
 const ANKLE := 0.21
 const SOLE := 0.08

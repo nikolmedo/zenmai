@@ -3,6 +3,8 @@ extends RefCounted
 ## Use cases of the game. The presentation talks to this class and never edits GameState directly.
 
 const GEAR_RYO := 30
+## What the workshop charges to raise a part one level, as a share of its price.
+const TUNE_SHARE := 0.25
 const GEAR_PRIZES := {10: "shirasagi_head", 20: "kitsune_arm_r", 30: "namazu_torso"}
 ## A street rival proposes one of these each duel, in turn. Story duels bring their own in the quest step.
 ## How many turns count as quick depends on the rival: its "pace", measured with the AI on both sides.
@@ -21,6 +23,8 @@ func _init(content: Catalog, loaded: GameState = null) -> void:
 	state = loaded if loaded else GameState.new()
 	quests = QuestLog.new(catalog, state)
 	if loaded:
+		_free_clothes()
+		_owed_gadgets()
 		# A save from an older version meets the stories added since.
 		quests.refresh()
 
@@ -34,11 +38,25 @@ static func start_new(content: Catalog, name: String, look: Dictionary, kokoro_i
 	for slot in Catalog.SLOTS:
 		state.equipped[slot] = state.add_part("%s_%s" % [starter, slot]).uid
 	state.kokoro_uid = state.add_kokoro(kokoro_id).uid
-	for id in content.clothes:
-		if content.clothes[id].price == 0:
-			state.clothes.append(id)
+	session._free_clothes()
 	session.quests.refresh()
 	return session
+
+
+## Everybody owns the plain ones, also in a save older than they are.
+func _free_clothes() -> void:
+	for id in catalog.clothes:
+		if catalog.clothes[id].price == 0 and id not in state.clothes:
+			state.clothes.append(id)
+
+
+## Stories finished before they paid with a gadget hand it over when the save is opened.
+func _owed_gadgets() -> void:
+	for id in catalog.quests:
+		if quests.is_done(id):
+			for gadget in catalog.quests[id].reward.get("gadgets", []):
+				if gadget not in state.gadgets:
+					state.gadgets.append(gadget)
 
 
 static func clean_name(name: String) -> String:
@@ -52,7 +70,7 @@ func loadout() -> Dictionary:
 	var items := {}
 	for slot in Catalog.SLOTS:
 		items[slot] = state.equipped_part(slot)
-	return {"label": state.trainer.name, "parts": items, "kokoro": state.kokoro()}
+	return {"label": state.trainer.name, "parts": items, "kokoro": state.kokoro(), "gadget": state.gadget}
 
 
 func equip(uid: int) -> bool:
@@ -70,8 +88,16 @@ func equip_kokoro(uid: int) -> bool:
 	return true
 
 
+## An empty id takes the gadget off.
+func carry(id: String) -> bool:
+	if id != "" and id not in state.gadgets:
+		return false
+	state.gadget = id
+	return true
+
+
 func part_max_hp(item: Dictionary) -> int:
-	return Fighter.max_hp(catalog, item, state.kokoro())
+	return Fighter.max_hp(catalog, item, state.kokoro(), state.gadget)
 
 
 func can_fight() -> bool:
@@ -107,13 +133,26 @@ func buy_kokoro(id: String) -> bool:
 	return true
 
 
+func buy_gadget(id: String) -> bool:
+	var item: Dictionary = catalog.gadgets[id]
+	if id in state.gadgets or item.price == 0 or state.trainer.level < item.level or not _pay(price_of(item.price)):
+		return false
+	state.gadgets.append(id)
+	return true
+
+
 func sell_value(item: Dictionary) -> int:
 	return roundi(catalog.parts[item.id].price * 0.4 * Progression.part_factor(item.level))
 
 
+## A legend was given, not bought: nobody in the bazaar would take it.
+func can_sell(item: Dictionary) -> bool:
+	return catalog.parts[item.id].tier < Catalog.LEGEND
+
+
 func sell_part(uid: int) -> bool:
 	var item := state.part(uid)
-	if item.is_empty() or uid in state.equipped.values():
+	if item.is_empty() or uid in state.equipped.values() or not can_sell(item):
 		return false
 	state.ryo += sell_value(item)
 	state.parts.erase(item)
@@ -140,6 +179,28 @@ func _pay(amount: int) -> bool:
 	if state.ryo < amount:
 		return false
 	state.ryo -= amount
+	return true
+
+
+# --- Tuning ---
+
+## The level up to which the artisan knows how to tune a part. Duels can still take it further.
+func tune_limit() -> int:
+	return mini(1 + state.trainer.level / 2, Progression.CAPS.part)
+
+
+func tune_cost(item: Dictionary) -> int:
+	return price_of(roundi(catalog.parts[item.id].price * TUNE_SHARE * Progression.part_factor(item.level)))
+
+
+## Raises a part one level for ryo, so a new one can catch up with the old. Keeps the experience it had.
+func tune_part(uid: int) -> bool:
+	var item := state.part(uid)
+	if item.is_empty() or item.level >= tune_limit() or not _pay(tune_cost(item)):
+		return false
+	item.level += 1
+	if item.level >= Progression.CAPS.part:
+		item.xp = 0
 	return true
 
 
@@ -262,10 +323,12 @@ func finish_battle(rival_id: String, battle: Battle) -> Dictionary:
 	if battle.meets(challenge):
 		share += CHALLENGE_BONUS
 	var xp := roundi(reward.xp * share)
-	var report := {"won": won, "xp": xp, "ryo": 0, "parts": [], "kokoros": [], "levels": {}, "first": first, "tip": tip}
+	var level: int = state.trainer.level
+	var report := {"won": won, "xp": xp, "ryo": 0, "parts": [], "kokoros": [], "clothes": [], "gadgets": [], "levels": {}, "first": first, "tip": tip}
 	if not challenge.is_empty():
 		report.challenge = challenge.merged({"met": battle.meets(challenge)})
 	report.levels.trainer = Progression.gain(state.trainer, "trainer", xp)
+	report.arrivals = catalog.arrivals(level, state.trainer.level)
 	report.levels.kokoro = Progression.gain(state.kokoro(), "kokoro", xp)
 	for slot in Catalog.SLOTS:
 		# More armor per level must not turn into free or extra damage.
@@ -276,7 +339,9 @@ func finish_battle(rival_id: String, battle: Battle) -> Dictionary:
 		var spoil := _spoil(rival_id, battle)
 		if spoil != "":
 			report.spoil = spoil
-		_grant({"ryo": report.ryo, "parts": reward.get("parts", []) + ([spoil] if spoil != "" else []), "kokoros": reward.get("kokoros", [])}, report)
+			state.add_part(spoil)
+			report.parts.append(spoil)
+		_grant(reward.merged({"ryo": report.ryo}, true), report)
 	return report
 
 
@@ -322,27 +387,39 @@ func collect_gear(number: int) -> Dictionary:
 	return {"ryo": GEAR_RYO, "part": part}
 
 
-## Completes a quest step and pays its reward. Returns {finished, reward}.
+## Completes a quest step and pays its reward. Returns {finished, reward}, and once finished also what it brought:
+## gains {ryo, xp, levels, parts, kokoros, clothes, gadgets, arrivals}.
 func advance_quest(id: String) -> Dictionary:
 	var result := quests.advance(id)
 	if result.finished:
-		_grant(result.reward, {"parts": [], "kokoros": []})
+		var level: int = state.trainer.level
+		result.gains = {"ryo": int(result.reward.get("ryo", 0)), "xp": int(result.reward.get("xp", 0)), "parts": [], "kokoros": [], "clothes": [], "gadgets": []}
+		_grant(result.reward, result.gains)
+		result.gains.levels = Progression.gain(state.trainer, "trainer", result.gains.xp)
+		result.gains.arrivals = catalog.arrivals(level, state.trainer.level)
 	return result
 
 
+## Hands over everything of a reward but the experience, and writes in the report what was new.
+## A prize comes already tuned, which is what sets it apart from the same part in a shop.
 func _grant(reward: Dictionary, report: Dictionary) -> void:
 	state.ryo += int(reward.get("ryo", 0))
-	Progression.gain(state.trainer, "trainer", int(reward.get("xp", 0)))
 	for id in reward.get("parts", []):
-		state.add_part(id)
+		state.add_part(id, tune_limit())
 		report.parts.append(id)
 	for id in reward.get("kokoros", []):
 		if not state.kokoros.any(func(k): return k.id == id):
-			state.add_kokoro(id)
+			# A heart that joins late has heard enough duels to keep up with the others.
+			state.add_kokoro(id).level = clampi(state.trainer.level / 2, 1, Progression.CAPS.kokoro)
 			report.kokoros.append(id)
 	for id in reward.get("clothes", []):
 		if id not in state.clothes:
 			state.clothes.append(id)
+			report.clothes.append(id)
+	for id in reward.get("gadgets", []):
+		if id not in state.gadgets:
+			state.gadgets.append(id)
+			report.gadgets.append(id)
 
 
 ## Chooses the quest shown in the HUD. Only active quests can be followed.

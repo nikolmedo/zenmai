@@ -579,6 +579,8 @@ func _story(game: Node, main: Node, _city: Node) -> void:
 
 func _quest(game: Node, main: Node, id: String) -> void:
 	var limit: int = Time.get_ticks_msec() + 30000 + 8000 * game.catalog.quests[id].steps.size()
+	if game.catalog.quests[id].steps.any(func(step: Dictionary) -> bool: return step.kind == "battle" and game.catalog.rivals[step.rival].team):
+		limit += 40000 # six robots play every round
 	var fights := 0
 	while not game.session.quests.is_done(id) and Time.get_ticks_msec() < limit:
 		var city: Node = main._explore
@@ -586,7 +588,7 @@ func _quest(game: Node, main: Node, id: String) -> void:
 			if not main._current.autopilot:
 				fights += 1
 				if fights > 1 and fights <= 8:
-					limit += 12000 # a duel lost is asked for again: the errand is not stuck yet
+					limit += 30000 if main._current.battle.by_rounds else 12000 # a duel lost is asked for again: the errand is not stuck yet
 				main._current.autopilot = true
 				main._current.pace = 5.0
 			await _press("ui_accept") # results screen

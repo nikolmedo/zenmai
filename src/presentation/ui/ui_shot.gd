@@ -39,7 +39,8 @@ static func garment(item: Dictionary, look: Dictionary) -> UiShot:
 		worn.accessory = "none"
 	worn[item.slot] = item.value
 	var trunk := ["chest", "arm_r", "arm_l", "fore_r", "fore_l", "hips", "skirt"]
-	var shown: Array = trunk if item.slot in ["top", "top_color"] or item.value == "backpack" else (["head", "chest"] if item.value == "scarf" else ["head"])
+	var legs := ["hips", "skirt", "thigh_r", "thigh_l", "shin_r", "shin_l"]
+	var shown: Array = legs if item.slot == "bottom_color" else ["shin_r", "shin_l"] if item.slot == "shoes_color" else trunk if item.slot in ["top", "top_color"] or item.value == "backpack" else (["head", "chest"] if item.value == "scarf" else ["head"])
 	node._take({"key": "g%s%s" % [item.id, worn], "path": UiPhotoLab.HUMAN, "arguments": [worn], "show": shown, "shelf": "item",
 		"turn": 152.0 if item.value == "backpack" else -26.0})
 	return node

@@ -1,8 +1,8 @@
 class_name ShopScreen
 extends UiBrowse
-## Bazaar (parts and kokoros, buy and sell) and boutique (clothes with live fitting).
+## Bazaar (parts, kokoros and gadgets, buy and sell) and boutique (clothes with live fitting).
 
-const CLOTHES_TABS := [["top", "Tops"], ["hat", "Hats"], ["accessory", "Accessories"], ["top_color", "Dyes"]]
+const CLOTHES_TABS := [["top", "Tops"], ["hat", "Hats"], ["accessory", "Accessories"], ["top_color", "Dyes"], ["bottom_color", "Trousers"], ["shoes_color", "Sneakers"]]
 
 var kind := "bazaar"
 var place := "" ## the shop it is opened at, when that is a branch with a name of its own
@@ -28,7 +28,7 @@ func _tab_list() -> Array:
 	if kind == "boutique":
 		return CLOTHES_TABS
 	var result := Catalog.SLOTS.map(func(slot: String) -> Array: return [slot, UiTheme.SLOT_NAMES[slot]])
-	result.append_array([["kokoro", "Kokoros"], ["ryo", "Sell"]])
+	result.append_array([["kokoro", "Kokoros"], ["gadget", "Gadgets"], ["ryo", "Sell"]])
 	return result
 
 
@@ -52,11 +52,29 @@ func _tab_id() -> String:
 
 
 func _empty_text() -> String:
-	return "You have no spare parts. Equipped ones can't be sold." if _tab_id() == "ryo" else "Nothing came in today. Come back at a higher level."
+	return "You have no spare parts. Equipped ones can't be sold." if _tab_id() == "ryo" else "Nothing came in today."
 
 
 func _lack(price: int) -> String:
 	return UiTheme.t("%s short") % UiTheme.money(price - session().state.ryo)
+
+
+## What the shop has now goes first, and after it what it is waiting for, in the order it will arrive.
+func _stock(items: Array) -> Array:
+	var level: int = session().state.trainer.level
+	var later := items.filter(func(item: Dictionary) -> bool: return Catalog.sale_level(item) > level)
+	later.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return Catalog.sale_level(a) < Catalog.sale_level(b) if Catalog.sale_level(a) != Catalog.sale_level(b) else items.find(a) < items.find(b))
+	return items.filter(func(item: Dictionary) -> bool: return Catalog.sale_level(item) <= level) + later
+
+
+## Price of something for sale, or the level at which it arrives.
+func _price_tag(data: Dictionary) -> Dictionary:
+	var game := session()
+	var price := game.price_of(data.price)
+	var locked: bool = game.state.trainer.level < Catalog.sale_level(data)
+	return {"price": price, "affordable": game.state.ryo >= price, "locked": locked,
+		"lack": UiTheme.t("Level %d") % Catalog.sale_level(data) if locked else _lack(price)}
 
 
 func _items() -> Array:
@@ -64,28 +82,25 @@ func _items() -> Array:
 	var tab := _tab_id()
 	var result := []
 	if kind == "boutique":
-		for item in game.catalog.clothes.values():
-			if item.slot != tab:
-				continue
+		for item in _stock(game.catalog.clothes.values().filter(func(c: Dictionary) -> bool: return c.slot == tab)):
 			var owned: bool = item.id in game.state.clothes
 			var price := game.price_of(item.price)
-			var card := {"icon": item.slot, "garment": item, "look": game.state.look, "tile": true, "tint": Color(item.value) if tab == "top_color" else UiTheme.CYAN, "title": item.name}
+			var card := {"icon": item.slot, "garment": item, "look": game.state.look, "tile": true, "tint": Color(item.value) if tab.ends_with("_color") else UiTheme.CYAN, "title": item.name}
 			if owned:
 				card.note = "In your closet"
 				if game.state.look.get(item.slot, "") == item.value:
 					card.tag = "Worn"
 			else:
-				card.merge({"price": price, "affordable": game.state.ryo >= price, "locked": game.state.trainer.level < item.level})
-				card.lack = UiTheme.t("Level %d") % item.level if card.locked else _lack(price)
+				card.merge(_price_tag(item))
 			result.append({"key": item.id, "item": item, "owned": owned, "price": price, "card": card})
 	elif tab == "ryo":
 		for item in game.state.parts:
-			if item.uid not in game.state.equipped.values():
+			if item.uid not in game.state.equipped.values() and game.can_sell(item):
 				var card := part_card(item)
 				card.price = game.sell_value(item)
 				result.append({"key": item.uid, "item": item, "price": card.price, "card": card})
 	elif tab == "kokoro":
-		for data in game.catalog.kokoros_for_sale(game.state.trainer.level):
+		for data in _stock(game.catalog.kokoros_in_shops()):
 			var owned: bool = game.state.kokoros.any(func(k: Dictionary) -> bool: return k.id == data.id)
 			var price := game.price_of(data.price)
 			var card := {"icon": "kokoro", "kokoro": data.id, "tile": true, "tint": Color(data.color), "title": data.name, "note": data.temper}
@@ -93,17 +108,24 @@ func _items() -> Array:
 				card.tag = "Yours"
 				card.tag_color = UiTheme.CYAN
 			else:
-				card.merge({"price": price, "affordable": game.state.ryo >= price, "lack": _lack(price)})
+				card.merge(_price_tag(data))
 			result.append({"key": data.id, "item": {"id": data.id, "level": 1, "xp": 0}, "owned": owned, "price": price, "card": card})
+	elif tab == "gadget":
+		for data in _stock(game.catalog.gadgets_in_shops()):
+			var card := {"icon": data.id, "tile": true, "tint": UiDetail.gadget_tint(data), "title": data.name, "note": UiDetail.mods_text(data.mods)}
+			var owned: bool = data.id in game.state.gadgets
+			if owned:
+				card.merge({"tag": "Yours", "tag_color": UiTheme.CYAN})
+			else:
+				card.merge(_price_tag(data))
+			result.append({"key": data.id, "item": data, "owned": owned, "price": game.price_of(data.price), "card": card})
 	else:
-		for data in game.catalog.parts_for_sale(game.state.trainer.level):
-			if data.slot != tab:
-				continue
+		for data in _stock(game.catalog.parts_in_shops().filter(func(p: Dictionary) -> bool: return p.slot == tab)):
 			var price := game.price_of(data.price)
 			var item := {"id": data.id, "level": 1, "xp": 0, "damage": 0}
 			var card := part_card(item)
 			card.deltas = deltas_for(item)
-			card.merge({"price": price, "affordable": game.state.ryo >= price, "lack": _lack(price)})
+			card.merge(_price_tag(data))
 			var count := game.state.parts.filter(func(p: Dictionary) -> bool: return p.id == data.id).size()
 			if count > 0:
 				card.count = count
@@ -114,7 +136,9 @@ func _items() -> Array:
 func _show_entry(entry: Dictionary) -> void:
 	var game := session()
 	var tab := _tab_id()
-	var enough: bool = game.state.ryo >= entry.price
+	var locked: bool = entry.card.get("locked", false)
+	var enough: bool = game.state.ryo >= entry.price and not locked
+	var cost := UiTheme.t("It arrives when you reach artisan level %d.") % _sale_level(entry.key) if locked else _cost_text(entry.price, enough)
 	if kind == "boutique":
 		var look := game.state.look.duplicate()
 		look[entry.item.slot] = entry.item.value
@@ -124,8 +148,7 @@ func _show_entry(entry: Dictionary) -> void:
 			var on: bool = game.state.look.get(entry.item.slot, "") == entry.item.value
 			detail.show_clothes(entry.item, game.state.look, true, "" if on else "Wear it", "You're wearing it." if on else "")
 		else:
-			var high: bool = game.state.trainer.level >= entry.item.level
-			detail.show_clothes(entry.item, game.state.look, false, "Buy", _cost_text(entry.price, enough) if high else "Level up to take it home.", enough and high)
+			detail.show_clothes(entry.item, game.state.look, false, "Buy", cost, enough)
 	elif tab == "ryo":
 		preview_karakuri(entry.item.id)
 		stage_note.text = UiTheme.t("How it would look")
@@ -136,11 +159,24 @@ func _show_entry(entry: Dictionary) -> void:
 		if entry.owned:
 			detail.show_kokoro(game, game.state.kokoros.filter(func(k: Dictionary) -> bool: return k.id == entry.item.id)[0], "", "Already yours. Swap it at the workbench.")
 		else:
-			detail.show_kokoro(game, entry.item, "Buy", _cost_text(entry.price, enough), enough)
+			detail.show_kokoro(game, entry.item, "Buy", cost, enough)
+	elif tab == "gadget":
+		preview_karakuri()
+		stage_note.text = UiTheme.t("Small things that go a long way")
+		var used: Dictionary = game.catalog.gadgets.get(game.state.gadget, {})
+		detail.show_gadget(entry.item, used, "" if entry.owned else "Buy", "Already yours. Choose it at the workbench." if entry.owned else cost, entry.owned or enough)
 	else:
 		preview_karakuri(entry.item.id)
 		stage_note.text = UiTheme.t("How it would look")
-		detail.show_part(game, entry.item, game.state.equipped_part(tab), "Buy", _cost_text(entry.price, enough), enough)
+		detail.show_part(game, entry.item, game.state.equipped_part(tab), "Buy", cost, enough)
+
+
+func _sale_level(id: String) -> int:
+	var catalog := session().catalog
+	for table: Dictionary in [catalog.parts, catalog.kokoros, catalog.gadgets, catalog.clothes]:
+		if table.has(id):
+			return Catalog.sale_level(table[id])
+	return 1
 
 
 func _cost_text(price: int, enough: bool) -> String:
@@ -159,7 +195,7 @@ func _activate(entry: Dictionary) -> void:
 		buy(entry.key)
 
 
-## Buys a part, kokoro or garment by catalogue id, according to the open shop.
+## Buys a part, kokoro, gadget or garment by catalogue id, according to the open shop.
 func buy(id: String) -> bool:
 	var game := session()
 	var done := false
@@ -167,6 +203,8 @@ func buy(id: String) -> bool:
 		done = game.buy_clothes(id)
 	elif game.catalog.kokoros.has(id):
 		done = game.buy_kokoro(id)
+	elif game.catalog.gadgets.has(id):
+		done = game.buy_gadget(id)
 	else:
 		done = game.buy_part(id)
 	if not done:
@@ -182,8 +220,10 @@ func buy(id: String) -> bool:
 
 func _refusal(id: String) -> String:
 	var game := session()
-	if kind == "boutique" and game.state.trainer.level < game.catalog.clothes[id].level:
-		return UiTheme.t("That's for level %d artisans.") % game.catalog.clothes[id].level
+	if game.state.trainer.level < _sale_level(id):
+		return UiTheme.t("That's for level %d artisans.") % _sale_level(id)
+	if id in game.state.gadgets:
+		return "You already have one. One is all it carries."
 	if game.catalog.kokoros.has(id) and game.state.kokoros.any(func(k: Dictionary) -> bool: return k.id == id):
 		return "That heart already beats with you."
 	return "You can't afford it. Win a street duel and come back."

@@ -58,6 +58,8 @@ static func leg(family: String, t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array)
 			_dynamo(t, s, f, c)
 		"silent":
 			_silente(t, s, f, c)
+		"zenith":
+			_zenith(t, s, f, c)
 
 
 static func _thigh(t: ArmorKit, size: Vector3, paint: Color) -> Dictionary:
@@ -171,3 +173,19 @@ static func _silente(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	s.seam(calf.front, [Vector2(0, 0.04), Vector2(0, -0.04)])
 	s.armor(Vector3(0, -0.004, -0.044), Vector3(0.084, 0.084, 0.044), c[0], {"ch": 0.018, "cap": 0.026, "base": 0.024, "tier": false})
 	_boot(f, 0.126, 0.14, 0.076, c[1], c[0])
+
+
+static func _zenith(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
+	_thigh(t, Vector3(0.094, 0.136, 0.11), c[0])
+	t.armor(Vector3(0, -0.03, -0.002), Vector3(0.1, 0.02, 0.116), c[1], {"ch": 0.024})
+	s.armor(Vector3(0.0, -0.118, 0.01), Vector3(0.116, 0.176, 0.128), c[0], {"ch": 0.026, "cap": 0.04, "base": 0.024, "top": Vector2(0.78, 0.84)})
+	# Gold greave under a round kneecap: the sun at the top of its road.
+	var prow: PackedVector2Array = [Vector2(-0.034, 0.02), Vector2(-0.03, -0.008), Vector2(0, -0.028), Vector2(0.03, -0.008), Vector2(0.034, 0.02)]
+	s.loft(prow, [[-0.196, 0.8, 0.9, 0, -0.004], [-0.06, 0.96, 1.0, 0, -0.006], [-0.024, 0.7, 0.8, 0, -0.008]], c[1], MeshKit.at(Vector3(0, 0, -0.05)), 0.006)
+	s.disc(Vector3(0, 0.006, -0.052), Vector3.FORWARD, 0.044, 0.042, c[0], c[0], 16)
+	s.disc(Vector3(0, 0.006, -0.078), Vector3.FORWARD, 0.032, 0.012, c[1], c[2], 14)
+	KarakuriHeads.rays(s, MeshKit.at(Vector3(0, 0.006, -0.06)), [0], 0.036, 0.092, 0.02, 0.018, c[1])
+	# Gnomon of a sundial on the outer calf.
+	s.slab([Vector2(0.03, -0.06), Vector2(-0.05, -0.064), Vector2(-0.13, 0.066), Vector2(-0.05, 0.03), Vector2(0.03, 0.03)], 0.024, c[1], KarakuriHeads.side_xf(Vector3(0.07, -0.1, 0.03), 16), 0.006)
+	s.slab([Vector2(0.036, -0.03), Vector2(-0.03, -0.034), Vector2(-0.056, 0.014), Vector2(0.036, 0.014)], 0.036, c[0], KarakuriHeads.side_xf(Vector3(0.07, -0.1, 0.03), 16), 0.006)
+	_boot(f, 0.112, 0.144, 0.07, c[0], c[1])

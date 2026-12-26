@@ -4,11 +4,16 @@ extends RefCounted
 
 const SLOTS: Array[String] = ["head", "torso", "arm_r", "arm_l", "legs"]
 const STARTERS: Array[String] = ["tsubame", "kamado", "hanabi"]
+## Trainer level at which the shops bring in each tier.
+const SHOP_LEVELS: Array[int] = [1, 4, 8]
+## Tier of what was made to be handed on, never sold.
+const LEGEND := 5
 const STARTER_KOKOROS: Array[String] = ["ember", "dew", "gale"]
 
 var parts := {}
 var kokoros := {}
 var clothes := {}
+var gadgets := {} ## what a karakuri carries besides its five parts
 var rivals := {}
 var allies := {}
 var quests := {}
@@ -21,6 +26,8 @@ func _init(raw: Dictionary) -> void:
 		kokoros[entry.id] = entry
 	for entry in raw.clothes:
 		clothes[entry.id] = entry
+	for entry in raw.get("gadgets", []):
+		gadgets[entry.id] = entry
 	for entry in raw.get("quests", []):
 		quests[entry.id] = entry
 	rivals = raw.rivals
@@ -30,15 +37,37 @@ func _init(raw: Dictionary) -> void:
 	allies = raw.allies
 
 
+## Parts the bazaar will ever stock. The Silent's are contraband, and nobody would put a price on a legend.
+func parts_in_shops() -> Array:
+	return parts.values().filter(func(p): return p.tier <= SHOP_LEVELS.size() and p.family != "silent")
+
+
+func kokoros_in_shops() -> Array:
+	return kokoros.values().filter(func(k): return k.price > 0)
+
+
+func gadgets_in_shops() -> Array:
+	return gadgets.values().filter(func(g): return g.price > 0)
+
+
 func parts_for_sale(trainer_level: int) -> Array:
-	var tier := shop_tier(trainer_level)
-	return parts.values().filter(func(p): return p.tier <= tier and p.family != "silent")
+	return parts_in_shops().filter(func(p): return trainer_level >= sale_level(p))
 
 
 func kokoros_for_sale(trainer_level: int) -> Array:
-	var tier := shop_tier(trainer_level)
-	return kokoros.values().filter(func(k): return k.price > 0 and k.tier <= tier)
+	return kokoros_in_shops().filter(func(k): return trainer_level >= sale_level(k))
+
+
+## The level at which a shop sells something. Parts and kokoros follow their tier; the rest name it.
+static func sale_level(item: Dictionary) -> int:
+	return SHOP_LEVELS[mini(item.tier, SHOP_LEVELS.size()) - 1] if item.has("tier") else int(item.level)
+
+
+## What the shops add to their shelves between two levels, the first one not counted.
+func arrivals(from: int, to: int) -> Array:
+	return (parts_in_shops() + kokoros_in_shops() + gadgets_in_shops() + clothes.values()).filter(
+		func(item: Dictionary) -> bool: return sale_level(item) > from and sale_level(item) <= to)
 
 
 static func shop_tier(trainer_level: int) -> int:
-	return 1 if trainer_level < 4 else (2 if trainer_level < 8 else 3)
+	return SHOP_LEVELS.filter(func(level: int) -> bool: return trainer_level >= level).size()

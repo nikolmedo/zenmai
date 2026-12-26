@@ -28,17 +28,32 @@ pistons, ball joints and hands with fingers. Helmets with a visor or glowing opt
 sturdy legs with armored feet. Two strong colors per family plus metal. The kokoro glows in a hexagonal core
 on the chest, and the winding key is a small mechanical piece on the backpack.
 Avoid: traditional toy shapes, ceramics, lanterns, teapots, theater masks, round or smooth bodies.
-Every design is original: no beetle or stag horns, no cannons over the head, no V-fin, no yellow robot.
+Every design is original: no beetle or stag horns, no cannons over the head, no V-fin. Gold paint belongs to one family alone, Zenith; no other robot is yellow.
 Families (internal id → visible name): `tsubame` → **Vector** (interceptor, cobalt blue and white), `kamado` → **Bastion**
 (heavy armor, red and graphite), `hanabi` → **Salvo** (gunner, teal and orange), `shirasagi` → **Lance** (duelist,
 white and light blue), `komainu` → **Colossus** (demolisher, olive green and steel), `kitsune` → **Specter** (stealth, violet and light
 grey), `namazu` → **Dynamo** (electric, petrol and lime), `silent` → **Silent** (black and white, a single optical slit, no key).
+**Zenith** (`zenith`, legendary, tier 5, never sold nor sellable) is warm white with gold on the edges and midnight enamel in the dials.
+Its motif is noon: a sunrise crest, a sun around the kokoro and a whole dial behind the head whose rays grow towards twelve, the
+counterpart of the broken one of the Silents. Right arm: a crystal emitter; left arm: the hour hand of a watch as a blade; legs: sun
+kneecaps and a sundial gnomon on each calf. Every piece carries the motif, because it is earned one at a time and worn on other bodies.
+The **Dawn** kokoro (`dawn`) is drawn as a sun with rays in place of a gear.
 Starters: Vector (light), Bastion (heavy), Salvo (ranged).
 
 ## Combat
-A timeline ordered by speed. Resource: **winding** (0 to 6). Every action costs winding; "Wind Up" restores 3.
+A duel of two is a timeline ordered by speed. Resource: **winding** (0 to 6). Every action costs winding; "Wind Up" restores 3.
 Elements: `strike` > `shot` > `slash` > `strike` (x1.35 / x0.75); `spark` is neutral and steals winding.
 You choose a target and a part. The player controls their own karakuri; friends act on their own.
+A duel of teams goes by **rounds** (`Battle.by_rounds`, more than two fighters). At the start of each one everybody gets an order
+(`begin_round`, `give`, `close_orders`; `BattleAI.order` for whoever is not the player) and then the blows land one after another in order
+of speed (`next_order`, `carry_out`), guards first. Nothing is asked in between. An order that lost its aim meanwhile is mended by
+`adapt`: another part of the same robot, or another robot if that one fell, or another action if the weapon broke; the banner says so.
+Speed still pays: what a robot has over the mean adds up until it grants a second turn in a round. Haste brings one forward.
+Who is who in a team duel is told three ways: a ring on the floor under every robot (`TeamRing`: whole and blue for the player's side,
+double and red, cut in four, for the rivals), a name tag in the same colour over whoever hits and whoever is hit
+(`BattleOverlay.cast`), and the panel of the round with every order and its target.
+Close-ups of a team duel look for a side where nobody else stands in the way (`BattleScene._clear_side`), and see the target over the
+attacker's shoulder when there is none.
 Every part has its own accuracy (`Battle.AIM`) and every healthy arm covers the torso (`COVER`). Breaking a part gives 2 winding
 and delays the rival by half a turn. A robot left without weapons still has its Headbutt, so no duel can stall.
 Kokoro strikes never miss, so the arms cover the torso from them in another way: each working arm takes a quarter of the
@@ -57,6 +72,24 @@ Currency: **ryo**. Repairs cost according to damage; Grandma Hisa repairs up to 
 The first win over a street rival pays half as much again (`FIRST_WIN_BONUS`): meeting everybody is worth more than farming one.
 `tests/integration/pacing_test.gd` plays the story on paper: with every neighborhood story done once nobody has to repeat a
 duel to reach a story gate. A new story duel is balanced by `balance_test`, which reads its level from the quest.
+
+Besides its parts a karakuri carries one **gadget** (`data/gadgets.json`): a small passive bonus that never breaks and adds to that of the
+kokoro. Eight are sold between levels 2 and 17; five come only from stories, among the neighborhood ones that used to pay just ryo.
+Shops show what is still to come, with the level at which it arrives, and a level gained says what is new in them. Tiers open at levels
+1, 4 and 8 (`Catalog.SHOP_LEVELS`); gadgets and clothes name their own level, so something arrives almost every level up to 17.
+**Tuning**: the workshop raises a part one level for a quarter of its price, up to half the artisan's level plus one
+(`GameSession.tune_limit`). It gives ryo a use after level 8 and lets a new part catch up. Parts given as prizes come tuned to that limit
+and kokoros at half the artisan's level; shop parts and street spoils start at level 1.
+The journal shows the reward of a story from the start, and finishing one that gives items opens the prize screen (`PrizeScreen`).
+A story that gains a gadget later gives it, on loading, to saves that had already finished it.
+
+### After the credits
+`final` opens Aya's tea, Sora's rematch, Kagami's deliveries (`one_rota`) and a chain of six stories, each unlocked by the one before:
+`someone_else` gives the kokoro Dawn, then `longest_day`, `hour_hand`, `first_light`, `keyhole` and `noon` give one piece of Zenith each
+(legs, left arm, right arm, torso, head). Amane, the first clockmaker, took it apart and left a piece with every trade so that nobody
+would have it all; each keeper duels for theirs. `content_test` keeps every piece above any other part of its slot, stat by stat.
+Kagami's brother Ren is seeded before the final: at the lighthouse door (`quarterfinal`), in Dorobo's watch (`semifinal`) and in
+`last_stop`, the letter that arrived a day late. Quest steps are saved by number: change one in place or add it at the end, never between.
 
 ## Exploration
 30 loose gears (`GearHunt.SPOTS`, generated by `tools/gear_spots.gd`; saves store their order, so it does not
@@ -127,6 +160,15 @@ Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
 - `sit` and `perch` rest the hips at the height in `SEATS` and work out the legs from the body. The look carries `seated` so that
   coats and skirts do not go through the seat. Checked by `playthrough -- seated`.
 - `every`: frames between poses; only people off camera are animated less often.
+
+**Stairs.** The body climbs a smooth ramp; the feet do not. `CityStairs` describes each flight (shrine, lighthouse, station) from the same
+constants that draw it, and tells where a tread is and where on it a shoe fits. `StairGait` gives every step a foothold: the standing foot
+stays on its tread, the other passes over the edge with a bent knee, and the stride stretches to whole treads. The hips follow on a damped
+spring, low enough for both feet to reach; standing still, each foot rests flat on a tread. Only rigs that are given `stairs` (player and
+companion) use it, and it fades out on level ground. People are slower on steps, the more so the steeper they are.
+`tools/preview_stairs.gd` measures how far soles sink, float and slide; add `shots` for stills, `flat` to compare without the gait,
+`as=<family>` for another karakuri. A new stair needs an entry in `CityStairs`. Known: going down, a shoe still clips an edge for a few
+frames, more at a run. Nobody has watched it in motion.
 
 `CityBuilder` (Node3D, `src/presentation/world/city_builder.gd`)
 - `build()`: geometry with collisions, sea, sky and vegetation. `point(id: String) -> Transform3D`, `has_point(id)`.
