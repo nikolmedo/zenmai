@@ -61,7 +61,9 @@ shrine (20, -110), quay z 76–92, canal around x -6, park (-83, -40).
   legs, and five rows in `data/parts.json`.
 - **A fish, a ware of the pedlar, a riddle, a subject for the album**: a row in `Tides.FISH`, `TownLife.WARES`, `RIDDLES` (with its place at the end of `BuriedCaches.SPOTS`) or `SUBJECTS` (a sight also in
   `CameraLens.SIGHTS`). What is found and not sold is `"price": 0, "level": 1` and, for clothes, `"found": true`. Then
-  `tools/test.sh life language` and `playthrough.gd -- tides fishing` (or `board`, `riddles`, `album`, `pedlar`, `bell`).
+  `tools/test.sh life language` and `playthrough.gd -- tides fishing` (or `board`, `riddles`, `album`, `subjects`,
+  `pedlar`, `bell`). A new place is walked to with `tides reach`: `_go` teleports, and would stand you beyond the
+  town's invisible limits (z -73 in the north) without a word. Neither audit sees these props.
 - **Words on screen**: the English text is the key. Every one needs its Spanish in `data/i18n/es_*.json`;
   `language_test` tells which is missing.
 

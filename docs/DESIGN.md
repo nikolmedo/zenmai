@@ -161,7 +161,9 @@ owns the rules; `Pastimes` is the one node of the street that knows them, and `E
 - **Riddles in bottles** (`buried_caches.gd`). The first fish, and every third after it, brings up a bottle while no
   riddle is in hand. The riddle names a place and nothing marks it: the prompt to dig exists only for whoever stands
   within a metre and a half of the spot *with that riddle*. Seven of them, in order; the open tin box stays where it
-  was dug. They pay 120 to 400 ryo and a thing each: garments, a gadget and two parts.
+  was dug. They pay 120 to 400 ryo and a thing each: garments, a gadget and two parts. Every spot is inside the limits
+  of the town and `playthrough.gd -- tides reach` walks to each with the stick held: riddles come in order, so one
+  that cannot be stood on would close all the ones after it.
 - **The album** (`camera_lens.gd`). `C` raises a box camera: the view goes to the eye, `Shift` changes between three
   lenses and the shutter keeps the best subject in the frame. Eighteen subjects: eight sights, seven that move
   (a pigeon, pigeons on the wing, a sweeper, a rider, a bout, a duellist, the karakuri) and three that have to be

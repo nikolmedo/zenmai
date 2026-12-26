@@ -2,7 +2,7 @@ extends SceneTree
 ## Drives the real game scenes and saves screenshots. Parts can run in parallel:
 ## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb|pigeons|sweeper|finds|tides|perf|profile [es] [1600x900]
 ## `finds` takes posters, scraps, clocks, gears or posts; `tides` takes fishing (and the first and last post, to do
-## some of them), board, riddles, album (and the first and last view), pedlar (and one corner) or bell.
+## some of them), board, riddles, album (and the first and last view), subjects, pedlar (and one corner), bell or reach.
 
 var _errors := 0
 var _tag := ""
@@ -746,6 +746,15 @@ func _tide_fishing(game: Node, _main: Node, city: Node) -> void:
 	_expect(city._busy and city._screen == null, "a spot fished out still gives a line")
 	await _shot("tides_fished_out", 6)
 	await _dismiss(city)
+	# The log names what was landed and keeps the rest to itself.
+	city._open(_screen("journal"))
+	city._screen.tabs.select(2)
+	city._screen.opens_at = "fish"
+	city._screen.rebuild()
+	await _shot("tides_fish_page", 12)
+	_expect(not life.state.fish.is_empty(), "nothing was landed")
+	await _press("ui_cancel")
+	await create_timer(0.3).timeout
 
 
 ## The boards are read, and what they ask for is done on foot and with the line: a full card of stamps.
@@ -1046,6 +1055,178 @@ func _tide_bell(game: Node, _main: Node, city: Node) -> void:
 	again.setup(state.bell, city.city.lift)
 	_expect(again.rung, "the bell is green again after loading")
 	again.queue_free()
+
+
+## What moves and what has to be earned is photographed too, each where the game put it.
+func _tide_subjects(game: Node, _main: Node, city: Node) -> void:
+	await _until_full(city)
+	var state: RefCounted = game.session.state
+	var tides: GDScript = load("res://src/domain/tides.gd")
+	var pedlar: Node3D = city.pastimes.pedlar
+	var plates := {}
+	# The pedlar, on a tide that brings him to the quay.
+	var tide := 1
+	while tides.pedlar(tide) != 0:
+		tide += 1
+	await _go(city, Vector3(-60, 0, 20), Vector3.FORWARD, 0.0)
+	state.play_seconds = tide * tides.SPAN + 2.0
+	await create_timer(1.4).timeout
+	plates.pedlar = await _plate(city, func() -> Vector3: return pedlar.hand(0) + Vector3.UP * 0.9, 4.5, 0)
+	# A clock wound again: the dial is played in `finds clocks`, here it is only set going.
+	game.session.wind_clock(2)
+	city.clocks.start(2)
+	plates.clock = await _plate(city, func() -> Vector3: return city.clocks.SPOTS[2][0] + Vector3.UP * 2.6, 6.0, 0)
+	for person: Node3D in city._people:
+		if person.rival_id != "" and person.visible and not plates.get("duellist", false):
+			plates.duellist = await _plate(city, func() -> Vector3: return person.global_position + Vector3.UP, 4.0, 0)
+	for child in city.get_children():
+		var kind: String = {"sparring": "bout", "sweeper": "sweeper", "cyclist": "cyclist"}.get(child.get_script().resource_path.get_file().get_basename() if child.get_script() else "", "")
+		if kind == "" or plates.get(kind, false) or (kind == "cyclist" and not child.visible):
+			continue # a bout and a sweeper are only drawn for whoever is near: the plate goes to them
+		plates[kind] = await _plate(city, func() -> Vector3: return child.global_position + Vector3.UP * 0.7, 7.0 if kind == "bout" else 5.0, 1 if kind == "sweeper" else 0, kind)
+	for bird in city.pigeons.birds:
+		if not bird.flying and not plates.get("pigeon", false):
+			plates.pigeon = await _plate(city, func() -> Vector3: return bird.at + Vector3.UP * 0.12, 9.0, 2, "pigeon")
+			if plates.pigeon:
+				# Run at them and they go up: three in the air at once is a plate of its own.
+				var flown := func() -> Array: return city.pigeons.birds.filter(func(one: RefCounted) -> bool:
+					return one.flying and one.at.distance_to(city.player.global_position) < 45.0)
+				await _walk_to(city, [bird.at], 4.0)
+				for again in 4:
+					if plates.get("flock", false) or flown.call().is_empty():
+						continue
+					plates.flock = await _plate(city, func() -> Vector3:
+						var up: Array = flown.call()
+						return up.reduce(func(sum: Vector3, one: RefCounted) -> Vector3: return sum + one.at, Vector3.ZERO) / maxf(up.size(), 1.0), 0.0, 0, "flock")
+				print("pigeons in the air nearby: ", flown.call().size())
+	print("subjects: ", plates, " album=", state.photos.keys())
+	for kind: String in ["pedlar", "clock", "duellist", "bout", "sweeper", "cyclist", "pigeon", "flock"]:
+		_expect(plates.get(kind, false), "no plate of a %s could be taken in the street" % kind)
+	_expect(state.photos.size() >= 8, "the album has %d pages" % state.photos.size())
+	await _kept(game)
+
+
+## Stands `away` metres from what `where` gives, on whichever side there is room and a clear view, raises the camera
+## and takes a plate: true when the album took it as `kind` (or as anything, with no kind). With `away` 0 the player
+## stays where they are.
+func _plate(city: Node, where: Callable, away: float, lens: int, kind := "") -> bool:
+	var state: RefCounted = city.pastimes.life.state
+	for turn in (8 if away > 0.0 else 1):
+		var at: Vector3 = where.call()
+		if away > 0.0:
+			var from := at + Vector3(sin(turn * TAU / 8), 0, cos(turn * TAU / 8)) * away
+			from.y = city.player.global_position.y if absf(at.y - city.player.global_position.y) < 3.0 else at.y - 1.0
+			if not city.city.clear(Vector3(from.x, 0, from.z), 0.4):
+				continue
+			city.player.place(Transform3D(Basis(), Vector3(from.x, at.y - 0.9, from.z)))
+			city.companion.snap()
+			await create_timer(0.6).timeout
+		await _press("camera")
+		await create_timer(0.25).timeout
+		if city._screen == null:
+			continue
+		for step in lens:
+			city._screen.zoom()
+		await create_timer(0.3 if lens > 0 else 0.05).timeout
+		city._screen.aim(where.call())
+		var before: int = state.photos.size()
+		var report: Dictionary = city._screen.snap()
+		if kind != "" and report.get("subject", "") != kind and not report.is_empty():
+			report = city._screen.snap() # something else stood in the frame too, and it is in the album now
+		var got: bool = report.get("subject", "") == kind if kind != "" else state.photos.size() > before
+		if got:
+			await _shot("tides_subject_%s" % report.subject, 18)
+		await _press("ui_cancel")
+		await create_timer(0.3).timeout
+		if got:
+			return true
+	return false
+
+
+## The hidden places are walked to, with the stick held: no wall, fence or step keeps anybody from them.
+func _tide_reach(_game: Node, _main: Node, city: Node) -> void:
+	var caches: Node3D = city.pastimes.caches
+	var bell: Node3D = city.pastimes.bell
+	# Neither audit of the town knows these props: no walk may run through one, and nobody may stand in one.
+	var hub: Node3D = city.pastimes
+	var props := {"bell": [bell.SPOT]}
+	props.post = hub.fishing.SPOTS.map(func(row: Array) -> Vector3: return row[0])
+	props.board = hub.boards.SPOTS.map(func(row: Array) -> Vector3: return row[0])
+	props.cart = hub.pedlar.SPOTS.map(func(row: Array) -> Vector3: return row[0])
+	props.box = Array(caches.SPOTS)
+	var tight := INF
+	for kind: String in props:
+		for at: Vector3 in props[kind]:
+			var walk := INF
+			for route: PackedVector3Array in city.city.routes():
+				for i in route.size() - 1:
+					if absf(route[i].y - at.y) < 2.0:
+						walk = minf(walk, Geometry3D.get_closest_point_to_segment(Vector3(at.x, route[i].y, at.z), route[i], route[i + 1]).distance_to(Vector3(at.x, route[i].y, at.z)))
+			var room := 1.6 if kind == "cart" else 0.9
+			tight = minf(tight, walk - room)
+			_expect(walk > room, "a %s at %s stands %.2f m from a walk" % [kind, at, walk])
+			for person: Node3D in city._people:
+				var off: Vector3 = person.global_position - at
+				_expect(absf(off.y) > 2.0 or Vector2(off.x, off.z).length() > room, "%s stands in the %s at %s" % [person.npc_name, kind, at])
+	print("props clear of every walk by %.2f m at least" % tight)
+	# Where the walk starts (a place the town is known to lead to), and the way round what stands between.
+	var walks := [
+		["pier", Vector3(-79, 0.05, 94), [caches.SPOTS[0]]],
+		["crane", Vector3(-62, 0, 79), [caches.SPOTS[1]]],
+		["fountain", Vector3(-83, 0, -30), [Vector3(-90, 0, -35), caches.SPOTS[2]]],
+		["canal head", Vector3(-8, 0, -64), [caches.SPOTS[3]]],
+		["cargo door", city.city.point("stagehand").origin, [caches.SPOTS[4]]],
+		["shrine hall", city.city.point("shrine").origin, [Vector3(31, 12, -108), Vector3(31, 12, -127), caches.SPOTS[5]]],
+		["iron door", Vector3(99, 0, 95), [Vector3(88, 0, 101), Vector3(88, 0, 112), caches.SPOTS[6]]],
+		["bell from the west", Vector3(99, 0, 95), [Vector3(88, 0, 101), Vector3(88, 0, 121), Vector3(96, 0, 126.3), bell.SPOT + bell.OUT * 1.6]],
+		["bell from the east", Vector3(99, 0, 95), [Vector3(116.6, 0, 101), Vector3(116.6, 0, 121), Vector3(108, 0, 126.4), Vector3(103, 0, 126.4), bell.SPOT + bell.OUT * 1.6]],
+	]
+	var rung := 0
+	for walk: Array in walks:
+		city.player.place(Transform3D(Basis(), walk[1]))
+		city.companion.snap()
+		await create_timer(0.3).timeout
+		var arrived := await _walk_to(city, walk[2])
+		var off: Vector3 = city.player.global_position - walk[2][-1]
+		print("reach ", walk[0], " arrived=", arrived, " off=%.2f" % Vector2(off.x, off.z).length(), " at ", city.player.global_position.snappedf(0.1))
+		if String(walk[0]).begins_with("bell"):
+			rung += int(arrived and city._nearest().get("bell", -1) == 0)
+		else:
+			_expect(arrived, "the %s cannot be walked to: stopped at %s" % [walk[0], city.player.global_position])
+	_expect(rung > 0, "the bell cannot be walked to from either side")
+
+
+## Walks by those points with the stick held, turning towards each, and round whatever stands in the way as anybody
+## would: a step aside, to one hand and then the other, when no ground is gained. True when the last one is reached.
+func _walk_to(city: Node, points: Array, secs := 14.0) -> bool:
+	Input.action_press("move_forward")
+	Input.action_press("run")
+	var reached := true
+	for point: Vector3 in points:
+		var limit := Time.get_ticks_msec() + int(secs * 1000)
+		var held: Vector3 = city.player.global_position
+		var ticks := 0
+		var aside := 0 # physics ticks left of a step aside
+		var hand := 1.0
+		while reached:
+			var to: Vector3 = point - city.player.global_position
+			if Vector2(to.x, to.z).length() < 0.8:
+				break
+			reached = Time.get_ticks_msec() < limit
+			ticks += 1
+			if aside > 0:
+				aside -= 1
+			elif ticks % 30 == 0:
+				if city.player.global_position.distance_to(held) < 0.6:
+					aside = 40
+					hand = -hand
+				held = city.player.global_position
+			city.player.yaw = atan2(-to.x, -to.z) + (hand * 1.35 if aside > 0 else 0.0)
+			await physics_frame
+	Input.action_release("move_forward")
+	Input.action_release("run")
+	await create_timer(0.2).timeout
+	return reached
 
 
 ## Reads on until a question is asked.
