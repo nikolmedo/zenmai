@@ -7,6 +7,7 @@ signal closed(outcome)
 
 const FOVS: Array[float] = [58.0, 34.0, 18.0]
 const FRAME := Vector2(0.64, 0.7) ## the share of the screen that the plate takes
+const FOLK := 4 | Companion.LAYER ## the bodies of whoever may stand in front: people, robots, riders
 ## The sights of the town: where to aim, and how many metres of it there are to fill the plate.
 const SIGHTS := {
 	"lighthouse": [Vector3(101, 16, 112), 34.0], "shrine": [Vector3(20, 15, -118), 14.0],
@@ -25,6 +26,7 @@ var _flash := 0.0
 var _caption := ""
 var _stars := 0
 var _shown := 0.0
+var _hidden := false ## the last look found something of the album behind somebody
 
 
 func setup(scene: ExploreScene) -> void:
@@ -119,7 +121,7 @@ func snap() -> Dictionary:
 			best = one
 	if best.is_empty():
 		_stars = 0
-		_caption = tr("Nothing in the frame that the album wants")
+		_caption = tr("Somebody is standing in the way") if _hidden else tr("Nothing in the frame that the album wants")
 		return {}
 	var report: Dictionary = Game.session.life.photograph(best.id, best.stars)
 	reports.append(report)
@@ -142,6 +144,7 @@ func _in_frame() -> Array[Dictionary]:
 	var plate := Rect2(size * (Vector2.ONE - FRAME) / 2, size * FRAME)
 	var spread := 2.0 * tan(deg_to_rad(eye.fov) / 2)
 	var space := _scene.get_world_3d().direct_space_state
+	_hidden = false
 	for one: Array in _subjects():
 		var at: Vector3 = one[1]
 		var extent: float = one[2]
@@ -154,9 +157,29 @@ func _in_frame() -> Array[Dictionary]:
 			continue
 		if not _sees(space, at, maxf(extent * 0.6, 1.0)):
 			continue
+		# Whoever stands in front of it hides it, and spoils the plate by filling the rest of the frame too.
+		var half := Vector2.ONE * fill * size.y * 0.3
+		var behind := _crowded(space, Rect2(spot - half, half * 2).intersection(plate), at, extent)
+		if behind > 0.6:
+			_hidden = true
+			continue
 		var off := ((spot - plate.get_center()) / (plate.size / 2)).length()
-		found.append({"id": one[0], "off": off, "stars": 1 + int(off < 0.4) + int(off < 0.4 and fill > 0.28 and fill < 1.25)})
+		var clear := off < 0.4 and behind < 0.25 and _crowded(space, plate, at, extent) < 0.25
+		found.append({"id": one[0], "off": off, "stars": 1 + int(clear) + int(clear and fill > 0.28 and fill < 1.25)})
 	return found
+
+
+## The share of a part of the screen, 0 to 1, taken by people and robots who stand nearer than what is at `at`.
+func _crowded(space: PhysicsDirectSpaceState3D, part: Rect2, at: Vector3, extent: float) -> float:
+	var from := eye.global_position
+	var reach := from.distance_to(at) - maxf(extent * 0.6, 0.6)
+	if reach <= 0.0:
+		return 0.0
+	var taken := 0
+	for i in 49:
+		var towards := eye.project_ray_normal(part.position + part.size * Vector2(i % 7 + 0.5, i / 7 + 0.5) / 7.0)
+		taken += int(not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + towards * reach, FOLK)).is_empty())
+	return taken / 49.0
 
 
 ## True when nothing solid stands between the lens and `at`, or only what stands within `slack` of it. The limits

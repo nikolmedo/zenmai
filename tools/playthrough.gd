@@ -880,7 +880,7 @@ func _tide_album(game: Node, _main: Node, city: Node) -> void:
 	var args := OS.get_cmdline_user_args()
 	# Where to stand, and what to aim at.
 	var views := [["ring", Vector3(38, 0, 58)], ["lighthouse", Vector3(99, 0, 84)], ["pier", Vector3(-48, 0, 89)],
-		["bridge", Vector3(10, 0, 6)], ["park", Vector3(-83, 0, -29)], ["stadium", Vector3(92, 0, 14)],
+		["bridge", Vector3(10, 0, 6)], ["park", Vector3(-80, 0, -30)], ["stadium", Vector3(92, 0, 14)],
 		["shrine", Vector3(20, 12, -103)], ["cable_car", Vector3(94, 0, 85)]]
 	var first: int = int(args[2]) if args.size() > 2 else 0
 	var last: int = int(args[3]) if args.size() > 3 else views.size() - 1
@@ -898,6 +898,12 @@ func _tide_album(game: Node, _main: Node, city: Node) -> void:
 		lens.aim(target)
 		await create_timer(0.4).timeout
 		var report: Dictionary = lens.snap()
+		for wait in 8: # somebody may be walking past just then
+			if not report.is_empty() or not lens._hidden:
+				break
+			print("somebody hides ", id, " after ", wait, " s")
+			await create_timer(1.0).timeout
+			report = lens.snap()
 		seen.append("%s %s" % [id, report.get("stars", 0)])
 		_expect(report.get("subject", "") == id and report.get("first", false), "no plate of %s from %s: %s" % [id, views[i][1], report.get("subject", "nothing")])
 		await _shot("tides_album_%s" % id, 22)
@@ -912,6 +918,8 @@ func _tide_album(game: Node, _main: Node, city: Node) -> void:
 			await _shot("tides_album_karakuri", 6)
 			lens.snap()
 			_expect(state.ryo == ryo + 15, "plates pay %d" % (state.ryo - ryo))
+			if id == "ring":
+				await _tide_crowd(city, lens, target)
 			lens.aim(lens.eye.global_position + Vector3.UP * 5.0)
 			await create_timer(0.2).timeout
 			_expect(lens.snap().is_empty(), "the sky is worth a plate")
@@ -928,6 +936,33 @@ func _tide_album(game: Node, _main: Node, city: Node) -> void:
 	await _shot("tides_album_page", 12)
 	await _press("ui_cancel")
 	await create_timer(0.3).timeout
+
+
+## Whoever stands before the lens hides what is behind them, and spoils the plate when they stand beside it.
+func _tide_crowd(city: Node, lens: Control, target: Vector3) -> void:
+	var person: Node3D = city._people[0]
+	var home := person.global_transform
+	person.set_process(false)
+	lens.zoom(-1)
+	lens.aim(target)
+	await create_timer(0.5).timeout
+	var ahead: Vector3 = -lens.eye.global_basis.z
+	var before := Vector3(ahead.x, 0, ahead.z).normalized()
+	var stars := []
+	for aside: float in [9.0, 0.32, 0.0]: # out of the frame, beside the middle of it, and in front
+		person.show()
+		person._body_shape.disabled = false
+		person.global_position = city.player.global_position + before * 0.95 + before.cross(Vector3.UP) * aside
+		person.face(city.player.global_position, true)
+		await create_timer(0.3).timeout
+		var one: Array = lens._in_frame().filter(func(row: Dictionary) -> bool: return row.id == "ring")
+		stars.append(one[0].stars if not one.is_empty() else 0)
+		lens.snap()
+		await _shot("tides_album_crowd_%d" % stars.size(), 4)
+	print("stars with somebody away, beside and in front: ", stars)
+	_expect(stars[0] > 1 and stars[1] < stars[0] and stars[2] == 0, "people do not spoil a plate: %s" % [stars])
+	person.global_transform = home
+	person.set_process(true)
 
 
 ## The pedlar is where the tide says, moves only when nobody looks, and takes stamps for what no shop sells.
@@ -952,9 +987,14 @@ func _tide_pedlar(game: Node, main: Node, city: Node) -> void:
 		var at: Vector3 = pedlar.SPOTS[place][0]
 		var out: Vector3 = pedlar.SPOTS[place][1]
 		var was: Vector3 = pedlar.SPOTS[maxi(pedlar.place, 0)][0]
-		await _go(city, far.filter(func(point: Vector3) -> bool: return point.distance_to(at) > 95.0 and point.distance_to(was) > 95.0)[0], Vector3.FORWARD, 0.0)
+		var stand: Vector3 = far.filter(func(point: Vector3) -> bool: return point.distance_to(at) > 95.0 and point.distance_to(was) > 95.0)[0]
+		var held: int = pedlar.place
+		await _go(city, stand, at - stand, 0.0)
 		state.play_seconds = tide * tides.SPAN + 2.0
-		await create_timer(1.4).timeout
+		await create_timer(1.6).timeout
+		_expect(pedlar.place == held, "the pedlar came to %d in view, from %d m" % [place, stand.distance_to(at)])
+		await _look_off(city, stand, [at, was])
+		await create_timer(1.6).timeout
 		_expect(pedlar.place == place, "the pedlar is at %d, not %d" % [pedlar.place, place])
 		await _go(city, at + out * 1.9 + out.cross(Vector3.UP) * -1.3, -out, 0.2)
 		await create_timer(0.3).timeout
@@ -995,10 +1035,19 @@ func _tide_pedlar(game: Node, main: Node, city: Node) -> void:
 			await _dismiss(city)
 			_expect(pedlar.place == 0 and pedlar.man.visible and city._nearest().has("pedlar"), "the pedlar is gone after a duel: %s" % [city._nearest()])
 			await _shot("tides_pedlar_back", 10)
-	await _go(city, Vector3(38, 0, 60), Vector3.FORWARD, 0.0)
+	await _look_off(city, Vector3(38, 0, 60), [pedlar.SPOTS[maxi(pedlar.place, 0)][0]])
 	state.play_seconds = away * tides.SPAN + 2.0
 	await create_timer(1.4).timeout
 	_expect(pedlar.place == -1 and not pedlar.man.visible, "the pedlar stays on a tide he is away")
+
+
+## Stands at a place facing where none of these points is in view.
+func _look_off(city: Node, stand: Vector3, from: Array) -> void:
+	for turn in 8:
+		await _go(city, stand, Vector3.FORWARD.rotated(Vector3.UP, turn * TAU / 8), 0.0)
+		if not from.any(func(at: Vector3) -> bool: return city._watched(at, INF, 5.0)):
+			return
+	_expect(false, "no way to look off from %s" % stand)
 
 
 ## The bell under the tower is looked at, then rung by whoever fills its four hollows.

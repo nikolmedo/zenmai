@@ -26,15 +26,17 @@ func setup(scene: ExploreScene, want: int) -> void:
 	man.setup(NAME, DialogueBox.OFFSTAGE[NAME])
 	man.room = scene._room
 	man.watched = scene._watched
+	man.sight = INF # seen from as far as his cart, or the long lens shows it with nobody there
 	_move(want)
 
 
-## Called now and then with the corner he should be at: he goes when neither that one nor his own is watched.
+## Called now and then with the corner he should be at: he goes when neither that one nor his own is watched,
+## from however far: a lens may have been on it a moment ago.
 func update(want: int) -> void:
 	if want == place:
 		return
 	for spot: int in [place, want]:
-		if spot >= 0 and _scene._watched(SPOTS[spot][0], 80.0, 5.0):
+		if spot >= 0 and _scene._watched(SPOTS[spot][0], INF, 5.0):
 			return
 	_move(want)
 

@@ -155,7 +155,8 @@ owns the rules; `Pastimes` is the one node of the street that knows them, and `E
   one stamp each, one stamp more for all three. A tide can pay 520 ryo by line and 720 in all at the very most
   (`life_test` holds it under what one side story pays).
 - **The pedlar** (`pedlar.gd`). Six tides in ten he is at one of five corners, a different one each time; the notebook
-  says only that he was seen. He packs and unpacks where `_watched` says nobody looks. He takes stamps: a dye, trousers,
+  says only that he was seen. He packs and unpacks where `_watched` says nobody looks,
+  from any distance, and is drawn as far away as his cart: the long lens reaches both. He takes stamps: a dye, trousers,
   sneakers and two gadgets that no shop sells (price 0, `found: true`, so they are neither free at the start nor anybody's stock), a
   bottle when there is no riddle in hand, or a purse.
 - **Riddles in bottles** (`buried_caches.gd`). The first fish, and every third after it, brings up a bottle while no
@@ -170,7 +171,8 @@ owns the rules; `Pastimes` is the one node of the street that knows them, and `E
   earned first (a clock wound again, the pedlar's cart, the bell). One to three stars for being in the frame, centred,
   and filling it; a page can be taken again for a better one. The first plate of a subject pays 15 ryo and 8 xp; 6, 12
   and 18 pages give a dye, the camera to wear and a gadget. The lens sees through the walls that close the town, and
-  through nothing else.
+  through nothing else: whoever stands in front hides a subject (over 60 % of it), and a plate with a quarter of it,
+  or of the whole frame, behind people or robots gets one star at most.
 - **The tide bell** (`tide_bell.gd`). Under the clock tower, on its seaward side, hangs a bell green with salt. Its frame
   has four hollows: 8 kinds of fish, 5 riddles, 12 pages of the album, 12 stamps ever earned (`TownLife.SEALS`). With
   all four it rings: 500 ryo, 200 xp, a gadget, and from then on the bell is bronze, flies its pennants and rings
