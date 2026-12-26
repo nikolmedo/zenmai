@@ -2,6 +2,8 @@ class_name Companion
 extends CharacterBody3D
 ## The player's karakuri: walks beside them and mirrors the equipped parts.
 
+const LAYER := 8 ## bumps into nobody there: only the box camera asks who stands in front of it
+
 var model: KarakuriModel
 var _target: Node3D
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -50,7 +52,7 @@ func setup(target: Node3D) -> void:
 	_target = target
 	_ray.collision_mask = 1
 	# Bumps into walls and props but never into the player.
-	collision_layer = 0
+	collision_layer = LAYER
 	collision_mask = 1
 	motion_mode = MOTION_MODE_FLOATING
 	var shape := CollisionShape3D.new()
