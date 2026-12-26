@@ -16,7 +16,7 @@ players.
 | The contract of the town, 8 s a part | `tools/godot.sh --headless --path . --script res://tools/preview_city.gd -- part:points` (`part:passages`, `part:arms`, `part:climb`) |
 | A picture of any place | `HIDE=1 tools/shot.sh res://tools/preview_city.gd -- part:none "name:x,y,z,x,y,z"` (from, to) → `artifacts/city_name.png` |
 | The real game, driven | `HIDE=1 tools/shot.sh res://tools/playthrough.gd -- walk` (parts are listed at its top; `story 3 5` plays quests 3 to 5) |
-| Robots, people, screens, arenas | `tools/preview_actors.gd`, `preview_ui.gd`, `preview_battle.gd` in the same way |
+| Robots, people, screens, arenas, feet on stairs | `tools/preview_actors.gd`, `preview_ui.gd`, `preview_battle.gd`, `preview_stairs.gd` in the same way |
 | Things that overlap, people inside things | `tools/audit_overlaps.gd`, `tools/audit_people.gd` with `HIDE=1 tools/shot.sh` |
 
 `HIDE=1` keeps windows off the user's screen. `tools/godot.sh` finds Godot by itself, in a worktree too. Run independent
