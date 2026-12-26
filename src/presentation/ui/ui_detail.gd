@@ -73,7 +73,7 @@ func show_starter(session: GameSession, family: String, note: String) -> void:
 		var row := UiTheme.box(false, 10)
 		row.add_child(UiIcon.make(slot, 24, UiTheme.ELEMENTS.get(action.element, UiTheme.CYAN)))
 		row.add_child(_wide(UiTheme.label(action.name, 20, UiTheme.TEXT, "bold")))
-		row.add_child(UiTheme.label("%s %d" % [UiTheme.t(KINDS[action.kind]), _power(parts["%s_%s" % [family, slot]], 1)], 18, UiTheme.SOFT))
+		row.add_child(UiTheme.label("%s %d" % [UiTheme.t(KINDS[action.kind]), Catalog.power(parts["%s_%s" % [family, slot]], 1)], 18, UiTheme.SOFT))
 		_column.add_child(row)
 	_spacer()
 	_column.add_child(UiWheel.make(torso.element))
@@ -113,7 +113,7 @@ func show_part(session: GameSession, item: Dictionary, reference: Dictionary, ca
 		grid = _grid()
 		var theirs: Dictionary = other.get("action", {})
 		var same: bool = theirs.get("kind", "") == action.kind
-		_stat(grid, KINDS[action.kind], _power(data, item.level), _power(other, reference.level) if same else null)
+		_stat(grid, KINDS[action.kind], Catalog.power(data, item.level), Catalog.power(other, reference.level) if same else null)
 		if action.accuracy > 0:
 			_stat(grid, "Accuracy", action.accuracy, theirs.accuracy if same else null, " %")
 		_stat(grid, "Winding", action.cost, theirs.get("cost"), "", true)
@@ -205,11 +205,6 @@ func show_clothes(item: Dictionary, look: Dictionary, owned: bool, call := "", f
 	_column.add_child(UiTheme.paragraph("You're trying it on in the mirror. It's already yours." if owned else "You're trying it on in the mirror. It isn't yours yet.", 20, UiTheme.SOFT))
 	_spacer()
 	_call(call, footer, can)
-
-
-## What the action of a part does at that level, all its hits together.
-static func _power(part: Dictionary, level: int) -> int:
-	return roundi(part.action.power * part.action.hits * Catalog.factor(part, level)) if part.has("action") else 0
 
 
 func _heading(title: String, note: String, element: String, tint := UiTheme.CYAN, icon := "kokoro", shot: UiShot = null) -> void:
