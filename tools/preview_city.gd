@@ -203,6 +203,7 @@ func _check(city: CityBuilder) -> void:
 		_loose_props(city)
 	_flood(space, city, ids)
 	await _camera_arm(space, city, ids)
+	await _climb(city)
 	print("checked points=%d routes=%d shapes=%d solids=%d fails=%d" % [ids.size(), walks.size(), city.map_shapes().size(), city.body.get_child_count(), _fails])
 
 
@@ -233,6 +234,48 @@ func _loose_props(city: CityBuilder) -> void:
 			_fail("stadium cornice in the train gauge at %s" % rim)
 	print("nearest_bikes=", near)
 	print("bikes=%d meetings=%d seats=%d rings=%d" % [count, city.meetings.size(), city.seats.size(), city.rings.size()])
+
+
+## The player walks and runs up every outdoor stair without jumping: a lip of a few centimetres where the ramp under
+## the steps meets the floor above is enough to stop the feet, and no query sees it.
+func _climb(city: CityBuilder) -> void:
+	root.get_node("Game").start_new("Noa", {"hair": "short"}, "ember", "tsubame")
+	var lamp := CityLayout.LIGHTHOUSE
+	var hall: Vector3 = CityLayout.CABLE[0]
+	var flank := hall.x + CityLandmarks.STAIR_IN + CityLandmarks.STAIR_W / 2
+	# Name, start and end; the height of the end is the one to reach.
+	var ways: Array[Array] = []
+	for x: float in [-2.2, 0.0, 2.2]:
+		ways.append(["shrine", Vector3(CityLayout.STAIR_X + x, 8.05, -92), Vector3(CityLayout.STAIR_X + x, CityLayout.PLATEAU_Y, -102.5)])
+		ways.append(["lighthouse", lamp + Vector3(x * 0.8, 0, -13), lamp + Vector3(x * 0.8, CityLandmarks.LIGHTHOUSE_RISE * 5, -9.2)])
+	ways.append(["station", Vector3(flank, 0, hall.z + CityLandmarks.STAIR_FOOT - 1.5), Vector3(flank, CityLandmarks.DECK_Y, hall.z + CityLandmarks.STAIR_TOP + 0.6)])
+	for gait: String in ["walk", "run"]:
+		var walkers: Array[CharacterBody3D] = []
+		for way in ways:
+			var walker: CharacterBody3D = load("res://src/presentation/explore/player.gd").new()
+			city.add_child(walker)
+			var ahead: Vector3 = way[2] - way[1]
+			walker.place(Transform3D(Basis(Vector3.UP, atan2(-ahead.x, -ahead.z)), way[1]))
+			walkers.append(walker)
+		Input.action_press("move_forward")
+		if gait == "run":
+			Input.action_press("run")
+		var there := {}
+		for tick in 60 * 9:
+			await physics_frame
+			for i in ways.size():
+				var goal: Vector3 = ways[i][2]
+				if absf(walkers[i].global_position.z - goal.z) < 0.25 and absf(walkers[i].global_position.y - goal.y) < 0.15:
+					there[i] = true
+			if there.size() == ways.size():
+				break
+		Input.action_release("move_forward")
+		Input.action_release("run")
+		for i in ways.size():
+			if not there.has(i):
+				_fail("%s stair stops a %s at %s" % [ways[i][0], gait, walkers[i].global_position])
+			walkers[i].queue_free()
+		print("climb %s: %d of %d" % [gait, there.size(), ways.size()])
 
 
 ## Third-person arm at every point: 8 headings, 5 pitches up to both player limits. The drawn meshes are the
