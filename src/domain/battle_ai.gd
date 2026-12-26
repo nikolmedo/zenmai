@@ -29,6 +29,16 @@ static func choose(battle: Battle, actor: Fighter, rng: RandomNumberGenerator, s
 	return best
 
 
+## The order for a turn of the round, from how things stand now and with what earlier orders leave in the spring.
+static func order(battle: Battle, turn: Dictionary, rng: RandomNumberGenerator, skill := 0.7) -> Dictionary:
+	var actor: Fighter = turn.actor
+	var full := actor.winding
+	actor.winding = battle.spare(actor)
+	var choice := choose(battle, actor, rng, skill)
+	actor.winding = full
+	return choice
+
+
 ## Winding the cheapest attack still available costs.
 static func _cheapest_blow(battle: Battle, actor: Fighter) -> int:
 	var need := 99

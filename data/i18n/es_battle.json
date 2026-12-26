@@ -74,5 +74,12 @@
  "win breaking nothing but the torso": "ganá sin romper nada más que el torso",
  "win without losing a part": "ganá sin perder ninguna pieza",
  "win within %d of your turns": "ganá en %d turnos tuyos o menos",
- "win with all three karakuri standing": "ganá con los tres karakuri en pie"
+ "win with all three karakuri standing": "ganá con los tres karakuri en pie",
+ "ROUND %d": "RONDA %d",
+ "Your team this round": "Tu equipo en esta ronda",
+ "Whole robot": "Robot entero",
+ "Extra order: you gained a turn": "Orden extra: ganaste un turno",
+ "Its target is down: on to the next": "Su objetivo cayó: va por el siguiente",
+ "That part is gone: aims at another": "Esa pieza ya no está: apunta a otra",
+ "Can't do what was ordered: improvises": "No puede cumplir la orden: improvisa"
 }

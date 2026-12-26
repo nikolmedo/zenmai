@@ -49,12 +49,16 @@ func _run() -> void:
 			await _spanish()
 		"shrine":
 			await _duel("silents_shrine", "shrine", 5, "kamado", 8.0)
+		"duel": # duel <rival> [locale]: any duel of the story, saved under the name of the rival
+			if args.size() > 2:
+				TranslationServer.set_locale(args[2])
+			await _duel(args[1], args[1], 5, "kamado", 8.0)
 		"orders":
 			await _orders(args.slice(1))
 		"motion":
 			await _motion()
 		"poses":
-			await _poses()
+			await _poses(args.slice(1))
 		_:
 			await _duel("cup_1", "cup", 7, "tsubame")
 			await _duel("silents_pier", "team", 5, "tsubame")
@@ -100,11 +104,13 @@ func _on_moment(id: String) -> void:
 	if id == "command":
 		_taken.turns = _taken.get("turns", 0) + 1
 		_drive(_taken.turns)
-	elif id in ["intro", "impact", "break", "fall", "victory", "defeat", "support"] and _taken.get(id, 0) < 2:
+	elif id in ["intro", "impact", "break", "fall", "victory", "defeat", "support", "change"] and _taken.get(id, 0) < (6 if id == "impact" and _game.session.catalog.rivals[_phase].team else 2):
 		_taken[id] = _taken.get(id, 0) + 1
-		var name := id if _taken[id] == 1 else id + "_2"
+		var name := id if _taken[id] == 1 else "%s_%d" % [id, _taken[id]]
 		if id == "intro":
 			await create_timer(0.8).timeout
+		elif id == "change":
+			await create_timer(0.05).timeout
 		await _save(name)
 
 
@@ -265,12 +271,12 @@ func _stage(rival: String, mine: Array, theirs: Array) -> Node3D:
 
 ## Performs each action of each kokoro and family through the real playback.
 func _every_skill() -> void:
-	const FAMILIES: Array[String] = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent"]
+	const FAMILIES: Array[String] = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent", "zenith"]
 	var played := 0
 	var rounds := 0
 	for kokoro: String in _game.catalog.kokoros:
 		_phase = "skills " + kokoro
-		var scene := _stage("cats", [_bot(kokoro, FAMILIES[rounds % 8]), _bot("rock"), _bot("echo")], [_bot("rock", "kamado"), _bot("rock", "komainu"), _bot("rock", "kamado")])
+		var scene := _stage("cats", [_bot(kokoro, FAMILIES[rounds % FAMILIES.size()]), _bot("rock"), _bot("echo")], [_bot("rock", "kamado"), _bot("rock", "komainu"), _bot("rock", "kamado")])
 		rounds += 1
 		var actor: Fighter = scene.battle.fighters[0]
 		for id: String in ["arm_r", "arm_l", "head", "skill_0", "skill_1", "skill_2", "wind"]:
@@ -387,19 +393,20 @@ func _back_and_fast() -> void:
 # --- Stills ---
 
 ## One row per family: right arm, left arm and head, each caught while the action happens.
-func _poses() -> void:
+func _poses(only: Array) -> void:
 	_tag = "poses"
 	_shots = false
-	const FAMILIES: Array[String] = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent"]
+	const FAMILIES: Array[String] = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent", "zenith"]
+	var families: Array = only if not only.is_empty() else FAMILIES
 	const CELL := Vector2i(533, 300)
 	var sheet: Image
-	for row in FAMILIES.size():
-		_phase = "poses " + FAMILIES[row]
+	for row in families.size():
+		_phase = "poses " + families[row]
 		if row % 4 == 0:
-			sheet = Image.create(CELL.x * 3, CELL.y * 4, false, Image.FORMAT_RGBA8)
+			sheet = Image.create(CELL.x * 3, CELL.y * mini(4, families.size() - row), false, Image.FORMAT_RGBA8)
 		var column := 0
 		for id: String in ["arm_r", "arm_l", "head"]:
-			var scene := _stage("cup_1", [_bot("bell", FAMILIES[row])], [_bot("rock", "kamado")])
+			var scene := _stage("cup_1", [_bot("dawn" if families[row] == "zenith" else "bell", families[row])], [_bot("rock", "kamado")])
 			scene.pace = 1.0
 			var actor: Fighter = scene.battle.fighters[0]
 			actor.winding = 6
@@ -419,12 +426,12 @@ func _poses() -> void:
 					shot.resize(CELL.x, CELL.y, Image.INTERPOLATE_LANCZOS)
 					sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, CELL), Vector2i(column * CELL.x, (row % 4) * CELL.y)))
 				await scene.play_events(events)
-			print(FAMILIES[row], " ", id, " ", events[0].action.get("element", "") if not events.is_empty() else "none")
+			print(families[row], " ", id, " ", events[0].action.get("element", "") if not events.is_empty() else "none")
 			scene.queue_free()
 			await process_frame
 			column += 1
-		if row % 4 == 3:
-			sheet.save_png("res://artifacts/battle_poses_%d.png" % (row / 4))
+		if row % 4 == 3 or row == families.size() - 1:
+			sheet.save_png("res://artifacts/battle_poses_%s.png" % ("_".join(only) if not only.is_empty() else str(row / 4)))
 	await _muzzles()
 
 
@@ -432,7 +439,7 @@ func _poses() -> void:
 func _muzzles() -> void:
 	const CELL := Vector2i(533, 300)
 	var sheet := Image.create(CELL.x * 3, CELL.y * 3, false, Image.FORMAT_RGBA8)
-	var arms := [["hanabi", "arm_r"], ["hanabi", "arm_l"], ["kitsune", "arm_r"], ["kitsune", "arm_l"], ["namazu", "arm_r"], ["silent", "arm_r"], ["silent", "arm_l"]]
+	var arms := [["hanabi", "arm_r"], ["hanabi", "arm_l"], ["kitsune", "arm_r"], ["kitsune", "arm_l"], ["namazu", "arm_r"], ["silent", "arm_r"], ["silent", "arm_l"], ["zenith", "arm_r"]]
 	for i in arms.size():
 		var scene := _stage("cup_1", [_bot("bell", arms[i][0])], [_bot("rock", "kamado")])
 		var me: Node3D = scene.battlers[0]

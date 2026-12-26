@@ -7,6 +7,7 @@ signal _picked(value: Variant)
 
 const BACK := "__back"
 const EDGE := 22.0
+const CHANGES := {"target": "Its target is down: on to the next", "part": "That part is gone: aims at another", "action": "Can't do what was ordered: improvises"}
 
 var overlay := BattleOverlay.new()
 var choosing := false
@@ -16,6 +17,10 @@ var _ribbon := TurnRibbon.new()
 var _cards := {} ## fighter id -> StatusCard
 var _sheet: Control
 var _banner: Control
+var _plan: PanelContainer ## orders the player's team has given for this round
+var _plan_rows: BoxContainer
+var _extra := false
+var _spring := 0 ## winding the order being given can count on
 var _hint: HBoxContainer
 
 
@@ -92,7 +97,8 @@ func refresh(battler: Battler, hurt := false) -> void:
 
 # --- Banners ---
 
-func announce(who: Fighter, action: Dictionary) -> void:
+## Who does what to whom. `changes` tells why it is not what was ordered, see Battle.adapt.
+func announce(who: Fighter, action: Dictionary, target: Fighter = null, slot := "torso", changes: Array = []) -> void:
 	var plate := UiTheme.chip({"pad": Vector2(20, 7), "notch": 10.0})
 	var row := UiTheme.box(false, 14)
 	plate.add_child(row)
@@ -104,8 +110,74 @@ func announce(who: Fighter, action: Dictionary) -> void:
 	words.add_child(UiTheme.label(I18n.text(who.label), 16, BattleInk.TEAM[who.team], "bold"))
 	words.add_child(UiTheme.label(I18n.text(action.name), 27, UiTheme.TEXT, "heading"))
 	row.add_child(words)
+	if target:
+		var way := Control.new()
+		way.custom_minimum_size = Vector2(30, 44)
+		way.draw.connect(func() -> void: way.draw_colored_polygon(PackedVector2Array([Vector2(4, 12), Vector2(26, 22), Vector2(4, 32)]), BattleInk.TEAM[who.team]))
+		row.add_child(way)
+		var aim := UiTheme.box(true, -4)
+		aim.add_child(UiTheme.label(I18n.text(target.label), 16, BattleInk.TEAM[target.team], "bold"))
+		aim.add_child(UiTheme.label(I18n.text(UiTheme.SLOT_NAMES[slot]) if aims_at_part(action) else I18n.text("Whole robot"), 27, UiTheme.TEXT, "heading"))
+		row.add_child(aim)
+	for change: String in changes:
+		words.add_child(UiTheme.label(I18n.text(CHANGES[change]), 16, UiTheme.AMBER, "bold"))
 	# The command menu is closed by now, and the centre belongs to the team cards.
 	_show_banner(plate, Control.PRESET_BOTTOM_LEFT, int(EDGE))
+
+
+# --- Rounds ---
+
+func open_round(turns: Array[Dictionary]) -> void:
+	close_round()
+	_ribbon.whole = true
+	var line: Array[Fighter] = []
+	for turn in turns:
+		line.append(turn.actor)
+	show_order(line)
+	_plan = UiTheme.panel({"pad": Vector2(16, 10), "fill": Color(UiTheme.GLASS, 0.88)})
+	_plan_rows = UiTheme.box(true, 4)
+	_plan.add_child(_plan_rows)
+	_plan_rows.add_child(UiTheme.label(I18n.text("Your team this round"), 17, UiTheme.TEXT, "heading"))
+	_plan_rows.add_child(UiTheme.rule())
+	_root.add_child(_plan)
+	_plan.position = Vector2(EDGE, EDGE)
+	_plan.visible = false
+
+
+## Adds an order of the player's team to the plan.
+func note_order(turn: Dictionary, battle: Battle) -> void:
+	var action: Dictionary = battle.actions(turn.actor).filter(func(a: Dictionary) -> bool: return a.id == turn.action)[0]
+	var row := UiTheme.box(false, 9)
+	var face := Control.new()
+	face.custom_minimum_size = Vector2(38, 38)
+	var portrait := (_cards[turn.actor.id] as StatusCard).portrait
+	face.draw.connect(func() -> void:
+		face.draw_rect(Rect2(0, 0, 38, 38), Color(UiTheme.FAMILIES.get(turn.actor.families.torso, UiTheme.CYAN), 0.45))
+		portrait.paint(face, Rect2(1, 1, 36, 36)))
+	row.add_child(face)
+	var words := UiTheme.box(true, -5)
+	words.add_child(UiTheme.label("%s · %s" % [BattleInk.short_name(turn.actor.label, 110, 15), I18n.text(action.name)], 15, UiTheme.TEXT, "bold"))
+	var goal := _describe(action) if turn.target == null else I18n.text(turn.target.label)
+	if turn.target and aims_at_part(action):
+		goal += " · " + I18n.text(UiTheme.SLOT_NAMES[turn.slot])
+	var aim := UiTheme.label(goal, 14, BattleInk.TEAM[1] if turn.target else UiTheme.SOFT)
+	aim.custom_minimum_size.x = 292
+	aim.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(aim)
+	row.add_child(words)
+	_plan_rows.add_child(row)
+	_plan.visible = true
+
+
+func close_round() -> void:
+	if _plan:
+		_plan.queue_free()
+		_plan = null
+
+
+## Marks and kokoro drains take the whole robot; everything else that needs a target strikes one part of it.
+static func aims_at_part(action: Dictionary) -> bool:
+	return action.kind in ["attack", "strike"] or (action.kind == "drain" and action.has("slot"))
 
 
 func _show_banner(node: Control, preset: Control.LayoutPreset, margin := 34) -> void:
@@ -171,9 +243,11 @@ func stamp(words: String, tone := UiTheme.AMBER) -> void:
 
 # --- Choice ---
 
-## Returns {action, target, slot}, or {surrender: true}.
-func choose(battle: Battle, actor: Fighter, foes: Array[Battler], can_surrender: bool) -> Dictionary:
+## Returns {action, target, slot}, or {surrender: true}. `extra` is an order for the turn a fighter gained on the rest.
+func choose(battle: Battle, actor: Fighter, foes: Array[Battler], can_surrender: bool, extra := false) -> Dictionary:
 	choosing = true
+	_spring = battle.spare(actor)
+	_extra = extra
 	var result := {}
 	var last := ""
 	while result.is_empty():
@@ -188,7 +262,7 @@ func choose(battle: Battle, actor: Fighter, foes: Array[Battler], can_surrender:
 			if await _confirm_surrender():
 				result = {"surrender": true}
 			continue
-		var action: Dictionary = battle.actions(actor).filter(func(a: Dictionary) -> bool: return a.id == id)[0]
+		var action: Dictionary = battle.actions(actor, _spring).filter(func(a: Dictionary) -> bool: return a.id == id)[0]
 		if action.kind in Battle.NEEDS_TARGET:
 			result = await _choose_target(battle, actor, foes, action)
 		else:
@@ -202,8 +276,7 @@ func choose(battle: Battle, actor: Fighter, foes: Array[Battler], can_surrender:
 
 ## Empty when the player goes back to the action list.
 func _choose_target(battle: Battle, actor: Fighter, foes: Array[Battler], action: Dictionary) -> Dictionary:
-	# Marks and kokoro drains affect the whole robot, so they have no part to choose.
-	var needs_part: bool = action.kind in ["attack", "strike"] or (action.kind == "drain" and action.has("slot"))
+	var needs_part := aims_at_part(action)
 	var target := foes[0]
 	while true:
 		if foes.size() > 1:
@@ -240,12 +313,12 @@ func _open_actions(battle: Battle, actor: Fighter, can_surrender: bool, last: St
 	var column := UiTheme.box(true, 0)
 	plate.add_child(column)
 	var head := UiTheme.box(false, 12)
-	var title := UiTheme.label(I18n.text("Work order"), 22, UiTheme.TEXT, "heading")
+	var title := UiTheme.label(I18n.text("Extra order: you gained a turn" if _extra else "Work order"), 17 if _extra else 22, UiTheme.TEXT, "heading")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var stock := Control.new()
 	stock.custom_minimum_size = Vector2(120, 36)
-	stock.draw.connect(func() -> void: BattleInk.coils(stock, Vector2(10, 16), 22, actor.winding, Fighter.MAX_WINDING, 20))
+	stock.draw.connect(func() -> void: BattleInk.coils(stock, Vector2(10, 16), 22, _spring, Fighter.MAX_WINDING, 20))
 	head.add_child(stock)
 	column.add_child(head)
 	column.add_child(UiTheme.rule())
@@ -253,7 +326,7 @@ func _open_actions(battle: Battle, actor: Fighter, can_surrender: bool, last: St
 	detail.custom_minimum_size = Vector2(372, 56)
 	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var rows: Array[ActionRow] = []
-	for action in battle.actions(actor):
+	for action in battle.actions(actor, _spring):
 		rows.append(ActionRow.make(action, _origin(actor, action), func() -> void:
 			Audio.play("accept")
 			_picked.emit(action.id)))

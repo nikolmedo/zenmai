@@ -200,3 +200,98 @@ func test_ai_winds_up_instead_of_guarding_forever() -> void:
 	var actor := battle.next_actor()
 	actor.winding = 1
 	equal(BattleAI.choose(battle, actor, rng, 1.0).action, "wind")
+
+
+func _team_duel(seed_value := 7) -> Battle:
+	return session().create_battle("cats", seed_value)
+
+
+## One round where everybody winds up, but for the orders given here: fighter id -> {action, target, slot}.
+func _round(battle: Battle, orders := {}) -> void:
+	for turn in battle.begin_round():
+		battle.give(turn, orders.get(turn.actor.id, {"action": "wind", "target": null, "slot": "torso"}))
+	battle.close_orders()
+
+
+func test_only_team_duels_run_in_rounds() -> void:
+	check(not _duel().by_rounds, "one on one keeps the timeline")
+	var battle := _team_duel()
+	check(battle.by_rounds, "three a side fight in rounds")
+	var turns := battle.begin_round()
+	var ids := turns.filter(func(t: Dictionary) -> bool: return not t.extra).map(func(t: Dictionary) -> int: return t.actor.id)
+	ids.sort()
+	equal(ids, [0, 1, 2, 3, 4, 5], "everybody has a turn")
+	for i in range(1, 6):
+		check(turns[i - 1].actor.speed() >= turns[i].actor.speed() - 0.5, "the fastest go first")
+
+
+func test_an_order_moves_to_another_part_and_then_to_another_robot() -> void:
+	var battle := _team_duel()
+	var me := battle.fighters[0]
+	var foe := battle.fighters[3]
+	_round(battle, {0: {"action": "arm_r", "target": foe, "slot": "arm_r"}})
+	var mine: Dictionary = battle.pending().filter(func(t: Dictionary) -> bool: return t.actor == me)[0]
+	equal(battle.adapt(mine).changes.size(), 0, "nothing changed, nothing to adapt")
+	foe.parts.arm_r.hp = 0
+	equal([battle.adapt(mine).target, battle.adapt(mine).slot, battle.adapt(mine).changes], [foe, "arm_l", ["part"]], "the other arm")
+	foe.parts.arm_l.hp = 0
+	equal([battle.adapt(mine).target, battle.adapt(mine).slot], [foe, "torso"], "then the torso")
+	foe.parts.torso.hp = 0
+	battle.fighters[5].parts.torso.hp = 5
+	var turned := battle.adapt(mine)
+	equal([turned.target, turned.slot, turned.changes], [battle.fighters[5], "arm_r", ["target"]], "another robot, the one nearest to falling")
+	var events := battle.carry_out(mine)
+	equal([events[0].target, events[0].changes], [5, ["target"]], "the scene is told")
+
+
+func test_an_order_that_can_no_longer_be_paid_still_does_something() -> void:
+	var battle := _team_duel()
+	var me := battle.fighters[0]
+	_round(battle, {0: {"action": "arm_r", "target": battle.fighters[3], "slot": "torso"}})
+	var mine: Dictionary = battle.pending().filter(func(t: Dictionary) -> bool: return t.actor == me)[0]
+	me.parts.arm_r.hp = 0
+	equal([battle.adapt(mine).action, battle.adapt(mine).changes], ["arm_l", ["action"]], "a broken arm hands over to the other one")
+	me.winding = 0
+	equal(battle.adapt(mine).action, "wind", "with an empty spring it winds up")
+	me.parts.arm_l.hp = 0
+	equal(battle.adapt(mine).action, "ram", "with no weapon left it rams")
+
+
+func test_guards_go_up_before_the_blows_and_last_the_round() -> void:
+	var battle := Battle.new(catalog, [session("kamado", "dew").loadout(), session().loadout()], [session("tsubame", "gale").loadout()], 1)
+	var tank := battle.fighters[0]
+	_round(battle, {0: {"action": "head", "target": null, "slot": "torso"}})
+	equal(battle.pending()[0].actor, tank, "the slowest still guards first")
+	battle.carry_out(battle.next_order())
+	check(tank.guard > 0.0, "guard is up")
+	battle.begin_round()
+	equal(tank.guard, 0.0, "and comes down with the next round")
+
+
+func test_losing_a_part_sends_the_turn_to_the_end_of_the_round() -> void:
+	var battle := _team_duel()
+	var foe := battle.fighters[5]
+	_round(battle)
+	while battle.pending()[-1].actor == foe:
+		_round(battle)
+	foe.parts.legs.hp = 1
+	var me := battle.fighters[0]
+	for i in 20:
+		if not foe.works("legs"):
+			break
+		me.winding = 6
+		battle.perform(me, "arm_r", foe, "legs")
+	equal(battle.pending()[-1].actor, foe)
+
+
+func test_speed_and_haste_earn_a_second_turn() -> void:
+	var battle := _team_duel()
+	var me := battle.fighters[0]
+	battle._tempo.clear()
+	battle._tempo[me.id] = 1.0
+	var turns := battle.begin_round().filter(func(t: Dictionary) -> bool: return t.actor == me)
+	equal(turns.map(func(t: Dictionary) -> bool: return t.extra), [false, true], "one more, at the end")
+	me.winding = 4
+	battle.give(turns[0], {"action": "arm_l", "target": battle.fighters[3], "slot": "torso"})
+	equal(battle.spare(me), 1, "the second order counts on what the first leaves")
+	check(battle.actions(me, battle.spare(me)).all(func(a: Dictionary) -> bool: return not a.usable or a.cost <= 1), "and offers no more than that")
