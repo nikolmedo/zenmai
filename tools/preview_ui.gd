@@ -88,7 +88,7 @@ func _shots() -> Array:
 		["shop_gadgets", func() -> Control: return _gadgets(true)],
 		["workshop_gadgets", func() -> Control: return _gadgets(false)],
 		["workshop_tune", func() -> Control: return _screen("workshop_screen")],
-		["boutique_legs", func() -> Control: return _shop("boutique", 4)],
+		["boutique_legs", func() -> Control: return _shop("boutique", 3)],
 		["results_prizes", func() -> Control: return _screen("results_screen")],
 		["prize_legend", func() -> Control: return _screen("prize_screen")],
 		["prize_clothes", func() -> Control: return _screen("prize_screen")],
@@ -96,7 +96,13 @@ func _shots() -> Array:
 		["journal_legend", func() -> Control: return _screen("journal_screen")],
 		["journal_prizes", func() -> Control: return _screen("journal_screen")],
 		["shop_sell", func() -> Control: return _shop("bazaar", 7)],
-		["boutique", func() -> Control: return _shop("boutique", 1)],
+		["boutique", func() -> Control: return _shop("boutique", 2)],
+		["stock_bazaar", func() -> Control: return _shop("bazaar", 2)],
+		["stock_tinker", func() -> Control: return _shop("bazaar", 2, "tinker")],
+		["stock_salvage", func() -> Control: return _shop("bazaar", 2, "salvage")],
+		["stock_boutique", func() -> Control: return _shop("boutique", 0)],
+		["stock_tailor", func() -> Control: return _shop("boutique", 1, "tailor")],
+		["stock_dyer", func() -> Control: return _shop("boutique", 0, "dyer")],
 		["workshop", func() -> Control: return _screen("workshop_screen")],
 		["workshop_kokoro", func() -> Control: return _screen("workshop_screen")],
 		["blueprint", func() -> Control: return _screen("workshop_screen")],
@@ -133,13 +139,30 @@ func _shots() -> Array:
 		["legend_arm", func() -> Control: return _legend(2)],
 		["legend_kokoro", func() -> Control: return _legend(5)],
 		["legend_blueprint", func() -> Control: return _legend(0)],
+		["stray_arm", func() -> Control: return _stray(false)],
+		["stray_tune", func() -> Control: return _stray(true)],
 	]
 
 
-func _shop(kind: String, tab: int) -> Control:
+func _shop(kind: String, tab: int, place := "") -> Control:
 	var screen := _screen("shop_screen")
+	screen.place = place
 	screen.open(kind)
 	screen.tabs.select(tab)
+	return screen
+
+
+## A part from the alleys: beside the one in use, or in use and ready to be tuned.
+func _stray(used: bool) -> Control:
+	var state: Object = game.session.state
+	var item: Dictionary = state.add_part("nora_arm_r", 7 if used else 1)
+	state.trainer.level = 16
+	state.ryo = 2400
+	if used:
+		game.session.equip(item.uid)
+	var screen := _screen("workshop_screen")
+	screen.prepare()
+	screen.tabs.select(2)
 	return screen
 
 
@@ -182,6 +205,8 @@ func _shoot(title: String, build: Callable) -> void:
 			screen.refresh()
 		"shop_gadgets":
 			screen._cards[2].grab_focus()
+		"stray_arm":
+			screen._cards[-1].grab_focus()
 		"workshop_gadgets":
 			screen._cards[6].grab_focus()
 		"boutique_legs":

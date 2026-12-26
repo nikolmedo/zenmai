@@ -44,7 +44,8 @@ var _last_board := -1
 var _last_roof := -1
 var _stamps := {}
 ## Shared translucent buffer for holographic signs.
-var holo := CityMesh.new()
+var holo := CityMesh.new() ## panels of light
+var light := CityMesh.new() ## the symbols on them: kept out of the walls, so nothing takes them for something solid
 ## Every plot of the town. Whoever builds it may hand them over; otherwise they are laid out on first use.
 var lots: Array = []
 ## What the front being built already carries (facade x, y), so later fittings look for bare wall.
@@ -845,7 +846,7 @@ func _holo_sign(k: CityMesh, t: Transform3D, w: float, h: float, floors: int, rn
 		k.box(at, 0, -0.9, 0.4, 0.08, 0.08, 0.7, Color("4a4d52"))
 		var mid := t.affine_inverse() * at.origin
 		_claim(mid.x, mid.y - 1.0, 2.0, 1.8)
-	holo_panel(k, holo, at, size, tint, icon)
+	holo_panel(light, holo, at, size, tint, icon)
 
 
 static func rng_of(t: Transform3D) -> RandomNumberGenerator:

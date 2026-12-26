@@ -2955,5 +2955,658 @@
   "requires": [
    "keyhole"
   ]
+ },
+ {
+  "id": "twelve_tides",
+  "name": "Twelve tides",
+  "main": false,
+  "desc": "A printer wants back the Cup posters his family pasted up all over the alleys.",
+  "page": "A poster is a promise with glue on the back. If you don't mean to keep it, use less glue.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "printer",
+    "objective": "Talk to Ichiro the Printer, by the park",
+    "lines": [
+     [
+      "Ichiro the Printer",
+      "My family has printed every poster of the High Tide Cup. We kept the bills. We forgot to keep the posters."
+     ],
+     [
+      "Ichiro the Printer",
+      "There must be some left in the alleys, where nobody bothers to clean. Take them down gently."
+     ]
+    ]
+   },
+   {
+    "kind": "find",
+    "point": "printer",
+    "posters": 4,
+    "objective": "Take 4 old Cup posters off the alley walls",
+    "waiting": [
+     [
+      "Ichiro the Printer",
+      "Alleys, not avenues. On the avenues they paste over them every week."
+     ]
+    ],
+    "lines": [
+     [
+      "Ichiro the Printer",
+      "Smell that. Fish glue. My grandfather swore by it. The cats did too."
+     ],
+     [
+      "Ichiro the Printer",
+      "The marks at the foot are the edition. There should be twelve. I only have eleven bills."
+     ]
+    ]
+   },
+   {
+    "kind": "find",
+    "point": "printer",
+    "posters": 12,
+    "objective": "Find all 12 posters and return to Ichiro",
+    "waiting": [
+     [
+      "Ichiro the Printer",
+      "I went through the ledger again. Eleven. Somebody paid for the twelfth in cash."
+     ]
+    ],
+    "lines": [
+     [
+      "Ichiro the Printer",
+      "The twelfth! It announces a Cup that was never held. The year the clock stopped."
+     ],
+     [
+      "",
+      "On the back, in pencil: “In case I'm late. Keep playing. A.”"
+     ],
+     [
+      "Ichiro the Printer",
+      "She ordered it the day before. She knew, and what she worried about was the Cup."
+     ],
+     [
+      "Ichiro the Printer",
+      "I'm hanging all twelve in the window. That bill I'm tearing up."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 900,
+   "xp": 240,
+   "parts": [
+    "komainu_head"
+   ]
+  },
+  "requires": [
+   "high_tide"
+  ]
+ },
+ {
+  "id": "stopped_clocks",
+  "name": "Eight little clocks",
+  "main": false,
+  "desc": "The street clocks stopped with the great one. Nobody has dared to wind them.",
+  "page": "The little clocks don't follow the big one. They keep it company, which is harder.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "warden",
+    "objective": "Talk to Timekeeper Nozomi, on the west road",
+    "lines": [
+     [
+      "Timekeeper Nozomi",
+      "Eight street clocks, all at 11:11. The city pays me to look after them. I dust them."
+     ],
+     [
+      "Timekeeper Nozomi",
+      "People say it would be bad manners to start them before the big one. I say a clock wants to be asked."
+     ],
+     [
+      "Timekeeper Nozomi",
+      "Turn the key as the hand crosses the mark. Three times. You have the hands for it, I can tell."
+     ]
+    ]
+   },
+   {
+    "kind": "find",
+    "point": "warden",
+    "clocks": 3,
+    "objective": "Wind 3 stopped street clocks",
+    "waiting": [
+     [
+      "Timekeeper Nozomi",
+      "They stand where fewer people walk. That's why nobody complained."
+     ]
+    ],
+    "lines": [
+     [
+      "Timekeeper Nozomi",
+      "I heard them from here. Three ticks, all of them slightly offended."
+     ],
+     [
+      "Timekeeper Nozomi",
+      "Five more. I've already told the pigeons."
+     ]
+    ]
+   },
+   {
+    "kind": "find",
+    "point": "warden",
+    "clocks": 8,
+    "objective": "Wind all 8 street clocks and return to Nozomi",
+    "waiting": [
+     [
+      "Timekeeper Nozomi",
+      "North, south, east, west and four that somebody put wherever they felt like it."
+     ]
+    ],
+    "lines": [
+     [
+      "Timekeeper Nozomi",
+      "All eight. And they agree! Do you know how hard it is to get eight clocks to agree?"
+     ],
+     [
+      "Timekeeper Nozomi",
+      "This heart was in the case of the first one, waiting for company. Take it."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 700,
+   "xp": 260,
+   "kokoros": [
+    "rock"
+   ]
+  },
+  "requires": [
+   "high_tide"
+  ]
+ },
+ {
+  "id": "stray_parts",
+  "name": "What people throw out",
+  "main": false,
+  "desc": "Bolt Maru says the best parts in town are in the alleys, inside crates nobody opens.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "salvage",
+    "objective": "Talk to Bolt Maru, in the north-east",
+    "lines": [
+     [
+      "Bolt Maru",
+      "See a crate with a paw chalked on it? That's one of mine. I leave them; other people leave things in them."
+     ],
+     [
+      "Bolt Maru",
+      "Go through a few. Whatever you find, you keep. I only want to know they still get used."
+     ]
+    ]
+   },
+   {
+    "kind": "find",
+    "point": "salvage",
+    "scraps": 3,
+    "objective": "Open 3 scrap crates in the alleys",
+    "waiting": [
+     [
+      "Bolt Maru",
+      "Backs of houses, dead ends. If it smells of cat, you're close."
+     ]
+    ],
+    "lines": [
+     [
+      "Bolt Maru",
+      "Ugly, aren't they? Stray parts. No maker, no papers. Don't sell them."
+     ],
+     [
+      "Bolt Maru",
+      "Tune one. Then tune it again. A shop part is born finished. These never got that far."
+     ]
+    ]
+   },
+   {
+    "kind": "find",
+    "point": "salvage",
+    "scraps": 10,
+    "objective": "Open all 10 scrap crates and return to Bolt Maru",
+    "waiting": [
+     [
+      "Bolt Maru",
+      "There are ten. I can count to ten: I have done it nine times."
+     ]
+    ],
+    "lines": [
+     [
+      "Bolt Maru",
+      "Ten out of ten. And look what you have: a whole one, made of what nobody wanted."
+     ],
+     [
+      "Bolt Maru",
+      "Old Gonta has one like it, over on the east road. Ask him how many shop robots he has buried."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 600,
+   "xp": 240,
+   "gadgets": [
+    "riveted_plates"
+   ]
+  },
+  "requires": [
+   "high_tide"
+  ]
+ },
+ {
+  "id": "tea_rounds",
+  "name": "Tea rounds",
+  "main": false,
+  "desc": "Granny Sencha's tea has to arrive hot, and her customers don't move.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "teahouse",
+    "objective": "Talk to Granny Sencha, in the north-west",
+    "lines": [
+     [
+      "Granny Sencha",
+      "The kettle stopped whistling the same night as the clock. The tea is still good. It just arrives without warning."
+     ],
+     [
+      "Granny Sencha",
+      "My legs have retired. Yours look employed."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "teahouse",
+    "point": "warden",
+    "seconds": 28,
+    "pickup": "Pick up Nozomi's tea at The Stopped Kettle",
+    "objective": "Take the tea to Nozomi, on the west road",
+    "hurry": [
+     [
+      "Granny Sencha",
+      "Two sugars, and don't let her tell you what time it is."
+     ]
+    ],
+    "lines": [
+     [
+      "Timekeeper Nozomi",
+      "Four minutes steeped. I timed it from here."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "teahouse",
+    "point": "printer",
+    "seconds": 28,
+    "pickup": "Pick up Ichiro's tea at The Stopped Kettle",
+    "objective": "Take the tea to Ichiro, by the park",
+    "hurry": [
+     [
+      "Granny Sencha",
+      "Black, for the printer. He says it helps him choose the ink."
+     ]
+    ],
+    "lines": [
+     [
+      "Ichiro the Printer",
+      "Still steaming! Last week's messenger brought me soup. It had been tea."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "teahouse",
+    "objective": "Return to Granny Sencha",
+    "lines": [
+     [
+      "Granny Sencha",
+      "Did you hear? No, you wouldn't. But this morning it nearly whistled."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 500,
+   "xp": 160,
+   "gadgets": [
+    "ground_lens"
+   ]
+  },
+  "requires": [
+   "pier_seven"
+  ]
+ },
+ {
+  "id": "blue_cloth",
+  "name": "Blue on time",
+  "main": false,
+  "desc": "Aoi's indigo came in by sea, and it spoils in the sun.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "dyer",
+    "objective": "Talk to Aoi, at the Blue Vat",
+    "lines": [
+     [
+      "Aoi the Dyer",
+      "My indigo is sitting on the quay, in the sun, turning into something I'd have to call “grey”."
+     ],
+     [
+      "Aoi the Dyer",
+      "Captain Umi won't leave her berth. Somebody has to run."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "captain",
+    "point": "dyer",
+    "seconds": 62,
+    "pickup": "Pick up the indigo from Captain Umi, on the quay",
+    "objective": "Take the indigo to the Blue Vat",
+    "hurry": [
+     [
+      "Captain Umi",
+      "Keep it in the shade. If there's no shade, be quick enough to make some."
+     ]
+    ],
+    "lines": [
+     [
+      "Aoi the Dyer",
+      "Look at that. That isn't a colour, it's an hour: ten minutes before night."
+     ],
+     [
+      "Aoi the Dyer",
+      "One more. I promised Ichiro his ink, and it dries even faster."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "dyer",
+    "point": "printer",
+    "seconds": 38,
+    "pickup": "Pick up the blue ink at the Blue Vat",
+    "objective": "Take the ink to Ichiro, by the park",
+    "hurry": [
+     [
+      "Aoi the Dyer",
+      "Don't shake it. Don't tilt it. Run."
+     ]
+    ],
+    "lines": [
+     [
+      "Ichiro the Printer",
+      "The blue of the first poster! I'd been matching it from memory. My memory was green."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 650,
+   "xp": 200,
+   "clothes": [
+    "top_color_8fd0d8"
+   ]
+  },
+  "requires": [
+   "pier_seven"
+  ]
+ },
+ {
+  "id": "back_street_league",
+  "name": "The other league",
+  "main": false,
+  "desc": "No stands, no tickets, no Banzo. Six duelists who never signed up for the Cup.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "stagehand",
+    "objective": "Talk to Stagehand Jiro, behind the stadium",
+    "lines": [
+     [
+      "Stagehand Jiro",
+      "I set up the ring for the good ones. Want to know who the really good ones are? They don't come in."
+     ],
+     [
+      "Stagehand Jiro",
+      "Six of them, each on their own corner, as far from here as they could get. I keep the table on a napkin."
+     ]
+    ]
+   },
+   {
+    "kind": "beat",
+    "point": "stagehand",
+    "rivals": [
+     "street_17",
+     "street_18",
+     "street_19",
+     "street_20",
+     "street_21",
+     "street_22"
+    ],
+    "count": 3,
+    "objective": "Beat 3 duelists of the back streets, then return to Jiro",
+    "waiting": [
+     [
+      "Stagehand Jiro",
+      "The west road, the yard by the canal, the alleys up north. Start with whoever is laughing the least."
+     ]
+    ],
+    "lines": [
+     [
+      "Stagehand Jiro",
+      "Three! I need a second napkin."
+     ],
+     [
+      "Stagehand Jiro",
+      "The other half is harder. Nobody has ever crossed all six off."
+     ]
+    ]
+   },
+   {
+    "kind": "beat",
+    "point": "stagehand",
+    "rivals": [
+     "street_17",
+     "street_18",
+     "street_19",
+     "street_20",
+     "street_21",
+     "street_22"
+    ],
+    "count": 6,
+    "objective": "Beat all 6 duelists of the back streets",
+    "waiting": [
+     [
+      "Stagehand Jiro",
+      "Gonta is the last one on everybody's list. Don't be fooled by what his robot is made of."
+     ]
+    ],
+    "lines": [
+     [
+      "Stagehand Jiro",
+      "All six. In the ring they'd hand you a cup. Here you get the napkin."
+     ],
+     [
+      "",
+      "It is a very good napkin. There's a part wrapped in it."
+     ],
+     [
+      "Stagehand Jiro",
+      "They all asked me the same thing: “When's the rematch?”"
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 1500,
+   "xp": 420,
+   "parts": [
+    "namazu_arm_r"
+   ]
+  },
+  "requires": [
+   "round_two"
+  ]
+ },
+ {
+  "id": "night_letters",
+  "name": "Letters without a stamp",
+  "main": false,
+  "desc": "Captain Umi collects the letters that come ashore in bottles.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "captain",
+    "objective": "Talk to Captain Umi, on the quay",
+    "lines": [
+     [
+      "Captain Umi",
+      "With no light from the clock, half the bottles wash up here. All of them are addressed to the lighthouse."
+     ],
+     [
+      "Captain Umi",
+      "A letter in a bottle has already waited enough. Let's give it a hurry for once."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "captain",
+    "point": "lighthouse",
+    "seconds": 20,
+    "pickup": "Pick up the bottles from Captain Umi",
+    "objective": "Take the bottles to the lighthouse",
+    "hurry": [
+     [
+      "Captain Umi",
+      "The tide is about to turn. Beat it there."
+     ]
+    ],
+    "lines": [
+     [
+      "",
+      "You line them up on the sill. Through the glass, eleven little lighthouses."
+     ],
+     [
+      "",
+      "The last one isn't sealed. “Whoever finds this: the sea says thanks for keeping the path lit.”"
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "captain",
+    "objective": "Tell Captain Umi what the letter said",
+    "lines": [
+     [
+      "Captain Umi",
+      "“The sea says thanks.” Hm. In thirty years it has never said it to my face."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 600,
+   "xp": 180,
+   "gadgets": [
+    "ballast"
+   ]
+  },
+  "requires": [
+   "pier_seven"
+  ]
+ },
+ {
+  "id": "wind_up_beetle",
+  "name": "The wind-up beetle",
+  "main": false,
+  "desc": "Momo's brother confiscated her beetle. She has a plan, and you are the plan.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "courtyard",
+    "objective": "Talk to Momo, in the yard by the canal",
+    "lines": [
+     [
+      "Momo",
+      "Botan took my beetle. He says it bites. It doesn't bite! It pinches."
+     ],
+     [
+      "Momo",
+      "He only gives things back if he loses. And he never loses, because he only plays against me."
+     ]
+    ]
+   },
+   {
+    "kind": "beat",
+    "point": "courtyard",
+    "rivals": [
+     "street_18"
+    ],
+    "count": 1,
+    "objective": "Beat Botan and return to Momo",
+    "waiting": [
+     [
+      "Momo",
+      "He's in the next yard, looking important."
+     ]
+    ],
+    "lines": [
+     [
+      "Momo",
+      "You did it! Listen: he's humming. He doesn't like it here. There are too many brothers."
+     ],
+     [
+      "Momo",
+      "Mr. Hachi has flowers. Take him there before he winds down?"
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "courtyard",
+    "point": "gardener",
+    "seconds": 60,
+    "pickup": "Pick up the beetle from Momo",
+    "objective": "Take the beetle to Gardener Hachi, north of the park",
+    "hurry": [
+     [
+      "Momo",
+      "He has one minute left in him. I counted the turns!"
+     ]
+    ],
+    "lines": [
+     [
+      "Gardener Hachi",
+      "A beetle with a key. The bees are going to have opinions."
+     ],
+     [
+      "Gardener Hachi",
+      "Tell Momo he took the best tulip. I'll wind him in the mornings, before the watering."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 450,
+   "xp": 150,
+   "gadgets": [
+    "spare_spring"
+   ]
+  },
+  "requires": [
+   "high_tide"
+  ]
  }
 ]

@@ -73,7 +73,7 @@ func show_starter(session: GameSession, family: String, note: String) -> void:
 		var row := UiTheme.box(false, 10)
 		row.add_child(UiIcon.make(slot, 24, UiTheme.ELEMENTS.get(action.element, UiTheme.CYAN)))
 		row.add_child(_wide(UiTheme.label(action.name, 20, UiTheme.TEXT, "bold")))
-		row.add_child(UiTheme.label("%s %d" % [UiTheme.t(KINDS[action.kind]), _power(action, 1)], 18, UiTheme.SOFT))
+		row.add_child(UiTheme.label("%s %d" % [UiTheme.t(KINDS[action.kind]), _power(parts["%s_%s" % [family, slot]], 1)], 18, UiTheme.SOFT))
 		_column.add_child(row)
 	_spacer()
 	_column.add_child(UiWheel.make(torso.element))
@@ -91,7 +91,11 @@ func show_part(session: GameSession, item: Dictionary, reference: Dictionary, ca
 	var data: Dictionary = session.catalog.parts[item.id]
 	_heading(data.name, "%s · %s" % [UiTheme.t(data.family_name), UiTheme.t(UiTheme.SLOT_NAMES[data.slot])], data.element)
 	_column.add_child(_picture(UiShot.part(data.family, data.slot, UiTheme.ELEMENTS[data.element])))
-	_column.add_child(UiTheme.paragraph(data.desc, 17, UiTheme.SOFT))
+	# Found parts say what is special about them in the place of what every part of their slot says.
+	if data.has("growth"):
+		_column.add_child(UiTheme.label(UiTheme.t("Grows fast: +%d %% per level") % roundi(data.growth * 100.0), 18, UiTheme.GOOD, "bold"))
+	else:
+		_column.add_child(UiTheme.paragraph(data.desc, 17, UiTheme.SOFT))
 	_column.add_child(UiTheme.rule())
 	var other: Dictionary = session.catalog.parts[reference.id] if not reference.is_empty() else {}
 	var grid := _grid()
@@ -109,7 +113,7 @@ func show_part(session: GameSession, item: Dictionary, reference: Dictionary, ca
 		grid = _grid()
 		var theirs: Dictionary = other.get("action", {})
 		var same: bool = theirs.get("kind", "") == action.kind
-		_stat(grid, KINDS[action.kind], _power(action, item.level), _power(theirs, reference.level) if same else null)
+		_stat(grid, KINDS[action.kind], _power(data, item.level), _power(other, reference.level) if same else null)
 		if action.accuracy > 0:
 			_stat(grid, "Accuracy", action.accuracy, theirs.accuracy if same else null, " %")
 		_stat(grid, "Winding", action.cost, theirs.get("cost"), "", true)
@@ -203,8 +207,9 @@ func show_clothes(item: Dictionary, look: Dictionary, owned: bool, call := "", f
 	_call(call, footer, can)
 
 
-static func _power(action: Dictionary, level: int) -> int:
-	return roundi(action.power * action.hits * Progression.part_factor(level)) if not action.is_empty() else 0
+## What the action of a part does at that level, all its hits together.
+static func _power(part: Dictionary, level: int) -> int:
+	return roundi(part.action.power * part.action.hits * Catalog.factor(part, level)) if part.has("action") else 0
 
 
 func _heading(title: String, note: String, element: String, tint := UiTheme.CYAN, icon := "kokoro", shot: UiShot = null) -> void:

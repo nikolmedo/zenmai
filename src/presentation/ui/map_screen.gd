@@ -6,7 +6,8 @@ extends UiScreen
 signal travel(stop: String)
 
 const PLACE_KINDS := {"workshop": "workshop", "bazaar": "bazaar", "boutique": "boutique", "clinic": "clinic",
-	"tinker": "bazaar", "tailor": "boutique", "drydock": "clinic", "pit": "workshop"}
+	"tinker": "bazaar", "tailor": "boutique", "drydock": "clinic", "pit": "workshop",
+	"teahouse": "clinic", "salvage": "bazaar", "dyer": "boutique"}
 
 var map: UiCityMap
 var guide: StreetGuide
@@ -90,6 +91,8 @@ func _fill() -> void:
 	for id: String in JournalScreen.PLACES:
 		if points.has(id):
 			var text := "It has a rickshaw stop." if _can_ride(id) else ("There is a rickshaw stop here you have not used yet." if stops.has(id) else "")
+			if game.catalog.shops.has(id):
+				text = UiTheme.t(game.catalog.shops[id].sells) + (". " + UiTheme.t(text) if text != "" else "")
 			_entry({"key": "place:" + id, "name": UiTheme.t(JournalScreen.PLACES[id]), "text": UiTheme.t(text), "kind": PLACE_KINDS.get(id, "place"), "point": id})
 	map.places = _entries.duplicate()
 	map.places.reverse()

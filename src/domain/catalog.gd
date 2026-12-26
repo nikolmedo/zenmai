@@ -17,6 +17,8 @@ var gadgets := {} ## what a karakuri carries besides its five parts
 var rivals := {}
 var allies := {}
 var quests := {}
+var shops := {} ## what each shop has of its own: families of parts, kokoros, gadgets and clothes
+var _sellers := {} ## id of anything on sale -> the one shop that has it
 
 
 func _init(raw: Dictionary) -> void:
@@ -35,11 +37,35 @@ func _init(raw: Dictionary) -> void:
 		if rival.has("look_of"):
 			rival.look = rivals[rival.look_of].look
 	allies = raw.allies
+	shops = raw.get("shops", {})
+	for shop: String in shops:
+		for part in parts_in_shops():
+			if part.family in shops[shop].get("families", []):
+				_sellers[part.id] = shop
+		for goods: String in ["kokoros", "gadgets", "clothes"]:
+			for id: String in shops[shop].get(goods, []):
+				_sellers[id] = shop
 
 
-## Parts the bazaar will ever stock. The Silent's are contraband, and nobody would put a price on a legend.
+## The shop that sells something, or "" when nobody does. No two shops have the same thing.
+func seller(id: String) -> String:
+	return _sellers.get(id, "")
+
+
+## Parts the shops will ever stock. The Silent's are contraband, nobody would put a price on a legend, and what
+## turns up in an alley (`found`) is not on any shelf.
 func parts_in_shops() -> Array:
-	return parts.values().filter(func(p): return p.tier <= SHOP_LEVELS.size() and p.family != "silent")
+	return parts.values().filter(func(p): return p.tier <= SHOP_LEVELS.size() and p.family != "silent" and not p.get("found", false))
+
+
+## Level factor of a part, given its row of the catalog: some grow faster than the rest.
+static func factor(part: Dictionary, level: int) -> float:
+	return Progression.part_factor(level, part.get("growth", Progression.GROWTH))
+
+
+## Those who wait in the streets for a duel, in the order they were added.
+func street_rivals() -> Array:
+	return rivals.keys().filter(func(id: String) -> bool: return rivals[id].street)
 
 
 func kokoros_in_shops() -> Array:
@@ -61,6 +87,17 @@ func kokoros_for_sale(trainer_level: int) -> Array:
 ## The level at which a shop sells something. Parts and kokoros follow their tier; the rest name it.
 static func sale_level(item: Dictionary) -> int:
 	return SHOP_LEVELS[mini(item.tier, SHOP_LEVELS.size()) - 1] if item.has("tier") else int(item.level)
+
+
+## The shops with an arm that strikes with `element`: those that have it by now or, if none does, those that will.
+func shops_with(element: String, trainer_level: int) -> Array:
+	var arms := parts_in_shops().filter(func(p: Dictionary) -> bool:
+		return p.slot in ["arm_r", "arm_l"] and p.action.get("element", "") == element)
+	var now := arms.filter(func(p: Dictionary) -> bool: return trainer_level >= sale_level(p))
+	var found := {}
+	for part: Dictionary in now if not now.is_empty() else arms:
+		found[seller(part.id)] = true
+	return found.keys()
 
 
 ## What the shops add to their shelves between two levels, the first one not counted.

@@ -35,17 +35,22 @@ static func names(catalog: Catalog, gains: Dictionary) -> Array[String]:
 	return list
 
 
-## "New in the shops: A, B and 7 more", or nothing. Gadgets go first and hearts after them: there are few of either.
+## "New at <shop>: A and 3 more", a line of it for every shop with something new, or nothing. Gadgets go first and hearts
+## after them: there are few of either.
 static func arrivals_text(items: Array) -> String:
 	if items.is_empty():
 		return ""
 	var hearts := items.filter(func(item: Dictionary) -> bool: return item.has("skills"))
 	var gadgets := items.filter(func(item: Dictionary) -> bool: return item.has("mods") and not item.has("skills"))
 	var rest := items.filter(func(item: Dictionary) -> bool: return not item.has("mods"))
-	var shown := (gadgets + hearts + rest).slice(0, 2).map(func(item: Dictionary) -> String:
-		return UiTheme.t("%s kokoro") % UiTheme.t(item.name) if item in hearts else UiTheme.t(item.name))
-	var text := UiTheme.t("New in the shops: %s") % ", ".join(shown)
-	return text + (UiTheme.t(" and %d more") % (items.size() - 2) if items.size() > 2 else "")
+	var by_shop := {}
+	for item: Dictionary in gadgets + hearts + rest:
+		by_shop.get_or_add(Game.catalog.seller(item.id), []).append(UiTheme.t("%s kokoro") % UiTheme.t(item.name) if item in hearts else UiTheme.t(item.name))
+	var news := PackedStringArray()
+	for shop: String in by_shop:
+		var names: Array = by_shop[shop]
+		news.append(UiTheme.t("New at %s: %s") % [UiTheme.t(Cast.SHOPS[shop]), names[0]] + (UiTheme.t(" and %d more") % (names.size() - 1) if names.size() > 1 else ""))
+	return "\n".join(news)
 
 
 static func _card(data: Dictionary) -> UiCard:

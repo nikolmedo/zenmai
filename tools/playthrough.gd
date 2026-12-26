@@ -1,6 +1,6 @@
 extends SceneTree
 ## Drives the real game scenes and saves screenshots. Parts can run in parallel:
-## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb|pigeons|perf|profile [es] [1600x900]
+## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb|pigeons|sweeper|finds|perf|profile [es] [1600x900]
 
 var _errors := 0
 var _tag := ""
@@ -245,6 +245,143 @@ func _yield(_game: Node, _main: Node, city: Node) -> void:
 		_expect(walker.position.distance_to(started) > 2.0, "a stroller never walks round the player") # they stop about 1.3 m on
 
 
+## The sweeping robots: each has a beat on clear ground off the roads, works it, says hello, waits for the player in
+## its way without pushing them, and is at it again after the town was put away for a duel.
+func _sweeper(_game: Node, main: Node, city: Node) -> void:
+	await _until_full(city)
+	var bots := city.get_children().filter(func(n: Node) -> bool: return n is Sweeper)
+	_expect(bots.size() == city.city.sweepers.size() and not bots.is_empty(), "the sweepers did not come out")
+	var eye := Camera3D.new()
+	eye.fov = 50.0
+	city.add_child(eye)
+	for i in bots.size():
+		var bot: Sweeper = bots[i]
+		await _stand_by(city, bot, 9.0)
+		var t := 0.0
+		while not bot.beat.done and t < 8.0:
+			await process_frame
+			t += root.get_process_delta_time()
+		_expect(bot.beat.done, "a sweeper never finds out its beat")
+		var ways := 0
+		var longest := 0.0
+		var off := 0
+		for a in bot.beat.spots.size():
+			for b: int in bot.beat.ways[a]:
+				ways += 1
+				longest = maxf(longest, bot.beat.spots[a].distance_to(bot.beat.spots[b]))
+				for step in 21:
+					var p: Vector3 = bot.beat.spots[a].lerp(bot.beat.spots[b], step / 20.0)
+					if CityLayout.in_road(Vector2(p.x, p.z)) or not city.city.clear(p, 0.5, bot._home):
+						off += 1
+		print("sweeper %d at %s: %d spots, %d ways, the longest %.1f m, %d samples off its ground" % [i, bot._home, bot.beat.spots.size(), ways / 2, longest, off])
+		_expect(off == 0, "a beat leads over a road or into something")
+		# Seen from close by, at work.
+		var from := bot.position
+		var rolled := 0.0
+		t = 0.0
+		var last := bot.position
+		var lowest := 99.0
+		eye.current = true
+		while t < 7.0:
+			eye.look_at_from_position(bot.position + Vector3(1.0, 1.0, -1.7).rotated(Vector3.UP, bot.rotation.y), bot.position + Vector3.UP * 0.45)
+			await process_frame
+			t += root.get_process_delta_time()
+			rolled += bot.position.distance_to(last)
+			last = bot.position
+			lowest = minf(lowest, bot._brushes[0].global_position.y - city.city.lift(bot.position))
+			_expect(not CityLayout.in_road(Vector2(last.x, last.z)), "a sweeper is on a road")
+			if t > 4.0 and t - root.get_process_delta_time() <= 4.0:
+				await _shot("sweeper_%d_a" % i, 1)
+		# And from behind, on its way, with the damp stripe it leaves.
+		while t < 18.0 and not (bot.doing == Sweeper.Doing.ROLL and bot._since > 1.8):
+			await process_frame
+			t += root.get_process_delta_time()
+		eye.look_at_from_position(bot.position + Vector3(0.8, 1.9, 2.6).rotated(Vector3.UP, bot.rotation.y), bot.position + Vector3.UP * 0.2)
+		await _shot("sweeper_%d_b" % i, 1)
+		city.player.activate_camera()
+		print("sweeper %d rolled %.2f m in 7 s, ended %.2f m from there; lowest %.3f over the paving" % [i, rolled, from.distance_to(last), lowest])
+		_expect(rolled > 0.3, "a sweeper stands still")
+	await _sweeper_gives_way(city, bots[0], eye)
+	# A duel takes the town off the tree.
+	var bot: Sweeper = bots[0]
+	await _stand_by(city, bot, 9.0)
+	main.remove_child(city)
+	await create_timer(1.0).timeout
+	_expect(not Traffic._riders.has(bot) and Sweeper._out.is_empty(), "a sweeper is still minded while the town is away")
+	main.add_child(city)
+	city.resume()
+	var before := bot.position
+	var moved := 0.0
+	var clock := 0.0
+	while clock < 12.0:
+		await process_frame
+		clock += root.get_process_delta_time()
+		moved += bot.position.distance_to(before)
+		before = bot.position
+	print("sweeper after a duel: rolled %.2f m in 12 s, %d minded" % [moved, Sweeper._out.size()])
+	_expect(moved > 0.3 and Sweeper._out.size() == bots.size(), "a sweeper does not go on after a duel")
+
+
+## Puts the player on clear ground about `away` metres from a sweeper, looking at it.
+func _stand_by(city: Node, bot: Sweeper, away: float) -> void:
+	for turn in 24:
+		var at: Vector3 = bot.position + Vector3(0, 0, away + turn / 12).rotated(Vector3.UP, TAU * turn / 12.0)
+		if city.city.clear(at, 0.4):
+			var to := bot.position - at
+			city.player.place(Transform3D(Basis(Vector3.UP, atan2(-to.x, -to.z)), at + Vector3(0, 0.1, 0)))
+			city.companion.snap()
+			break
+	await create_timer(0.3).timeout
+
+
+func _sweeper_gives_way(city: Node, bot: Sweeper, eye: Camera3D) -> void:
+	await _stand_by(city, bot, 9.0)
+	var t := 0.0
+	while t < 60.0 and not (bot.doing == Sweeper.Doing.ROLL and bot.position.distance_to(bot.beat.spots[bot._to]) > 2.2):
+		await process_frame
+		t += root.get_process_delta_time()
+		if bot.doing == Sweeper.Doing.LOOK: # the longest way there is from here, not to wait for luck
+			var far: Array = bot.beat.ways[bot._at].duplicate()
+			far.sort_custom(func(a: int, b: int) -> bool: return bot.beat.spots[a].distance_to(bot.position) > bot.beat.spots[b].distance_to(bot.position))
+			bot._head_for(far[0])
+	_expect(bot.doing == Sweeper.Doing.ROLL, "a sweeper never sets out")
+	var ahead := bot.position.direction_to(bot.beat.spots[bot._to])
+	city.player.place(Transform3D(Basis(Vector3.UP, atan2(ahead.x, ahead.z)), bot.position + ahead * 2.3 + Vector3(0, 0.1, 0)))
+	city.companion.snap()
+	await create_timer(0.3).timeout
+	var stood: Vector3 = city.player.global_position
+	eye.current = true
+	var least := 99.0
+	var hello := false
+	t = 0.0
+	while t < 10.0:
+		await process_frame
+		t += root.get_process_delta_time()
+		var side := (stood - bot.position).normalized().rotated(Vector3.UP, 0.8)
+		eye.look_at_from_position(bot.position + side * 2.2 + Vector3.UP * 1.0, bot.position.lerp(stood, 0.2) + Vector3.UP * 0.55)
+		least = minf(least, Vector2(bot.position.x - city.player.global_position.x, bot.position.z - city.player.global_position.z).length())
+		if not hello and bot.doing == Sweeper.Doing.GREET and bot._since > 1.0:
+			hello = true
+			await _shot("sweeper_hello", 1)
+	await _shot("sweeper_waits", 1)
+	city.player.activate_camera()
+	print("sweeper greets=%s, comes no nearer than %.2f m, the player drifts %.3f m" % [hello, least, city.player.global_position.distance_to(stood)])
+	_expect(hello, "a sweeper does not greet the player")
+	_expect(least > 0.95 and city.player.global_position.distance_to(stood) < 0.05, "a sweeper pushes the player")
+	# Walked into, it holds like a post, and lets go of whoever walks away.
+	var to: Vector3 = bot.position - city.player.global_position
+	city.player.yaw = atan2(-to.x, -to.z)
+	Input.action_press("move_forward")
+	await create_timer(2.0).timeout
+	var gap := Vector2(bot.position.x - city.player.global_position.x, bot.position.z - city.player.global_position.z).length()
+	city.player.yaw = city.player.yaw + PI
+	await create_timer(1.0).timeout
+	Input.action_release("move_forward")
+	var freed := Vector2(bot.position.x - city.player.global_position.x, bot.position.z - city.player.global_position.z).length()
+	print("sweeper walked into: %.2f m apart, then %.2f m" % [gap, freed])
+	_expect(gap > 0.75 and freed > gap + 0.8, "the player walks through a sweeper or is held by it")
+
+
 ## The pigeons: walked into, a flock goes up, flies over what stands, comes down together somewhere else and
 ## stays there; and one of those in the air comes down by the player and goes back up when walked up to.
 func _pigeons(_game: Node, _main: Node, city: Node) -> void:
@@ -373,6 +510,10 @@ func _shops(game: Node, _main: Node, city: Node) -> void:
 		await _shot("branch_" + id, 10)
 		city._visit(id, city._hosts[id])
 		await create_timer(0.5).timeout
+		# A keeper with something to say asks first; the trade is the first answer.
+		if city._screen == null or not is_instance_valid(city._screen):
+			await _press("ui_accept")
+			await create_timer(0.5).timeout
 		_expect(city._screen != null and is_instance_valid(city._screen), "nothing opens at " + id)
 		await _shot("branch_" + id + "_open", 20)
 		_expect(root.gui_get_focus_owner() != null, "no gamepad focus at " + id)
@@ -407,7 +548,7 @@ func _guides(game: Node, main: Node, city: Node) -> void:
 	await create_timer(0.4).timeout
 	await _shot("guide_start")
 	for id: String in ["workshop", "bazaar", "plaza", "stadium", "lighthouse", "shrine", "pier", "cable_car", "ramen", "clinic", "boutique",
-			"tinker", "tailor", "drydock", "pit"]:
+			"tinker", "tailor", "drydock", "pit", "teahouse", "salvage", "dyer"]:
 		var from: Vector3 = city.city.point("spawn").origin
 		var to: Vector3 = city.city.point(id).origin
 		var way: PackedVector2Array = city.guide.path(Vector2(from.x, from.z), Vector2(to.x, to.z))
@@ -497,6 +638,72 @@ func _duel(_game: Node, main: Node, city: Node) -> void:
 	print("street after the duel: walking %d of %d, riding %d of %d" % [Traffic._walkers.size(), walking, Traffic._riders.size(), riding])
 	_expect(Traffic._walkers.size() == walking and Traffic._riders.size() == riding, "riders no longer know who is on the street after a duel")
 	main.remove_child(city) # as the duel had it
+
+
+## Everything hidden in the outer quarters: reached, prompted for, taken with the key and saved. Then who stands there.
+## finds posters|scraps|clocks|gears|posts, each on its own.
+func _finds(game: Node, _main: Node, city: Node) -> void:
+	var kind: String = OS.get_cmdline_user_args()[1]
+	var state: RefCounted = game.session.state
+	if kind == "posts":
+		for id: String in CityLayout.POSTS:
+			var spot: Transform3D = city.city.point(id)
+			var who: Node3D = city._people.filter(func(npc: Node3D) -> bool: return npc.global_position.distance_to(spot.origin) < 1.0).pop_front()
+			_expect(who != null, "nobody stands at " + id)
+			await _go(city, spot.origin - spot.basis.z * 2.0, spot.basis.z, 0.4)
+			_expect(city._nearest().get("npc") == who, "%s cannot be talked to" % id)
+			await _shot("post_" + id, 14)
+		return
+	if kind == "gears":
+		var spots: Array = load("res://src/presentation/explore/gear_hunt.gd").SPOTS
+		for i in range(30, spots.size()):
+			await _go(city, spots[i] * Vector3(1, 0, 1) + Vector3(0, 0, 1.2), Vector3.FORWARD, 0.2)
+			await _shot("finds_gears_%02d" % i, 6)
+			await _go(city, spots[i] * Vector3(1, 0, 1), Vector3.FORWARD, 0.0)
+			if spots[i].y > 2.0:
+				Input.action_press("jump")
+			await create_timer(0.7).timeout
+			Input.action_release("jump")
+			_expect(i in state.gears, "gear %d cannot be collected" % i)
+		return
+	var hunt: Node3D = city.get(kind)
+	var key: String = {"posters": "poster", "scraps": "scrap", "clocks": "clock"}[kind]
+	for i: int in hunt._things.keys():
+		var at: Vector3 = hunt.SPOTS[i][0]
+		var out: Vector3 = hunt.SPOTS[i][1]
+		await _go(city, Vector3(at.x, 0, at.z) + out * 1.6, -out, 0.45)
+		_expect(city._nearest().get(key, -1) == i, "%s %d is not offered: %s" % [key, i, city._nearest()])
+		await _shot("finds_%s_%02d" % [kind, i], 14)
+		city._interact()
+		if kind == "clocks":
+			var dial: Control = city._screen
+			var guard := 0
+			while is_instance_valid(dial) and not dial._over and guard < 2000:
+				guard += 1
+				if guard == 30:
+					await _shot("finds_dial", 1)
+				if dial.on_mark():
+					await _press("interact")
+				await process_frame
+		await create_timer(0.4).timeout
+		if i < 2:
+			await _shot("finds_%s_%02d_after" % [kind, i], 10)
+		for page in 8:
+			if city._busy:
+				await _press("ui_accept")
+				await create_timer(0.1).timeout
+		_expect(not city._busy, "still busy after %s %d" % [key, i])
+		_expect(i in state.get(kind), "%s %d was not taken" % [key, i])
+
+
+## Puts the player on the ground there, looking `ahead`, a little to one side so that they do not cover the view.
+func _go(city: Node, at: Vector3, ahead: Vector3, aside: float) -> void:
+	var to := Transform3D(Basis(Vector3.UP, atan2(-ahead.x, -ahead.z) + aside), at)
+	city.player.place(to)
+	city.companion.snap()
+	await create_timer(0.35).timeout
+	var off: Vector3 = city.player.global_position - at
+	_expect(Vector2(off.x, off.z).length() < 1.0 and absf(off.y) < 0.4, "nobody can stand at %s: pushed %s" % [at, off])
 
 
 func _finish(part: String) -> void:
@@ -602,6 +809,12 @@ func _quest(game: Node, main: Node, id: String) -> void:
 			_gear_up(game, step if owed.is_empty() else {"min_level": owed.max()})
 			for i in int(step.get("gears", 0)):
 				game.session.collect_gear(i)
+			for i in int(step.get("posters", 0)):
+				game.session.take_poster(i)
+			for i in int(step.get("scraps", 0)):
+				game.session.open_scrap(i)
+			for i in int(step.get("clocks", 0)):
+				game.session.wind_clock(i)
 			for rival: String in step.get("rivals", []):
 				# One street duel per errand is played for real; the others are taken as won.
 				var count: Array = game.session.quests.progress(id)

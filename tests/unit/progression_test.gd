@@ -101,6 +101,60 @@ func test_shops_never_list_nor_take_a_legend() -> void:
 		check(not game.sell_part(game.state.add_part(part.id).uid), "%s could be sold" % part.id)
 
 
+func test_what_is_found_is_never_for_sale_but_sells_and_tunes() -> void:
+	var game := _game(30, 99999)
+	for slot in Catalog.SLOTS:
+		var id := "nora_" + slot
+		check(not catalog.parts_in_shops().any(func(p: Dictionary) -> bool: return p.id == id), "%s is on a shelf" % id)
+		check(not game.buy_part(id), "%s was sold" % id)
+		var item := game.state.add_part(id)
+		var paid := game.state.ryo
+		while game.tune_part(item.uid):
+			pass
+		paid -= game.state.ryo
+		equal(item.level, Progression.CAPS.part, id)
+		check(paid > catalog.parts[id].price * 2 and paid > game.sell_value(item) * 2, "%s is tuned for a profit" % id)
+		var dear: Dictionary = game.state.add_part("shirasagi_" + slot)
+		var full := 0
+		for level in range(1, Progression.CAPS.part):
+			full += game.tune_cost({"id": dear.id, "level": level})
+		check(paid < full * 0.5, "%s costs %d to finish, a second tier part %d" % [id, paid, full])
+		check(game.sell_part(item.uid), "%s cannot be sold" % id)
+	var rng := RandomNumberGenerator.new()
+	for i in 200:
+		check("nora" not in Cast.random_robot(rng, catalog).values(), "somebody walks about with a stray part")
+
+
+func test_growth_counts_the_same_everywhere() -> void:
+	var game := _game(30, 0)
+	for level: int in [1, 5, 10]:
+		for slot in Catalog.SLOTS:
+			game.equip(game.state.add_part("nora_" + slot, level).uid)
+		var battle := Battle.new(catalog, [game.loadout()], [game.loadout()], 1)
+		var fighter: Fighter = battle.fighters[0]
+		for slot in Catalog.SLOTS:
+			equal(fighter.parts[slot].max_hp, game.part_max_hp(game.state.equipped_part(slot)), "%s at %d" % [slot, level])
+		for action in battle.actions(fighter):
+			if action.id == "head":
+				equal(action.power, UiDetail._power(catalog.parts.nora_head, level), "the panel and the duel disagree")
+			elif action.id == "arm_r":
+				var mod: float = 1.0 + fighter.modifier("power")
+				var hit := battle.expected_hit(fighter, battle.fighters[1], action, "head") / mod
+				check(absf(hit - UiDetail._power(catalog.parts.nora_arm_r, level)) <= 0.5, "the panel says another damage: %.1f" % hit)
+
+
+func test_plain_parts_grow_as_ever() -> void:
+	for part: Dictionary in catalog.parts.values().filter(func(p: Dictionary) -> bool: return not p.has("growth")):
+		for level in range(1, Progression.CAPS.part + 1):
+			equal(Catalog.factor(part, level), 1.0 + 0.05 * (level - 1), part.id)
+	var game := _game()
+	for level: int in [1, 10]:
+		game.equip(game.state.add_part("kamado_head", level).uid)
+		var battle := Battle.new(catalog, [game.loadout()], [game.loadout()], 1)
+		var head: Array = battle.actions(battle.fighters[0]).filter(func(action: Dictionary) -> bool: return action.id == "head")
+		equal(head[0].power, catalog.parts.kamado_head.action.power, "a plain head changed")
+
+
 func test_every_few_levels_bring_something_new() -> void:
 	for level in range(2, 18):
 		check(not catalog.arrivals(level - 1, level).is_empty(), "nothing new at level %d" % level)

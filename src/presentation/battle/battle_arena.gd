@@ -78,6 +78,7 @@ func build(kind: String) -> void:
 	for id: String in _props.kinds:
 		_props.kinds[id].cells.clear()
 	_add(_houses.holo, CityMaterials.barrier())
+	_add(_houses.light)
 	_body.free()
 
 
@@ -163,7 +164,7 @@ func _floor(area: Rect2, y: float, skin: int, col: Color) -> void:
 func _ring() -> void:
 	var k := CityMesh.new()
 	var veil := CityMesh.new()
-	CityLandmarks.duel_ring(k, veil)
+	CityLandmarks.duel_ring(k, veil, k)
 	var offset := Vector3(-CityLayout.RING.x, -RING_TOP, -CityLayout.RING.y)
 	_base.add(k, Transform3D(Basis(), offset))
 	_weather(_base)

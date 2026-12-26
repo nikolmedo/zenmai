@@ -8,6 +8,7 @@ signal reload_requested ## another save was loaded: the world must be rebuilt
 
 const WALKERS := 32
 const REACH := 3.0
+const TAKE := 1.9 ## how near a poster, a crate or a clock is taken
 ## Blocks the cyclists go around, by the middle of their streets.
 const RIDES: Array[Rect2] = [Rect2(72, 0, 40, 81), Rect2(51.7, -66, 60.3, 66), Rect2(-112, 0, 52, 77.5), Rect2(-112, -66, 52, 66)]
 const LANE := 2.3
@@ -23,6 +24,9 @@ var pigeons := Pigeons.new()
 var city := CityBuilder.new()
 var hud := Hud.new()
 var gears := GearHunt.new()
+var posters := PosterHunt.new()
+var scraps := ScrapHunt.new()
+var clocks := StreetClocks.new()
 var guide := StreetGuide.new()
 var _badge := UiSaveBadge.new()
 var _route_from := Vector2.INF
@@ -76,6 +80,7 @@ func _ready() -> void:
 	var crew := WorkerThreadPool.add_group_task(func(i: int): _prepare(pairs[i]), pairs.size())
 	add_child(city)
 	city.surveyed = true
+	city.rolling = true
 	city.build()
 	WorkerThreadPool.wait_for_group_task_completion(crew)
 	add_child(player)
@@ -93,6 +98,11 @@ func _ready() -> void:
 	add_child(gears)
 	gears.setup(state.gears)
 	gears.picked.connect(_on_gear)
+	for finds: StreetFinds in [posters, scraps, clocks]:
+		add_child(finds)
+	posters.setup(state.posters)
+	scraps.setup(state.scraps, city.lift)
+	clocks.setup(state.clocks, city.lift)
 	_place_stops()
 	_veil.color = Color("16202e")
 	_veil.modulate.a = 0.0
@@ -112,6 +122,7 @@ func _ready() -> void:
 	add_child(pigeons)
 	var minded: Array[Node3D] = [player] # the karakuri at their heels is never pushed, and would block half the pavement
 	Traffic.heed(minded)
+	Sweeper.send_out(self, city, [player, companion], Audio.play.bind("talk"))
 	Game.notice.connect(func(text: String): hud.toast(text))
 	resume()
 
@@ -145,10 +156,9 @@ func _populate() -> void:
 		var npc := _stand(id + "_counter" if city.has_point(id + "_counter") else id, host.name, Cast.look_for(host, Game.catalog))
 		npc.lines = host.get("lines", [])
 		_hosts[id] = npc
-	for i in 12:
-		var rival := "street_%02d" % (i + 1)
+	for rival in Game.catalog.street_rivals():
 		var data: Dictionary = Game.catalog.rivals[rival]
-		var owner_npc := _stand("npc_%02d" % (i + 1), data.name, data.look)
+		var owner_npc := _stand(QuestLog.spot_of(rival), data.name, data.look)
 		owner_npc.rival_id = rival
 		owner_npc.bring(data.bots[0].families, Color(Game.catalog.kokoros[data.bots[0].kokoro].color))
 	for i in Cast.NEIGHBOURS.size():
@@ -162,7 +172,7 @@ func _populate() -> void:
 
 ## True when somebody of that girth can stand at `at`: the town leaves room and nobody else stands there.
 func _room(at: Vector3, girth: float, who: Node = null, people := true) -> bool:
-	if not city.clear(at, girth):
+	if not city.clear(at, girth) or Sweeper.stands_at(at, girth):
 		return false
 	if not people:
 		return true
@@ -643,8 +653,8 @@ func _standing() -> Array:
 	var pairs: Array = [[Game.session.state.look, {}]]
 	for id in Cast.HOSTS:
 		pairs.append([Cast.look_for(Cast.HOSTS[id], Game.catalog), {}])
-	for i in 12:
-		var data: Dictionary = Game.catalog.rivals["street_%02d" % (i + 1)]
+	for rival in Game.catalog.street_rivals():
+		var data: Dictionary = Game.catalog.rivals[rival]
 		pairs.append([data.look, data.bots[0].families])
 	for look in _neighbour_looks:
 		pairs.append([look, {}])
@@ -763,6 +773,10 @@ func _update_pointers(target: Dictionary) -> void:
 		# Whoever shows their face has their sign: a lamp over a keeper's head hides the sign's place, not them.
 		if player.global_position.distance_to(npc.global_position) < 12.0 and _in_sight(npc.global_position + Vector3.UP * 1.5):
 			signs.append({"position": head, "kind": "duel" if npc.rival_id != "" else Cast.trade(point) if point in Cast.SHOPS else "talk", "chosen": target.get("npc") == npc})
+	for finds: StreetFinds in [posters, scraps, clocks]:
+		var number := finds.nearest(player.global_position, 11.0)
+		if number >= 0 and _in_sight(finds.hand(number) + Vector3.UP * 0.9):
+			signs.append({"position": finds.sign_place(number), "kind": "find", "chosen": target.get({posters: "poster", scraps: "scrap", clocks: "clock"}[finds], -1) == number})
 	for id in quests.active():
 		var point := quests.place(id)
 		if taken.has(point):
@@ -802,6 +816,11 @@ func _nearest() -> Dictionary:
 				best.prompt = tr("Challenge %s (level %d)") % [tr(npc.npc_name), _street_level(npc.rival_id)]
 			if point != null:
 				best.point = point
+	for kind: Array in [[posters, "poster", "Take the old poster"], [scraps, "scrap", "Search the scrap crate"], [clocks, "clock", "Wind the clock"]]:
+		var number: int = kind[0].nearest(player.global_position, minf(distance, TAKE))
+		if number >= 0:
+			distance = Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(kind[0].hand(number).x, kind[0].hand(number).z))
+			best = {kind[1]: number, "prompt": tr(kind[2])}
 	if best.is_empty():
 		for id in Game.session.quests.active():
 			var point: String = Game.session.quests.place(id)
@@ -828,6 +847,12 @@ func _interact() -> void:
 		target.npc.face(player.global_position)
 	if target.has("stop"):
 		_ride(target.stop)
+	elif target.has("poster"):
+		_take_poster(target.poster)
+	elif target.has("scrap"):
+		_open_scrap(target.scrap)
+	elif target.has("clock"):
+		_wind(target.clock)
 	elif target.has("point"):
 		_visit(target.point, target.get("npc"))
 	elif target.npc.rival_id != "":
@@ -861,10 +886,9 @@ func _visit(point: String, npc: Npc) -> void:
 				var clinic := ClinicScreen.new()
 				clinic.place = point
 				_open(clinic))
-		_:
-			if npc and not npc.lines.is_empty():
-				options.append(tr("Chat"))
-				actions.append(func(): say([[npc.npc_name, npc.lines.pick_random()]]))
+	if npc and not npc.lines.is_empty():
+		options.append(tr("Chat"))
+		actions.append(func(): say([[npc.npc_name, npc.lines.pick_random()]]))
 	if actions.size() == 1:
 		actions[0].call()
 	elif actions.size() > 1:
@@ -893,7 +917,7 @@ func _play_quest(id: String) -> void:
 		battle_requested.emit(step.rival, id)
 		return
 	if step.kind in ["find", "beat"] and not session.quests.ready(id):
-		say(step.waiting)
+		say(step.waiting + _hint(step))
 		return
 	if step.kind == "deliver" and session.quests.delivery.get("id", "") != id:
 		await say(step.hurry)
@@ -905,6 +929,28 @@ func _play_quest(id: String) -> void:
 	if step.has("choice"):
 		await _answer(step.choice)
 	await complete_step(id)
+
+
+const WINDS: Array[String] = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+
+
+## Whoever asked for things that are lost in the town points at the closest one still there.
+func _hint(step: Dictionary) -> Array:
+	var kinds := {"gears": gears, "posters": posters, "scraps": scraps, "clocks": clocks}
+	for kind: String in kinds:
+		if not step.has(kind):
+			continue
+		var here := player.global_position
+		var best := Vector3.INF
+		for at: Vector3 in kinds[kind].left():
+			if at.distance_to(here) < best.distance_to(here):
+				best = at
+		if best == Vector3.INF:
+			return []
+		var way := best - here
+		var wind := posmod(roundi(atan2(way.x, -way.z) / (TAU / 8)), 8)
+		return [[step.waiting[-1][0], tr("From here, I'd try to the %s, about %d steps away.") % [tr(WINDS[wind]), maxi(roundi(Vector2(way.x, way.z).length() / 5.0) * 5, 5)]]]
+	return []
 
 
 var _answered := {} ## questions asked before a duel: a rematch does not ask them again
@@ -925,11 +971,61 @@ func _on_gear(number: int) -> void:
 	var prize: Dictionary = Game.session.collect_gear(number)
 	Audio.play("level_up" if prize.part != "" else "accept")
 	hud.toast(tr("Loose gear %d of %d  +%d ryo") % [Game.session.state.gears.size(), GearHunt.SPOTS.size(), prize.ryo])
-	if prize.part != "":
-		hud.toast(tr("Prize for collecting them: %s") % tr(Game.catalog.parts[prize.part].name))
+	_found(prize.part)
+
+
+func _found(part: String) -> void:
+	if part != "":
+		hud.toast(tr("Prize for collecting them: %s") % tr(Game.catalog.parts[part].name))
 	remember_position()
 	Game.autosave()
 	Game.changed.emit()
+
+
+func _take_poster(number: int) -> void:
+	var prize: Dictionary = Game.session.take_poster(number)
+	posters.take(number)
+	Audio.play("level_up" if prize.part != "" else "accept")
+	hud.toast(tr("Old poster %d of %d  +%d ryo") % [Game.session.state.posters.size(), PosterHunt.SPOTS.size(), prize.ryo])
+	await say([["", PosterHunt.NOTES[number]]])
+	_found(prize.part)
+
+
+func _open_scrap(number: int) -> void:
+	var part: String = Game.session.open_scrap(number)
+	scraps.take(number)
+	Audio.play("equip")
+	hud.toast(tr("Scrap crate %d of %d") % [Game.session.state.scraps.size(), ScrapHunt.SPOTS.size()])
+	hud.toast(tr("You found: %s") % tr(Game.catalog.parts[part].name))
+	var first: bool = Game.catalog.parts[part].has("growth") and Game.session.state.parts.filter(func(item: Dictionary) -> bool: return Game.catalog.parts[item.id].has("growth")).size() == 1
+	_found("")
+	if first:
+		await say([["", "It is dented, patched and cheap. But the joints give more with every turn of the screwdriver: tuned at a workbench, a Stray part grows faster than any other."]])
+
+
+## The clock runs once its key has caught three times. Whoever gives up finds it as it was.
+func _wind(number: int) -> void:
+	var dial := WindDial.new()
+	dial.turned.connect(func(good: bool) -> void:
+		if good:
+			clocks.turn_key(number))
+	_screen = dial
+	_set_busy(true)
+	_layer.add_child(dial)
+	var wound: bool = await dial.closed
+	dial.queue_free()
+	_screen = null
+	_set_busy(false)
+	if not wound:
+		return
+	var prize: Dictionary = Game.session.wind_clock(number)
+	clocks.start(number)
+	Audio.play("level_up")
+	hud.toast(tr("Clock wound %d of %d  +%d ryo  +%d xp") % [Game.session.state.clocks.size(), StreetClocks.SPOTS.size(), prize.ryo, prize.xp])
+	if prize.levels > 0:
+		hud.toast(tr("You are now a level %d artisan") % Game.session.state.trainer.level)
+		hud.toast(Prizes.arrivals_text(prize.arrivals))
+	_found("")
 
 
 ## A sign beside each landmark, on the first side with room for it.

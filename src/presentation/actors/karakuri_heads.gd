@@ -29,6 +29,8 @@ static func build(family: String, k: ArmorKit, e: ArmorKit, paint: Array) -> voi
 			_silente(k, e, paint)
 		"zenith":
 			_zenith(k, e, paint)
+		"nora":
+			_nora(k, e, paint)
 
 
 ## Outline drawn in side view: x points forward, y up. `splay` opens the rear outwards.
@@ -231,3 +233,58 @@ static func _zenith(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 		var reach: float = [0.122, 0.142, 0.166, 0.142, 0.122][i]
 		band(k, crest, hour - 0.4, hour + 0.4, 0.05, reach, 0.026 if i % 2 == 0 else 0.018, c[1] if i % 2 == 0 else c[0], 2)
 	band(k, crest, -2.7, 2.7, 0.086, 0.108, 0.036, c[1])
+
+
+## Crimped bottle cap lying on `at` and facing `axis`, with a painted middle.
+static func cap(k: ArmorKit, at: Vector3, axis: Vector3, r: float, h: float, paint: Color, mark: Color) -> void:
+	var teeth := 6 if k.plain else 12
+	var rim := PackedVector2Array()
+	for i in teeth * 2:
+		var a := TAU * i / (teeth * 2)
+		rim.append(Vector2(sin(a), cos(a)) * r * (1.0 if i % 2 == 0 else 0.88))
+	var xf := ArmorKit.along(at, at + axis)
+	k.loft(rim, [[0.0, 1.0, 1.0, 0, 0], [h * 0.6, 0.9, 0.9, 0, 0], [h, 0.76, 0.76, 0, 0]], paint, xf, 0.002)
+	k.turn([Vector2(0, h * 0.9), Vector2(r * 0.5, h * 0.9), Vector2(r * 0.5, h * 1.12), Vector2(0, h * 1.12)], mark, xf, 12, [], 0.002)
+
+
+## Sheet of another colour riveted over a hole, never quite straight. Lies on XY facing +Z.
+static func patch(k: ArmorKit, xf: Transform3D, size: Vector2, paint: Color, bolt := 0.0075) -> void:
+	var w := size.x * 0.5
+	var h := size.y * 0.5
+	k.slab([Vector2(-w, -h), Vector2(w * 0.7, -h), Vector2(w, -h * 0.6), Vector2(w * 0.94, h), Vector2(-w * 0.9, h * 0.92)], 0.014, paint, xf, 0.003)
+	var face := ArmorKit.Face.new()
+	face.xf = xf.translated_local(Vector3(0, 0, 0.007))
+	k.bolts(face, [Vector2(-w * 0.7, -h * 0.68), Vector2(w * 0.62, -h * 0.64), Vector2(w * 0.68, h * 0.68), Vector2(-w * 0.64, h * 0.62)], bolt)
+
+
+static func _nora(k: ArmorKit, e: ArmorKit, c: Array) -> void:
+	# Half the helmet is one robot and the other half is another.
+	k.armor(Vector3(0, 0.124, 0.014), Vector3(0.2, 0.168, 0.196), c[0], {"ch": 0.03, "cap": 0.03, "base": 0.024, "top": Vector2(0.86, 0.88), "tier": false})
+	var cheek := k.armor(Vector3(0.094, 0.108, 0.012), Vector3(0.034, 0.12, 0.15), c[1], {"ch": 0.008, "cap": 0.02, "base": 0.02, "deg": Vector3(0, -4, 3)})
+	k.bolts(cheek.right, [Vector2(-0.04, 0.03), Vector2(0.04, -0.03)], 0.009)
+	k.disc(Vector3(-0.104, 0.1, 0.02), Vector3.LEFT, 0.036, 0.026, c[2], STEEL, 8)
+	var nape := k.armor(Vector3(0, 0.11, 0.112), Vector3(0.12, 0.09, 0.03), c[2], {"ch": 0.01, "deg": Vector3(0, 0, 5)})
+	k.vent(nape.back, Vector2.ZERO, Vector2(0.07, 0.044), 3)
+	k.armor(Vector3(0, 0.12, -0.082), Vector3(0.178, 0.1, 0.044), DARK, {"ch": 0.018})
+	# One lens came off something larger than the other.
+	for lens: Array in [[0.043, 0.128, 0.047, STEEL], [-0.049, 0.119, 0.027, c[2]]]:
+		var at := Vector3(lens[0], lens[1], -0.1)
+		var r: float = lens[2]
+		var forward := ArmorKit.along(at, at + Vector3.FORWARD)
+		k.turn([Vector2(0, 0), Vector2(r, 0), Vector2(r, 0.02), Vector2(r * 0.76, 0.02), Vector2(r * 0.76, 0.008), Vector2(0, 0.008)], lens[3], forward, 12)
+		e.turn([Vector2(0, 0.004), Vector2(r * 0.72, 0.004), Vector2(r * 0.5, 0.017), Vector2(0, 0.018)], Color.WHITE, forward, 12)
+	# Brows at odds: one raised, one sunk.
+	k.armor(Vector3(0.047, 0.187, -0.084), Vector3(0.1, 0.022, 0.06), c[1], {"ch": 0.012, "deg": Vector3(-8, 0, 7), "tier": false})
+	k.armor(Vector3(-0.05, 0.158, -0.092), Vector3(0.094, 0.026, 0.056), c[0], {"ch": 0.012, "deg": Vector3(-6, 0, 9), "tier": false})
+	var jaw := k.armor(Vector3(0, 0.05, -0.084), Vector3(0.108, 0.056, 0.084), c[2], {"ch": 0.024, "base": 0.014, "tier": false})
+	k.rect(jaw.front, Vector2(0, 0.012), Vector2(0.024, 0.014), DARK)
+	k.seam(jaw.front, [Vector2(-0.022, -0.014), Vector2(0, -0.006), Vector2(0.022, -0.014)], 0.004)
+	patch(k, MeshKit.at(Vector3(-0.03, 0.209, 0.022), Vector3(-90, 14, 0)), Vector2(0.084, 0.1), c[1])
+	# Two tin ears: a sound one and one that lost a fight, folded over at the tip.
+	var sound := MeshKit.at(Vector3(-0.072, 0.176, 0.026), Vector3(6, 12, 13))
+	k.slab([Vector2(-0.044, 0.0), Vector2(0.042, 0.0), Vector2(0.034, 0.034), Vector2(-0.012, 0.104), Vector2(-0.038, 0.05)], 0.032, c[0], sound, 0.006)
+	k.slab([Vector2(-0.026, 0.014), Vector2(0.024, 0.014), Vector2(-0.01, 0.074)], 0.042, c[2], sound, 0.003)
+	var torn := MeshKit.at(Vector3(0.072, 0.178, 0.026), Vector3(6, -12, -15))
+	k.slab([Vector2(-0.042, 0.0), Vector2(0.044, 0.0), Vector2(0.038, 0.052), Vector2(-0.022, 0.058)], 0.032, c[1], torn, 0.006)
+	k.slab([Vector2(-0.024, 0.0), Vector2(0.034, 0.0), Vector2(0.018, 0.054)], 0.026, c[1], torn * MeshKit.at(Vector3(0.006, 0.054, -0.008), Vector3(-52, 0, -64)), 0.005)
+	k.rod(torn * Vector3(-0.024, 0.056, -0.014), torn * Vector3(0.04, 0.05, -0.014), 0.007, STEEL, 6)

@@ -26,6 +26,10 @@ var _toon: Material
 var _leaf: Material
 ## Where every solid prop stands, by cell of 8 m: [centre, half extents, yaw, bottom, top, is a plant].
 var _stood := {}
+## With `rolling`, service bots are neither drawn nor felt here: they keep their ground and are listed in `sweepers`,
+## for whoever sends them round it.
+var rolling := false
+var sweepers: Array[Transform3D] = []
 
 
 func _init() -> void:
@@ -181,13 +185,13 @@ func crowds_box(centre: Vector2, half: Vector2, yaw: float, low: float, high: fl
 
 
 ## True when a round body of that girth, standing at `at`, would touch a prop. Stricter than `crowds_box`, which
-## lets street kit lean a hand into its neighbour: a person may not.
-func touches(at: Vector3, girth: float, tall := 1.2) -> bool:
+## lets street kit lean a hand into its neighbour: a person may not. The prop that stands at `but` is passed over.
+func touches(at: Vector3, girth: float, tall := 1.2, but := Vector3.INF) -> bool:
 	var cell := Vector2i(floori(at.x / 8.0), floori(at.z / 8.0))
 	for dx in [-1, 0, 1]:
 		for dz in [-1, 0, 1]:
 			for other: Array in _stood.get(cell + Vector2i(dx, dz), []):
-				if other[3] > at.y + tall or other[4] < at.y + 0.2:
+				if other[3] > at.y + tall or other[4] < at.y + 0.2 or (other[0] as Vector2).distance_squared_to(Vector2(but.x, but.z)) < 0.04:
 					continue
 				var to: Vector2 = (Vector2(at.x, at.z) - (other[0] as Vector2)).rotated(other[2])
 				var half: Vector2 = other[1]
@@ -220,6 +224,10 @@ func stands() -> PackedFloat32Array:
 				var s := t.basis.get_scale().x
 				var c := t * box.get_center()
 				out.append_array([c.x, c.z, reach * s, t.origin.y + box.end.y * s])
+	for t in sweepers: # flown round where they are at home
+		var box: AABB = kinds["bot"].mesh.get_aabb()
+		var c := t * box.get_center()
+		out.append_array([c.x, c.z, maxf(box.size.x, box.size.z) * 0.5, t.origin.y + box.end.y])
 	return out
 
 
@@ -232,6 +240,9 @@ func put(kind: String, at: Vector3, yaw := 0.0, scale := 1.0, tint := Color.WHIT
 		if not _stood.has(key):
 			_stood[key] = []
 		_stood[key].append(mine)
+	if rolling and kind == "bot":
+		sweepers.append(Transform3D(Basis(Vector3.UP, yaw), at))
+		return
 	if k.solid != Vector3.ZERO:
 		_ground(at + Vector3(0, 0.045, 0), yaw, k.solid * scale)
 	if not k.cells.has(cell):

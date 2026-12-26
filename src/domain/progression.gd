@@ -4,6 +4,7 @@ extends RefCounted
 
 const CAPS := {"part": 10, "kokoro": 15, "trainer": 30}
 const BASE := {"part": 45, "kokoro": 60, "trainer": 80}
+const GROWTH := 0.05 ## share of its first value a part or a kokoro gains per level
 
 
 static func needed(kind: String, level: int) -> int:
@@ -23,5 +24,6 @@ static func gain(target: Dictionary, kind: String, amount: int) -> int:
 	return gained
 
 
-static func part_factor(level: int) -> float:
-	return 1.0 + 0.05 * (level - 1)
+## How much better a part is than when new. Found parts name their own `growth`: see `Catalog.factor`.
+static func part_factor(level: int, growth := GROWTH) -> float:
+	return 1.0 + growth * (level - 1)

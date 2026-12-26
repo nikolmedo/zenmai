@@ -1,16 +1,19 @@
 class_name ShopScreen
 extends UiBrowse
-## Bazaar (parts, kokoros and gadgets, buy and sell) and boutique (clothes with live fitting).
+## A parts shop (parts, kokoros and gadgets, buy and sell) or a clothes shop (with live fitting). Each sells only what
+## `data/shops.json` gives it; what is already in the closet can be put on at any of them.
 
 const CLOTHES_TABS := [["top", "Tops"], ["hat", "Hats"], ["accessory", "Accessories"], ["top_color", "Dyes"], ["bottom_color", "Trousers"], ["shoes_color", "Sneakers"]]
 
 var kind := "bazaar"
-var place := "" ## the shop it is opened at, when that is a branch with a name of its own
+var place := "" ## the shop it is opened at; the one on the plaza when nobody says
 
 
 ## Call it before or after adding the screen to the tree.
 func open(shop_kind: String) -> void:
 	kind = shop_kind
+	if place == "" or Cast.trade(place) != kind:
+		place = kind
 	if _built:
 		tabs.queue_free()
 		for child in body.get_children():
@@ -26,10 +29,25 @@ func open(shop_kind: String) -> void:
 
 func _tab_list() -> Array:
 	if kind == "boutique":
-		return CLOTHES_TABS
+		# What the house sells comes first, then the drawers of the closet it has nothing for.
+		var clothes: Array = session().catalog.clothes.values()
+		var sold := CLOTHES_TABS.filter(func(tab: Array) -> bool: return clothes.any(func(c: Dictionary) -> bool: return c.slot == tab[0] and _here(c)))
+		return sold + CLOTHES_TABS.filter(func(tab: Array) -> bool:
+			return tab not in sold and clothes.any(func(c: Dictionary) -> bool: return c.slot == tab[0] and c.id in session().state.clothes))
 	var result := Catalog.SLOTS.map(func(slot: String) -> Array: return [slot, UiTheme.SLOT_NAMES[slot]])
-	result.append_array([["kokoro", "Kokoros"], ["gadget", "Gadgets"], ["ryo", "Sell"]])
+	result = result.filter(func(tab: Array) -> bool:
+		return session().catalog.parts_in_shops().any(func(p: Dictionary) -> bool: return p.slot == tab[0] and _here(p)))
+	if session().catalog.kokoros_in_shops().any(_here):
+		result.append(["kokoro", "Kokoros"])
+	if session().catalog.gadgets_in_shops().any(_here):
+		result.append(["gadget", "Gadgets"])
+	result.append(["ryo", "Sell"])
 	return result
+
+
+## Whether this is the shop that sells it.
+func _here(item: Dictionary) -> bool:
+	return session().catalog.seller(item.id) == place
 
 
 func _build() -> void:
@@ -82,7 +100,10 @@ func _items() -> Array:
 	var tab := _tab_id()
 	var result := []
 	if kind == "boutique":
-		for item in _stock(game.catalog.clothes.values().filter(func(c: Dictionary) -> bool: return c.slot == tab)):
+		# The goods of the house first, and after them the rest of the closet.
+		var garments := game.catalog.clothes.values().filter(func(c: Dictionary) -> bool: return c.slot == tab)
+		var closet := garments.filter(func(c: Dictionary) -> bool: return not _here(c) and c.id in game.state.clothes)
+		for item in _stock(garments.filter(_here)) + closet:
 			var owned: bool = item.id in game.state.clothes
 			var price := game.price_of(item.price)
 			var card := {"icon": item.slot, "garment": item, "look": game.state.look, "tile": true, "tint": Color(item.value) if tab.ends_with("_color") else UiTheme.CYAN, "title": item.name}
@@ -100,7 +121,7 @@ func _items() -> Array:
 				card.price = game.sell_value(item)
 				result.append({"key": item.uid, "item": item, "price": card.price, "card": card})
 	elif tab == "kokoro":
-		for data in _stock(game.catalog.kokoros_in_shops()):
+		for data in _stock(game.catalog.kokoros_in_shops().filter(_here)):
 			var owned: bool = game.state.kokoros.any(func(k: Dictionary) -> bool: return k.id == data.id)
 			var price := game.price_of(data.price)
 			var card := {"icon": "kokoro", "kokoro": data.id, "tile": true, "tint": Color(data.color), "title": data.name, "note": data.temper}
@@ -111,7 +132,7 @@ func _items() -> Array:
 				card.merge(_price_tag(data))
 			result.append({"key": data.id, "item": {"id": data.id, "level": 1, "xp": 0}, "owned": owned, "price": price, "card": card})
 	elif tab == "gadget":
-		for data in _stock(game.catalog.gadgets_in_shops()):
+		for data in _stock(game.catalog.gadgets_in_shops().filter(_here)):
 			var card := {"icon": data.id, "tile": true, "tint": UiDetail.gadget_tint(data), "title": data.name, "note": UiDetail.mods_text(data.mods)}
 			var owned: bool = data.id in game.state.gadgets
 			if owned:
@@ -120,7 +141,7 @@ func _items() -> Array:
 				card.merge(_price_tag(data))
 			result.append({"key": data.id, "item": data, "owned": owned, "price": game.price_of(data.price), "card": card})
 	else:
-		for data in _stock(game.catalog.parts_in_shops().filter(func(p: Dictionary) -> bool: return p.slot == tab)):
+		for data in _stock(game.catalog.parts_in_shops().filter(func(p: Dictionary) -> bool: return p.slot == tab and _here(p))):
 			var price := game.price_of(data.price)
 			var item := {"id": data.id, "level": 1, "xp": 0, "damage": 0}
 			var card := part_card(item)
@@ -200,13 +221,13 @@ func buy(id: String) -> bool:
 	var game := session()
 	var done := false
 	if kind == "boutique":
-		done = game.buy_clothes(id)
+		done = game.buy_clothes(id, place)
 	elif game.catalog.kokoros.has(id):
-		done = game.buy_kokoro(id)
+		done = game.buy_kokoro(id, place)
 	elif game.catalog.gadgets.has(id):
-		done = game.buy_gadget(id)
+		done = game.buy_gadget(id, place)
 	else:
-		done = game.buy_part(id)
+		done = game.buy_part(id, place)
 	if not done:
 		UiFx.play("cancel")
 		say(_refusal(id))
@@ -220,6 +241,8 @@ func buy(id: String) -> bool:
 
 func _refusal(id: String) -> String:
 	var game := session()
+	if game.catalog.seller(id) != place:
+		return "They don't sell that here."
 	if game.state.trainer.level < _sale_level(id):
 		return UiTheme.t("That's for level %d artisans.") % _sale_level(id)
 	if id in game.state.gadgets:

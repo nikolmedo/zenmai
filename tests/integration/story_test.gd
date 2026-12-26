@@ -25,8 +25,14 @@ func test_whole_story_completes() -> void:
 					if not game.quests.ready(id):
 						check(_win(game, rival, guard), rival)
 			if step.kind == "find":
-				for number in int(step.gears):
+				for number in int(step.get("gears", 0)):
 					game.collect_gear(number)
+				for number in int(step.get("posters", 0)):
+					game.take_poster(number)
+				for number in int(step.get("scraps", 0)):
+					game.open_scrap(number)
+				for number in int(step.get("clocks", 0)):
+					game.wind_clock(number)
 			if step.kind in ["find", "beat"]:
 				check(game.quests.ready(id), "%s cannot be handed in" % id)
 			if step.kind == "deliver":

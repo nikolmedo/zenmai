@@ -46,7 +46,7 @@ func _preferred_key() -> Variant:
 
 
 func _empty_text() -> String:
-	return "You have no gadgets yet. The bazaar sells some, and some stories end with one." if _on_gadgets() else super()
+	return "You have no gadgets yet. Every parts shop sells its own, and some stories end with one." if _on_gadgets() else super()
 
 
 func _items() -> Array:

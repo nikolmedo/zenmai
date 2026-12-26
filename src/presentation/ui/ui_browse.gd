@@ -317,7 +317,7 @@ func deltas_for(item: Dictionary) -> Array:
 	if data.has("speed"):
 		out.append(["speed", data.speed - mine.speed, false])
 	elif data.has("action") and data.action.kind == mine.action.kind:
-		out.append([data.action.element if data.action.element else "key", UiDetail._power(data.action, item.level) - UiDetail._power(mine.action, used.level), false])
+		out.append([data.action.element if data.action.element else "key", UiDetail._power(data, item.level) - UiDetail._power(mine, used.level), false])
 	return out.filter(func(delta: Array) -> bool: return delta[1] != 0)
 
 

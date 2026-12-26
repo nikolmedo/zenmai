@@ -986,6 +986,7 @@ static func arcade(k: CityMesh, area: Rect2, posts: Array[PackedFloat32Array]) -
 const CRANE_LIFT := 1.4
 ## Top of the mast, in the frame of the deck: ahead of the machinery house, so nothing runs through its roof.
 const CRANE_APEX := Vector3(0, 13.0, -0.3)
+const CRANES: Array[Vector3] = [Vector3(-96, 0, 84.4), Vector3(-62, 0, 84.4), Vector3(-14, 0, 84.4)]
 
 
 ## Quay crane. `yaw` points the jib, which reaches out over local -Z.
@@ -1007,7 +1008,7 @@ static func _crane_portal(k: CityMesh, t: Transform3D, tint: Color) -> void:
 	for z: float in [-1.0, 1.0]:
 		k.box(t, 0, 0.02, z * 2.2, 9.0, 0.045, 0.36, Color("6d6a70"))
 		k.box(t, 0, 0.03, z * 2.2, 9.0, 0.065, 0.09, Color("b9b6b4"))
-		k.box(t, 0, 0.72, z * 2.2, 4.5, 0.3, 0.3, dark)
+		k.box(t, 0, 2.62, z * 1.97, 4.0, 0.3, 0.3, dark) # high enough to walk under
 		for x: float in [-1.0, 1.0]:
 			var side := Vector3(x, 1, z)
 			k.contact(t * Vector3(x * 2.2, 0.095, z * 2.2), 0.95)
@@ -1906,8 +1907,8 @@ static func gondola() -> CityMesh:
 	return k
 
 
-## Street-duel ring: inlaid disc with lit studs around it.
-static func duel_ring(k: CityMesh, veil: CityMesh, center := CityLayout.RING) -> void:
+## Street-duel ring: inlaid disc with lit studs around it. The panels of light go to `veil` and their symbols to `light`.
+static func duel_ring(k: CityMesh, veil: CityMesh, light: CityMesh, center := CityLayout.RING) -> void:
 	var t := Transform3D(Basis(), Vector3(center.x, CityLayout.RING_FLOOR.y, center.y))
 	var n := 48
 	k.kind = CityMesh.PAVE
@@ -1952,4 +1953,4 @@ static func duel_ring(k: CityMesh, veil: CityMesh, center := CityLayout.RING) ->
 		k.kind = CityMesh.NEON
 		k.box(face, 0, 0.42, 0, wide - 0.2, 0.05, 0.12, Color("5fe0e6"))
 		k.kind = CityMesh.PAINT
-		CityBuildings.holo_panel(k, veil, face.translated_local(Vector3(0, 1.32, 0)), Vector2(wide - 0.1, 1.5), Color("5fe0e6"), i % 4)
+		CityBuildings.holo_panel(light, veil, face.translated_local(Vector3(0, 1.32, 0)), Vector2(wide - 0.1, 1.5), Color("5fe0e6"), i % 4)

@@ -486,6 +486,252 @@
   "team": false,
   "vigor": 0.65
  },
+ "street_17": {
+  "name": "Fumi",
+  "title": "Milk rounds",
+  "victory": "Not one bottle broken. Off I go!",
+  "rematch": "Empty crates, free hands. Again?",
+  "pace": 6,
+  "bots": [
+   {
+    "families": {
+     "head": "tsubame",
+     "torso": "hanabi",
+     "arm_r": "tsubame",
+     "arm_l": "hanabi",
+     "legs": "tsubame"
+    },
+    "kokoro": "gale",
+    "level": 2
+   }
+  ],
+  "reward": {
+   "ryo": 126,
+   "xp": 54
+  },
+  "intro": "I finish my round at noon. After noon, I duel.",
+  "defeat": "Spilt milk. I know, I know: no crying.",
+  "look": {
+   "skin": "f0c8a0",
+   "hair": "ponytail",
+   "hair_color": "8a5a3c",
+   "top_color": "8fd0d8",
+   "bottom_color": "34405c",
+   "shoes_color": "f6ead2",
+   "top": "apron",
+   "hat": "cap",
+   "accessory": "none",
+   "build": "adult"
+  },
+  "street": true,
+  "team": false,
+  "vigor": 0.6
+ },
+ "street_18": {
+  "name": "Botan",
+  "title": "Big brother",
+  "victory": "Tell my sister I won. She won't believe me.",
+  "rematch": "Quiet, my sister thinks I'm doing homework.",
+  "pace": 6,
+  "bots": [
+   {
+    "families": {
+     "head": "hanabi",
+     "torso": "kamado",
+     "arm_r": "kamado",
+     "arm_l": "hanabi",
+     "legs": "kamado"
+    },
+    "kokoro": "ember",
+    "level": 4
+   }
+  ],
+  "reward": {
+   "ryo": 182,
+   "xp": 78
+  },
+  "intro": "This yard has rules. I made them up. Rule one: you duel me.",
+  "defeat": "Rule two: what happens in the yard stays in the yard.",
+  "look": {
+   "skin": "d9a377",
+   "hair": "spiky",
+   "hair_color": "1f1f26",
+   "top_color": "6fae58",
+   "bottom_color": "5a4636",
+   "shoes_color": "e2543b",
+   "top": "jacket",
+   "hat": "none",
+   "accessory": "none",
+   "build": "adult"
+  },
+  "street": true,
+  "team": false,
+  "vigor": 0.6
+ },
+ "street_19": {
+  "name": "Isamu",
+  "title": "Locksmith",
+  "victory": "Every guard has a keyhole.",
+  "rematch": "I have been thinking about your guard. I made a key.",
+  "pace": 6,
+  "bots": [
+   {
+    "families": {
+     "head": "komainu",
+     "torso": "shirasagi",
+     "arm_r": "komainu",
+     "arm_l": "shirasagi",
+     "legs": "komainu"
+    },
+    "kokoro": "echo",
+    "level": 6
+   }
+  ],
+  "reward": {
+   "ryo": 238,
+   "xp": 102
+  },
+  "intro": "Nobody comes down this alley by mistake. They come locked out.",
+  "defeat": "Well opened. I'll have to change that lock.",
+  "look": {
+   "skin": "b57b50",
+   "hair": "buzz",
+   "hair_color": "2a2a30",
+   "top_color": "5a4636",
+   "bottom_color": "34405c",
+   "shoes_color": "3a3a48",
+   "top": "apron",
+   "hat": "none",
+   "accessory": "glasses",
+   "build": "sturdy"
+  },
+  "street": true,
+  "team": false,
+  "vigor": 0.6
+ },
+ "street_20": {
+  "name": "Renji",
+  "title": "No ticket, never",
+  "victory": "They cheered! Inside, for something else, but they cheered.",
+  "rematch": "Wait for the crowd to roar. Now!",
+  "pace": 6,
+  "bots": [
+   {
+    "families": {
+     "head": "shirasagi",
+     "torso": "komainu",
+     "arm_r": "shirasagi",
+     "arm_l": "shirasagi",
+     "legs": "shirasagi"
+    },
+    "kokoro": "gale",
+    "level": 8
+   }
+  ],
+  "reward": {
+   "ryo": 294,
+   "xp": 126
+  },
+  "intro": "From back here you hear every final. I know them all by ear.",
+  "defeat": "That silence, I know it too. It's the one before the applause.",
+  "look": {
+   "skin": "f0c8a0",
+   "hair": "short",
+   "hair_color": "7a1f2e",
+   "top_color": "e2543b",
+   "bottom_color": "1f2440",
+   "shoes_color": "f6ead2",
+   "top": "blazer",
+   "hat": "none",
+   "accessory": "scarf",
+   "build": "adult"
+  },
+  "street": true,
+  "team": false,
+  "vigor": 0.6
+ },
+ "street_21": {
+  "name": "Suzu",
+  "title": "Beekeeper",
+  "victory": "Slowly. Bees and springs hate a hurry.",
+  "rematch": "You came back without a veil. Brave.",
+  "pace": 7,
+  "bots": [
+   {
+    "families": {
+     "head": "kitsune",
+     "torso": "komainu",
+     "arm_r": "kitsune",
+     "arm_l": "shirasagi",
+     "legs": "kitsune"
+    },
+    "kokoro": "dew",
+    "level": 10
+   }
+  ],
+  "reward": {
+   "ryo": 350,
+   "xp": 150
+  },
+  "intro": "Forty hives on the roofs up here. They go quiet when it is about to get good.",
+  "defeat": "Stung. It happens to the best beekeepers.",
+  "look": {
+   "skin": "d9a377",
+   "hair": "bun",
+   "hair_color": "5a3424",
+   "top_color": "f0a63c",
+   "bottom_color": "e8dcc0",
+   "shoes_color": "5a4636",
+   "top": "haori",
+   "hat": "straw_hat",
+   "accessory": "scarf",
+   "build": "adult"
+  },
+  "street": true,
+  "team": false,
+  "vigor": 0.6
+ },
+ "street_22": {
+  "name": "Old Gonta",
+  "title": "Scrap champion",
+  "victory": "They laughed at these parts. Once.",
+  "rematch": "Sit. No, stand. Sitting was for after.",
+  "pace": 7,
+  "bots": [
+   {
+    "families": {
+     "head": "nora",
+     "torso": "nora",
+     "arm_r": "nora",
+     "arm_l": "nora",
+     "legs": "nora"
+    },
+    "kokoro": "rock",
+    "level": 13
+   }
+  ],
+  "reward": {
+   "ryo": 434,
+   "xp": 186
+  },
+  "intro": "Everything on this one came out of a crate in an alley. Then I tuned it for thirty years.",
+  "defeat": "Good parts win early. Good hands win late. You have the hands.",
+  "look": {
+   "skin": "b57b50",
+   "hair": "buzz",
+   "hair_color": "a9a6b4",
+   "top_color": "5a4636",
+   "bottom_color": "34405c",
+   "shoes_color": "3a3a48",
+   "top": "jacket",
+   "hat": "cap",
+   "accessory": "none",
+   "build": "elder"
+  },
+  "street": true,
+  "team": false,
+  "vigor": 0.65
+ },
  "tutorial": {
   "name": "Grandma Hisa",
   "title": "Clockmaker",
