@@ -716,6 +716,25 @@ static func _torso(k: MeshKit, top: String, accessory: String, color: Color, ski
 			k.rbox(Vector3(-0.1, -0.03, 0.152), Vector3(0.2, 0.16, 0.066), 0.02, hide, Vector3(0, -18, 0))
 			k.rbox(Vector3(-0.106, 0.014, 0.172), Vector3(0.208, 0.09, 0.05), 0.016, hide.lightened(0.12), Vector3(0, -18, 0))
 			k.rbox(Vector3(-0.115, -0.034, 0.196), Vector3(0.03, 0.034, 0.012), 0.004, BRASS, Vector3(0, -18, 0))
+		"creel":
+			# A fisher's basket: strap over the left shoulder, wicker resting behind the right hip.
+			var wicker := Color("c9a25e")
+			k.tube([Vector3(-0.075, 0.4, 0.052), Vector3(-0.094, 0.414, 0.0), Vector3(-0.072, 0.37, -0.108), Vector3(0.02, 0.22, -0.133), Vector3(0.118, 0.07, -0.098), Vector3(0.166, -0.01, 0.02)], [0.012, 0.012, 0.012, 0.012, 0.012, 0.012], wicker.darkened(0.45), 0.4, Vector3.BACK, 8, 3)
+			k.tube([Vector3(-0.094, 0.414, 0.0), Vector3(-0.062, 0.36, 0.118), Vector3(0.03, 0.2, 0.138), Vector3(0.11, 0.06, 0.13)], [0.012, 0.012, 0.012, 0.012], wicker.darkened(0.45), 0.4, Vector3.BACK, 8, 3)
+			k.rbox(Vector3(0.1, -0.04, 0.16), Vector3(0.2, 0.17, 0.1), 0.03, wicker, Vector3(0, 18, 0))
+			for band: float in [-0.085, -0.04, 0.005]:
+				k.rbox(Vector3(0.1, band, 0.162), Vector3(0.206, 0.012, 0.106), 0.005, wicker.darkened(0.2), Vector3(0, 18, 0))
+			k.rbox(Vector3(0.1, 0.052, 0.16), Vector3(0.21, 0.028, 0.11), 0.012, wicker.darkened(0.3), Vector3(0, 18, 0))
+			k.rbox(Vector3(0.115, 0.03, 0.215), Vector3(0.03, 0.05, 0.012), 0.004, Color("8a5a3c"), Vector3(0, 18, 0))
+		"camera":
+			# A box camera on a strap round the neck, lens to the front.
+			var box := Color("3a2e2a")
+			for s: float in [-1.0, 1.0]:
+				k.tube([Vector3(s * 0.05, 0.41, 0.06), Vector3(s * 0.075, 0.4, -0.02), Vector3(s * 0.062, 0.3, -0.125), Vector3(s * 0.05, 0.2, -0.15)], [0.009, 0.009, 0.009, 0.009], Color("8a5a3c"), 0.4, Vector3.BACK, 8, 3)
+			k.rbox(Vector3(0, 0.15, -0.172), Vector3(0.14, 0.1, 0.075), 0.012, box)
+			k.rbox(Vector3(0, 0.15, -0.214), Vector3(0.066, 0.066, 0.02), 0.01, BRASS)
+			k.rbox(Vector3(0, 0.15, -0.228), Vector3(0.04, 0.04, 0.012), 0.008, Color("1d2a33"))
+			k.rbox(Vector3(0.042, 0.208, -0.172), Vector3(0.03, 0.02, 0.03), 0.006, BRASS)
 
 
 ## Open coat: a shell with a gap at the front and a contrasting lapel. It ends in a flared hem at the seat, or at

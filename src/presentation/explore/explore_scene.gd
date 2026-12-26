@@ -28,6 +28,7 @@ var posters := PosterHunt.new()
 var scraps := ScrapHunt.new()
 var clocks := StreetClocks.new()
 var guide := StreetGuide.new()
+var pastimes := Pastimes.new() ## what the tide brings: fishing, boards, the pedlar, the album
 var _badge := UiSaveBadge.new()
 var _route_from := Vector2.INF
 var _route_to := Vector2.INF
@@ -103,6 +104,8 @@ func _ready() -> void:
 	posters.setup(state.posters)
 	scraps.setup(state.scraps, city.lift)
 	clocks.setup(state.clocks, city.lift)
+	add_child(pastimes)
+	pastimes.setup(self)
 	_place_stops()
 	_veil.color = Color("16202e")
 	_veil.modulate.a = 0.0
@@ -686,6 +689,7 @@ func _process(delta: float) -> void:
 	if _refresh <= 0.0:
 		_refresh = 0.15
 		_update_guides()
+		pastimes.update()
 	if Input.is_action_just_pressed("interact"):
 		_interact()
 	elif Input.is_action_just_pressed("pause"):
@@ -696,6 +700,8 @@ func _process(delta: float) -> void:
 		_open_map()
 	elif Input.is_action_just_pressed("workshop"):
 		_open(WorkshopScreen.new())
+	elif Input.is_action_just_pressed("camera"):
+		pastimes.photograph()
 
 
 func _update_guides() -> void:
@@ -789,6 +795,7 @@ func _update_pointers(target: Dictionary) -> void:
 		signs.append({"position": _sign_place(point), "kind": _story_of(point) if quests.level_met(first) else "locked", "tracked": followed, "chosen": target.get("point", "") == point})
 	if goal != "" and not taken.has(goal):
 		signs.append({"position": _sign_place(goal), "kind": "goal", "tracked": true})
+	signs.append_array(pastimes.signs(target))
 	hud.set_pointers(signs)
 
 
@@ -821,6 +828,9 @@ func _nearest() -> Dictionary:
 		if number >= 0:
 			distance = Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(kind[0].hand(number).x, kind[0].hand(number).z))
 			best = {kind[1]: number, "prompt": tr(kind[2])}
+	var pastime := pastimes.nearest(player.global_position, distance)
+	if not pastime.is_empty():
+		best = pastime
 	if best.is_empty():
 		for id in Game.session.quests.active():
 			var point: String = Game.session.quests.place(id)
@@ -845,7 +855,9 @@ func _interact() -> void:
 	Audio.play("accept")
 	if target.has("npc"):
 		target.npc.face(player.global_position)
-	if target.has("stop"):
+	if target.has("pastime"):
+		target.pastime.call()
+	elif target.has("stop"):
 		_ride(target.stop)
 	elif target.has("poster"):
 		_take_poster(target.poster)

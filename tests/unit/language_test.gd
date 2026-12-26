@@ -24,8 +24,11 @@ func _collect(value: Variant, found: Dictionary) -> void:
 func test_content_is_translated() -> void:
 	var spanish := I18n.spanish_messages()
 	var found := {}
-	for table in [catalog.parts, catalog.kokoros, catalog.clothes, catalog.gadgets, catalog.rivals, catalog.allies, catalog.quests, Cast.HOSTS, _neighbours()]:
+	for table in [catalog.parts, catalog.kokoros, catalog.clothes, catalog.gadgets, catalog.rivals, catalog.allies, catalog.quests, Cast.HOSTS, _neighbours(),
+			Tides.FISH, Tides.SPOTS, TownLife.SUBJECTS, TownLife.RIDDLES]:
 		_collect(table, found)
+	for phase: String in Tides.PHASE_NAMES:
+		found[Tides.PHASE_NAMES[phase]] = true
 	for text in found:
 		check(text == "" or spanish.has(text), "no Spanish: %s" % text)
 
@@ -43,6 +46,23 @@ func test_code_strings_are_translated() -> void:
 			var text := hit.get_string(1).c_unescape()
 			check(spanish.has(text), "%s has no Spanish: %s" % [file.get_file(), text])
 	check(files.size() > 10, "found no scripts")
+
+
+## The pages of the notebook hand their words to widgets that translate them, with no `tr` to find them by: there,
+## and in what is played around the tides, every literal that reads as a sentence is looked up.
+func test_the_words_of_the_pastimes_are_translated() -> void:
+	var spanish := I18n.spanish_messages()
+	var pattern := RegEx.create_from_string("\"([A-Z«][^\"\\\n]{3,})\"")
+	var files := ["ui/discoveries.gd", "explore/pastimes.gd", "explore/camera_lens.gd", "explore/reel_line.gd", "explore/pedlar.gd"]
+	var seen := 0
+	for file: String in files:
+		for hit in pattern.search_all(FileAccess.get_file_as_string("res://src/presentation/" + file)):
+			var text := hit.get_string(1)
+			if text.contains("res://") or text == text.to_upper():
+				continue
+			seen += 1
+			check(spanish.has(text), "%s has no Spanish: %s" % [file.get_file(), text])
+	check(seen > 60, "found only %d sentences" % seen)
 
 
 func test_placeholders_match() -> void:

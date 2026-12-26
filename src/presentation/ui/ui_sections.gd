@@ -3,7 +3,7 @@ extends RefCounted
 ## Blocks shared by the title and pause screens: save slots, options and the controls table.
 
 const CONTROLS := [["move_forward", "Walk"], ["run", "Run"], ["jump", "Jump"], ["interact", "Talk / use"], ["map", "Map"], ["journal", "Notebook"],
-	["workshop", "Workbench"], ["pause", "Pause"], ["tab_left", "Previous tab"], ["tab_right", "Next tab"], ["ui_accept", "Accept"], ["ui_cancel", "Back"]]
+	["workshop", "Workbench"], ["camera", "Camera"], ["pause", "Pause"], ["tab_left", "Previous tab"], ["tab_right", "Next tab"], ["ui_accept", "Accept"], ["ui_cancel", "Back"]]
 
 
 ## Cards for the save slots. In load mode empty slots are disabled. chosen receives (slot, summary).

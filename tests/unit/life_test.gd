@@ -310,3 +310,15 @@ func test_it_all_comes_back_from_a_save_and_an_old_save_has_none_of_it() -> void
 	equal([before.state.fish, before.state.riddle, before.state.stamps, before.state.bell], [{}, -1, 0, false], "a save from before the tides")
 	equal(before.life.bites_left(0), Tides.BITES)
 	check(not before.life.land(0).is_empty(), "an old save cannot fish")
+
+## What the rules count and what stands in the town are two lists: they must be as long as each other.
+func test_the_town_has_a_place_for_every_rule() -> void:
+	equal(FishingSpots.SPOTS.size(), Tides.SPOTS.size(), "fishing posts")
+	equal(BuriedCaches.SPOTS.size(), TownLife.RIDDLES.size(), "places to dig")
+	equal(Pedlar.SPOTS.size(), Tides.PEDLAR_PLACES, "corners for the pedlar")
+	var sights := TownLife.SUBJECTS.filter(func(row: Dictionary) -> bool: return row.kind == "sight").map(func(row: Dictionary) -> String: return row.id)
+	equal(CameraLens.SIGHTS.keys(), sights, "sights the lens knows")
+	check(DialogueBox.OFFSTAGE.has(Pedlar.NAME), "the pedlar has no face")
+	for number in TownLife.RIDDLES.size():
+		for other in number:
+			check(BuriedCaches.SPOTS[number].distance_to(BuriedCaches.SPOTS[other]) > BuriedCaches.REACH * 2, "two riddles share a place")

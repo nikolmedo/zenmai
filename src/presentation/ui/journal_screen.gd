@@ -1,6 +1,7 @@
 class_name JournalScreen
 extends UiBrowse
-## Quests in progress and finished. Pressing one makes it the followed quest.
+## Quests in progress and finished. Pressing one makes it the followed quest. A third tab keeps what was found
+## around the town, see `Discoveries`.
 
 const PLACES := {"workshop": "Three Chimes", "bazaar": "Gearwork Bazaar", "boutique": "Thread & Steam", "clinic": "Winding Clinic", "plaza": "The plaza",
 	"stadium": "High Tide Stadium", "pier": "Pier 7", "shrine": "The shrine", "lighthouse": "The lighthouse", "cable_car": "The cable car", "ramen": "Ramen Hamada",
@@ -8,13 +9,17 @@ const PLACES := {"workshop": "Three Chimes", "bazaar": "Gearwork Bazaar", "bouti
 	"teahouse": "The Stopped Kettle", "salvage": "Lost & Wound", "dyer": "Blue Vat",
 	"printer": "The printer's corner", "warden": "The timekeeper's post", "captain": "Captain Umi's berth", "gardener": "The flower beds", "courtyard": "The yard by the canal", "stagehand": "Behind the stadium"}
 
+const FOUND := 2 ## the tab of the discoveries
+
+var opens_at := "" ## a page of the discoveries to open on, when a board or a bottle sent the player here
+
 
 func _uses_stage() -> bool:
 	return false
 
 
 func _tab_list() -> Array:
-	return [["flag", "Active"], ["check", "Finished"]]
+	return [["flag", "Active"], ["check", "Finished"], ["pin", "Discoveries"]]
 
 
 func _build() -> void:
@@ -25,6 +30,13 @@ func _build() -> void:
 	detail.size_flags_stretch_ratio = 1.25
 	set_title("Aya's notebook", "Your mom jotted down ideas and tea stains. You note what's left to do.")
 	set_hints([["ui_accept", "Follow this story"], ["ui_cancel", "Close"]])
+	if opens_at != "":
+		tabs.select(FOUND)
+
+
+func _on_tab_changed(index: int) -> void:
+	super(index)
+	set_hints([["ui_cancel", "Close"]] if index == FOUND else [["ui_accept", "Follow this story"], ["ui_cancel", "Close"]])
 
 
 func _columns() -> int:
@@ -36,11 +48,13 @@ func _empty_text() -> String:
 
 
 func _preferred_key() -> Variant:
-	return session().state.tracked
+	return opens_at if tabs.current == FOUND else session().state.tracked
 
 
 func _items() -> Array:
 	var game := session()
+	if tabs.current == FOUND:
+		return Discoveries.entries(game)
 	var result := []
 	for id in game.catalog.quests:
 		if not (game.quests.is_done(id) if tabs.current == 1 else game.quests.is_active(id)):
@@ -57,6 +71,9 @@ func _items() -> Array:
 
 func _show_entry(entry: Dictionary) -> void:
 	var game := session()
+	if tabs.current == FOUND:
+		Discoveries.show(detail.blank(), game, entry.key)
+		return
 	var quest: Dictionary = game.catalog.quests[entry.key]
 	var done := game.quests.is_done(entry.key)
 	var column := detail.blank()
@@ -107,7 +124,8 @@ func _show_entry(entry: Dictionary) -> void:
 
 
 func _activate(entry: Dictionary) -> void:
-	follow(entry.key)
+	if tabs.current != FOUND:
+		follow(entry.key)
 
 
 func follow(id: String) -> bool:
