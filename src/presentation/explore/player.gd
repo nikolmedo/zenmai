@@ -28,13 +28,18 @@ var _fall := 0.0
 var _before := Vector3.ZERO ## body position one physics tick ago, to draw between ticks
 var _shown := Vector3.ZERO
 ## Tells how far over the floor the ground is drawn under a point: `lift.call(point, standing still)`. See CityBuilder.lift().
-var lift := Callable()
+var lift := Callable():
+	set(value):
+		lift = value
+		if model:
+			model.paving = value
 var _raised := 0.0 ## how far the model is shown over the body, to stand on the paving and not in it
 
 
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 4
+	floor_snap_length = 0.3 # down a stair the feet keep to the slope instead of falling from one bit of it to the next
 	var shape := CollisionShape3D.new()
 	shape.shape = CapsuleShape3D.new()
 	shape.shape.radius = 0.32
@@ -62,6 +67,8 @@ func refresh_look() -> void:
 	model = HumanModel.new()
 	add_child(model)
 	model.build(Game.session.state.look)
+	model.stairs = CityStairs.at
+	model.paving = lift
 	model.play("move")
 
 
@@ -103,7 +110,7 @@ func _physics_process(delta: float) -> void:
 		_look(Input.get_vector("look_left", "look_right", "look_up", "look_down") * delta * Vector2(2.8, 1.9))
 		stick = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var running := enabled and Input.is_action_pressed("run")
-	var goal := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, yaw) * (RUN if running else WALK)
+	var goal := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, yaw) * (RUN if running else WALK) * _on_steps()
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	# Quick to start and stop on the ground, committed in the air.
 	var grip := 3.0 if _airborne else (10.0 if goal.length() >= flat.length() else 12.0)
@@ -123,9 +130,16 @@ func _physics_process(delta: float) -> void:
 			Audio.play("step")
 			Dust.puff(get_parent(), global_position)
 	_step += flat.length() * delta
-	if _step > (1.85 if running else 1.0) and is_on_floor():
+	var each := model.step_cycle() / 2 if model.gait and model.gait.on > 0.5 else 1.85 if running else 1.0
+	if _step > each and is_on_floor():
 		_step = 0.0
 		Audio.play("step")
+
+
+## Steps are taken at an easier pace, the steeper the easier.
+func _on_steps() -> float:
+	var flight := CityStairs.at(global_position)
+	return 1.0 - 0.6 * absf(flight.steep(global_position)) if flight else 1.0
 
 
 func _jump(delta: float) -> void:

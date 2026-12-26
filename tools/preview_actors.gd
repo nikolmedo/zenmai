@@ -131,11 +131,17 @@ func _initialize() -> void:
 			town.append({"look": HumanModel.townsperson(part * 6 + i + 1)})
 		await _sheet("town_%d" % part, town, 160.0, true)
 	# The five idle postures, seen from the front and from behind.
-	for view: Array in [["idles", 165.0], ["idles_back", -15.0]]:
+	for view: Array in [["idles", 165.0], ["idles_back", -15.0], ["idles_side", 80.0]]:
 		var waiting := []
 		for i in 5:
 			waiting.append({"look": people[[5, 0, 5, 2, 3][i]].look, "habit": i})
 		await _sheet(view[0], waiting, view[1], true)
+	# Every way the player has of standing still, which is what is on screen the longest.
+	for view: Array in [["player_front", 165.0], ["player_back", -15.0], ["player_side", 80.0]]:
+		var still := []
+		for habit: int in [0, 1, 2, 3, 5, 6]:
+			still.append({"look": HumanModel.DEFAULT_LOOK, "habit": habit})
+		await _sheet(view[0], still, view[1], true)
 	var riders := []
 	for i in 4:
 		riders.append({"look": HumanModel.townsperson([1, 2, 5, 6][i]), "ride": i * 0.25})
@@ -149,7 +155,35 @@ func _initialize() -> void:
 		a.anim = [["walk", 0.2], ["run", 0.12], ["talk", 0.5], ["wave", 0.4], ["cheer", 0.32], ["run", 0.36]][i]
 		acting.append(a)
 	await _sheet("humans_anims", acting, 130.0, true)
+	await _legend()
 	quit()
+
+
+## The legendary family: around, beside the rest, one piece at a time on other bodies, its weapons and it in motion.
+func _legend() -> void:
+	const NAME := "zenith"
+	var around := []
+	for yaw: float in [180.0, 145.0, 90.0, 0.0]:
+		around.append(_same(NAME, "ffd27a").merged({"yaw": yaw}))
+	await _sheet("zenith_around", around, 0.0)
+	await _sheet("zenith_beside", [_same("shirasagi", HEARTS[3]), _same(NAME, "ffd27a"), _same("silent", HEARTS[7]), _same("tsubame", HEARTS[0])], 160.0)
+	var mixed := []
+	var hosts: Array[String] = ["tsubame", "kamado", "kitsune", "komainu", "namazu"]
+	for i in 5:
+		var one := _same(hosts[i], HEARTS[i])
+		one.families[["arm_r", "head", "torso", "arm_l", "legs"][i]] = NAME
+		mixed.append(one)
+	await _sheet("zenith_mixed", mixed.slice(0, 4), 155.0)
+	await _sheet("zenith_mixed_2", [mixed[4], mixed[2].merged({"yaw": 330.0}), mixed[1].merged({"yaw": 330.0})], 155.0)
+	var slots := []
+	for slot: String in KarakuriParts.SLOTS:
+		slots.append(_same(NAME, "ffd27a").merged({"only": slot}))
+	await _sheet("zenith_slots", slots, 150.0)
+	var moving := []
+	for move: Array in [["walk", 0.17], ["melee", 0.46], ["ranged", 0.38], ["victory", 0.35]]:
+		moving.append(_same(NAME, "ffd27a").merged({"anim": move}))
+	await _sheet("zenith_moves", moving, 130.0)
+	await _sheet("zenith_figure", [{"figure": _same(NAME, "").families, "heart": "ffd27a"}, {"figure": mixed[0].families, "heart": HEARTS[0]}], 160.0)
 
 
 func people_look() -> Dictionary:
@@ -222,7 +256,7 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		labels.append("%d draws/%d tris/%.0f ms" % [actor.draw_calls(), _triangles(actor), (Time.get_ticks_usec() - started) / 1000.0])
 		stage.add_child(actor)
 		actor.position.x = (i - (group.size() - 1) * 0.5) * gap
-		actor.rotation_degrees.y = yaw
+		actor.rotation_degrees.y = spec.get("yaw", yaw)
 		actor.set_process(false)
 		var move: Array = spec.get("anim", ["idle", 0.0])
 		actor.snap(move[0], move[1])

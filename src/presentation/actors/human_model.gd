@@ -32,6 +32,9 @@ const GRIP := Vector3(0.2, 0.97, -0.3)
 const SEATS := {"sit": 0.37, "perch": 0.3}
 ## From the middle of the seat to where the knees must be so that the calves clear its front edge.
 const KNEES := 0.38
+## From the knee to the ball of the foot, which sits ahead of the shin by an angle.
+const BALL := 0.4276
+const BALL_TILT := 0.1885
 ## From the feet of somebody leaning back to the wall behind them.
 const LEAN := 0.34
 ## Seconds between changes of posture while idle.
@@ -54,6 +57,8 @@ var _standing := false ## the pose of this frame has its feet on the floor, see 
 var _hop := 0.0 ## metres that pose is lifted off the floor on purpose
 var _air := 0.0 ## the same, eased
 var _grip := 0.0 ## how far the body has settled back on the floor after a jump or a seat, 0 to 1
+
+var _shoe := Vector2.ZERO
 
 static var _treads := {} ## outline of every kind of shoe, and the lowest point of it for each way it is tilted
 
@@ -133,8 +138,8 @@ func build(look: Dictionary) -> void:
 	_stoop = frame[5]
 	_full_skirt = full.bottom == "skirt" or full.top in ["haori", "blazer", "apron"]
 	rig.scale = Vector3.ONE * frame[0] * full.height
-	# Weight shift, looking around, hands behind the back; pockets and crossed arms need close-fitting clothes.
-	_habits = [0, 3, 4]
+	# Weight shift and looking around; pockets and crossed arms need close-fitting clothes.
+	_habits = [0, 3]
 	if full.top != "haori":
 		_habits.append(2)
 	if full.top in ["jacket", "tshirt"] and full.bottom != "skirt":
@@ -142,7 +147,7 @@ func build(look: Dictionary) -> void:
 	if full.top != "haori":
 		_habits.append_array([5, 6])
 	match full.build:
-		"elder": # hands behind the back more often than not
+		"elder": # hands behind the back more often than not, and nobody else: on the young it looks like waiting to be told off
 			_habits.assign([4, 4, 0, 3, 5] if full.top != "haori" else [4, 4, 0, 3])
 		"sturdy":
 			_habits.erase(1)
@@ -229,6 +234,7 @@ func _pose(name_: String, t: float) -> void:
 				_turn("head", 8.0 * fast)
 				_carry(life))
 			air = absf(cos(stride)) * 0.055 * fast
+			_lean_into_steps()
 			_turn("rig", 0, 0, bank)
 			_turn("head", 0, bank * 1.2, -bank * 0.6)
 			_crouch(squash)
@@ -372,6 +378,65 @@ func _cycle(speed: float) -> float:
 	return remap(speed, 1.2, 3.0, 1.35, 1.95) if speed < 3.0 else minf(remap(speed, 3.0, 6.8, 1.95, 3.7), 3.9)
 
 
+## Up a stair the body bends forward from the hips; down it, back a little, with an eye on the steps.
+func _lean_into_steps() -> void:
+	if gait == null or gait.climb == 0.0:
+		return
+	var up := maxf(gait.climb, 0.0)
+	var down := maxf(-gait.climb, 0.0)
+	_turn("chest", -17.0 * up + 3.0 * down)
+	_turn("head", 9.0 * up - 22.0 * down)
+	_pair("arm", 9.0 * up, 0, 5.0 * down)
+	_pair("fore", 16.0 * up + 10.0 * down)
+
+
+func leg() -> float:
+	return (0.36 + BALL) * joints.rig.scale.y
+
+
+func hip_drop() -> float:
+	return 0.02 * joints.rig.scale.y
+
+
+func gauge() -> float:
+	return joints.thigh_r.position.x * joints.rig.scale.x
+
+
+func shoe() -> Vector2:
+	if _shoe == Vector2.ZERO:
+		_shoe = _measure_shoe(joints.shin_r.get_child(0).mesh, -BALL * sin(BALL_TILT), joints.rig.scale.x)
+	return _shoe
+
+
+func sole(side: String) -> Vector3:
+	var shin: Transform3D = joints["shin_" + side].global_transform
+	var at := shin * Vector3(0, -BALL * cos(BALL_TILT), -BALL * sin(BALL_TILT))
+	at.y = _tread(side, shin)
+	return at
+
+
+func put_foot(side: String, at: Vector3, weight: float, _swing: float) -> void:
+	var thigh: Node3D = joints["thigh_" + side]
+	var shin: Node3D = joints["shin_" + side]
+	var goal := sole(side).lerp(at, weight)
+	var into := (joints.hips as Node3D).global_transform.affine_inverse()
+	var ball := goal
+	# The shoe is one piece with the shin: once it is seen how that tilts it, its lowest point is put on the step.
+	for attempt in 3:
+		var to := (into * ball - thigh.position).limit_length((0.36 + BALL) * 0.995)
+		var roll := atan2(to.x, -to.y)
+		var bend := _bend(Vector3(0, -Vector2(to.x, to.y).length(), to.z), 0.36, BALL)
+		thigh.basis = Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, deg_to_rad(bend.x))
+		shin.basis = Basis(Vector3.RIGHT, deg_to_rad(bend.y) - BALL_TILT)
+		var off := goal.y - _tread(side, shin.global_transform)
+		if absf(off) < 0.002:
+			break
+		ball.y += off
+	if joints.has("skirt"):
+		var lift := maxf(joints.thigh_r.rotation.x, joints.thigh_l.rotation.x) * (0.3 if _full_skirt else 0.9)
+		joints.skirt.rotation.x = lerpf(joints.skirt.rotation.x, lift, weight)
+
+
 ## Knees and hips give, arms fall back for balance. Also the push before a jump.
 func _crouch(amount: float) -> void:
 	_pair("thigh", 46.0 * amount)
@@ -455,10 +520,8 @@ func _posture(which: int, life: float) -> void:
 	_turn("head", sin(life * 0.9) * 1.5, sin(life * 0.43) * 9.0, -3)
 	match which:
 		1: # Hands in the pockets, shoulders a little up.
-			_turn("arm_r", -13, 0, 9)
-			_turn("arm_l", -24, 0, 12)
-			_turn("fore_r", 12, 0, -28)
-			_turn("fore_l", 10, 0, 27)
+			_reach("r", Vector3(0.142, 0.0, -0.022), Vector3(-1, 0, 0), 0.0)
+			_reach("l", Vector3(0.138, 0.0, -0.03), Vector3(-1, 0, 0), 0.0)
 			_turn("head", 3)
 		2: # Arms crossed, right one on top.
 			_turn("chest", 3)
@@ -475,10 +538,8 @@ func _posture(which: int, life: float) -> void:
 			_turn("fore_l", 22.0, 0, 8)
 		4: # Hands held behind the back.
 			_turn("chest", 4)
-			_turn("arm_r", -24, 0, 6)
-			_turn("arm_l", -34, 0, -8)
-			_turn("fore_r", -20, 0, -50)
-			_turn("fore_l", -20, 0, 50)
+			_reach("r", Vector3(0.03, 0.05, 0.145), Vector3(0, 0, 1), -4.0)
+			_reach("l", Vector3(0.01, 0.02, 0.165), Vector3(0, 0, 1), -4.0)
 			_turn("head", 2)
 		5: # One hand on the hip.
 			_turn("arm_l", -12, 0, -40)
@@ -637,16 +698,6 @@ func _ride(life: float) -> void:
 		var arm := _bend(GRIP - shoulder, 0.215, 0.215, -1.0)
 		_turn("arm_" + side, arm.x + lean, 0, k * 9.0)
 		_turn("fore_" + side, arm.y, 0, k * -5.0)
-
-
-## Two-bone reach in the side plane towards `to`: degrees for the upper bone and, relative to it, the lower one.
-## `fold` 1 bends like a knee, -1 like an elbow.
-static func _bend(to: Vector3, a: float, b: float, fold := 1.0) -> Vector2:
-	var d := clampf(Vector2(to.y, to.z).length(), absf(a - b) + 0.01, a + b - 0.002)
-	var aim := atan2(-to.z, -to.y)
-	var upper := aim + fold * acos(clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0))
-	var lower := aim - fold * acos(clampf((b * b + d * d - a * a) / (2.0 * b * d), -1.0, 1.0))
-	return Vector2(rad_to_deg(upper), rad_to_deg(lower - upper))
 
 
 ## Weight on the right leg, left knee loose; shoulders counter the hips.

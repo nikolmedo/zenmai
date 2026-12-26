@@ -249,7 +249,7 @@ func _climb(city: CityBuilder) -> void:
 		ways.append(["shrine", Vector3(CityLayout.STAIR_X + x, 8.05, -92), Vector3(CityLayout.STAIR_X + x, CityLayout.PLATEAU_Y, -102.5)])
 		ways.append(["lighthouse", lamp + Vector3(x * 0.8, 0, -13), lamp + Vector3(x * 0.8, CityLandmarks.LIGHTHOUSE_RISE * 5, -9.2)])
 	ways.append(["station", Vector3(flank, 0, hall.z + CityLandmarks.STAIR_FOOT - 1.5), Vector3(flank, CityLandmarks.DECK_Y, hall.z + CityLandmarks.STAIR_TOP + 0.6)])
-	for gait: String in ["walk", "run"]:
+	for gait: String in ["stroll", "walk", "run"]:
 		var walkers: Array[CharacterBody3D] = []
 		for way in ways:
 			var walker: CharacterBody3D = load("res://src/presentation/explore/player.gd").new()
@@ -257,11 +257,11 @@ func _climb(city: CityBuilder) -> void:
 			var ahead: Vector3 = way[2] - way[1]
 			walker.place(Transform3D(Basis(Vector3.UP, atan2(-ahead.x, -ahead.z)), way[1]))
 			walkers.append(walker)
-		Input.action_press("move_forward")
+		Input.action_press("move_forward", 0.45 if gait == "stroll" else 1.0) # barely past the dead zone, 0.26 m a second on a stair: slow feet stop at less
 		if gait == "run":
 			Input.action_press("run")
 		var there := {}
-		for tick in 60 * 9:
+		for tick in 60 * 80:
 			await physics_frame
 			for i in ways.size():
 				var goal: Vector3 = ways[i][2]
