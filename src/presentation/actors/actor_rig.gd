@@ -336,6 +336,26 @@ static func _bend(to: Vector3, a: float, b: float, fold := 1.0) -> Vector2:
 	return Vector2(rad_to_deg(upper), rad_to_deg(lower - upper))
 
 
+## Two-bone 3D leg IK in hips-local space: keeps the knee hinge upright along +X (projected orthogonal to the leg)
+## so lifting a foot high or stepping diagonally never rolls the knee sideways or flips the leg.
+## Returns [thigh_basis, knee_rad] where knee_rad <= 0 folds the shin backward around +X.
+static func _leg_ik(to: Vector3, upper: float, lower: float) -> Array:
+	var d := clampf(to.length(), absf(upper - lower) + 0.02, (upper + lower) * 0.992)
+	var dir := to.normalized() if to.length_squared() > 1e-6 else Vector3.DOWN
+	var axis_x := Vector3.RIGHT - dir * dir.x
+	if axis_x.length_squared() < 1e-4:
+		axis_x = Vector3.BACK.cross(dir)
+	axis_x = axis_x.normalized()
+	var bend_dir := axis_x.cross(dir)
+	var cos_a := clampf((upper * upper + d * d - lower * lower) / (2.0 * upper * d), -1.0, 1.0)
+	var sin_a := sqrt(maxf(1.0 - cos_a * cos_a, 0.0))
+	var cos_k := clampf((upper * upper + lower * lower - d * d) / (2.0 * upper * lower), -1.0, 1.0)
+	var knee_rad := -(PI - acos(cos_k))
+	var thigh_y := -(dir * cos_a + bend_dir * sin_a)
+	var thigh_z := axis_x.cross(thigh_y)
+	return [Basis(axis_x, thigh_y, thigh_z), knee_rad]
+
+
 ## Eased value at `t` from flat [time, value, time, value...] keys.
 static func _keys(t: float, k: PackedFloat32Array) -> float:
 	for i in range(2, k.size(), 2):

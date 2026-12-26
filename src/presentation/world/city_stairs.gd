@@ -92,6 +92,18 @@ class Flight:
 	func foothold(p: Vector3, clear: float, square := 1.0, heel := HEEL) -> Vector3:
 		var s := along(p)
 		var i := _step(s)
+		var at := _tread_spot(i, s, clear, square, heel)
+		# Near a riser at an angle, stepping onto the next tread can be closer than pulling back across the path.
+		if square < 0.9 and i + 1 < noses.size() and s > noses[i + 1] - clear:
+			var next := _tread_spot(i + 1, s, clear, square, heel)
+			if absf(next - s) < absf(at - s):
+				i += 1
+				at = next
+		var spot := p + way * (at - s)
+		spot.y = foot.y + (tops[i] if i >= 0 else 0.0)
+		return spot
+
+	func _tread_spot(i: int, s: float, clear: float, square: float, heel: float) -> float:
 		var from := noses[i] if i >= 0 else -INF
 		var to := noses[i + 1] if i + 1 < noses.size() else INF
 		var at := s
@@ -99,10 +111,7 @@ class Flight:
 			at = lerpf(clampf(s, from + heel, maxf(to - clear, from + heel)), (from + to) / 2, square)
 		else:
 			at = clampf(s, from + heel, to - clear)
-		at = minf(at, to - clear)
-		var spot := p + way * (at - s)
-		spot.y = foot.y + (tops[i] if i >= 0 else 0.0)
-		return spot
+		return minf(at, to - clear)
 
 	## Where somebody over `p` stands with both feet on one tread, the nearest with room, clear of its edges: the point
 	## between the feet, and in `w` how much of their stance fits on it. `spread` is how far each foot is from that point along `way`.

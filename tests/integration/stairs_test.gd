@@ -46,3 +46,34 @@ func test_a_leg_bends_to_where_the_foot_is() -> void:
 		var foot := knee + Vector3(0, -0.4276, 0).rotated(Vector3.RIGHT, bend.x + bend.y)
 		check(foot.distance_to(to) < 0.005, "%s reached %s" % [to, foot])
 		check(bend.y <= 0.0, "knees bend one way")
+
+
+func test_3d_leg_ik_stays_upright_even_on_high_diagonal_steps() -> void:
+	var targets: Array[Vector3] = [
+		Vector3(0.0, -0.7, 0.0),
+		Vector3(0.12, -0.45, -0.38),
+		Vector3(-0.06, 0.04, -0.64),
+		Vector3(0.14, -0.05, -0.58),
+		Vector3(-0.12, -0.35, 0.48),
+	]
+	for to in targets:
+		var ik := ActorRig._leg_ik(to, 0.36, HumanModel.BALL)
+		var thigh: Basis = ik[0]
+		var knee_rad: float = ik[1]
+		var knee := thigh * Vector3(0, -0.36, 0)
+		var foot := knee + thigh * (Basis(Vector3.RIGHT, knee_rad) * Vector3(0, -HumanModel.BALL, 0))
+		check(foot.distance_to(to) < 0.005, "3d ik %s reached %s" % [to, foot])
+		check(knee_rad <= 0.0, "3d knee bends one way for %s" % to)
+		check(absf(thigh.determinant() - 1.0) < 0.001, "orthonormal thigh for %s" % to)
+		var tilt := rad_to_deg(acos(clampf(thigh.x.dot(Vector3.RIGHT), -1.0, 1.0)))
+		check(tilt < 25.0, "knee hinge stays upright (%.1f deg) for %s" % [tilt, to])
+
+
+func test_diagonal_foothold_does_not_pull_back_farther_than_next_tread() -> void:
+	for flight in CityStairs.flights():
+		var mid := flight.noses.size() / 2
+		var s := flight.noses[mid] - 0.015
+		var p := flight.foot + flight.way * s
+		var spot := flight.foothold(p, 0.14, 0.0, CityStairs.EDGE)
+		check(absf(spot.y - flight.tread(spot)) < 0.001, "diagonal foothold on tread")
+		check(absf(flight.along(spot) - s) < 0.09, "diagonal foothold steps onto closer tread")
