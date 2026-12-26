@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders every UI screen with a mid-game session and saves artifacts/ui_*.png.
-## tools/shot.sh res://tools/preview_ui.gd -- [filter] [es] [pad] [1280x720]. With es the shots are ui_es_*.png.
+## tools/shot.sh res://tools/preview_ui.gd -- [filter] [es] [pad] [found] [1280x720]. With es the shots are ui_es_*.png.
 ## The argument neighbours talks to every unnamed neighbour in the real street: artifacts/ui_neighbour_*.png.
 ## The argument title_art renders assets/ui/title.webp again from the real city and robot.
 ## Screens are loaded by path: this script compiles before the autoloads exist.
@@ -10,6 +10,7 @@ const UI := "res://src/presentation/ui/"
 var game: Node
 var filter := ""
 var spanish := false
+var found := false ## the gadgets screens show what is found around the tides, not what the story and the shops give
 var pad := false ## shows gamepad glyphs
 var suffix := ""
 var wanted := Vector2i.ZERO
@@ -21,6 +22,8 @@ func _initialize() -> void:
 		if parts.size() == 2 and parts[0].is_valid_int():
 			wanted = Vector2i(int(parts[0]), int(parts[1]))
 			suffix = "_" + arg
+		elif arg == "found":
+			found = true
 		elif arg == "es":
 			spanish = true
 		elif arg == "pad":
@@ -168,7 +171,10 @@ func _stray(used: bool) -> Control:
 
 func _gadgets(shop: bool) -> Control:
 	var state: Object = game.session.state
-	for id in ["fine_oil", "riveted_plates", "cats_bell", "annotated_page", "shrine_whetstone", "fathers_screw", "twelfth_key"]:
+	var owned := ["fine_oil", "riveted_plates", "cats_bell", "annotated_page", "shrine_whetstone", "fathers_screw", "twelfth_key"]
+	if found:
+		owned = ["riveted_plates", "sea_glass_eye", "barnacle_plate", "eel_skin_grip", "pinhole_shutter", "buried_ratchet", "tide_bell"]
+	for id: String in owned:
 		if id not in state.gadgets:
 			state.gadgets.append(id)
 	game.session.carry("riveted_plates")
