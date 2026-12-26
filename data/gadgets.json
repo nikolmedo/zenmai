@@ -11,5 +11,11 @@
  {"id": "annotated_page", "name": "Annotated Page", "mods": {"accuracy": 0.08}, "level": 1, "price": 0, "desc": "Someone wrote the answer in the margin, and then a better one."},
  {"id": "shrine_whetstone", "name": "Shrine Whetstone", "mods": {"power": 0.08}, "level": 1, "price": 0, "desc": "Worn hollow by a hundred years of patient hands."},
  {"id": "fathers_screw", "name": "Father's Screw", "mods": {"armor": 0.05, "power": 0.05}, "level": 1, "price": 0, "desc": "It fits nowhere, so it was kept. It holds everything together."},
- {"id": "twelfth_key", "name": "The Twelfth Key", "mods": {"power": 0.08, "armor": 0.08, "speed": 0.08}, "level": 1, "price": 0, "desc": "The clockmaker cut eleven for the city and one for a friend."}
+ {"id": "twelfth_key", "name": "The Twelfth Key", "mods": {"power": 0.08, "armor": 0.08, "speed": 0.08}, "level": 1, "price": 0, "desc": "The clockmaker cut eleven for the city and one for a friend."},
+ {"id": "sea_glass_eye", "name": "Sea-Glass Eye", "mods": {"accuracy": 0.04, "evasion": 2}, "level": 1, "price": 0, "desc": "Ground smooth by forty years of tides. It sees a feint coming."},
+ {"id": "barnacle_plate", "name": "Barnacle Plate", "mods": {"armor": 0.05, "power": 0.03}, "level": 1, "price": 0, "desc": "Scraped off a hull with the barnacles still on. They are the hard part."},
+ {"id": "eel_skin_grip", "name": "Eel-Skin Grip", "mods": {"speed": 0.05, "accuracy": 0.03}, "level": 1, "price": 0, "desc": "Nothing slips out of it, least of all a chance."},
+ {"id": "pinhole_shutter", "name": "Pinhole Shutter", "mods": {"accuracy": 0.06, "speed": 0.03}, "level": 1, "price": 0, "desc": "It opens for an instant and misses nothing inside it."},
+ {"id": "buried_ratchet", "name": "Buried Ratchet", "mods": {"power": 0.05, "speed": 0.04}, "level": 1, "price": 0, "desc": "It spent years in a tin box and came out impatient."},
+ {"id": "tide_bell", "name": "Tide Bell", "mods": {"armor": 0.06, "evasion": 3, "speed": 0.04}, "level": 1, "price": 0, "desc": "A hand bell of the same bronze as the big one. It hums when something is about to turn."}
 ]

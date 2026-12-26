@@ -28,6 +28,15 @@ var posters: Array = [] ## of the old posters taken off the walls
 var scraps: Array = [] ## of the scrap crates opened
 var clocks: Array = [] ## of the street clocks wound
 var stops: Array = [] ## rickshaw stops already visited
+var fish := {} ## species id -> {n, best}: how many were landed and the longest of them, in cm
+var photos := {} ## album subject id -> stars of the best picture
+var caches: Array = [] ## numbers of the riddles solved and dug up
+var riddle := -1 ## the riddle in hand, or -1
+var stamps := 0 ## board stamps in the purse
+var stamped := 0 ## and all those ever earned
+var tide_log := {} ## what was done since the tide last turned, see TownLife.page()
+var bell := false ## the tide bell has rung
+var notes: Array = [] ## small things that happen once: the first look at a board, at the bell
 var position := [0.0, 0.0, 0.0]
 var has_position := false
 var play_seconds := 0.0
@@ -69,7 +78,8 @@ func to_dict() -> Dictionary:
 	return {"version": VERSION, "trainer": trainer, "look": look, "ryo": ryo, "parts": parts, "kokoros": kokoros,
 		"equipped": equipped, "kokoro_uid": kokoro_uid, "next_uid": next_uid, "clothes": clothes, "gadgets": gadgets, "gadget": gadget, "quests": quests,
 		"tracked": tracked, "goal": goal, "autosave": autosave, "wins": wins, "gears": gears, "posters": posters, "scraps": scraps, "clocks": clocks,
-		"stops": stops, "position": position, "has_position": has_position,
+		"stops": stops, "fish": fish, "photos": photos, "caches": caches, "riddle": riddle, "stamps": stamps, "stamped": stamped,
+		"tide_log": tide_log, "bell": bell, "notes": notes, "position": position, "has_position": has_position,
 		"play_seconds": play_seconds}.duplicate(true)
 
 

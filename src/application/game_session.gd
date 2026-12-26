@@ -22,12 +22,14 @@ const FIRST_WIN_BONUS := 0.5
 var catalog: Catalog
 var state: GameState
 var quests: QuestLog
+var life: TownLife ## fishing, errands, the album and the rest of what the town offers
 
 
 func _init(content: Catalog, loaded: GameState = null) -> void:
 	catalog = content
 	state = loaded if loaded else GameState.new()
 	quests = QuestLog.new(catalog, state)
+	life = TownLife.new(self)
 	if loaded:
 		_free_clothes()
 		_owed_gadgets()
@@ -49,10 +51,10 @@ static func start_new(content: Catalog, name: String, look: Dictionary, kokoro_i
 	return session
 
 
-## Everybody owns the plain ones, also in a save older than they are.
+## Everybody owns the plain ones, also in a save older than they are. What is `found` has to be found.
 func _free_clothes() -> void:
 	for id in catalog.clothes:
-		if catalog.clothes[id].price == 0 and id not in state.clothes:
+		if catalog.clothes[id].price == 0 and not catalog.clothes[id].get("found", false) and id not in state.clothes:
 			state.clothes.append(id)
 
 
@@ -346,6 +348,7 @@ func finish_battle(rival_id: String, battle: Battle) -> Dictionary:
 		report.levels[slot] = Progression.gain(state.equipped_part(slot), "part", roundi(xp * 0.6))
 	if won:
 		state.wins[rival_id] = state.wins.get(rival_id, 0) + 1
+		life.note_win(rival_id)
 		report.ryo = roundi(reward.ryo * share)
 		var spoil := _spoil(rival_id, battle)
 		if spoil != "":

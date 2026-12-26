@@ -382,5 +382,104 @@
   "name": "Lagoon Sneakers",
   "price": 170,
   "level": 6
+ },
+ {
+  "id": "top_color_e8c15a",
+  "slot": "top_color",
+  "value": "e8c15a",
+  "name": "Pedlar's Yellow Dye",
+  "price": 0,
+  "level": 1,
+  "found": true
+ },
+ {
+  "id": "bottom_color_2e3d3a",
+  "slot": "bottom_color",
+  "value": "2e3d3a",
+  "name": "Tarred Trousers",
+  "price": 0,
+  "level": 1,
+  "found": true
+ },
+ {
+  "id": "shoes_color_d94f6a",
+  "slot": "shoes_color",
+  "value": "d94f6a",
+  "name": "Buoy Sneakers",
+  "price": 0,
+  "level": 1,
+  "found": true
+ },
+ {
+  "id": "top_color_b9c4a8",
+  "slot": "top_color",
+  "value": "b9c4a8",
+  "name": "Sea-Glass Dye",
+  "price": 0,
+  "level": 1,
+  "found": true
+ },
+ {
+  "id": "bottom_color_8c7b66",
+  "slot": "bottom_color",
+  "value": "8c7b66",
+  "name": "Driftwood Trousers",
+  "price": 0,
+  "level": 1,
+  "found": true
+ },
+ {
+  "id": "shoes_color_d9a23a",
+  "slot": "shoes_color",
+  "value": "d9a23a",
+  "name": "Lantern Sneakers",
+  "price": 0,
+  "level": 1,
+  "found": true
+ },
+ {
+  "id": "top_color_5a2f52",
+  "slot": "top_color",
+  "value": "5a2f52",
+  "name": "Lamp Squid Dye",
+  "price": 0,
+  "level": 1,
+  "found": true
+ },
+ {
+  "id": "top_color_1d4f5c",
+  "slot": "top_color",
+  "value": "1d4f5c",
+  "name": "Deep Water Dye",
+  "price": 0,
+  "level": 1,
+  "found": true
+ },
+ {
+  "id": "top_color_d8b89a",
+  "slot": "top_color",
+  "value": "d8b89a",
+  "name": "Sepia Dye",
+  "price": 0,
+  "level": 1,
+  "found": true
+ },
+ {
+  "id": "accessory_creel",
+  "slot": "accessory",
+  "value": "creel",
+  "name": "Fisher's Creel",
+  "price": 0,
+  "level": 1,
+  "found": true
+ },
+ {
+  "id": "accessory_camera",
+  "slot": "accessory",
+  "value": "camera",
+  "name": "Box Camera",
+  "price": 0,
+  "level": 1,
+  "found": true
  }
 ]
