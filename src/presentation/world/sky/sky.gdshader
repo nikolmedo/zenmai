@@ -12,8 +12,8 @@ void sky() {
 	float up = max(EYEDIR.y, 0.0);
 	vec3 col = mix(horizon, middle, smoothstep(0.0, 0.20, up));
 	col = mix(col, zenith, smoothstep(0.14, 0.82, up));
-	// Soft warm atmospheric glow toward the sun direction.
-	vec3 sun_dir = normalize(vec3(-0.415, 0.669, -0.616));
+	// Soft warm atmospheric glow around the sun of Toon.add_daylight.
+	vec3 sun_dir = vec3(0.415, 0.669, 0.616);
 	float sun_dot = max(dot(EYEDIR, sun_dir), 0.0);
 	col += vec3(0.18, 0.13, 0.06) * pow(sun_dot, 5.0) * (1.0 - up * 0.5);
 	col += vec3(0.35, 0.28, 0.16) * pow(sun_dot, 36.0);

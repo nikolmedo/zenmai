@@ -195,17 +195,25 @@ Sets **how things are drawn**, not what is drawn: robots, characters, city, shop
 brands and interface belong to Zenmai. No names, silhouettes or logos from other games or series.
 
 - **Rendering:** 3D anime NPR with crisp cel shading. Two or three hard bands: base, mid shadow and a sharp rim light.
-  No photorealistic gradients or noisy PBR microtextures.
+  Light falls in bands, but each surface answers as what it is made of (see Materials). No noisy microtextures.
 - **Outlines:** thin, clean and dark, warm charcoal `2b2430`, never pure black. Pronounced on characters and robots;
   in the background they thin out and fade with distance through atmospheric perspective.
 - **Light and color:** sunny midday, vibrant cyan sky and painted clouds. Slightly desaturated surroundings (warm greys, muted
   brick, soft greens) so that protagonists and robots stand out (yellow, orange, red, blue, metallic white).
   Blue-grey shadows, no longer lavender.
-- **Materials:** hand-painted architecture and streets, with little noise. Smooth robots, with hard white bands of shine and
-  thin panel lines, like polished metal or quality plastic.
-- **Reflections:** water reflects the real scene (`WaterMirror`, only near the water and at low resolution). Glass, and the ground
-  seen at a grazing angle, reflect a fixed panorama (`sky/street.png`): after big changes to the city, bake it again with
-  `tools/shot.sh res://tools/bake_street.gd -- bake` and an import. Always soft and stepped, never realistic mirrors.
+- **Materials:** hand-painted architecture and streets, with little noise. In `city.gdshader` every kind of surface has its
+  roughness (`rough`), what it reflects head on (`glint`: near 4 % of white for stone, 8 % for lacquer, its own colour for
+  bare metal) and a shallow `relief` in joints and grain, which widens with distance so that it never sparkles. One highlight of the
+  sun, as wide as the surface is rough, serves them all. Robots are lacquer over bare metal: `gloss` in `toon.gdshader` is
+  how polished they are, and with `metal` the greys of frames and rods are steel. White armour is lifted
+  a fifth in the shader, so that it stays white under the exposure of the grade. People and cloth have no gloss.
+- **Grade:** `Toon.grade` serves the town, the duels and the 3D of the screens. Exposure 0.80 holds back white walls and clouds, and
+  `Toon.film()`, a table of colours made in code, gives the tones: firm middle, highlights that bend before they burn,
+  shade towards the blue of the sky, light towards the sun. Filmic and AgX were tried and washed the paint out.
+- **Reflections:** water reflects the real scene (`WaterMirror`, only near the water and at low resolution). Everything smooth enough
+  within 42 m reflects a fixed panorama (`sky/street.png`, baked without the grade), more at a grazing angle; robots, a sky and a ground
+  painted in their shader: after big changes to the city, bake it again with
+  `tools/shot.sh res://tools/bake_street.gd -- bake` and an import. Always soft, never a mirror.
 - **World:** a futuristic, everyday Japanese neighborhood: canals, poles with cables, small shops, elevated transport,
   holographic duel rings and discreet cyan/blue neon. Landmarks: lighthouse with the Great Clock, cable car, canal, bridges, shrine.
 - **Interface:** dark translucent glass, geometric, with thin cyan or white borders and crisp sans lettering. In play, little of it and in the
@@ -342,7 +350,7 @@ still shows the fourth round.
 
 Lapses the round found where the score is 4.5: collectible gears now have a closed outline, arenas are lit by
 their own hour with haze and a backdrop of ridges, roofs and landmarks; robots far away are still plain boxes.
-The painted shine of a karakuri's plates read as a wet reflection in street sun and was taken down (`gloss` 0.5 to 0.2 and `rim` 0.3 to the shader's floor of 0.18 in `KarakuriModel`, and plates are tinted `PAINT`, a little under full white): the colour of a plate now holds across it and the highlight is a
+The first painted shine of a karakuri's plates, flat white bands, read as a wet reflection in street sun and was taken down (since then `gloss` is polish, not the strength of a band, and 0.5 is right again; `rim` 0.3 to the shader's floor of 0.18 in `KarakuriModel`, and plates are tinted `PAINT`, a little under full white): the colour of a plate now holds across it and the highlight is a
 soft band. Not scored again.
 
 The sharper picture at 2880 x 1920, which draws without edge smoothing, was looked at in five street views:

@@ -16,9 +16,10 @@ const _TOON := preload("res://src/presentation/shaders/toon.gdshader")
 const _OUTLINE := preload("res://src/presentation/shaders/outline.gdshader")
 static var _cache := {}
 static var _bare := {}
+static var _film: ImageTexture3D
 
 
-## Options: gloss (0-1), glow (energy), outline (pixels, 0 disables), calm (metres the far outline steps back), rim (0-1).
+## Options: gloss (0-1), metal (0-1: greys are bare metal), glow (energy), outline (pixels, 0 disables), calm (metres the far outline steps back), rim (0-1).
 static func material(color: Color, options := {}) -> ShaderMaterial:
 	var key := "%s|%s" % [color.to_html(), options]
 	if _cache.has(key):
@@ -27,6 +28,7 @@ static func material(color: Color, options := {}) -> ShaderMaterial:
 	mat.shader = _TOON
 	mat.set_shader_parameter("tint", color)
 	mat.set_shader_parameter("gloss", options.get("gloss", 0.0))
+	mat.set_shader_parameter("metal", options.get("metal", 0.0))
 	mat.set_shader_parameter("rim", options.get("rim", 0.15))
 	if options.get("glow", 0.0) > 0.0:
 		mat.set_shader_parameter("emission_color", color)
@@ -83,14 +85,48 @@ static func add_daylight(parent: Node3D) -> DirectionalLight3D:
 	return sun
 
 
-## Color finish shared by every 3D scene: clear anime tones and soft halation on neon, glass and sky highlights.
+## Color finish shared by every 3D scene: light held back so that white walls and clouds keep their drawing, `film()` for
+## the tones, and soft halation on neon, glass and sky highlights.
 static func grade(env: Environment) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.tonemap_exposure = 0.80
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.07
-	env.adjustment_saturation = 1.09
+	env.adjustment_color_correction = film()
 	env.glow_enabled = true
 	env.glow_hdr_threshold = 1.04
 	env.glow_intensity = 0.50
 	env.glow_bloom = 0.08
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+
+
+## The print of the film, a table of colours: firmer middle tones, highlights that bend before they burn, shade that
+## leans to the blue of the sky and light that leans to the sun.
+static func film() -> ImageTexture3D:
+	if _film == null:
+		const SIDE := 24
+		const LUMA := Vector3(0.299, 0.587, 0.114)
+		const SHADE_CAST := Vector3(-0.012, 0.0, 0.022)
+		const LIGHT_CAST := Vector3(0.010, 0.001, -0.006)
+		var slices: Array[Image] = []
+		for blue in SIDE:
+			var slice := Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RGB8)
+			for green in SIDE:
+				for red in SIDE:
+					var from := Vector3(red, green, blue) / (SIDE - 1.0)
+					# Half on the brightness, which keeps the hue, and half on each channel, which lets light turn white.
+					var bright := maxf(from.dot(LUMA), 0.0001)
+					var to := (from * (_print(bright) / bright) + Vector3(_print(from.x), _print(from.y), _print(from.z))) * 0.5
+					to = to.clampf(0.0, 1.0)
+					var grey := to.dot(LUMA)
+					to = Vector3.ONE * grey + (to - Vector3.ONE * grey) * 1.14
+					to += SHADE_CAST * pow(1.0 - grey, 3.0) + LIGHT_CAST * smoothstep(0.45, 1.0, grey) * (1.0 - grey * 0.6)
+					to = to.clampf(0.0, 1.0)
+					slice.set_pixel(red, green, Color(to.x, to.y, to.z))
+			slices.append(slice)
+		_film = ImageTexture3D.new()
+		_film.create(Image.FORMAT_RGB8, SIDE, SIDE, SIDE, false, slices)
+	return _film
+
+
+static func _print(tone: float) -> float:
+	return lerpf(tone, tone * tone * (3.0 - 2.0 * tone), 0.30) + 0.33 * tone * tone * (1.0 - tone)
