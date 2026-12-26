@@ -19,6 +19,10 @@ func _bake(_game: Node, _main: Node, city: Node) -> void:
 	camera.far = 700
 	view.add_child(camera)
 	city.player.visible = false
+	# The panorama is light, not a picture: the grade goes on once, over whatever reflects it.
+	for holder: WorldEnvironment in root.find_children("*", "WorldEnvironment", true, false):
+		holder.environment.tonemap_exposure = 1.0
+		holder.environment.adjustment_enabled = false
 	var faces: Array[Image] = []
 	var bases: Array[Basis] = [Basis(), Basis(Vector3.UP, -PI / 2), Basis(Vector3.UP, PI), Basis(Vector3.UP, PI / 2), Basis(Vector3.RIGHT, PI / 2), Basis(Vector3.RIGHT, -PI / 2)]
 	for b in bases:

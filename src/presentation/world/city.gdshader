@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back, specular_disabled;
-// Painted world surfaces in hard light steps. COLOR.a = material id, UV/UV2 = place on
+// Painted world surfaces in light steps, each answering the light as what it is made of: `rough`, `metal` and the
+// relief of its joints drive one highlight and one reflection for all of them. COLOR.a = material id, UV/UV2 = place on
 // the face and its size in metres, so ink follows every edge without a second pass.
 // CityMaterials compiles lighter variants: each NO_* symbol leaves out surfaces a mesh never uses.
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
@@ -20,6 +21,8 @@ varying flat float style; // one number for each wall, so neighbours are built f
 varying float walled; // 1 where a pane faces a narrow street
 #endif
 varying float warmth; // share of sunlit bounce in the shade of this spot, painted in fragment()
+varying float rough; // 0 polished, 1 chalk
+varying vec3 glint; // what the surface reflects head on: 4% of white for stone, twice that for lacquer, its own colour for metal
 
 const int PLASTER = 1;
 const int BRICK = 2;
@@ -66,6 +69,13 @@ void vertex() {
 // Coverage of a line of `width` metres at distance d from its centre.
 float line(float d, float width, float px) {
 	return (1.0 - smoothstep(width * 0.5, width * 0.5 + px, d)) * clamp(width / px, 0.0, 1.0);
+}
+
+// Height of a groove `width` metres to each side, at distance d from its middle. It widens and flattens before it
+// gets thinner than a pixel, or its slopes would sparkle.
+float groove(float d, float width, float px) {
+	float wide = width + 2.5 * px;
+	return (smoothstep(0.0, wide, d) - 1.0) * width / wide;
 }
 
 vec3 muted(vec3 c, float keep) {
@@ -156,7 +166,11 @@ void fragment() {
 	vec2 at = UV * UV2;
 	float near = 1.0 - smoothstep(0.025, 0.09, px);
 	vec3 glow = vec3(0.0);
+	vec3 shine = vec3(0.0);
 	warmth = 0.5;
+	rough = 0.72;
+	float metal = 0.0;
+	float relief = 0.0; // metres out of the face
 
 	if (kind == NEON) {
 		glow = col * 1.55;
@@ -164,6 +178,7 @@ void fragment() {
 #ifndef NO_GLASS
 	} else if (kind == GLASS) {
 		col = glass_colour(COLOR, at, UV2, normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), facing, px);
+		rough = 0.10;
 #endif
 #ifndef NO_TOWER
 	} else if (kind == TOWER) {
@@ -174,7 +189,9 @@ void fragment() {
 		float tint = hash(vec2(bay, floor(at.y / 3.4)) + floor(world.xz * 0.02));
 		vec3 pane = mix(vec3(0.10, 0.20, 0.28), vec3(0.24, 0.42, 0.52), step(0.6, tint));
 		pane = mix(pane, muted(col, 0.5) * 0.6, line(abs(fract(at.x / 1.7) - 0.5) * 1.7, 0.16, px) * (1.0 - smoothstep(0.2, 0.7, px)));
-		col = mix(muted(col, 0.6), pane, band * step(1.0, at.x) * step(1.0, UV2.x - at.x));
+		float glazed = band * step(1.0, at.x) * step(1.0, UV2.x - at.x);
+		col = mix(muted(col, 0.6), pane, glazed);
+		rough = mix(0.85, 0.22, glazed);
 #endif
 #ifndef NO_PAVE
 	} else if (kind == PAVE) {
@@ -186,7 +203,11 @@ void fragment() {
 		col *= 1.0 + (floor(b.y * 4.0) / 3.0 - 0.5) * 0.15 * near;
 		col *= mix(vec3(1.0), vec3(1.0, 0.88, 0.80), step(0.86, b.y) * near);
 		col *= mix(vec3(1.0), vec3(0.82, 0.86, 0.92), step(b.y, 0.09) * near);
-		col *= 1.0 - 0.40 * line(b.x, 0.014, px);
+		float seam = line(b.x, 0.014, px);
+		col *= 1.0 - 0.40 * seam;
+		// Feet polish the worn pools; each paver sits a hair off its neighbours.
+		rough = mix(0.80, 0.56, warmth) + (b.y - 0.5) * 0.16 * near + seam * 0.2;
+		relief = 0.0045 * groove(b.x, 0.022, px) * near;
 #ifndef NO_GROUND
 		if (UV2.x > 50.0) {
 			// Guide strip for the blind: UV2 holds the metres from its axis (plus 100) and along it.
@@ -198,6 +219,8 @@ void fragment() {
 			yellow *= 1.0 + 0.26 * (bar - 0.4) * near;
 			yellow *= 1.0 - 0.35 * line(0.2 - step_along, 0.014, px);
 			col = mix(col, yellow, strip);
+			rough = mix(rough, 0.55, strip);
+			relief = mix(relief, 0.004 * bar * near, strip);
 			col *= 1.0 - 0.45 * line(abs(off - 0.21), 0.022, px);
 		}
 #endif
@@ -217,6 +240,8 @@ void fragment() {
 		plate *= mix(vec3(1.0), vec3(0.85, 0.87, 0.88), damp);
 		float joint = line(b.x, mix(0.015, 0.032, damp), px);
 		plate = mix(plate, plate * mix(vec3(0.58), vec3(0.53, 0.59, 0.46), damp), joint);
+		rough = mix(mix(0.80, 0.60, warmth) + (b.y - 0.5) * 0.12, 0.40, damp) + joint * 0.25;
+		relief = 0.005 * groove(b.x, 0.026, px) * near;
 		if (UV2.y > 7.0) {
 			// Squares: courses of small warm pavers frame the slabs every eight metres.
 			vec2 lane = abs(fract(p / 8.0 + 0.5) - 0.5) * 8.0;
@@ -235,6 +260,11 @@ void fragment() {
 		float soft = 0.012 + px * 0.05;
 		col *= mix(vec3(0.93, 0.945, 0.985), vec3(1.035, 1.02, 0.99), smoothstep(0.5 - soft, 0.5 + soft, pool));
 		warmth = 0.2 + 0.5 * smoothstep(0.38, 0.62, pool);
+		// Stones of the mix, felt only close by; the smoother pools shine more.
+		rough = mix(0.86, 0.66, warmth);
+		if (near > 0.0) {
+			relief = texture(grain, p * 1.9).r * 0.010 * near;
+		}
 		// UV2 holds the lane: metres from the axis (plus 200) and along it. Crossings carry none.
 		if (UV2.x > 150.0 && dist < 90.0) {
 			vec2 lane = vec2(UV2.x - 200.0, UV2.y);
@@ -307,6 +337,7 @@ void fragment() {
 #endif
 	} else if (kind == STONE) {
 		col = muted(col, 0.12) * 0.90;
+		rough = 0.78;
 #ifndef NO_STONE
 #ifndef NO_GROUND
 		if (!floor_like && world.y < -0.06) {
@@ -319,6 +350,8 @@ void fragment() {
 			float wet = -1.24 + (g - 0.5) * 0.30;
 			col = mix(col, col * vec3(0.46, 0.55, 0.54), smoothstep(-px, px, wet - world.y));
 			col *= 1.0 - 0.40 * line(abs(world.y - wet), 0.03, px);
+			rough = mix(0.80, 0.30, smoothstep(-px, px, wet - world.y));
+			relief = 0.010 * groove(b.x, 0.034, px) * near;
 		} else
 #endif
 		if (dist < 80.0 && (max(UV2.x, UV2.y) > 1.3 || UV2 == vec2(0.0))) {
@@ -338,6 +371,8 @@ void fragment() {
 				col *= 1.0 + (floor(b.y * 4.0) / 3.0 - 0.5) * 0.11 * calm;
 				col *= mix(vec3(0.95, 0.965, 0.985), vec3(1.03, 1.02, 0.995), smoothstep(0.40, 0.60, g));
 				col *= 1.0 - 0.36 * line(b.x, 0.020, px) * calm;
+				rough = 0.84 - 0.18 * g;
+				relief = 0.007 * groove(b.x, 0.026, px) * near;
 				if (fitted) {
 					vec2 e2 = min(at, UV2 - at);
 					// Edges rubbed pale, the foot kept darker by splashes.
@@ -352,6 +387,7 @@ void fragment() {
 #ifndef NO_WALLS
 	} else if (kind == PLASTER || kind == BRICK || kind == PANEL) {
 		col = muted(col, kind == BRICK ? 0.80 : 0.58) * 0.93;
+		rough = kind == PANEL ? 0.70 : 0.88;
 		// Warm from the pavement below, cool from the sky above.
 		col *= mix(vec3(0.97, 0.935, 0.91), vec3(0.98, 1.0, 1.025), smoothstep(0.0, 9.0, world.y));
 		// Whole walls know their foot and their top; gables and offcuts only take the module.
@@ -369,6 +405,9 @@ void fragment() {
 				// Smooth render without joints: two broad washes, the darker one gathering low where the wall stays damp.
 				float dry = smoothstep(0.33, 0.67, wash + 0.34 * (smoothstep(0.4, 4.6, rise) - 0.5));
 				col *= mix(vec3(1.0), mix(vec3(0.86, 0.875, 0.89), vec3(1.04, 1.03, 1.005), dry), calm);
+				if (near > 0.0) {
+					relief = texture(grain, p * 0.9).r * 0.012 * near; // the strokes of the trowel
+				}
 			} else if (kind == PLASTER) {
 				// Joints fitted to the wall: tiles or boards.
 				float boards = step(0.76, style);
@@ -379,17 +418,23 @@ void fragment() {
 				col *= 1.0 - 0.36 * line(b.x, 0.02, px) * calm;
 				// A thin lit lip under every joint gives the plates some thickness.
 				col *= 1.0 + 0.09 * line(abs(b.x - 0.032), 0.02, px) * near;
+				// Boards and tiles are painted or glazed, unlike render.
+				rough = boards > 0.5 ? 0.62 : 0.50 + b.y * 0.12;
+				relief = 0.006 * groove(b.x, 0.030, px) * near;
 			} else if (kind == BRICK) {
 				if (near > 0.0) {
 					vec2 b = bond(p, 0.46, 0.155);
 					col *= 1.0 + (floor(b.y * 4.0) / 3.0 - 0.5) * 0.24 * near;
 					col *= 1.0 - 0.34 * line(b.x, 0.018, px) * near;
+					rough = 0.92 - 0.22 * b.y * near;
+					relief = 0.007 * groove(b.x, 0.022, px) * near;
 				}
 			} else {
 				// Cast panels: the joints are fine seams, not a drawn grid, and fade with the distance.
 				vec2 b = grid(vec2(across, level), 1.6, 1.01667);
 				col *= 1.0 + (b.y - 0.5) * 0.08;
 				col *= 1.0 - 0.22 * line(b.x, 0.014, px) * calm;
+				relief = 0.005 * groove(b.x, 0.020, px) * near;
 			}
 			// Age is a thin wash kept to where water goes: the foot, and under each floor line on some walls and every rendered one.
 			if (whole) {
@@ -421,6 +466,8 @@ void fragment() {
 				float lip = smoothstep(0.62 - px, 0.62 + px, rise);
 				col = mix(foot, col * 1.10, lip);
 				col *= 1.0 - 0.5 * line(abs(rise - 0.62), 0.03, px);
+				rough = 0.80;
+				relief = 0.006 * groove(b.x, 0.026, px) * near * (1.0 - lip);
 			}
 		}
 #endif
@@ -430,6 +477,7 @@ void fragment() {
 		vec2 e2 = min(at, UV2 - at);
 		float rise = at.y / max(UV2.y, 0.001);
 		col *= mix(vec3(0.86, 0.88, 0.93), vec3(1.02, 1.01, 0.99), smoothstep(0.0, 0.85, rise));
+		rough = 0.42;
 		if (dist < 110.0 && UV2.x > 0.01) {
 			float calm = 1.0 - smoothstep(60.0, 110.0, dist);
 			float rows = max(1.0, floor(UV2.y / 1.7 + 0.5));
@@ -439,6 +487,8 @@ void fragment() {
 			float luck = hash(floor(q) + floor(world.xz * 0.37));
 			col *= 1.0 + (floor(luck * 4.0) / 3.0 - 0.5) * 0.06 * calm;
 			col *= 1.0 - 0.38 * line(min(e.x, e.y), 0.03, px) * calm;
+			rough = 0.36 + 0.14 * luck;
+			relief = 0.006 * groove(min(e.x, e.y), 0.034, px) * near;
 			// Light catches the lower lip of each plate.
 			col *= 1.0 + 0.10 * line(abs(fract(q.y) * UV2.y / rows - 0.07), 0.05, px) * calm;
 			float hang = 1.0 - fract(q.y);
@@ -451,6 +501,10 @@ void fragment() {
 	} else if (kind == METAL) {
 		vec2 e2 = min(at, UV2 - at);
 		float rise = at.y / max(UV2.y, 0.001);
+		// Greys are bare steel and the rest is enamel over it.
+		float high = max(col.r, max(col.g, col.b));
+		metal = (1.0 - smoothstep(0.16, 0.34, 1.0 - min(col.r, min(col.g, col.b)) / max(high, 0.001))) * smoothstep(0.03, 0.10, high) * (1.0 - smoothstep(0.50, 0.70, high));
+		rough = mix(0.34, 0.42, metal);
 		col *= floor_like ? vec3(1.0) : mix(vec3(0.84, 0.86, 0.92), vec3(1.04, 1.03, 1.0), smoothstep(0.0, 1.0, rise));
 		if (dist < 45.0 && min(UV2.x, UV2.y) > 0.24) {
 			float calm = 1.0 - smoothstep(25.0, 45.0, dist);
@@ -463,6 +517,7 @@ void fragment() {
 				float sheen = smoothstep(0.52 - px, 0.52 + px, slant) - smoothstep(0.66 - px, 0.66 + px, slant) + smoothstep(0.70 - px, 0.70 + px, slant) - smoothstep(0.73 - px, 0.73 + px, slant);
 				col *= 1.0 + 0.055 * sheen * step(0.08, rim) * calm;
 				// Rubbed paint: one or two broad patches near the foot, never a speckle.
+				relief = 0.004 * groove(abs(rim - 0.075), 0.014, px) * near;
 				float scuff = texture(grain, at * vec2(0.10, 0.05) + UV2 * 1.7).r;
 				col = mix(col, col * vec3(0.84, 0.83, 0.84), smoothstep(0.60, 0.62, scuff + 0.16 * (1.0 - smoothstep(0.0, 0.35, rise))) * near * step(UV2.x, 4.0));
 			}
@@ -473,35 +528,54 @@ void fragment() {
 		vec2 c = UV2.x > UV2.y ? at : at.yx;
 		float fibre = texture(grain, vec2(c.x * 0.22 + world.y, c.y * 2.6 + world.x * 0.3)).r;
 		col = muted(col, 0.8) * (1.0 + (smoothstep(0.50, 0.52, fibre) - 0.5) * 0.08 * near);
+		rough = 0.66 - fibre * 0.16;
+		relief = fibre * 0.004 * near;
 #endif
 	}
 
-	// Worn paving and asphalt take the light of the street when seen almost along the ground.
-#if defined(NO_GLASS) && !(defined(NO_PAVE) && (defined(NO_GROUND) || (defined(NO_SLAB) && defined(NO_ASPHALT))))
-	if (floor_like && (kind == PAVE || kind == SLAB || kind == ASPHALT)) {
-		float along = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		if (along > 0.62) {
-			vec3 bounce = reflect(normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), facing);
-			vec2 round_about = vec2(atan(bounce.x, -bounce.z) / TAU + 0.5, 0.5 - asin(clamp(bounce.y, -1.0, 1.0)) / PI);
-			vec3 seen = textureLod(street, round_about, 5.0).rgb;
-			// The warm worn pools are also the polished ones.
-			col = mix(col, seen * vec3(0.72, 0.80, 0.90), smoothstep(0.62, 0.97, along) * (0.10 + 0.20 * warmth) * (kind == ASPHALT ? 0.8 : 1.0));
-		}
+	// Relief leans the face, so joints and stones catch the light on one side only. The ink keeps the true one.
+	vec3 flat_normal = NORMAL;
+	vec3 step_x = dFdx(VERTEX);
+	vec3 step_y = dFdy(VERTEX);
+	vec3 over_x = cross(step_y, NORMAL);
+	vec3 over_y = cross(NORMAL, step_x);
+	float area = dot(step_x, over_x);
+	vec3 lean = sign(area) * (dFdx(relief) * over_x + dFdy(relief) * over_y);
+	NORMAL = normalize(max(abs(area), 1e-9) * NORMAL - lean);
+	rough = clamp(rough, 0.08, 1.0);
+	glint = mix(vec3(mix(0.085, 0.04, smoothstep(0.35, 0.6, rough))), col, metal);
+	// The street and the sky seen in every surface: faint head on, stronger along it, blurred by its roughness.
+	// Glass paints its own.
+	if (kind != GLASS && kind != NEON && kind != GRASS && dist < 42.0 && rough < 0.80) {
+		float turned = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		float slant = turned * turned;
+		vec3 share = glint + (max(vec3(1.0 - rough), glint) - glint) * slant * slant * turned;
+		vec3 bounce = reflect(normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+		vec2 round_about = vec2(atan(bounce.x, -bounce.z) / TAU + 0.5, 0.5 - asin(clamp(bounce.y, -1.0, 1.0)) / PI);
+		vec3 seen = textureLod(street, round_about, 1.5 + rough * 5.5).rgb;
+		share *= (1.0 - smoothstep(26.0, 42.0, dist)) * (1.0 - smoothstep(0.72, 0.80, rough));
+		col = col * (1.0 - 0.45 * metal) * (vec3(1.0) - share);
+		shine = seen * share;
+	} else {
+		col *= 1.0 - 0.25 * metal;
 	}
-#endif
 
 	// Weight: whatever stands on the street darkens at its foot.
 	if (!floor_like && world.y > 0.0 && world.y < 0.5 && kind != NEON) {
-		col *= mix(vec3(0.70, 0.72, 0.79), vec3(1.0), smoothstep(0.03, 0.42, world.y));
+		vec3 foot = mix(vec3(0.70, 0.72, 0.79), vec3(1.0), smoothstep(0.03, 0.42, world.y));
+		col *= foot;
+		shine *= foot;
 	}
 	// Faces that look down keep the cool of the street.
 	if (kind != NEON && kind != GLASS) {
-		col *= mix(vec3(1.0), vec3(0.80, 0.83, 0.90), smoothstep(0.2, 1.0, -facing.y));
+		vec3 under = mix(vec3(1.0), vec3(0.80, 0.83, 0.90), smoothstep(0.2, 1.0, -facing.y));
+		col *= under;
+		shine *= under;
 	}
 
 	// Ink: one line from each face of a shared edge; thin parts fade before clogging.
 	vec2 pa = vec2(length(vec2(dFdx(at.x), dFdy(at.x))), length(vec2(dFdx(at.y), dFdy(at.y)))) + 1e-5;
-	float side = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float side = clamp(dot(flat_normal, VIEW), 0.0, 1.0);
 	float bend = fwidth(side) + 1e-4;
 	if (dist < ink_range && (kind < ASPHALT || kind == STONE || kind == GLASS || kind == PANEL || kind == METAL || kind == CLAD)) {
 		vec2 away = min(UV, 1.0 - UV) * UV2 / pa;
@@ -517,6 +591,7 @@ void fragment() {
 		}
 		mark *= 1.0 - smoothstep(ink_range * 0.2, ink_range, dist);
 		col = mix(col, mix(col * 0.25, ink, 0.6), mark * 0.85);
+		shine *= 1.0 - mark * 0.85;
 	}
 	// Air: distant faces drift to sky blue.
 	// The air is thicker near the ground, so far streets melt before their roofs.
@@ -524,7 +599,7 @@ void fragment() {
 	ALBEDO = col * (1.0 - air);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	EMISSION = glow * (1.0 - air) + haze * air + (kind == GLASS ? col * 0.18 * (1.0 - air) : vec3(0.0));
+	EMISSION = (glow + shine) * (1.0 - air) + haze * air + (kind == GLASS ? col * 0.18 * (1.0 - air) : vec3(0.0));
 }
 
 void light() {
@@ -540,13 +615,17 @@ void light() {
 	cool_shadow += mix(vec3(0.007, 0.014, 0.027), vec3(0.042, 0.030, 0.015), warmth) * max(facing.y, 0.0);
 	// Sunlight creeps under the edge of every cast shadow.
 	cool_shadow += vec3(0.050, 0.022, 0.0) * min(ATTENUATION * 4.0, 1.0) * step(0.0, turn);
-	DIFFUSE_LIGHT += (lit * (0.345 + 0.04 * turn) + cool_shadow * (1.0 - lit)) * LIGHT_COLOR;
-	// Enamel, cladding and glass answer the afternoon sun with crisp anime glints.
-#ifndef NO_METAL
-	if (kind == METAL || kind == CLAD || kind == GLASS) {
-		float spec = dot(NORMAL, normalize(LIGHT + VIEW));
-		float boost = kind == GLASS ? 1.5 : 1.15;
-		SPECULAR_LIGHT += (smoothstep(0.92, 0.945, spec) * 0.07 + smoothstep(0.97, 0.982, spec) * 0.14) * boost * lit * LIGHT_COLOR;
+	// The sun falls thinner on whatever turns away from it.
+	DIFFUSE_LIGHT += (lit * (0.265 + 0.155 * turn) + cool_shadow * (1.0 - lit)) * LIGHT_COLOR;
+	// One highlight for every material: tight and bright on glass and enamel, wide and faint on stone, tinted on metal.
+	if (lit > 0.0 && kind != NEON && rough < 0.95) {
+		vec3 between = normalize(LIGHT + VIEW);
+		float tight = rough * rough * rough * rough;
+		float peak = clamp(dot(NORMAL, between), 0.0, 1.0);
+		float spread = peak * peak * (tight - 1.0) + 1.0001;
+		float reach = max(dot(LIGHT, between), 0.32);
+		float hit = tight / (spread * spread * reach * reach * (rough * 4.0 + 2.0));
+		// Rolled off instead of clipped, so the sun on glass is a glint and not a hole.
+		SPECULAR_LIGHT += glint * (hit / (1.0 + hit * 0.06)) * 0.32 * lit * LIGHT_COLOR;
 	}
-#endif
 }

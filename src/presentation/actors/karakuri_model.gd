@@ -2,16 +2,16 @@ class_name KarakuriModel
 extends ActorRig
 ## Mechanical battle robot assembled from any mix of families, one per slot. Front is -Z.
 
-const PLATE := {"gloss": 0.2, "outline": 2.2, "calm": 0.12, "rim": 0.12}
+const PLATE := {"gloss": 0.5, "metal": 1.0, "outline": 2.2, "calm": 0.12, "rim": 0.12}
 ## The small key goes without outline to save a draw.
-const BARE := {"gloss": 0.12, "rim": 0.12}
+const BARE := {"gloss": 0.35, "metal": 1.0, "rim": 0.12}
 const BROKEN_TINT := Color(0.42, 0.4, 0.48)
 ## Paint is never as white as the sun on it: a plate keeps a little under full white, so a lit one does not burn out.
 const PAINT := Color(0.92, 0.92, 0.93)
 const GLASS := {"glow": 0.5}
 const EYES := {"glow": 0.75}
 ## Shared look of the static figures.
-const FIGURE := {"gloss": 0.2, "rim": 0.12}
+const FIGURE := {"gloss": 0.5, "metal": 1.0, "rim": 0.12}
 const HEAD_SCALE := 1.2
 const THIGH := 0.19
 const SEAT := 0.255 ## hip height when sitting on the floor
