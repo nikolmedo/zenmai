@@ -37,6 +37,7 @@ var _foot := 1.0
 var _stance: Array = KarakuriParts.PLAN.tsubame.stance
 var _lean := 0.0
 var _hang := 24.0
+var _shoe := Vector2.ZERO
 var _splay := {} ## degrees each arm swings forward when sitting so that its hand rests on the floor
 
 
@@ -279,6 +280,9 @@ func _pose(name_: String, t: float) -> void:
 			_turn("chest", -14.0 * squash)
 			_turn("head", 10.0 * squash)
 			_pair("arm", -10.0 * squash, 0, 20.0 * squash)
+			if gait and gait.climb != 0.0:
+				_turn("chest", -13.0 * gait.climb)
+				_turn("head", 6.0 * gait.climb if gait.climb > 0.0 else 16.0 * gait.climb)
 		"walk":
 			_blend = 22.0
 			_march(t * 9.5, 36.0, 48.0, 5.0)
@@ -422,6 +426,57 @@ func _march(w: float, leg: float, knee: float, lean: float) -> void:
 func _cycle(speed: float) -> float:
 	# Longer legs take longer steps.
 	return clampf(remap(speed, 1.2, 6.8, 0.95, 2.5), 0.85, 2.7) * lerpf(1.0, (_thigh + _shin) / 0.4, 0.8)
+
+
+func leg() -> float:
+	return _thigh + _shin + KarakuriParts.SOLE * _foot
+
+
+func hip_drop() -> float:
+	return 0.02
+
+
+func gauge() -> float:
+	return joints.thigh_r.position.x + 0.6 * (_thigh + _shin) * sin(deg_to_rad(_stance[1]))
+
+
+func shoe() -> Vector2:
+	if _shoe == Vector2.ZERO:
+		_shoe = _measure_shoe(joints.foot_r.get_child(0).mesh, -0.025, _foot)
+	return _shoe
+
+
+func sole(side: String) -> Vector3:
+	return (joints["foot_" + side] as Node3D).global_transform * Vector3(0, -KarakuriParts.SOLE * _foot, -0.025 * _foot)
+
+
+func put_foot(side: String, at: Vector3, weight: float, swing: float) -> void:
+	var thigh: Node3D = joints["thigh_" + side]
+	var shin: Node3D = joints["shin_" + side]
+	var foot: Node3D = joints["foot_" + side]
+	var goal := sole(side).lerp(at, weight)
+	var hips: Transform3D = joints.hips.global_transform
+	var hip := hips * thigh.position
+	var level := Basis(Vector3.UP, global_rotation.y + (-1.0 if side == "r" else 1.0) * deg_to_rad(_stance[3]))
+	var tip := -0.35 * sin(PI * swing) if swing < 1.0 else 0.0
+	# From the toe, on which it turns, to the ankle.
+	var toe := shoe().x * 0.95
+	var tip_at := goal + level * Vector3(0, 0, -toe)
+	var arch := Vector3(0, KarakuriParts.SOLE * _foot, toe + 0.025 * _foot)
+	var most := (_thigh + _shin) * 0.99
+	# A leg that would not reach lifts its heel, as far as that helps.
+	for attempt in 4:
+		var short := hip.distance_to(tip_at + level * (Basis(Vector3.RIGHT, tip) * arch)) - most
+		if short <= 0.0 or tip < -0.8:
+			break
+		tip -= short / arch.z
+	tip = maxf(tip, -0.9)
+	var set_down := level * Basis(Vector3.RIGHT, tip)
+	var to := (hips.affine_inverse() * (tip_at + set_down * arch) - thigh.position).limit_length(most)
+	var bend := _bend(Vector3(0, -Vector2(to.x, to.y).length(), to.z), _thigh, _shin)
+	thigh.basis = Basis(Vector3.BACK, atan2(to.x, -to.y)) * Basis(Vector3.RIGHT, deg_to_rad(bend.x))
+	shin.basis = Basis(Vector3.RIGHT, deg_to_rad(bend.y))
+	foot.basis = foot.basis.orthonormalized().slerp((shin.global_basis.inverse() * set_down).orthonormalized(), weight)
 
 
 ## Ankles cancel the leg angles so soles stay level; a lifted foot keeps part of its swing.

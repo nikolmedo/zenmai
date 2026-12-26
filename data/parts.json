@@ -750,5 +750,99 @@
   "desc": "Set speed and evasion.",
   "speed": 15,
   "evasion": 13
+ },
+ {
+  "id": "zenith_head",
+  "name": "Noon Crest",
+  "family": "zenith",
+  "family_name": "Zenith",
+  "slot": "head",
+  "element": "spark",
+  "weight": 2,
+  "tier": 5,
+  "armor": 102,
+  "price": 4200,
+  "desc": "Support part: its action sets up your next turn.",
+  "action": {
+   "name": "Clear Sky",
+   "kind": "focus",
+   "element": "",
+   "cost": 1,
+   "power": 50,
+   "accuracy": 0,
+   "hits": 1
+  }
+ },
+ {
+  "id": "zenith_torso",
+  "name": "Meridian Chassis",
+  "family": "zenith",
+  "family_name": "Zenith",
+  "slot": "torso",
+  "element": "spark",
+  "weight": 2,
+  "tier": 5,
+  "armor": 228,
+  "price": 4800,
+  "desc": "Holds the kokoro. If it breaks, the duel is over."
+ },
+ {
+  "id": "zenith_arm_r",
+  "name": "Daybreak Arm",
+  "family": "zenith",
+  "family_name": "Zenith",
+  "slot": "arm_r",
+  "element": "spark",
+  "weight": 2,
+  "tier": 5,
+  "armor": 122,
+  "price": 5400,
+  "desc": "Main attack arm.",
+  "action": {
+   "name": "First Light",
+   "kind": "attack",
+   "element": "spark",
+   "cost": 3,
+   "power": 64,
+   "accuracy": 92,
+   "hits": 1
+  }
+ },
+ {
+  "id": "zenith_arm_l",
+  "name": "Hour Hand",
+  "family": "zenith",
+  "family_name": "Zenith",
+  "slot": "arm_l",
+  "element": "spark",
+  "weight": 2,
+  "tier": 5,
+  "armor": 122,
+  "price": 5400,
+  "desc": "Secondary arm.",
+  "action": {
+   "name": "Three Strokes",
+   "kind": "attack",
+   "element": "slash",
+   "cost": 3,
+   "power": 22,
+   "accuracy": 90,
+   "hits": 3
+  }
+ },
+ {
+  "id": "zenith_legs",
+  "name": "Longest Day",
+  "family": "zenith",
+  "family_name": "Zenith",
+  "slot": "legs",
+  "element": "spark",
+  "weight": 2,
+  "tier": 5,
+  "armor": 134,
+  "price": 4200,
+  "desc": "Set speed and evasion.",
+  "speed": 18,
+  "evasion": 20
  }
 ]

@@ -4,6 +4,7 @@ extends Control
 
 var view: Camera3D
 var aim := Callable() ## returns the global point being targeted; invalid hides the callipers
+var cast: Array[Battler] = [] ## robots that carry their name in the colour of their team
 var _notes: Array[Dictionary] = []
 var _clock := 0.0
 
@@ -35,6 +36,8 @@ func _draw() -> void:
 		return
 	if aim.is_valid():
 		_callipers(aim.call())
+	for who in cast:
+		_name(who)
 	var font := UiTheme.heading_font()
 	for note in _notes:
 		if note.age < 0.0 or view.is_position_behind(note.at):
@@ -57,6 +60,35 @@ func _draw() -> void:
 		draw_string_outline(font, base, note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size, 14, Color(UiTheme.DEEP, fade))
 		draw_string(font, base, note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size, Color(note.tone, fade))
 	draw_set_transform(Vector2.ZERO)
+
+
+## Name over the head, with the sign of its side: an arrow for the player's team, a diamond for the rivals.
+func _name(who: Battler) -> void:
+	var at := who.spot("head") + Vector3.UP * 0.42
+	if view.is_position_behind(at):
+		return
+	const POINTS := 19
+	var words := I18n.text(who.fighter.label)
+	var wide := UiTheme.bold_font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, POINTS).x + 46.0
+	var spot := view.unproject_position(at)
+	# Whoever is out of the picture has no tag: held at the edge it would name somebody else.
+	if spot.x < 0.0 or spot.x > size.x or spot.y > size.y:
+		return
+	spot.y = clampf(spot.y, 96.0, size.y - 190.0)
+	# A word just said over the same head ("Guard") keeps its place.
+	for note in _notes:
+		if note.age >= 0.0 and not note.words.is_valid_int() and not view.is_position_behind(note.at) and absf(view.unproject_position(note.at).x - spot.x) < 90.0:
+			spot.y = maxf(spot.y - 62.0, 96.0)
+			break
+	# Beside the cards of the rivals in the upper corner, not under them.
+	var edge := size.x - (StatusCard.SIZE.x + 40.0 if spot.y < StatusCard.SIZE.y * 3.0 + 60.0 else 8.0)
+	spot.x = clampf(spot.x, wide * 0.5 + 8.0, edge - wide * 0.5)
+	var tone: Color = TeamRing.TONES[who.fighter.team]
+	draw_style_box(UiNotch.make({"fill": tone.darkened(0.45), "line": tone.lightened(0.35), "width": 2.0, "notch": 7.0}), Rect2(spot.x - wide * 0.5, spot.y - 16.0, wide, 32.0))
+	var sign := spot + Vector2(-wide * 0.5 + 18.0, 0)
+	draw_colored_polygon(PackedVector2Array([sign + Vector2(0, -8), sign + Vector2(8, 7), sign + Vector2(-8, 7)] if who.fighter.team == 0 \
+		else [sign + Vector2(0, -8), sign + Vector2(8, 0), sign + Vector2(0, 8), sign + Vector2(-8, 0)]), Color.WHITE)
+	BattleInk.text(self, spot + Vector2(-wide * 0.5 + 34.0, 0), words, POINTS, Color.WHITE)
 
 
 ## Vernier jaws closing on the selected part.

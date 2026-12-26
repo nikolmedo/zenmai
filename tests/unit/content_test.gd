@@ -2,7 +2,7 @@ extends TestCase
 
 
 func test_every_family_has_every_slot() -> void:
-	for family in ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent"]:
+	for family in ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent", "zenith"]:
 		for slot in Catalog.SLOTS:
 			var part: Dictionary = catalog.parts.get("%s_%s" % [family, slot], {})
 			check(not part.is_empty(), "%s_%s" % [family, slot])
@@ -32,11 +32,52 @@ func test_cup_rounds_are_one_on_one() -> void:
 		check(not id.begins_with("cup_") or not catalog.rivals[id].team, id)
 
 
+## The set and the heart earned after the credits: better than anything else, piece by piece, and never for sale.
+func test_the_legendary_set_stands_above_the_rest() -> void:
+	for part: Dictionary in catalog.parts.values():
+		if part.family == "zenith":
+			continue
+		var best: Dictionary = catalog.parts["zenith_" + part.slot]
+		for key in ["armor", "speed", "evasion"]:
+			check(best.get(key, 0) > part.get(key, 0) or not part.has(key), "%s matches the legend in %s" % [part.id, key])
+		if part.has("action") and part.action.kind in ["attack", best.action.kind]:
+			check(_worth(best.action) > _worth(part.action), "%s hits like the legend" % part.id)
+	for kokoro: Dictionary in catalog.kokoros.values():
+		for key: String in kokoro.mods:
+			if key in ["power", "armor", "speed"] and kokoro.id != "dawn":
+				check(catalog.kokoros.dawn.mods[key] > kokoro.mods[key], "%s matches Dawn in %s" % [kokoro.id, key])
+	for level in [1, 8, Progression.CAPS.trainer]:
+		check(catalog.parts_for_sale(level).all(func(p: Dictionary) -> bool: return p.family != "zenith"), "the legend is for sale")
+		check(catalog.kokoros_for_sale(level).all(func(k: Dictionary) -> bool: return k.id != "dawn"), "Dawn is for sale")
+
+
+func _worth(action: Dictionary) -> float:
+	return float(action.power * action.hits) * (action.accuracy / 100.0 if action.kind == "attack" else 1.0)
+
+
+## One story opens the next, each leaves one piece, and together they leave the whole set.
+func test_the_legendary_set_comes_one_piece_at_a_time() -> void:
+	var before := "final"
+	var pieces := {}
+	for id in ["someone_else", "longest_day", "hour_hand", "first_light", "keyhole", "noon"]:
+		equal(catalog.quests[id].requires, [before], id)
+		before = id
+		var parts: Array = catalog.quests[id].reward.get("parts", [])
+		equal(parts.size(), 0 if id == "someone_else" else 1, id)
+		for part: String in parts:
+			pieces[part] = true
+	equal(catalog.quests.someone_else.reward.kokoros, ["dawn"])
+	for slot in Catalog.SLOTS:
+		check(pieces.has("zenith_" + slot), "nobody gives the legendary %s" % slot)
+
+
 func _check_reward(reward: Dictionary, owner: String) -> void:
 	for id in reward.get("parts", []):
 		check(catalog.parts.has(id), "%s part %s" % [owner, id])
 	for id in reward.get("kokoros", []):
 		check(catalog.kokoros.has(id), "%s kokoro %s" % [owner, id])
+	for id in reward.get("gadgets", []):
+		check(catalog.gadgets.has(id), "%s gadget %s" % [owner, id])
 	for id in reward.get("clothes", []):
 		check(catalog.clothes.has(id), "%s clothes %s" % [owner, id])
 

@@ -36,6 +36,8 @@ static func build(family: String, c: Array, k: ArmorKit) -> Dictionary:
 			_dynamo(k, c, out)
 		"silent":
 			_silente(k, c, out)
+		"zenith":
+			_zenith(k, c, out)
 	var x: float = out.shoulder.x
 	k.rod(Vector3(-x, out.shoulder.y, 0), Vector3(x, out.shoulder.y, 0), 0.036, FRAME, 12)
 	var at: Vector3 = out.kokoro_at
@@ -232,3 +234,41 @@ static func _silente(k: ArmorKit, c: Array, out: Dictionary) -> void:
 		k.slab([Vector2(-0.022, 0.216), Vector2(0.022, 0.216), Vector2(0.03, 0.32), Vector2(-0.03, 0.32)], 0.058, c[1], dial * Transform3D(Basis(Vector3.BACK, -TAU * i / 12.0), Vector3.ZERO), 0.007)
 	for s: float in [-1.0, 1.0]:
 		k.rod(Vector3(s * 0.05, 0.19, 0.12), dial * Vector3(s * 0.22, -0.03, 0), 0.02, STEEL, 8)
+
+
+static func _zenith(k: ArmorKit, c: Array, out: Dictionary) -> void:
+	out.shoulder = Vector3(0.196, 0.208, 0)
+	out.kokoro_at = Vector3(0, 0.166, -0.146)
+	out.kokoro_r = 0.04
+	out.key_at = Vector3(0, 0.17, 0.176)
+	var chest := k.armor(Vector3(0, 0.178, 0), Vector3(0.31, 0.17, 0.2), c[0], {"ch": 0.045, "base": 0.055, "low": Vector2(0.72, 0.84), "cap": 0.02, "top": Vector2(0.94, 0.84)})
+	k.seam(chest.right, [Vector2(-0.05, 0), Vector2(0.05, 0)])
+	# The kokoro sits in the middle of a small sun of gold on enamel.
+	var sun := MeshKit.at(Vector3(0, 0.166, -0.112))
+	k.turn([Vector2(0, 0), Vector2(0.092, 0), Vector2(0.092, 0.018), Vector2(0.086, 0.024), Vector2(0.08, 0.018), Vector2(0, 0.018)], c[1],
+			ArmorKit.along(Vector3(0, 0.166, -0.092), Vector3(0, 0.166, -1)), 24, [c[1], c[1], c[1], c[1], c[2]])
+	KarakuriHeads.rays(k, sun, range(12), 0.052, 0.077, 0.008, 0.012, c[1])
+	for s: float in [-1.0, 1.0]:
+		var plate := k.armor(Vector3(s * 0.118, 0.204, -0.084), Vector3(0.09, 0.1, 0.05), c[0], {"ch": 0.014, "base": 0.03, "top": Vector2(1.0, 0.8), "shift": Vector2(s * 0.004, 0.012), "deg": Vector3(0, s * -15, s * 7)})
+		k.vent(plate.front, Vector2(s * 0.004, 0.012), Vector2(0.036, 0.02), 2, c[1])
+		# Collar and flank trim: the gold always runs along an edge.
+		k.armor(Vector3(s * 0.082, 0.27, -0.01), Vector3(0.1, 0.022, 0.15), c[1], {"ch": 0.02, "deg": Vector3(0, 0, s * -15)})
+		k.armor(Vector3(s * 0.098, 0.106, -0.062), Vector3(0.05, 0.05, 0.08), c[1], {"ch": 0.012, "base": 0.02, "deg": Vector3(0, s * -12, s * 22)})
+		k.nozzle(Vector3(s * 0.052, 0.1, 0.116), Vector3(0, -0.85, 0.5), 0.032, 0.06)
+	k.armor(Vector3(0, 0.074, -0.058), Vector3(0.084, 0.06, 0.07), c[0], {"ch": 0.022, "base": 0.02, "top": Vector2(1.15, 1)})
+	var pack := k.armor(Vector3(0, 0.176, 0.118), Vector3(0.17, 0.15, 0.08), c[0], {"ch": 0.024, "cap": 0.03, "base": 0.03})
+	k.corners(pack.back, 0.02, 0.006, c[1])
+	# Whole dial behind the head, every hour in its place: what the stopped one of the Silents has lost.
+	var dial := MeshKit.at(Vector3(0, 0.325, 0.168), Vector3(-6, 0, 0), Vector3(0.86, 0.86, 1))
+	for half: float in [0.0, 6.0]:
+		KarakuriHeads.band(k, dial, half, half + 6.0, 0.25, 0.282, 0.026, c[1], 12)
+	for i in 12:
+		var hour := dial * Transform3D(Basis(Vector3.BACK, -TAU * i / 12.0), Vector3.ZERO)
+		var big := i % 3 == 0
+		k.slab([Vector2(-0.015, 0.236), Vector2(0.015, 0.236), Vector2(0.019, 0.296), Vector2(-0.019, 0.296)] if big else [Vector2(-0.007, 0.25), Vector2(0.007, 0.25), Vector2(0.007, 0.281), Vector2(-0.007, 0.281)], 0.042 if big else 0.032, c[0] if big else c[2], hour, 0.004)
+	# Its rays grow towards noon.
+	for i in 5:
+		KarakuriHeads.rays(k, dial, [0] if i == 0 else [-i, i], 0.276, 0.4 - i * 0.02, 0.026 - i * 0.002, 0.016, c[1])
+	KarakuriHeads.rays(k, dial, [-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5], 0.276, 0.322, 0.014, 0.012, c[0])
+	for s: float in [-1.0, 1.0]:
+		k.rod(Vector3(s * 0.05, 0.19, 0.12), dial * Vector3(s * 0.2, -0.155, 0), 0.016, STEEL, 8)

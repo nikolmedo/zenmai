@@ -17,7 +17,11 @@ var room := Callable()
 ## Tells whether a round body of a girth would touch street kit at a point: `kit.call(point, girth)`.
 var kit := Callable()
 ## Tells how far over the floor the ground is drawn under a point: `lift.call(point, standing still)`. See CityBuilder.lift().
-var lift := Callable()
+var lift := Callable():
+	set(value):
+		lift = value
+		if model:
+			model.paving = value
 
 ## Where it may be set down beside the player, best first: at their right, their left, then behind them.
 const SIDES: Array[Vector3] = [Vector3(1.35, 0, -0.5), Vector3(-1.35, 0, -0.5), Vector3(0.9, 0, 0.9), Vector3(-0.9, 0, 0.9), Vector3(0, 0, 1.2)]
@@ -72,6 +76,8 @@ func refresh() -> void:
 		var item := session.state.equipped_part(slot)
 		model.set_broken(slot, item.damage >= session.part_max_hp(item))
 	model.play("move")
+	model.stairs = CityStairs.at
+	model.paving = lift
 
 
 ## Set down beside the player at once, on the first side that has room and no wall between them. In a tight

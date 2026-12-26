@@ -1,0 +1,15 @@
+[
+ {"id": "fine_oil", "name": "Fine Oil", "mods": {"speed": 0.05}, "level": 2, "price": 220, "desc": "Smells of oranges. The knees thank you for it."},
+ {"id": "riveted_plates", "name": "Riveted Plates", "mods": {"armor": 0.06}, "level": 4, "price": 480, "desc": "Cut from the hull of a ferry that retired in one piece."},
+ {"id": "ground_lens", "name": "Ground Lens", "mods": {"accuracy": 0.05}, "level": 6, "price": 650, "desc": "Polished with sand from the pier, one grain at a time."},
+ {"id": "spare_spring", "name": "Spare Spring", "mods": {"winding": 1}, "level": 8, "price": 900, "desc": "Always one more turn than anybody counted."},
+ {"id": "ballast", "name": "Ballast", "mods": {"power": 0.06}, "level": 10, "price": 1400, "desc": "A little lead in the elbow. Every blow lands heavier."},
+ {"id": "paper_charm", "name": "Paper Charm", "mods": {"evasion": 3}, "level": 12, "price": 1700, "desc": "Folded at the shrine. It flutters just before trouble."},
+ {"id": "double_mainspring", "name": "Double Mainspring", "mods": {"speed": 0.1}, "level": 15, "price": 2600, "desc": "Two springs that never agree on who goes first."},
+ {"id": "tempered_shell", "name": "Tempered Shell", "mods": {"armor": 0.1}, "level": 17, "price": 3000, "desc": "Cooled in seawater at full tide. It rings when you tap it."},
+ {"id": "cats_bell", "name": "Cat's Bell", "mods": {"evasion": 4, "speed": 0.04}, "level": 1, "price": 0, "desc": "It makes no sound at all. That is how you know it works."},
+ {"id": "annotated_page", "name": "Annotated Page", "mods": {"accuracy": 0.08}, "level": 1, "price": 0, "desc": "Someone wrote the answer in the margin, and then a better one."},
+ {"id": "shrine_whetstone", "name": "Shrine Whetstone", "mods": {"power": 0.08}, "level": 1, "price": 0, "desc": "Worn hollow by a hundred years of patient hands."},
+ {"id": "fathers_screw", "name": "Father's Screw", "mods": {"armor": 0.05, "power": 0.05}, "level": 1, "price": 0, "desc": "It fits nowhere, so it was kept. It holds everything together."},
+ {"id": "twelfth_key", "name": "The Twelfth Key", "mods": {"power": 0.08, "armor": 0.08, "speed": 0.08}, "level": 1, "price": 0, "desc": "The clockmaker cut eleven for the city and one for a friend."}
+]

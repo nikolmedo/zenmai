@@ -85,7 +85,17 @@ func _shots() -> Array:
 	return [
 		["shop_parts", func() -> Control: return _shop("bazaar", 2)],
 		["shop_kokoros", func() -> Control: return _shop("bazaar", 5)],
-		["shop_sell", func() -> Control: return _shop("bazaar", 6)],
+		["shop_gadgets", func() -> Control: return _gadgets(true)],
+		["workshop_gadgets", func() -> Control: return _gadgets(false)],
+		["workshop_tune", func() -> Control: return _screen("workshop_screen")],
+		["boutique_legs", func() -> Control: return _shop("boutique", 4)],
+		["results_prizes", func() -> Control: return _screen("results_screen")],
+		["prize_legend", func() -> Control: return _screen("prize_screen")],
+		["prize_clothes", func() -> Control: return _screen("prize_screen")],
+		["results_legend", func() -> Control: return _screen("results_screen")],
+		["journal_legend", func() -> Control: return _screen("journal_screen")],
+		["journal_prizes", func() -> Control: return _screen("journal_screen")],
+		["shop_sell", func() -> Control: return _shop("bazaar", 7)],
 		["boutique", func() -> Control: return _shop("boutique", 1)],
 		["workshop", func() -> Control: return _screen("workshop_screen")],
 		["workshop_kokoro", func() -> Control: return _screen("workshop_screen")],
@@ -108,7 +118,7 @@ func _shots() -> Array:
 		["results_lost", func() -> Control: return _screen("results_screen")],
 		["title_options", func() -> Control: return _screen("title_screen")],
 		["title_load", func() -> Control: return _screen("title_screen")],
-		["confirm_sell", func() -> Control: return _shop("bazaar", 6)],
+		["confirm_sell", func() -> Control: return _shop("bazaar", 7)],
 		["stamp_save", func() -> Control: return _screen("pause_screen")],
 		["confirm_save", func() -> Control: return _screen("pause_screen")],
 		["dialogue_full", func() -> Control: return _screen("dialogue_box")],
@@ -119,6 +129,10 @@ func _shots() -> Array:
 		["dialogue_hamada", func() -> Control: return _screen("dialogue_box")],
 		["dialogue_note", func() -> Control: return _screen("dialogue_box")],
 		["shop_scrolled", func() -> Control: return _long_shop()],
+		["legend_head", func() -> Control: return _legend(0)],
+		["legend_arm", func() -> Control: return _legend(2)],
+		["legend_kokoro", func() -> Control: return _legend(5)],
+		["legend_blueprint", func() -> Control: return _legend(0)],
 	]
 
 
@@ -126,6 +140,20 @@ func _shop(kind: String, tab: int) -> Control:
 	var screen := _screen("shop_screen")
 	screen.open(kind)
 	screen.tabs.select(tab)
+	return screen
+
+
+func _gadgets(shop: bool) -> Control:
+	var state: Object = game.session.state
+	for id in ["fine_oil", "riveted_plates", "cats_bell", "annotated_page", "shrine_whetstone", "fathers_screw", "twelfth_key"]:
+		if id not in state.gadgets:
+			state.gadgets.append(id)
+	game.session.carry("riveted_plates")
+	if shop:
+		return _shop("bazaar", 6)
+	var screen := _screen("workshop_screen")
+	screen.prepare()
+	screen.tabs.select(6)
 	return screen
 
 
@@ -147,8 +175,37 @@ func _shoot(title: String, build: Callable) -> void:
 			screen.tabs.select(2)
 			await process_frame
 			screen._cards[1].grab_focus()
-		"blueprint":
+		"blueprint", "legend_blueprint":
 			await _press("workshop")
+		"workshop_tune":
+			game.session.state.trainer.level = 12
+			screen.refresh()
+		"shop_gadgets":
+			screen._cards[2].grab_focus()
+		"workshop_gadgets":
+			screen._cards[6].grab_focus()
+		"boutique_legs":
+			screen._cards[6].grab_focus()
+		"results_prizes":
+			screen.open({"won": true, "xp": 260, "ryo": 900, "parts": ["namazu_head"], "kokoros": [], "gadgets": ["cats_bell"], "clothes": ["top_color_3a3a48"], "levels": {"trainer": 1},
+				"arrivals": game.catalog.arrivals(3, 4)})
+		"prize_legend":
+			game.session.state.trainer.level = 20
+			screen.open(game.catalog.quests.first_light, {"ryo": 1500, "xp": 600, "levels": 1, "parts": ["zenith_arm_r"], "kokoros": [], "gadgets": [], "clothes": [], "arrivals": []})
+		"prize_clothes":
+			screen.open(game.catalog.quests.messenger_cat, {"ryo": 300, "xp": 90, "levels": 1, "parts": [], "kokoros": [], "gadgets": ["cats_bell"], "clothes": ["accessory_scarf"], "arrivals": game.catalog.arrivals(3, 4)})
+		"results_legend":
+			game.session.state.trainer.level = 20
+			screen.open({"won": true, "xp": 600, "ryo": 1500, "parts": ["zenith_torso", "zenith_arm_r"], "kokoros": ["dawn"], "levels": {}})
+		"journal_legend":
+			game.session.state.trainer.level = 20
+			var story: Dictionary = game.catalog.quests[game.session.state.tracked]
+			story.reward = {"ryo": 1500, "xp": 600, "parts": ["zenith_head"], "kokoros": ["dawn"]}
+			screen.rebuild()
+		"journal_prizes":
+			var quest: Dictionary = game.catalog.quests[game.session.state.tracked]
+			quest.reward = quest.reward.merged({"gadgets": ["shrine_whetstone"], "parts": ["komainu_arm_r"], "clothes": ["hat_straw_hat"]}, true)
+			screen.rebuild()
 		"workshop_kokoro":
 			screen.tabs.select(5)
 			await process_frame
@@ -257,7 +314,7 @@ func _press(action: String) -> void:
 
 
 func _full_workshop() -> Control:
-	for family in ["shirasagi", "komainu", "kitsune", "namazu", "silent"]:
+	for family in ["shirasagi", "komainu", "kitsune", "namazu", "silent", "zenith"]:
 		game.session.state.add_part(family + "_arm_r", 3)
 	var screen := _screen("workshop_screen")
 	screen.prepare()
@@ -265,10 +322,23 @@ func _full_workshop() -> Control:
 	return screen
 
 
+## The whole legendary set worn, with its kokoro.
+func _legend(tab: int) -> Control:
+	var state: Object = game.session.state
+	if not state.parts.any(func(item: Dictionary) -> bool: return item.id == "zenith_head"):
+		for slot: String in Catalog.SLOTS:
+			game.session.equip(state.add_part("zenith_" + slot, 6).uid)
+		game.session.equip_kokoro(state.add_kokoro("dawn").uid)
+	var screen := _screen("workshop_screen")
+	screen.prepare()
+	screen.tabs.select(tab)
+	return screen
+
+
 func _long_shop() -> Control:
 	for i in 6:
 		game.session.state.add_part("hanabi_arm_r", 2)
-	return _shop("bazaar", 6)
+	return _shop("bazaar", 7)
 
 
 func _fill_hud(hud: Control) -> void:

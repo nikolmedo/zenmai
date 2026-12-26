@@ -16,7 +16,7 @@ const TRACK := Color(1, 1, 1, 0.13) ## empty stretch of a gauge
 const ELEMENTS := {"strike": Color("ff7350"), "shot": Color("ffd24d"), "slash": Color("58b4ff"), "spark": Color("c08bff")}
 ## Main colour of each family, lifted where the paint is too dark or too pale to tell on glass.
 const FAMILIES := {"tsubame": Color("4b83ff"), "kamado": Color("f0483e"), "hanabi": Color("f79a3c"), "shirasagi": Color("8fd6ff"),
-	"komainu": Color("a9bd5c"), "kitsune": Color("a57bf5"), "namazu": Color("c3ec55"), "silent": Color("c9cede")}
+	"komainu": Color("a9bd5c"), "kitsune": Color("a57bf5"), "namazu": Color("c3ec55"), "silent": Color("c9cede"), "zenith": Color("ffd98a")}
 const ELEMENT_NAMES := {"strike": "Strike", "shot": "Shot", "slash": "Slash", "spark": "Spark", "": "Support"}
 const SLOT_NAMES := {"head": "Head", "torso": "Torso", "arm_r": "Right arm", "arm_l": "Left arm", "legs": "Legs"}
 

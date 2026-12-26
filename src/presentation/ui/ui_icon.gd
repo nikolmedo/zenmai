@@ -141,6 +141,16 @@ static func paint(ci: CanvasItem, icon: String, rect: Rect2, c: Color) -> void:
 		"level":
 			ci.draw_polyline(_pts([0.14, 0.56, 0.5, 0.2, 0.86, 0.56]), c, w * 1.7, true)
 			ci.draw_polyline(_pts([0.14, 0.84, 0.5, 0.48, 0.86, 0.84]), c, w * 1.7, true)
+		"bottom_color":
+			_loop(ci, _pts([0.24, 0.08, 0.76, 0.08, 0.86, 0.94, 0.6, 0.94, 0.5, 0.42, 0.4, 0.94, 0.14, 0.94]), c, w)
+			ci.draw_line(Vector2(0.24, 0.24), Vector2(0.76, 0.24), c, w * 0.8)
+		"shoes_color":
+			_loop(ci, _pts([0.1, 0.22, 0.42, 0.22, 0.52, 0.46, 0.88, 0.58, 0.94, 0.78, 0.1, 0.78]), c, w)
+			ci.draw_line(Vector2(0.08, 0.86), Vector2(0.95, 0.86), c, w * 1.4)
+			for x: float in [0.0, 0.13]:
+				ci.draw_line(Vector2(0.48 + x, 0.36 + x * 0.6), Vector2(0.38 + x, 0.48 + x * 0.6), c, w * 0.8)
+		_:
+			GadgetInk.paint(ci, icon, c, w)
 	ci.draw_set_transform(Vector2.ZERO)
 
 

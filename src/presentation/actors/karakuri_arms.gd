@@ -9,7 +9,7 @@ const LIGHT := ArmorKit.FRAME_LIGHT
 const STEEL := ArmorKit.STEEL
 const OUT := Vector3.RIGHT
 ## Paint of the upper arm: bare metal there breaks the colour blocks from afar.
-const SLEEVE := {"tsubame": 1, "kamado": 1, "hanabi": 2, "shirasagi": 0, "komainu": 1, "kitsune": 1, "namazu": 0, "silent": 0}
+const SLEEVE := {"tsubame": 1, "kamado": 1, "hanabi": 2, "shirasagi": 0, "komainu": 1, "kitsune": 1, "namazu": 0, "silent": 0, "zenith": 1}
 const BULK := {"kamado": 1.25, "komainu": 1.3, "namazu": 1.1, "hanabi": 1.05, "shirasagi": 0.88, "kitsune": 0.88, "silent": 0.92}
 
 
@@ -38,6 +38,8 @@ static func build(family: String, left: bool, u: ArmorKit, f: ArmorKit, c: Array
 			_dynamo(left, u, f, c)
 		"silent":
 			_silente(left, u, f, c)
+		"zenith":
+			_zenith(left, u, f, c)
 
 
 ## Articulated mechanical hand: wrist, palm plate, three two-joint fingers and a thumb.
@@ -235,3 +237,40 @@ static func _silente(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 	else:
 		# Mute arm: a fat silencer with a narrow dark bore.
 		f.turn([Vector2(0, -0.15), Vector2(0.022, -0.15), Vector2(0.022, -0.172), Vector2(0.048, -0.172), Vector2(0.058, -0.158), Vector2(0.058, -0.03), Vector2(0.044, -0.018), Vector2(0.044, 0), Vector2(0, 0)], c[0], MeshKit.at(Vector3(0.004, -0.15, 0)), 14, [DARK, DARK, STEEL, STEEL, c[0], c[0], LIGHT, LIGHT])
+
+
+static func _zenith(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
+	# White pauldron edged in gold, with a little enamel sun on the outside.
+	var tip := Vector3(0, 0, -12)
+	u.rbox(Vector3(0.044, 0.026, 0), Vector3(0.128, 0.124, 0.158), 0.044, c[0], tip, Vector2(0.84, 0.86))
+	u.armor(Vector3(0.056, -0.04, 0), Vector3(0.124, 0.026, 0.162), c[1], {"ch": 0.028, "deg": tip})
+	u.armor(Vector3(0.05, -0.066, 0), Vector3(0.1, 0.03, 0.136), c[0], {"ch": 0.026, "deg": tip, "tier": false})
+	u.disc(Vector3(0.106, 0.026, 0), Vector3(1, 0.2, 0), 0.034, 0.018, c[1], c[2], 14)
+	u.disc(Vector3(0.116, 0.028, 0), Vector3(1, 0.2, 0), 0.012, 0.012, c[1], c[1], 10)
+	if left:
+		var guard := f.armor(Vector3(0.006, -0.1, 0), Vector3(0.094, 0.15, 0.108), c[0], {"ch": 0.022, "base": 0.02, "cap": 0.03, "top": Vector2(0.8, 0.82)})
+		f.seam(guard.front, [Vector2(-0.02, 0.03), Vector2(0.02, 0.03)])
+		f.armor(Vector3(0.006, -0.162, 0), Vector3(0.102, 0.022, 0.118), c[1], {"ch": 0.024})
+		_hand(f, -0.19, 1.02, c[0])
+		# The hour hand itself: boss, stem, open ring and point, like the one of a pocket watch.
+		var side := Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.076, -0.07, 0))
+		f.disc(Vector3(0.06, -0.07, 0), OUT, 0.046, 0.036, c[1], c[2], 18)
+		f.disc(Vector3(0.08, -0.07, 0), OUT, 0.017, 0.022, c[1], c[1], 12)
+		f.slab([Vector2(-0.02, 0.02), Vector2(0.02, 0.02), Vector2(0.026, -0.03), Vector2(0.016, -0.168), Vector2(-0.016, -0.168), Vector2(-0.026, -0.03)], 0.022, STEEL, side, 0.005)
+		var ring := side * MeshKit.at(Vector3(0, -0.205, 0))
+		for half: float in [0.0, 6.0]:
+			KarakuriHeads.band(f, ring, half, half + 6.0, 0.026, 0.05, 0.026, c[1], 8)
+		f.slab([Vector2(-0.03, -0.243), Vector2(0.03, -0.243), Vector2(0.042, -0.275), Vector2(0.0, -0.44), Vector2(-0.042, -0.275)], 0.022, STEEL, side, 0.006)
+	else:
+		# Emitter: a sunrise of rays for a guard and a pale crystal held by two gold prongs.
+		f.armor(Vector3(0.004, -0.09, 0), Vector3(0.104, 0.14, 0.118), c[0], {"ch": 0.026, "base": 0.02, "cap": 0.03, "top": Vector2(0.8, 0.82)})
+		f.turn([Vector2(0, -0.062), Vector2(0.036, -0.062), Vector2(0.05, -0.04), Vector2(0.07, -0.014), Vector2(0.07, 0.004), Vector2(0.05, 0.016), Vector2(0, 0.016)], c[1], MeshKit.at(Vector3(0.004, -0.17, 0)), 16, [FRAME, c[2], c[1], c[1], c[1], c[1]])
+		var lie := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0.004, -0.176, 0))
+		KarakuriHeads.rays(f, lie, [0, 3, 6, 9], 0.06, 0.116, 0.02, 0.014, c[1])
+		KarakuriHeads.rays(f, lie, [1.5, 4.5, 7.5, 10.5], 0.06, 0.1, 0.014, 0.012, c[0])
+		var cut: PackedVector2Array = [Vector2(0, -0.026), Vector2(0.024, 0), Vector2(0, 0.026), Vector2(-0.024, 0)]
+		f.loft(cut, [[-0.27, 0.05, 0.05, 0, 0], [-0.13, 1.0, 1.0, 0, 0], [0.0, 0.7, 0.7, 0, 0]], Color("ffe9a0"), MeshKit.at(Vector3(0.004, -0.23, 0)), 0.003)
+		for z: float in [-1.0, 1.0]:
+			var prong := KarakuriHeads.side_xf(Vector3(0.004, -0.222, 0)) * Transform3D(Basis.from_scale(Vector3(z, 1, 1)), Vector3.ZERO)
+			f.slab([Vector2(0.024, 0.0), Vector2(0.048, 0.0), Vector2(0.064, -0.05), Vector2(0.056, -0.12), Vector2(0.032, -0.19), Vector2(0.042, -0.11), Vector2(0.046, -0.055)], 0.026, c[0], prong, 0.005)
+			f.slab([Vector2(0.041, -0.04), Vector2(0.069, -0.04), Vector2(0.067, -0.07), Vector2(0.043, -0.07)], 0.034, c[1], prong, 0.004)

@@ -222,7 +222,8 @@ func _lighthouse(at: Vector3) -> void:
 	var z := (b - a).normalized()
 	var up := z.cross(Vector3.RIGHT)
 	_city.solid_box((a + b) / 2 - up * 0.15, Vector3(5.0, 0.3, a.distance_to(b)), Basis(Vector3.RIGHT, up, z))
-	_city.solid_box(at + Vector3(0, top / 2, (steps[0] + steps[1]) / 2), Vector3(5.0, top, steps[0] - steps[1]))
+	# A hair under the end of the ramp: flush with it, its edge stopped whoever arrived there slowly.
+	_city.solid_box(at + Vector3(0, top / 2 - 0.01, (steps[0] + steps[1]) / 2), Vector3(5.0, top - 0.02, steps[0] - steps[1]))
 	# The cheeks at both ends of the stair, level beside the landing and sloping down with the steps.
 	for s: float in [-1.0, 1.0]:
 		_city.solid_box(at + Vector3(s * 2.67, 0.95, -9.35), Vector3(0.38, 1.9, 0.7))

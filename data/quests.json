@@ -267,7 +267,40 @@
       "Rin",
       "The paper says the crates were \"in for maintenance\". Front page. Right next to a Perpetua ad."
      ]
-    ]
+    ],
+    "choice": {
+     "speaker": "Rin",
+     "prompt": "So. What do we do with all this?",
+     "options": [
+      {
+       "say": "We tell everyone.",
+       "lines": [
+        [
+         "Rin",
+         "The paper won't print it. I'll tell it door by door: I deliver to every one of them."
+        ]
+       ]
+      },
+      {
+       "say": "First we find out where it goes.",
+       "lines": [
+        [
+         "Tobi",
+         "That's the sensible one. I hate the sensible one."
+        ]
+       ]
+      },
+      {
+       "say": "We wind. Every one we can.",
+       "lines": [
+        [
+         "Tobi",
+         "I'll start with my mom's. It likes onions."
+        ]
+       ]
+      }
+     ]
+    }
    }
   ],
   "reward": {
@@ -394,6 +427,58 @@
       "My father signs Perpetua's delivery slips. Pier 7 was only one address. I'm going to copy the rest."
      ]
     ]
+   },
+   {
+    "kind": "talk",
+    "point": "lighthouse",
+    "objective": "Someone is standing at the lighthouse door",
+    "lines": [
+     [
+      "",
+      "A woman stands before the lighthouse door with her palm flat against it, as if she were taking its pulse."
+     ],
+     [
+      "Kagami Enjo",
+      "You don't need to hide. You wind your karakuri so loudly I heard you from the corner."
+     ],
+     [
+      "Kagami Enjo",
+      "I had a brother. Ren. He wound things for a living, and he was very quiet about it. That was the trouble."
+     ]
+    ],
+    "choice": {
+     "speaker": "Kagami Enjo",
+     "prompt": "All those duels, all that winding. Aren't your hands tired?",
+     "options": [
+      {
+       "say": "A little. It's a good tired.",
+       "lines": [
+        [
+         "Kagami Enjo",
+         "That is what he used to say. Go home and sleep."
+        ]
+       ]
+      },
+      {
+       "say": "Less than your Silents.",
+       "lines": [
+        [
+         "Kagami Enjo",
+         "They don't get tired. That is the whole point of them."
+        ]
+       ]
+      },
+      {
+       "say": "What happened to Ren?",
+       "lines": [
+        [
+         "Kagami Enjo",
+         "He never learned to say \"your turn\". Good night."
+        ]
+       ]
+      }
+     ]
+    }
    }
   ],
   "reward": {
@@ -438,6 +523,10 @@
      ],
      [
       "Master Dorobo",
+      "She paid me with a pocket watch. Engraved: \"For Ren. Rest.\" I have stolen a thousand watches and that is the only one I can't look at."
+     ],
+     [
+      "Master Dorobo",
       "The Great Clock isn't a machine. It's a karakuri. The biggest there ever was. And someone locked it from the inside."
      ],
      [
@@ -475,7 +564,40 @@
       "Grandma Hisa",
       "Take her key. It weighs so little because it's nearly worn away from use."
      ]
-    ]
+    ],
+    "choice": {
+     "speaker": "Grandma Hisa",
+     "prompt": "One thing before you go up. What will you say to her?",
+     "options": [
+      {
+       "say": "That dinner is at eight.",
+       "lines": [
+        [
+         "Grandma Hisa",
+         "It was always at eight. She was always late."
+        ]
+       ]
+      },
+      {
+       "say": "That I was angry.",
+       "lines": [
+        [
+         "Grandma Hisa",
+         "Good. Tell her that first. Then the rest."
+        ]
+       ]
+      },
+      {
+       "say": "I don't know yet.",
+       "lines": [
+        [
+         "Grandma Hisa",
+         "Then listen first. That's what she would do."
+        ]
+       ]
+      }
+     ]
+    }
    },
    {
     "kind": "battle",
@@ -616,6 +738,11 @@
       "Mine is beating. I wound it myself, in the locker room. My hands were shaking."
      ],
      [
+      "Kagami Enjo",
+      "The rota has a free slot on Sundays. I wrote his name on it.",
+      "last_stop"
+     ],
+     [
       "Sora",
       "Ten thousand turns. I did the math. It would take one person a week."
      ],
@@ -683,6 +810,10 @@
      [
       "Aya",
       "Hi, Mom. Hi, {name}. Is there any tea left?"
+     ],
+     [
+      "Aya",
+      "Come and find me when you have slept. I have to tell you who else was in there."
      ],
      [
       "",
@@ -766,6 +897,9 @@
    "xp": 120,
    "clothes": [
     "accessory_scarf"
+   ],
+   "gadgets": [
+    "cats_bell"
    ]
   },
   "requires": [
@@ -913,7 +1047,10 @@
   ],
   "reward": {
    "ryo": 800,
-   "xp": 260
+   "xp": 260,
+   "gadgets": [
+    "shrine_whetstone"
+   ]
   },
   "requires": [
    "round_two"
@@ -1039,7 +1176,10 @@
   ],
   "reward": {
    "ryo": 400,
-   "xp": 90
+   "xp": 90,
+   "gadgets": [
+    "fathers_screw"
+   ]
   },
   "requires": [
    "high_tide"
@@ -1109,7 +1249,10 @@
   ],
   "reward": {
    "ryo": 450,
-   "xp": 120
+   "xp": 120,
+   "gadgets": [
+    "paper_charm"
+   ]
   },
   "requires": [
    "pier_seven"
@@ -1205,7 +1348,10 @@
   ],
   "reward": {
    "ryo": 700,
-   "xp": 420
+   "xp": 420,
+   "gadgets": [
+    "annotated_page"
+   ]
   },
   "requires": [
    "quarterfinal"
@@ -1624,7 +1770,10 @@
   ],
   "reward": {
    "ryo": 1300,
-   "xp": 700
+   "xp": 700,
+   "gadgets": [
+    "twelfth_key"
+   ]
   },
   "requires": [
    "eleven_eleven"
@@ -1702,6 +1851,9 @@
    "xp": 800,
    "clothes": [
     "top_haori"
+   ],
+   "gadgets": [
+    "double_mainspring"
    ]
   },
   "requires": [
@@ -1762,11 +1914,1046 @@
    "ryo": 1800,
    "xp": 600,
    "parts": [
-    "shirasagi_arm_l"
+    "silent_arm_l"
    ]
   },
   "requires": [
    "final"
+  ]
+ },
+ {
+  "id": "last_stop",
+  "name": "The Last Stop",
+  "main": false,
+  "desc": "Rin has never left a letter undelivered. There is one in her grandfather's bag.",
+  "page": "There is a boy on the night shift who winds everybody's machines and never says so. I must talk to the others. People like that break without making a noise.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "plaza",
+    "objective": "Rin has found an old letter",
+    "lines": [
+     [
+      "Rin",
+      "This was my grandfather's bag. Forty years of post and not one letter lost. Except it turns out there is one."
+     ],
+     [
+      "Rin",
+      "\"Ren Enjo. Harbor Factory, night shift.\" Returned twelve years ago: nobody there by that name."
+     ],
+     [
+      "{name}",
+      "Enjo. Like Kagami."
+     ],
+     [
+      "Rin",
+      "I was going to race you to the end of the story. But this one I can't deliver running. Come with me?"
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "drydock",
+    "objective": "Ask about Ren at Slipway Fitters",
+    "lines": [
+     [
+      "Fitter Nagisa",
+      "Ren? We did nights together. He took every shift nobody wanted. If your child had a fever, you found your machines already wound."
+     ],
+     [
+      "Fitter Nagisa",
+      "We didn't notice he was doing all of it. Then we did, and we wrote to him, all of us. It got there one day late."
+     ],
+     [
+      "Fitter Nagisa",
+      "His sister was sixteen. She came for his gloves. Nobody dared to tell her about the letter."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "drydock",
+    "point": "stadium",
+    "seconds": 62,
+    "pickup": "Take the letter from Nagisa",
+    "objective": "Reach Kagami before she leaves the stadium",
+    "hurry": [
+     [
+      "Fitter Nagisa",
+      "There. I've put it in a new envelope: the old one had salt on it. She trains until the tide turns. Hurry."
+     ]
+    ],
+    "lines": [
+     [
+      "Kagami Enjo",
+      "This is my brother's name."
+     ],
+     [
+      "",
+      "She reads it standing up. It isn't long: it is a rota. Seven names, seven nights. Under Sunday it says \"Ren: nothing. Sleep.\""
+     ],
+     [
+      "Kagami Enjo",
+      "One day late."
+     ],
+     [
+      "Rin",
+      "Twelve years and a day, ma'am. I'm sorry. My family doesn't usually take this long."
+     ],
+     [
+      "Kagami Enjo",
+      "...Thank you for the delivery. I would like to read it again. Sitting down, this time."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "plaza",
+    "objective": "Go back to the plaza with Rin",
+    "lines": [
+     [
+      "Rin",
+      "I thought delivering it would feel like winning. It feels like when you put down something heavy and your arm stays up by itself."
+     ],
+     [
+      "Rin",
+      "A rota. That was all it took. Seven names on a piece of paper."
+     ]
+    ],
+    "choice": {
+     "speaker": "Rin",
+     "prompt": "If you had to write one for us, who would go on Mondays?",
+     "options": [
+      {
+       "say": "Me. You get Tuesdays.",
+       "lines": [
+        [
+         "Rin",
+         "Deal. Tobi gets the days with cake."
+        ]
+       ]
+      },
+      {
+       "say": "Tobi. He's up early anyway.",
+       "lines": [
+        [
+         "Rin",
+         "He is up early because he hasn't gone to bed. But yes."
+        ]
+       ]
+      },
+      {
+       "say": "The whole neighborhood.",
+       "lines": [
+        [
+         "Rin",
+         "That is a very long piece of paper. I like it."
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "reward": {
+   "ryo": 1100,
+   "xp": 540,
+   "parts": [
+    "kitsune_torso"
+   ]
+  },
+  "requires": [
+   "semifinal"
+  ]
+ },
+ {
+  "id": "one_rota",
+  "name": "A Turn Each",
+  "main": false,
+  "desc": "Kagami is giving back what Perpetua took. It is a long list.",
+  "page": "New notebook, first page. Kagami asked me whether a thing you broke on purpose can be mended by accident. I said no: by habit.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "pier",
+    "objective": "Kagami is opening crates at Pier 7",
+    "lines": [
+     [
+      "Kagami Enjo",
+      "Three hundred and twelve hearts. Each one had a street and a door number. I had very good records."
+     ],
+     [
+      "Kagami Enjo",
+      "I could send them all tomorrow with a truck. I have decided to carry them."
+     ],
+     [
+      "{name}",
+      "All three hundred and twelve?"
+     ],
+     [
+      "Kagami Enjo",
+      "One at a time, to hear what they call me at each door. ...Would you take the first? That family shouldn't have to open to me."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "pier",
+    "point": "ramen",
+    "seconds": 52,
+    "pickup": "Take the first heart from Kagami",
+    "objective": "Take the heart home to Ramen Hamada while it is awake",
+    "hurry": [
+     [
+      "Kagami Enjo",
+      "I have wound it once. It will be awake for a minute, no more. It should wake up in its own kitchen."
+     ]
+    ],
+    "lines": [
+     [
+      "Mrs. Hamada",
+      "That's the old radio's heart! I thought I had thrown it away with the radio."
+     ],
+     [
+      "Mrs. Hamada",
+      "Who sent it?"
+     ],
+     [
+      "{name}",
+      "Someone who is outside and doesn't dare to come in."
+     ],
+     [
+      "Mrs. Hamada",
+      "Is she thin? She sounds thin. Tell her there's broth."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "ramen",
+    "objective": "Sit down with Kagami at Ramen Hamada",
+    "lines": [
+     [
+      "Tobi",
+      "Miss Enjo is on her third bowl. Mom says you can't forgive anybody on an empty stomach, so she's making sure."
+     ],
+     [
+      "Kagami Enjo",
+      "Three hundred and eleven to go."
+     ],
+     [
+      "Tobi",
+      "Three hundred and ten. I took one to the florist on my way back."
+     ],
+     [
+      "Kagami Enjo",
+      "I didn't ask you to."
+     ],
+     [
+      "Tobi",
+      "I know. It's Tuesday. It was my turn."
+     ],
+     [
+      "",
+      "Kagami looks at her hands for a while. Then she holds out her bowl."
+     ]
+    ],
+    "choice": {
+     "speaker": "Kagami Enjo",
+     "prompt": "There is one heart left over. It never had a door number. It was the first one I sold. Will you wind it?",
+     "options": [
+      {
+       "say": "Yes. On Mondays.",
+       "lines": [
+        [
+         "Kagami Enjo",
+         "Mondays. I'll write it down."
+        ]
+       ]
+      },
+      {
+       "say": "If you teach me its moves.",
+       "lines": [
+        [
+         "Kagami Enjo",
+         "It hides. Then it doesn't. That is all it knows, and it is a great deal."
+        ]
+       ]
+      },
+      {
+       "say": "Only if you come and visit it.",
+       "lines": [
+        [
+         "Kagami Enjo",
+         "...I would have to be invited. ...Oh. That was the invitation."
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "reward": {
+   "ryo": 2000,
+   "xp": 750,
+   "kokoros": [
+    "shadow"
+   ]
+  },
+  "requires": [
+   "final"
+  ]
+ },
+ {
+  "id": "someone_else",
+  "name": "Someone Else in the Clock",
+  "main": false,
+  "desc": "Aya was not alone in the lighthouse.",
+  "page": "I asked it how long it had been there. It said: \"since good morning\". I am keeping that as a unit of time.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "workshop",
+    "objective": "Ask Aya who else was in the clock",
+    "lines": [
+     [
+      "Aya",
+      "The first night, somewhere past four thousand turns, somebody started counting with me."
+     ],
+     [
+      "{name}",
+      "The Great Clock?"
+     ],
+     [
+      "Aya",
+      "No. The clock sings. This one said \"good morning\". At any hour. It was wrong most of the day and I have never been so grateful to anyone."
+     ],
+     [
+      "Grandma Hisa",
+      "...Behind the twelfth wheel? Small, warm, terribly polite?"
+     ],
+     [
+      "Aya",
+      "You knew?"
+     ],
+     [
+      "Grandma Hisa",
+      "My grandmother told me that story so I would fall asleep. I thought it was a story."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "lighthouse",
+    "objective": "Look behind the twelfth wheel",
+    "lines": [
+     [
+      "",
+      "Behind the twelfth wheel there is a hollow the size of a teapot. Something inside it glows like a kitchen window at breakfast time."
+     ],
+     [
+      "Dawn",
+      "Good morning."
+     ],
+     [
+      "Dawn",
+      "Is everybody up? There was so much winding to do, and only me to start it."
+     ],
+     [
+      "",
+      "There is a label, in handwriting older than the lighthouse: \"Dawn. The first one. Do not let it work alone. — Amane\"."
+     ]
+    ],
+    "choice": {
+     "speaker": "Dawn",
+     "prompt": "Is it still only me?",
+     "options": [
+      {
+       "say": "No. There's a whole line now.",
+       "lines": [
+        [
+         "Dawn",
+         "A line! Then I can be second. I have always wanted to be second."
+        ]
+       ]
+      },
+      {
+       "say": "It was never only you.",
+       "lines": [
+        [
+         "Dawn",
+         "Nobody told me. Thank you for telling me."
+        ]
+       ]
+      },
+      {
+       "say": "Come and see.",
+       "lines": [
+        [
+         "Dawn",
+         "Will there be windows? I would like there to be windows."
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "kind": "battle",
+    "point": "workshop",
+    "rival": "hisa_true",
+    "min_level": 17,
+    "objective": "Show Grandma Hisa that Dawn will be in good hands",
+    "challenge": {
+     "kind": "intact"
+    },
+    "lines": [
+     [
+      "Grandma Hisa",
+      "Before that heart goes into any karakuri I want to see your hands. All three: the right one, the left one and the patient one."
+     ],
+     [
+      "{name}",
+      "You taught me with your eyes half closed."
+     ],
+     [
+      "Grandma Hisa",
+      "I taught your mother with them shut. Today I'm putting my glasses on."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "workshop",
+    "objective": "Wind Dawn for the first time",
+    "lines": [
+     [
+      "",
+      "One turn. Two. On the third, every kokoro in the workshop says good morning at once."
+     ],
+     [
+      "Grandma Hisa",
+      "There. It likes you. Amane built a karakuri for that heart, you know. The first of them all. White and gold: they called it Zenith."
+     ],
+     [
+      "Aya",
+      "What happened to it?"
+     ],
+     [
+      "Grandma Hisa",
+      "She took it apart and gave a piece to every trade, so nobody would have it all. Start with Rin: her family carries one and doesn't know."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 2000,
+   "xp": 900,
+   "kokoros": [
+    "dawn"
+   ]
+  },
+  "requires": [
+   "final"
+  ]
+ },
+ {
+  "id": "longest_day",
+  "name": "The Longest Day",
+  "main": false,
+  "desc": "Rin's family has been carrying a piece of Zenith for a hundred years.",
+  "page": "Amane never signed her work. She left it with people and waited to see whether they took care of it. A hundred years later, that is still the signature.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "plaza",
+    "objective": "Ask Rin about her grandfather's bag",
+    "lines": [
+     [
+      "Rin",
+      "It weighs four kilos empty. I always thought it was good leather. It has a false bottom!"
+     ],
+     [
+      "Rin",
+      "And a note: \"For whoever walks the whole route in one go. A.\" Grandpa never managed it. Too many people offered him tea."
+     ],
+     [
+      "Rin",
+      "Up to the shrine, then all the way down to the lighthouse. No tea."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "plaza",
+    "point": "shrine",
+    "seconds": 58,
+    "pickup": "Take the bag from Rin",
+    "objective": "Carry the bag up to the shrine",
+    "hurry": [
+     [
+      "Rin",
+      "First leg! The stairs are the bad part. The stairs are always the bad part."
+     ]
+    ],
+    "lines": [
+     [
+      "Sister Seiran",
+      "The bag again. The last one who came up with it was your friend's grandfather. He stayed for tea."
+     ],
+     [
+      "Sister Seiran",
+      "I have made tea."
+     ],
+     [
+      "{name}",
+      "I can't."
+     ],
+     [
+      "Sister Seiran",
+      "Good. That was the test."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "shrine",
+    "point": "lighthouse",
+    "seconds": 92,
+    "pickup": "Pick the bag up again at the shrine",
+    "objective": "Carry the bag down to the lighthouse",
+    "hurry": [
+     [
+      "Sister Seiran",
+      "Down is harder than up. Going up, everyone knows where they are looking."
+     ]
+    ],
+    "lines": [
+     [
+      "",
+      "At the lighthouse door the false bottom opens by itself, with a sigh, like someone taking their shoes off."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "plaza",
+    "rival": "rin_true",
+    "min_level": 18,
+    "objective": "Rin wants a duel of her own",
+    "challenge": {
+     "kind": "turns",
+     "value": 9
+    },
+    "lines": [
+     [
+      "Rin",
+      "You did it! A hundred years! ...Before I hand them over, there's something that isn't in the note."
+     ],
+     [
+      "Rin",
+      "I have stood next to you in every fight. I have never once seen you from the front."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "plaza",
+    "objective": "Collect the legs from Rin",
+    "lines": [
+     [
+      "Rin",
+      "I lost and I can't stop grinning. Is that normal? Don't answer."
+     ],
+     [
+      "",
+      "Two white legs with gold at the joints. After a hundred years, there isn't a scratch on the soles."
+     ],
+     [
+      "Rin",
+      "They were made for going from door to door. Don't you dare use them just to stand there looking good."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 1500,
+   "xp": 850,
+   "parts": [
+    "zenith_legs"
+   ]
+  },
+  "requires": [
+   "someone_else"
+  ]
+ },
+ {
+  "id": "hour_hand",
+  "name": "The Hour Hand",
+  "main": false,
+  "desc": "Master Dorobo stole one thing to keep it safe.",
+  "page": "Dorobo came to dinner. He counted the spoons, put them back and told us how many there were. I think that was a present.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "cable_car",
+    "objective": "Dorobo knows something about a white arm",
+    "lines": [
+     [
+      "Master Dorobo",
+      "The left arm: a forearm with the hour hand of the first town clock. It cut the ribbon the day the city opened. And, now and then, an apple."
+     ],
+     [
+      "Master Dorobo",
+      "I stole it at nineteen, an hour before a collector did. It is the only thing I ever stole to keep it safe."
+     ],
+     [
+      "{name}",
+      "It isn't on your list."
+     ],
+     [
+      "Master Dorobo",
+      "It's on the back."
+     ]
+    ],
+    "choice": {
+     "speaker": "Master Dorobo",
+     "prompt": "What would you do with a thing too good to own?",
+     "options": [
+      {
+       "say": "Lend it.",
+       "lines": [
+        [
+         "Master Dorobo",
+         "Ha. I had to turn sixty to think of that."
+        ]
+       ]
+      },
+      {
+       "say": "Use it, so it doesn't rust.",
+       "lines": [
+        [
+         "Master Dorobo",
+         "That is exactly what it would say, if it said things."
+        ]
+       ]
+      },
+      {
+       "say": "Leave it where everyone can see it.",
+       "lines": [
+        [
+         "Master Dorobo",
+         "My thoughts precisely. Which is why nobody has seen it in twenty years. Ask Sabu about his sign."
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "kind": "talk",
+    "point": "tinker",
+    "objective": "Look at the sign at Second Wind Spares",
+    "lines": [
+     [
+      "Sabu the Tinker",
+      "The pointer on my sign? It has said \"open\" for twenty years. A gentleman pays me a coin a month never to look at it closely."
+     ],
+     [
+      "Sabu the Tinker",
+      "I looked the first day, of course. I'm a tinker. But a coin is a coin, and it was in better hands here than in a glass case."
+     ]
+    ]
+   },
+   {
+    "kind": "deliver",
+    "from": "tinker",
+    "point": "cable_car",
+    "seconds": 74,
+    "pickup": "Take the pointer down from Sabu's sign",
+    "objective": "Take the hour hand to Dorobo before anyone recognizes it",
+    "hurry": [
+     [
+      "Sabu the Tinker",
+      "Wrapped in newspaper, like a fish. If anybody asks, it's a fish."
+     ]
+    ],
+    "lines": [
+     [
+      "Master Dorobo",
+      "Is that a fish?"
+     ],
+     [
+      "{name}",
+      "It's a fish."
+     ],
+     [
+      "Master Dorobo",
+      "You are wasted on honest work."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "cable_car",
+    "rival": "dorobo_true",
+    "min_level": 19,
+    "objective": "Win the hour hand from Dorobo, fair and square",
+    "challenge": {
+     "kind": "breaks",
+     "value": 3
+    },
+    "lines": [
+     [
+      "Master Dorobo",
+      "One last trick. If I win, you never saw it. If you win, I can finally stop looking over my shoulder."
+     ],
+     [
+      "Master Dorobo",
+      "I should warn you: I have never wanted to lose before. I'm not sure how it's done."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "cable_car",
+    "objective": "See Dorobo cross it off",
+    "lines": [
+     [
+      "",
+      "The hand fits onto the forearm with a click and points, for a moment, straight at him."
+     ],
+     [
+      "Master Dorobo",
+      "Forty years. Look: my hand is steady. This one I'm crossing off myself."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 1600,
+   "xp": 900,
+   "parts": [
+    "zenith_arm_l"
+   ]
+  },
+  "requires": [
+   "longest_day"
+  ]
+ },
+ {
+  "id": "first_light",
+  "name": "First Light",
+  "main": false,
+  "desc": "The bell at the shrine has no clapper. Nobody asks what it is struck with.",
+  "page": "I went up to hear the new ringer. It strikes a hair late, every time. Seiran says it isn't late: it is making sure everyone is awake.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "shrine",
+    "objective": "Ask Seiran what she strikes the bell with",
+    "lines": [
+     [
+      "Sister Seiran",
+      "With an arm. White, with gold at the wrist. It has rung in every New Year since there have been New Years here. It is very good at it."
+     ],
+     [
+      "Sister Seiran",
+      "I knew somebody would come for it. But I won't leave the bell without a voice. We have had enough of that in this city."
+     ],
+     [
+      "Sister Seiran",
+      "Bring me someone who wants to ring it."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "clinic",
+    "objective": "Ask Doctor Mori about the Silents",
+    "lines": [
+     [
+      "Doctor Mori",
+      "They're all awake, and they don't know what to do with their hands. This one goes to the window every time the Great Clock strikes."
+     ],
+     [
+      "{name}",
+      "Would you like to ring a bell?"
+     ],
+     [
+      "Silent",
+      "...Tock."
+     ],
+     [
+      "Doctor Mori",
+      "\"Tock\"! That's new. That is practically a speech."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "shrine",
+    "rival": "seiran_true",
+    "min_level": 20,
+    "objective": "Give the arm one good duel before it leaves the shrine",
+    "challenge": {
+     "kind": "intact"
+    },
+    "lines": [
+     [
+      "Sister Seiran",
+      "It has rung two hundred New Years without complaining. It has earned one good duel."
+     ],
+     [
+      "Sister Seiran",
+      "In the Cup I let the other side breathe. Today the mountain is watching, and it is wide awake."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "shrine",
+    "objective": "Listen to the bell",
+    "lines": [
+     [
+      "",
+      "The Silent raises its hand, waits for the quiet between two chimes, and strikes. The whole hill answers."
+     ],
+     [
+      "Sister Seiran",
+      "It listens first. Good. That is all there is to teach."
+     ],
+     [
+      "Sister Seiran",
+      "Take the arm. Point it at the sunrise now and then. It gets homesick."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 1700,
+   "xp": 950,
+   "parts": [
+    "zenith_arm_r"
+   ]
+  },
+  "requires": [
+   "hour_hand"
+  ]
+ },
+ {
+  "id": "keyhole",
+  "name": "Behind the Last Crate",
+  "main": false,
+  "desc": "Kagami has the chassis every Silent was copied from.",
+  "page": "Kagami asked me to check her drawings of the new hearts. There is a keyhole on every one. She had drawn it so big I thought it was a window.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "pier",
+    "objective": "Kagami is waiting at Pier 7",
+    "lines": [
+     [
+      "Kagami Enjo",
+      "I know what you are putting together. The chassis is mine. It was the first thing I bought with my own money."
+     ],
+     [
+      "Kagami Enjo",
+      "Every Silent is a copy of it. A bad one. I could never work out why the original had a keyhole on the outside."
+     ],
+     [
+      "{name}",
+      "So that somebody else has to turn it."
+     ],
+     [
+      "Kagami Enjo",
+      "Yes. That took me eleven years and a final."
+     ],
+     [
+      "Kagami Enjo",
+      "It is in the vault, behind the last crate. The night shift still guards it. I told them to stop. Nobody ever taught them that word."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "pier",
+    "rival": "last_shift",
+    "min_level": 20,
+    "objective": "Relieve the night shift with Rin and Tobi",
+    "challenge": {
+     "kind": "team"
+    },
+    "lines": [
+     [
+      "Tobi",
+      "Three of them, three of us. I've missed this."
+     ],
+     [
+      "Rin",
+      "You have MISSED this?"
+     ],
+     [
+      "Kagami Enjo",
+      "Be firm with them. And then, please, be kind."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "pier",
+    "objective": "Open the vault",
+    "lines": [
+     [
+      "",
+      "The three Silents lower their arms. Kagami winds them one by one, by hand, and says good night to each."
+     ],
+     [
+      "Kagami Enjo",
+      "The shift is over. You all did very well."
+     ],
+     [
+      "",
+      "Behind the last crate stands a white chassis. In the middle of its chest, ringed in gold, there is a keyhole."
+     ],
+     [
+      "Kagami Enjo",
+      "Ren would have laughed. It was here all along, and it had a place for a key."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 2000,
+   "xp": 1000,
+   "parts": [
+    "zenith_torso"
+   ]
+  },
+  "requires": [
+   "first_light"
+  ]
+ },
+ {
+  "id": "noon",
+  "name": "Noon in Shiokaze",
+  "main": false,
+  "desc": "Legs, arms and a chassis. Zenith is still missing its head.",
+  "page": "Volume one ends here: there is no room left, not even in the margins. The next notebook is yours. It already has a tea stain. I thought it would help.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "workshop",
+    "objective": "Look for the head in Amane's notes",
+    "lines": [
+     [
+      "Aya",
+      "Amane's last line: \"The head I leave to whoever earns it that year.\" That year? Which year?"
+     ],
+     [
+      "Grandma Hisa",
+      "Every year, I should think."
+     ],
+     [
+      "{name}",
+      "The Cup."
+     ],
+     [
+      "Aya",
+      "The Cup! It has been on that shelf since the final. With umbrellas in it."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "stadium",
+    "objective": "Ask Announcer Banzo about the Cup",
+    "lines": [
+     [
+      "Announcer Banzo",
+      "You want to turn the High Tide Cup upside down and put it on a robot."
+     ],
+     [
+      "Announcer Banzo",
+      "Ladies and gentlemen... No. Give me a moment. It's beautiful."
+     ],
+     [
+      "Announcer Banzo",
+      "The rules! The Cup only leaves for good if its champion defends it. And there is a challenger. She filled in the form herself. In pen."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "stadium",
+    "rival": "kagami_true",
+    "min_level": 21,
+    "objective": "Defend the Cup against Kagami",
+    "challenge": {
+     "kind": "breaks",
+     "value": 3
+    },
+    "lines": [
+     [
+      "Kagami Enjo",
+      "No Silents. No vein, no crates. I wound this one this morning, and my hands only shook at the beginning."
+     ],
+     [
+      "Kagami Enjo",
+      "I have never played one of these just to play. Is there anything I should know?"
+     ],
+     [
+      "{name}",
+      "Let it breathe."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "stadium",
+    "objective": "Put the last piece in its place",
+    "lines": [
+     [
+      "",
+      "Upside down, the Cup is a crown of rays. It settles on the neck with the sound of a clock making up its mind."
+     ],
+     [
+      "Grandma Hisa",
+      "Amane didn't take it apart because it was dangerous. It wound everything by itself, and people had stopped getting up."
+     ],
+     [
+      "Kagami Enjo",
+      "Then what is it for, now that everyone is up?"
+     ],
+     [
+      "{name}",
+      "Same as the rest of us. It gets a turn."
+     ],
+     [
+      "Tobi",
+      "Sunday is taken. Would it like Saturdays?",
+      "last_stop"
+     ],
+     [
+      "",
+      "Zenith raises its head. For a moment, nothing in Shiokaze casts a shadow."
+     ],
+     [
+      "Announcer Banzo",
+      "Ladies and gentlemen... good morning."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 5000,
+   "xp": 1200,
+   "parts": [
+    "zenith_head"
+   ]
+  },
+  "requires": [
+   "keyhole"
   ]
  }
 ]

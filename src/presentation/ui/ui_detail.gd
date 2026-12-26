@@ -3,9 +3,9 @@ extends PanelContainer
 ## Right-hand panel describing the focused item, with deltas against what is in use.
 
 const KINDS := {"attack": "Damage", "guard": "Protection", "focus": "Aim", "repair": "Repairs", "drain": "Drained"}
-const MODS := {"power": "Power", "armor": "Armor", "speed": "Speed", "accuracy": "Accuracy"}
+const MODS := {"power": "Power", "armor": "Armor", "speed": "Speed", "accuracy": "Accuracy", "evasion": "Evasion", "winding": "Winding"}
 
-const TOPS := {"Armor": 200.0, "Speed": 20.0, "Evasion": 25.0, "Accuracy": 100.0, "Winding": 6.0} ## full bar
+const TOPS := {"Armor": 260.0, "Speed": 20.0, "Evasion": 25.0, "Accuracy": 100.0, "Winding": 6.0} ## full bar
 
 var _column: BoxContainer
 var _footer: BoxContainer ## stays in view when the rest scrolls
@@ -131,13 +131,7 @@ func show_kokoro(session: GameSession, item: Dictionary, call := "", footer := "
 	_heading(UiTheme.t("%s kokoro") % UiTheme.t(data.name), UiTheme.t("Temper: %s") % UiTheme.t(data.temper).to_lower(), "", Color(data.color), "kokoro", UiShot.kokoro(item.id, Color(data.color)))
 	_column.add_child(UiTheme.paragraph("«%s»" % UiTheme.t(data.desc), 19, UiTheme.SOFT))
 	_column.add_child(UiTheme.rule())
-	var grid := _grid()
-	for mod in data.mods:
-		var amount: float = data.mods[mod]
-		grid.add_child(_wide(UiTheme.label(MODS.get(mod, mod), 20)))
-		grid.add_child(UiTheme.label("%+d %%" % roundi(amount * 100.0), 21, UiTheme.GOOD if amount > 0 else UiTheme.DANGER, "heading"))
-		grid.add_child(Control.new())
-		grid.add_child(Control.new())
+	_mods(data.mods)
 	_level(item, "kokoro")
 	_column.add_child(UiTheme.rule())
 	for skill in data.skills:
@@ -152,16 +146,59 @@ func show_kokoro(session: GameSession, item: Dictionary, call := "", footer := "
 	_call(call, footer, can)
 
 
+## A gadget and what it changes. used is the one carried now, {} to hide the comparison.
+func show_gadget(data: Dictionary, used: Dictionary, call := "", footer := "", can := true) -> void:
+	clear()
+	_heading(data.name, "Gadget", "", gadget_tint(data), data.id)
+	_column.add_child(UiTheme.paragraph("«%s»" % UiTheme.t(data.desc), 19, UiTheme.SOFT))
+	_column.add_child(UiTheme.rule())
+	_mods(data.mods)
+	if not used.is_empty() and used.id != data.id:
+		_column.add_child(UiTheme.rule())
+		_column.add_child(UiTheme.label(UiTheme.t("Instead of: %s") % UiTheme.t(used.name), 19, UiTheme.SOFT, "bold"))
+		_mods(used.mods)
+	_column.add_child(UiTheme.rule())
+	_column.add_child(UiTheme.paragraph("A karakuri carries one gadget at a time. It never breaks.", 18, UiTheme.SOFT))
+	_spacer()
+	_call(call, footer, can)
+
+
+## Amber for the ones no shop sells.
+static func gadget_tint(data: Dictionary) -> Color:
+	return UiTheme.CYAN if data.price > 0 else UiTheme.AMBER
+
+
+## "Power +8 %, Speed +4 %"
+static func mods_text(mods: Dictionary) -> String:
+	return ", ".join(mods.keys().map(func(mod: String) -> String: return "%s %s" % [UiTheme.t(MODS.get(mod, mod)), mod_amount(mod, mods[mod])]))
+
+
+## Most mods are shares; evasion adds points of chance and winding adds turns of the key.
+static func mod_amount(mod: String, amount: float) -> String:
+	match mod:
+		"winding":
+			return "%+d" % roundi(amount)
+		"evasion":
+			return "%+d %%" % roundi(amount)
+	return "%+d %%" % roundi(amount * 100.0)
+
+
+func _mods(mods: Dictionary) -> void:
+	for mod: String in mods:
+		var row := UiTheme.box(false, 10)
+		row.add_child(_wide(UiTheme.label(MODS.get(mod, mod), 20)))
+		row.add_child(UiTheme.label(mod_amount(mod, mods[mod]), 21, UiTheme.GOOD if mods[mod] > 0 else UiTheme.DANGER, "heading"))
+		_column.add_child(row)
+
+
 func show_clothes(item: Dictionary, look: Dictionary, owned: bool, call := "", footer := "", can := true) -> void:
 	clear()
-	_heading(item.name, {"top": "Top", "hat": "Hat", "accessory": "Accessory", "top_color": "Dye for your top"}[item.slot], "",
-		Color(item.value) if item.slot == "top_color" else UiTheme.CYAN, item.slot)
+	_heading(item.name, {"top": "Top", "hat": "Hat", "accessory": "Accessory", "top_color": "Dye for your top", "bottom_color": "Dye for your trousers", "shoes_color": "Dye for your sneakers"}[item.slot], "",
+		Color(item.value) if item.slot.ends_with("_color") else UiTheme.CYAN, "top_color" if item.slot.ends_with("_color") else item.slot)
 	if item.value != "none":
 		_column.add_child(_picture(UiShot.garment(item, look), 200))
 	_column.add_child(UiTheme.rule())
 	_column.add_child(UiTheme.paragraph("You're trying it on in the mirror. It's already yours." if owned else "You're trying it on in the mirror. It isn't yours yet.", 20, UiTheme.SOFT))
-	if item.level > 1 and not owned:
-		_column.add_child(UiTheme.label(UiTheme.t("From artisan level %d") % item.level, 20, UiTheme.TEXT if can else UiTheme.DANGER, "bold"))
 	_spacer()
 	_call(call, footer, can)
 

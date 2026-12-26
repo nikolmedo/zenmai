@@ -27,6 +27,8 @@ static func build(family: String, k: ArmorKit, e: ArmorKit, paint: Array) -> voi
 			_dynamo(k, e, paint)
 		"silent":
 			_silente(k, e, paint)
+		"zenith":
+			_zenith(k, e, paint)
 
 
 ## Outline drawn in side view: x points forward, y up. `splay` opens the rear outwards.
@@ -178,3 +180,54 @@ static func _silente(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 		k.armor(Vector3(s * 0.092, 0.12, 0.02), Vector3(0.018, 0.1, 0.12), c[1], {"ch": 0.005, "cap": 0.03, "base": 0.03})
 	# The same blank plate again behind: from the back it still has no face.
 	k.armor(Vector3(0, 0.13, 0.116), Vector3(0.12, 0.13, 0.03), c[1], {"ch": 0.03, "cap": 0.03, "base": 0.03, "tier": false})
+
+
+## Rays of a dial between two hours counted from noon, straight and pointed. Drawn facing -Z.
+static func rays(k: ArmorKit, xf: Transform3D, hours: Array, near: float, far: float, width: float, thick: float, paint: Color) -> void:
+	for hour: float in hours:
+		k.slab([Vector2(-width, near), Vector2(width, near), Vector2(width * 0.16, far), Vector2(-width * 0.16, far)],
+				thick, paint, xf * Transform3D(Basis(Vector3.BACK, -TAU * hour / 12.0), Vector3.ZERO), 0.003)
+
+
+## Flat ring sector of a dial between two hours, drawn facing -Z.
+static func band(k: ArmorKit, xf: Transform3D, from: float, to: float, inner: float, outer: float, thick: float, paint: Color, steps := 10) -> void:
+	if k.plain:
+		steps = mini(steps, 5)
+	var line := PackedVector2Array()
+	var back := PackedVector2Array()
+	for i in steps + 1:
+		var a := TAU * lerpf(from, to, float(i) / steps) / 12.0
+		line.append(Vector2(sin(a), cos(a)) * outer)
+		back.append(Vector2(sin(a), cos(a)) * inner)
+	back.reverse()
+	line.append_array(back)
+	k.slab(line, thick, paint, xf, 0.004)
+
+
+static func _zenith(k: ArmorKit, e: ArmorKit, c: Array) -> void:
+	k.rbox(Vector3(0, 0.142, 0.02), Vector3(0.178, 0.19, 0.208), 0.064, c[0], Vector3(-3, 0, 0), Vector2(0.86, 0.88))
+	var nape := k.armor(Vector3(0, 0.106, 0.116), Vector3(0.116, 0.1, 0.034), c[1], {"ch": 0.014, "base": 0.03, "cap": 0.02})
+	k.vent(nape.back, Vector2(0, 0.004), Vector2(0.06, 0.04), 3)
+	# A calm face: smoked glass, two level eyes and a pale chin.
+	k.rbox(Vector3(0, 0.128, -0.076), Vector3(0.162, 0.074, 0.072), 0.028, DARK)
+	for s: float in [-1.0, 1.0]:
+		var eye := Transform3D(Basis.from_euler(Vector3(0, s * 0.28, 0)) * Basis.from_scale(Vector3(s, 1, 1)), Vector3(s * 0.04, 0.128, -0.108))
+		e.slab([Vector2(-0.026, -0.008), Vector2(0.03, -0.011), Vector2(0.038, 0.004), Vector2(0.028, 0.013), Vector2(-0.022, 0.007)], 0.016, Color.WHITE, eye, 0.002)
+	var prow: PackedVector2Array = [Vector2(-0.058, 0.03), Vector2(-0.05, -0.018), Vector2(-0.018, -0.042), Vector2(0.018, -0.042), Vector2(0.05, -0.018), Vector2(0.058, 0.03)]
+	k.loft(prow, [[0.02, 0.5, 0.6, 0, 0.006], [0.05, 0.94, 1.0, 0, 0], [0.098, 1.1, 0.98, 0, 0]], c[0], MeshKit.at(Vector3(0, 0, -0.078)), 0.005)
+	k.armor(Vector3(0, 0.034, -0.108), Vector3(0.03, 0.036, 0.03), c[1], {"ch": 0.008, "top": Vector2(1.3, 1.0)})
+	# Gold circlet with the noon mark lit on the brow.
+	k.armor(Vector3(0, 0.178, -0.082), Vector3(0.176, 0.026, 0.08), c[1], {"ch": 0.044, "top": Vector2(0.94, 0.88), "deg": Vector3(-7, 0, 0)})
+	var gem: PackedVector2Array = [Vector2(0, -0.024), Vector2(0.013, 0.0), Vector2(0, 0.034), Vector2(-0.013, 0.0)]
+	k.slab([Vector2(0, -0.034), Vector2(0.021, 0.0), Vector2(0, 0.048), Vector2(-0.021, 0.0)], 0.02, c[2], MeshKit.at(Vector3(0, 0.184, -0.114), Vector3(-14, 0, 0)), 0.003)
+	e.slab(gem, 0.03, Color.WHITE, MeshKit.at(Vector3(0, 0.184, -0.114), Vector3(-14, 0, 0)), 0.003)
+	for s: float in [-1.0, 1.0]:
+		var cheek := k.armor(Vector3(s * 0.091, 0.112, 0.012), Vector3(0.024, 0.1, 0.1), c[0], {"ch": 0.006, "cap": 0.02, "base": 0.03, "deg": Vector3(0, s * -5, 0)})
+		k.bolts(cheek["right" if s > 0 else "left"], [Vector2(0, 0.0)], 0.014, c[1])
+	# A sun coming up behind the brow: five broad plates, the tallest at noon.
+	var crest := MeshKit.at(Vector3(0, 0.142, -0.012), Vector3(-16, 0, 0))
+	for i in 5:
+		var hour := (i - 2) * 0.86
+		var reach: float = [0.122, 0.142, 0.166, 0.142, 0.122][i]
+		band(k, crest, hour - 0.4, hour + 0.4, 0.05, reach, 0.026 if i % 2 == 0 else 0.018, c[1] if i % 2 == 0 else c[0], 2)
+	band(k, crest, -2.7, 2.7, 0.086, 0.108, 0.036, c[1])

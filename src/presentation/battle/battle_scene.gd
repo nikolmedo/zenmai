@@ -3,13 +3,14 @@ extends Node3D
 ## Plays a duel: asks for choices, plays back the events of the domain and hands the result to the session.
 
 signal finished(report: Dictionary)
-signal moment(id: String) ## hooks for tools and tests: intro, command, parts, impact, break, fall, support, victory, defeat
+signal moment(id: String) ## hooks for tools and tests: intro, command, parts, change, impact, break, fall, support, victory, defeat
 signal _ticked
 
 const HUMAN := "res://src/presentation/actors/human_model.gd"
 const FAST := 2.6
 const RIVAL_SKILL := 0.55
 const ALLY_SKILL := 0.75
+const ELBOW := 0.9 ## metres around the line of sight of a close-up that nobody else may stand in
 const BREAK_WORDS := {"head": "Head broken!", "arm_r": "Arm broken!", "arm_l": "Arm broken!", "legs": "Legs broken!", "torso": "Torso broken!"}
 
 var battle: Battle
@@ -26,6 +27,8 @@ var _rival_id := ""
 var _rival := {}
 var _people: Array[Node3D] = []
 var _shades := MultiMesh.new() ## contact shade under every body, fighters first
+var _rings: Array[TeamRing] = [] ## one per battler, in the colour of its team
+var _playing: Array[Battler] = [] ## who acts and who receives it, while an action is on stage
 var _rng := RandomNumberGenerator.new()
 var _clock := 0.0
 var _freeze := 0.0
@@ -45,7 +48,10 @@ func begin(rival_id: String, prepared: Battle, seed := 1) -> void:
 	Audio.music(_theme())
 	await _intro()
 	while not battle.is_over():
-		await _turn(battle.next_actor())
+		if battle.by_rounds:
+			await _round()
+		else:
+			await _turn(battle.next_actor())
 	await _outro()
 	if not _closed:
 		_closed = true
@@ -53,9 +59,10 @@ func begin(rival_id: String, prepared: Battle, seed := 1) -> void:
 
 
 func _theme() -> String:
-	if _rival_id in ["cup_5", "aya"]:
+	if _rival_id in ["cup_5", "aya", "kagami_true"]:
 		return "final"
-	return "boss" if _rival_id in ["cup_4", "lighthouse", "silents_shrine", "collector", "recruiters", "ume_true", "cup_encore"] else "battle"
+	return "boss" if _rival_id in ["cup_4", "lighthouse", "silents_shrine", "collector", "recruiters", "ume_true", "cup_encore",
+			"hisa_true", "rin_true", "dorobo_true", "seiran_true", "last_shift"] else "battle"
 
 
 # --- Stage ---
@@ -77,6 +84,8 @@ func build_stage(rival_id: String) -> void:
 			var battler := Battler.make(members[i], Vector3(x * side, 0, side * 1.75 + absf(x) * -0.3), Vector3(0, 0, -side))
 			add_child(battler)
 			battlers.append(battler)
+			_rings.append(TeamRing.make(team))
+			add_child(_rings[-1])
 	_add_person(Game.session.state.look, Vector3(-2.3, 0, 4.3), Vector3.FORWARD)
 	_add_person(_rival.look, Vector3(1.5, 0, -4.4), Vector3.BACK)
 	if _rival.team:
@@ -141,6 +150,12 @@ func _place_shades() -> void:
 		var body: Node3D = battlers[i] if fighter else _people[i - battlers.size()]
 		var at := Vector3(body.position.x, 0.012, body.position.z)
 		_shades.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (0.62 if fighter else 0.5)), at))
+	for i in _rings.size():
+		var fallen := battlers[i].fallen
+		var strength := 0.3 if fallen else 1.0
+		if battlers[i] in _playing and not fallen:
+			strength = 1.6 + 0.4 * sin(_clock * 9.0)
+		_rings[i].follow(battlers[i], strength)
 
 
 # --- Time ---
@@ -221,11 +236,70 @@ func _intro() -> void:
 	ui.show_hud(true)
 
 
-func _turn(actor: Fighter) -> void:
+func _sync() -> void:
 	for battler in battlers:
 		battler.sync()
 		ui.refresh(battler)
 		fx.set_dome(battler, battler.fighter.alive() and "guard" in battler.marks)
+
+
+## A round of a team duel: every order first, then the blows one by one.
+func _round() -> void:
+	var turns := battle.begin_round()
+	_sync()
+	for battler in battlers:
+		battler.play("idle")
+	ui.open_round(turns)
+	ui.stamp(I18n.text("ROUND %d") % battle.round_number)
+	Audio.play("move")
+	camera.frame(Vector3(3.6, 3.3, 5.6), Vector3(0, 0.35, -0.3), 50, battle.round_number > 1)
+	await _wait(0.8)
+	ui.drop_banner()
+	# Friends say what they will do, for the player to plan with it. The rivals decide last and keep it to themselves.
+	for turn in turns:
+		if turn.actor.team == 0 and (turn.actor.id != 0 or autopilot):
+			battle.give(turn, BattleAI.order(battle, turn, _rng, ALLY_SKILL))
+			ui.note_order(turn, battle)
+	for turn in turns:
+		if turn.actor.id == 0 and not autopilot:
+			_frame_command(battlers[0])
+			await _wait(0.2)
+			moment.emit("command")
+			var choice := await ui.choose(battle, turn.actor, _foes_of(turn.actor), _rival.street, turn.extra)
+			if choice.has("surrender"):
+				await _give_up(battlers[0])
+				return
+			battle.give(turn, choice)
+			ui.note_order(turn, battle)
+	for turn in turns:
+		if turn.actor.team == 1:
+			battle.give(turn, BattleAI.order(battle, turn, _rng, RIVAL_SKILL))
+	battle.close_orders()
+	await _wait(0.45)
+	ui.close_round()
+	while not battle.is_over():
+		var turn := battle.next_order()
+		if turn.is_empty():
+			return
+		_sync()
+		battlers[turn.actor.id].play("idle")
+		var line: Array[Fighter] = [turn.actor]
+		for next in battle.pending():
+			line.append(next.actor)
+		ui.show_order(line)
+		await _wait(0.12)
+		await play_events(battle.carry_out(turn))
+		_update_score()
+
+
+## The domain has no surrender: giving up the torso ends the duel by its own rules.
+func _give_up(who: Battler) -> void:
+	who.fighter.parts.torso.hp = 0
+	await _fall(who)
+
+
+func _turn(actor: Fighter) -> void:
+	_sync()
 	var who := battlers[actor.id]
 	who.play("idle")
 	ui.show_order(battle.forecast(TurnRibbon.COUNT))
@@ -236,9 +310,7 @@ func _turn(actor: Fighter) -> void:
 		moment.emit("command")
 		choice = await ui.choose(battle, actor, _foes_of(actor), _rival.street)
 		if choice.has("surrender"):
-			# The domain has no surrender: giving up the torso ends the duel by its own rules.
-			actor.parts.torso.hp = 0
-			await _fall(who)
+			await _give_up(who)
 			return
 	else:
 		await _wait(0.12)
@@ -285,7 +357,7 @@ func _outro() -> void:
 # --- Camera ---
 
 func _frame_command(who: Battler) -> void:
-	if battlers.size() > 2:
+	if battle.by_rounds:
 		# Three a side: turn towards the menu so the ally on that side stays clear of it.
 		camera.frame(who.home + Vector3(-0.1, 1.9, 4.1), who.home + Vector3(-1.05, 0.45, -2.4), 48, false, 5.0)
 		return
@@ -311,6 +383,28 @@ func _side_of(who: Battler) -> Vector3:
 	return Vector3.LEFT if who.home.x < -0.5 else Vector3.RIGHT
 
 
+## The usual side unless somebody who has nothing to do with the blow stands in the picture there and not on the other.
+## `place` gives, for a side, where the camera would stand measured from `look`.
+func _clear_side(who: Battler, look: Vector3, place: Callable) -> Vector3:
+	var side := _side_of(who)
+	if battlers.size() == 2:
+		return side
+	return side if _room(look + place.call(side), look, [who]) >= minf(_room(look + place.call(-side), look, [who]), ELBOW) else -side
+
+
+## How far the nearest robot that is not in `cast` stands from the line of sight, seen from above.
+func _room(from: Vector3, look: Vector3, cast: Array) -> float:
+	var a := Vector2(from.x, from.z)
+	var b := a.lerp(Vector2(look.x, look.z), 0.75)
+	var room := INF
+	for other in battlers:
+		if other in cast or other in _playing or not other.visible:
+			continue
+		var at := Vector2(other.position.x, other.position.z)
+		room = minf(room, at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)))
+	return room
+
+
 func _frame_actor(who: Battler) -> void:
 	var side := _side_of(who)
 	camera.frame(who.home + who.forward() * 1.75 + side * 1.05 + Vector3.UP * 0.95, who.home + Vector3.UP * 0.55, 44, true)
@@ -319,16 +413,21 @@ func _frame_actor(who: Battler) -> void:
 
 func _frame_impact(target: Battler, from: Vector3) -> void:
 	var way := (from - target.home).normalized()
-	var side := _side_of(target)
 	# With six status cards on the right the target moves to the centre.
 	var middle := target.home + way * (0.45 if battlers.size() == 2 else 0.05) + Vector3.UP * 0.55
+	var side := _clear_side(target, middle, func(s: Vector3) -> Vector3: return s * 2.5 + way * 0.9 + Vector3.UP * 0.35)
+	if battlers.size() > 2 and _room(middle + side * 2.5 + way * 0.9, middle, [target]) < ELBOW:
+		# Friends on both sides: seen from between the rows, over the shoulder of whoever strikes.
+		side = (side * 0.45 + way * 0.75).normalized()
 	camera.frame(middle + side * 2.5 + way * 0.9 + Vector3.UP * 0.35, middle, 40, true)
 	camera.frame(middle + side * 2.2 + way * 0.8 + Vector3.UP * 0.25, middle, 38, false, 1.5)
 
 
 func _frame_shot(actor: Battler, target: Battler) -> void:
 	var way := (target.home - actor.home).normalized()
-	camera.frame(actor.home - way * 1.5 + _side_of(actor) * 0.95 + Vector3.UP * 1.15, target.home + Vector3.UP * 0.55, 44, true)
+	var look := target.home + Vector3.UP * 0.55
+	var side := _clear_side(actor, look, func(s: Vector3) -> Vector3: return actor.home - look - way * 1.5 + s * 0.95 + Vector3.UP * 1.15)
+	camera.frame(actor.home - way * 1.5 + side * 0.95 + Vector3.UP * 1.15, look, 44, true)
 
 
 # --- Playback ---
@@ -338,7 +437,17 @@ func play_events(events: Array[Dictionary]) -> void:
 	var actor := battlers[events[0].actor]
 	actor.winding -= action.cost
 	ui.refresh(actor)
-	ui.announce(actor.fighter, action)
+	var target: Fighter = battle.fighters[events[0].target] if action.kind in Battle.NEEDS_TARGET else null
+	ui.announce(actor.fighter, action, target, events[0].slot, events[0].changes)
+	if events[0].changes:
+		moment.emit("change")
+	_playing = [actor]
+	for event in events.slice(1):
+		if event.has("target") and battlers[event.target] not in _playing:
+			_playing.append(battlers[event.target])
+	ui.overlay.cast = _playing.duplicate()
+	if not battle.by_rounds:
+		ui.overlay.cast.clear()
 	_frame_actor(actor)
 	if action.id.begins_with("skill"):
 		Audio.play("skill")
@@ -352,6 +461,8 @@ func play_events(events: Array[Dictionary]) -> void:
 	else:
 		await _support(actor, action, rest)
 	ui.drop_banner()
+	_playing = []
+	ui.overlay.cast = []
 
 
 ## Groups the events of one blow: the hit plus its breaks and the damage that spills into the torso.

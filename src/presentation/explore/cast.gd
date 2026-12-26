@@ -161,7 +161,8 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 static func random_robot(rng: RandomNumberGenerator, catalog: Catalog) -> Dictionary:
 	var known := {}
 	for part in catalog.parts.values():
-		if part.family != "silent":
+		# Neither a Silent nor the only Zenith there is walks about as somebody's pet.
+		if part.tier < 4:
 			known[part.family] = true
 	var names := known.keys()
 	var main: String = names[rng.randi() % names.size()]

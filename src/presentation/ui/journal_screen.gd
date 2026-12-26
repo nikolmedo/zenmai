@@ -96,10 +96,12 @@ func _show_entry(entry: Dictionary) -> void:
 	column.add_child(UiTheme.label("Reward", 19, UiTheme.SOFT, "bold"))
 	var reward: Dictionary = quest.get("reward", {})
 	var prizes := [UiTheme.t("%s ryo") % UiTheme.money(reward.get("ryo", 0)), UiTheme.t("%d xp") % reward.get("xp", 0)]
-	for group in [["parts", game.catalog.parts], ["kokoros", game.catalog.kokoros], ["clothes", game.catalog.clothes]]:
-		for id in reward.get(group[0], []):
-			prizes.append((UiTheme.t("%s kokoro") if group[0] == "kokoros" else "%s") % UiTheme.t(group[1][id].name))
 	column.add_child(UiTheme.paragraph("  ·  ".join(prizes), 23))
+	for card in Prizes.cards(game, reward):
+		var clear := MarginContainer.new() # of the scroll bar
+		clear.add_theme_constant_override("margin_right", 14)
+		clear.add_child(card)
+		column.add_child(clear)
 
 
 func _activate(entry: Dictionary) -> void:

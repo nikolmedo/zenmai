@@ -1,6 +1,8 @@
 class_name Battle
 extends RefCounted
 ## Turn order, action resolution and victory. Deterministic for a given seed.
+## A duel of two runs on a timeline: `next_actor`, `perform`. A team duel runs in rounds: `begin_round`, `give` an order
+## for every turn, `close_orders`, and then `next_order` and `carry_out` until none is left.
 
 const BEATS := {"strike": "shot", "shot": "slash", "slash": "strike"}
 const WIND := {"id": "wind", "name": "Wind Up", "kind": "wind", "cost": 0, "desc": "Restores 3 winding."}
@@ -13,11 +15,18 @@ const SHIELD := 0.25 ## share of a kokoro strike at the torso that every working
 ## Share of a turn a fighter loses when one of its parts breaks.
 const STAGGER := 0.5
 const NEEDS_TARGET := ["attack", "drain", "strike", "mark"]
+const GUARDS := ["guard", "guard_self", "guard_team"]
 
 var fighters: Array[Fighter] = []
 var time := 0.0
 var turns := {} ## fighter id -> actions taken so far
 var broken := {} ## fighter id -> parts it lost in this duel, the torso aside
+var by_rounds := false ## team duels: everybody gives an order, then the orders are carried out one by one
+var round_number := 0
+var _orders: Array[Dictionary] = [] ## what is left of the round: {actor, extra, action, target, slot}
+var _tempo := {} ## fighter id -> share of an extra turn it has gained on the others
+var _early := {} ## ids that open the next round
+var _late := {} ## ids that close it
 var _rng := RandomNumberGenerator.new()
 
 
@@ -29,6 +38,7 @@ func _init(catalog: Catalog, team_a: Array, team_b: Array, seed_value: int) -> v
 			fighter.id = fighters.size()
 			fighter.next_time = 100.0 / fighter.speed() + _rng.randf() * 0.5
 			fighters.append(fighter)
+	by_rounds = fighters.size() > 2
 
 
 func is_over() -> bool:
@@ -72,14 +82,159 @@ func next_actor() -> Fighter:
 	return actor
 
 
-## Every action the actor knows, with `usable` resolved.
-func actions(actor: Fighter) -> Array[Dictionary]:
+# --- Rounds ---
+
+## Opens a round and returns its turns, fastest first. Everybody alive has one, and whoever has gained a whole turn on
+## the others by speed or haste has another at the end. Each turn waits for its order: see `give`.
+func begin_round() -> Array[Dictionary]:
+	round_number += 1
+	_orders.clear()
+	var alive := fighters.filter(func(f: Fighter) -> bool: return f.alive())
+	var mean: float = alive.reduce(func(sum: float, f: Fighter) -> float: return sum + f.speed(), 0.0) / alive.size()
+	var place := {}
+	for f: Fighter in alive:
+		f.guard = 0.0
+		f.winding = mini(f.winding + 1, Fighter.MAX_WINDING)
+		_tempo[f.id] = _tempo.get(f.id, 0.0) + maxf(f.speed() / mean - 1.0, 0.0)
+		place[f] = f.speed() + _rng.randf() * 0.5 + (100.0 if _early.has(f.id) else 0.0) - (100.0 if _late.has(f.id) else 0.0)
+	_early.clear()
+	_late.clear()
+	alive.sort_custom(func(a: Fighter, b: Fighter) -> bool: return place[a] > place[b])
+	for f: Fighter in alive:
+		_orders.append({"actor": f, "extra": false, "action": "", "target": null, "slot": "torso"})
+	for f: Fighter in alive:
+		if _tempo[f.id] >= 1.0:
+			_tempo[f.id] -= 1.0
+			_orders.append({"actor": f, "extra": true, "action": "", "target": null, "slot": "torso"})
+	return _orders.duplicate()
+
+
+## Fills in a turn of the round with a choice {action, target, slot}.
+func give(turn: Dictionary, choice: Dictionary) -> void:
+	turn.merge({"action": choice.action, "target": choice.target, "slot": choice.slot}, true)
+
+
+## Winding a fighter will have for its next order once those it has already given are paid for.
+func spare(actor: Fighter) -> int:
+	var left := actor.winding
+	for turn in _orders:
+		if turn.actor == actor and turn.action != "":
+			left = mini(left + 3, Fighter.MAX_WINDING) if turn.action == "wind" else left - int(_known(actor, turn.action).get("cost", 0))
+	return maxi(left, 0)
+
+
+## Orders are in. Guards go up before the first blow, whoever is faster.
+func close_orders() -> void:
+	var guards := _orders.filter(func(turn: Dictionary) -> bool: return _known(turn.actor, turn.action).get("kind", "") in GUARDS)
+	var rest := _orders.filter(func(turn: Dictionary) -> bool: return turn not in guards)
+	_orders.assign(guards + rest)
+
+
+## Turns of the round still to come, in order.
+func pending() -> Array[Dictionary]:
+	return _orders.filter(func(turn: Dictionary) -> bool: return turn.actor.alive())
+
+
+## Takes the next turn of the round, or an empty dictionary when it is over.
+func next_order() -> Dictionary:
+	while not _orders.is_empty() and not is_over():
+		var turn: Dictionary = _orders.pop_front()
+		if turn.actor.alive():
+			return turn
+	return {}
+
+
+## The order as it can still be carried out. The duel goes on while an order waits: its part may be gone, its robot
+## down, its own weapon broken or its spring drained. `changes` names what had to give: action, target, part.
+func adapt(turn: Dictionary) -> Dictionary:
+	var now := turn.duplicate()
+	var changes: Array[String] = []
+	var actor: Fighter = turn.actor
+	var action := _known(actor, turn.action)
+	if not action.get("usable", false):
+		action = _stand_in(actor, action)
+		now.action = action.id
+		changes.append("action")
+	if action.kind in NEEDS_TARGET:
+		var target: Fighter = turn.target
+		if target == null or not target.alive():
+			target = _weakest(living(1 - actor.team))
+			changes.append("target")
+		var slot: String = turn.slot
+		if not target.works(slot):
+			slot = _next_part(target, slot)
+			if "target" not in changes:
+				changes.append("part")
+		now.target = target
+		now.slot = slot
+	now.changes = changes
+	return now
+
+
+## Carries out an order, adapted to how things stand. The first event tells what changed.
+func carry_out(turn: Dictionary) -> Array[Dictionary]:
+	var now := adapt(turn)
+	var events := perform(now.actor, now.action, now.target, now.slot)
+	events[0].changes = now.changes
+	return events
+
+
+## What a fighter does instead of an order it can no longer pay or carry out: its hardest blow within reach if it
+## meant to strike, and otherwise it winds up.
+func _stand_in(actor: Fighter, meant: Dictionary) -> Dictionary:
+	var best := WIND
+	if meant.get("kind", "") in ["attack", "drain", "strike", "strike_all"] or meant.is_empty():
+		var most := 0.0
+		for action in actions(actor):
+			var force: float = float(action.get("power", action.get("value", 0))) * action.get("hits", 1)
+			if action.usable and (action.has("slot") or action.id == "ram") and action.kind in ["attack", "drain", "strike"] and force > most:
+				most = force
+				best = action
+	return best
+
+
+func _known(actor: Fighter, id: String) -> Dictionary:
+	for action in actions(actor):
+		if action.id == id:
+			return action
+	return {}
+
+
+static func _weakest(group: Array[Fighter]) -> Fighter:
+	var pick := group[0]
+	for f in group:
+		if f.parts.torso.hp < pick.parts.torso.hp:
+			pick = f
+	return pick
+
+
+## Where a blow goes when its part is already broken: the other arm for an arm, and otherwise the torso.
+static func _next_part(target: Fighter, slot: String) -> String:
+	var other: String = {"arm_r": "arm_l", "arm_l": "arm_r"}.get(slot, "torso")
+	return other if target.works(other) else "torso"
+
+
+## Losing a part costs time: the turn still to come goes to the end of the round, or closes the next one.
+func _set_back(target: Fighter) -> void:
+	for turn in _orders:
+		if turn.actor == target:
+			_orders.erase(turn)
+			_orders.append(turn)
+			return
+	_late[target.id] = true
+
+
+# --- Actions ---
+
+## Every action the actor knows, with `usable` resolved. `winding` asks as if that much were left.
+func actions(actor: Fighter, winding := -1) -> Array[Dictionary]:
+	var left := actor.winding if winding < 0 else winding
 	var list: Array[Dictionary] = []
 	for slot in ["arm_r", "arm_l", "head"]:
 		var action: Dictionary = actor.parts[slot].data.action.duplicate()
 		action.id = slot
 		action.slot = slot
-		action.usable = actor.works(slot) and actor.winding >= action.cost
+		action.usable = actor.works(slot) and left >= action.cost
 		list.append(action)
 	for i in actor.kokoro.skills.size():
 		var skill: Dictionary = actor.kokoro.skills[i].duplicate()
@@ -87,7 +242,7 @@ func actions(actor: Fighter) -> Array[Dictionary]:
 			continue
 		skill.id = "skill_%d" % i
 		skill.kind = skill.effect
-		skill.usable = actor.winding >= skill.cost
+		skill.usable = left >= skill.cost
 		list.append(skill)
 	if not list.any(func(a): return a.has("slot") and a.kind in ["attack", "drain", "strike_all"] and actor.works(a.slot)):
 		var ram := RAM.duplicate()
@@ -184,7 +339,7 @@ func perform(actor: Fighter, action_id: String, target: Fighter = null, slot := 
 		return events
 	actor.winding -= action.cost
 	turns[actor.id] = turns.get(actor.id, 0) + 1
-	events.append({"type": "action", "actor": actor.id, "action": action, "target": target.id if target else actor.id})
+	events.append({"type": "action", "actor": actor.id, "action": action, "target": target.id if target else actor.id, "slot": slot, "changes": []})
 	var value: float = action.get("value", action.get("power", 0))
 	var team := living(actor.team)
 	var foes := living(1 - actor.team)
@@ -230,9 +385,13 @@ func perform(actor: Fighter, action_id: String, target: Fighter = null, slot := 
 				_repair(ally, roundi(value), events)
 		"haste":
 			delay = 1.0 - value / 100.0
+			_early[actor.id] = true
+			_tempo[actor.id] = 1.0
 			events.append({"type": "status", "target": actor.id, "status": "haste"})
 		"haste_team":
 			for ally in team:
+				_early[ally.id] = true
+				_tempo[ally.id] = _tempo.get(ally.id, 0.0) + value / 100.0
 				if ally != actor:
 					ally.next_time = maxf(time, ally.next_time - 100.0 / ally.speed() * value / 100.0)
 				events.append({"type": "status", "target": ally.id, "status": "haste"})
@@ -262,6 +421,7 @@ func _attack(actor: Fighter, target: Fighter, slot: String, action: Dictionary, 
 		if target.alive() and events.slice(before).any(func(e): return e.type == "break"):
 			_wind(actor, 2, events)
 			target.next_time += 100.0 / target.speed() * STAGGER
+			_set_back(target)
 	if landed:
 		target.mark = 0.0
 	return landed

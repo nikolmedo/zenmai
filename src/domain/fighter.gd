@@ -10,6 +10,7 @@ var label := ""
 var families := {}
 var kokoro := {}
 var kokoro_level := 1
+var gadget := {} ## empty when it carries none
 var parts := {} ## slot -> {data, level, hp, max_hp}
 var winding := 4
 var next_time := 0.0
@@ -20,25 +21,27 @@ var mark := 0.0
 var vigor := 1.0 ## difficulty knob: scales armor and power
 
 
-## loadout: {label, parts: {slot: {id, level, damage}}, kokoro: {id, level}, vigor?}
+## loadout: {label, parts: {slot: {id, level, damage}}, kokoro: {id, level}, gadget?, vigor?}
 func _init(catalog: Catalog, loadout: Dictionary, team_index: int) -> void:
 	team = team_index
 	label = loadout.label
 	kokoro = catalog.kokoros[loadout.kokoro.id]
 	kokoro_level = loadout.kokoro.level
+	gadget = catalog.gadgets.get(loadout.get("gadget", ""), {})
+	winding = mini(winding + int(modifier("winding")), MAX_WINDING)
 	vigor = loadout.get("vigor", 1.0)
 	for slot in Catalog.SLOTS:
 		var item: Dictionary = loadout.parts[slot]
 		var data: Dictionary = catalog.parts[item.id]
-		var full := roundi(max_hp(catalog, item, loadout.kokoro) * vigor)
+		var full := roundi(max_hp(catalog, item, loadout.kokoro, loadout.get("gadget", "")) * vigor)
 		parts[slot] = {"data": data, "level": item.level, "max_hp": full,
 			"hp": clampi(full - int(item.get("damage", 0)), 0, full)}
 		families[slot] = data.family
 
 
-static func max_hp(catalog: Catalog, item: Dictionary, kokoro_item: Dictionary) -> int:
-	var mods: Dictionary = catalog.kokoros[kokoro_item.id].mods
-	return roundi(catalog.parts[item.id].armor * Progression.part_factor(item.level) * (1.0 + mods.get("armor", 0.0)))
+static func max_hp(catalog: Catalog, item: Dictionary, kokoro_item: Dictionary, gadget_id := "") -> int:
+	var extra: float = catalog.kokoros[kokoro_item.id].mods.get("armor", 0.0) + catalog.gadgets.get(gadget_id, {}).get("mods", {}).get("armor", 0.0)
+	return roundi(catalog.parts[item.id].armor * Progression.part_factor(item.level) * (1.0 + extra))
 
 
 func alive() -> bool:
@@ -50,7 +53,7 @@ func works(slot: String) -> bool:
 
 
 func modifier(key: String) -> float:
-	return kokoro.mods.get(key, 0.0)
+	return kokoro.mods.get(key, 0.0) + gadget.get("mods", {}).get(key, 0.0)
 
 
 func speed() -> float:
@@ -59,7 +62,7 @@ func speed() -> float:
 
 
 func evasion() -> float:
-	return parts.legs.data.evasion if works("legs") else 0.0
+	return parts.legs.data.evasion + modifier("evasion") if works("legs") else 0.0
 
 
 func element() -> String:

@@ -12,6 +12,7 @@ var portraits := {} ## fighter id -> UiShot owned by its status card
 var _order: Array[Fighter] = []
 var _slide := 0.0
 var _next := NAMED
+var whole := false ## a round: every turn that is left has to be in the picture
 
 
 func _init() -> void:
@@ -38,11 +39,12 @@ func _draw() -> void:
 	if _order.is_empty():
 		return
 	draw_line(Vector2(0, 4), Vector2(size.x, 4), Color(UiTheme.TEXT, 0.35), 1.0)
-	var x := _slide * _next
-	for i in mini(_order.size(), COUNT):
+	var wide := minf(_next, (size.x - FIRST.x - 12.0) / (_order.size() - 1) - GAP) if whole and _order.size() > 1 else _next
+	var x := _slide * wide
+	for i in _order.size() if whole else mini(_order.size(), COUNT):
 		var who := _order[i]
 		var first := i == 0
-		var box := Rect2(Vector2(x, 4), FIRST if first else Vector2(_next, HEAD))
+		var box := Rect2(Vector2(x, 4), FIRST if first else Vector2(wide, HEAD))
 		if box.end.x > size.x:
 			break
 		var tone := BattleInk.TEAM[who.team]

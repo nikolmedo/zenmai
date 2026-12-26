@@ -18,6 +18,7 @@ const PAVING := Color("a5a19a")
 const LIGHTHOUSE_FOOT := 11.0
 const LIGHTHOUSE_STEPS: Array[float] = [-8.0, -9.7, -10.08, -10.45, -10.8, -11.15]
 const LIGHTHOUSE_RISE := 0.324
+const SHRINE_STEPS := 60
 
 
 ## Clock tower head; `dials` receives the faces, drawn with a glowing material.
@@ -600,7 +601,7 @@ static func shrine(k: CityMesh) -> void:
 	var y := CityLayout.PLATEAU_Y
 	# Steps and side walls.
 	k.kind = CityMesh.STONE
-	var n := 60
+	var n := SHRINE_STEPS
 	for i in n:
 		var u := (i + 0.5) / n
 		var z := lerpf(CityLayout.STAIR_Z0, CityLayout.STAIR_Z1, u)

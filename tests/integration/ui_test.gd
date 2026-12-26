@@ -24,7 +24,7 @@ func test_every_screen_instantiates_in_both_languages() -> void:
 	for language in I18n.LANGUAGES:
 		TranslationServer.set_locale(language)
 		for screen in [TitleScreen.new(), CreationScreen.new(), WorkshopScreen.new(), ShopScreen.new(), ClinicScreen.new(),
-				PauseScreen.new(), JournalScreen.new(), ResultsScreen.new()]:
+				PauseScreen.new(), JournalScreen.new(), ResultsScreen.new(), PrizeScreen.new()]:
 			screen.prepare()
 			check(screen.body != null and screen.has_signal("closed"), "cannot be built: %s" % screen.get_script().get_global_name())
 			screen.free()
@@ -94,7 +94,7 @@ func test_bazaar_buys_and_sells() -> void:
 	equal(game.state.ryo, 3000 - price)
 	equal(game.state.parts.size(), 6)
 	var bought: int = game.state.parts[-1].uid
-	shop.tabs.select(6)
+	shop.tabs.select(7)
 	equal(_keys(shop), [bought], "only spares can be sold")
 	check(shop.sell(bought), "does not sell")
 	check(shop._cards.is_empty() and game.state.parts.size() == 5, "still on sale")
@@ -114,6 +114,35 @@ func test_boutique_buys_and_wears() -> void:
 	check(shop.wear("hat_cap"), "does not wear it")
 	equal(game.state.look.hat, "cap")
 	shop.free()
+
+
+func test_shops_show_what_is_still_to_come() -> void:
+	var game := _start()
+	game.state.trainer.level = 2
+	var shop := ShopScreen.new()
+	shop.open("bazaar")
+	shop.tabs.select(0)
+	check("komainu_head" in _keys(shop) and not shop.buy("komainu_head"), "a part of a later tier is hidden, or on sale")
+	check("silent_head" not in _keys(shop) and "zenith_head" not in _keys(shop), "lists what no shop sells")
+	shop.tabs.select(6)
+	check(shop.buy("fine_oil") and not shop.buy("ballast"), "gadgets ignore the level")
+	shop.free()
+
+
+func test_workshop_carries_and_tunes() -> void:
+	var game := _start()
+	game.state.trainer.level = 4
+	game.state.gadgets.append("ballast")
+	var bench := WorkshopScreen.new()
+	bench.prepare()
+	check(bench.tune(game.state.equipped.head), "does not tune")
+	equal(game.state.equipped_part("head").level, 2)
+	bench.tabs.select(6)
+	bench._cards[0].pressed.emit()
+	equal(game.state.gadget, "ballast")
+	bench._cards[0].pressed.emit()
+	equal(game.state.gadget, "", "a second press takes it off")
+	bench.free()
 
 
 func test_workshop_equips() -> void:

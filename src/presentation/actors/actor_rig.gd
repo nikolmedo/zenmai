@@ -20,6 +20,14 @@ var brace := 0.0 ## crouch held on purpose, 0 to 1
 var squash := 0.0 ## current crouch; a spring that follows `brace` and takes landings
 var _squash_speed := 0.0
 
+## Finds the stair under a point: `stairs.call(point)`, see CityStairs.at(). Bodies without it walk on level ground only.
+var stairs := Callable():
+	set(value):
+		stairs = value
+		gait = StairGait.new() if value.is_valid() else null
+var paving := Callable() ## how far over the floor the ground is drawn, see CityBuilder.lift()
+var gait: StairGait
+
 var _spin := {}
 var _shift := {}
 var _rest := {}
@@ -64,11 +72,55 @@ func play(next: String) -> void:
 ## Advances the step cycle. `turning` is the heading change in radians per second.
 func travel(delta: float, speed: float, turning := 0.0) -> void:
 	pace = lerpf(pace, speed, 1.0 - exp(-delta * 11.0))
-	stride = wrapf(stride + TAU * pace * delta / _cycle(pace), 0.0, TAU)
+	stride = wrapf(stride + TAU * pace * delta / step_cycle(), 0.0, TAU)
 	# Coming to a halt, the last step closes instead of freezing half way.
 	if speed < 1.0 and pace < 3.0:
 		stride = move_toward(stride, roundf(stride / PI) * PI, delta * 11.0)
 	bank = lerpf(bank, clampf(turning * pace * 0.45, -11.0, 11.0), 1.0 - exp(-delta * 7.0))
+
+
+## Metres of a full cycle right now, on the level or on a stair.
+func step_cycle() -> float:
+	return gait.cycle if gait and gait.cycle > 0.0 else _cycle(pace)
+
+
+## What a StairGait needs to know of a body, in metres of the world: the way from the hips to the sole with the leg
+## straight, how far below the middle of the hips it starts, how far out the feet stand and where a sole is.
+func leg() -> float:
+	return 1.0
+
+
+func hip_drop() -> float:
+	return 0.0
+
+
+func gauge() -> float:
+	return 0.1
+
+
+## How far a shoe reaches from the ball of the foot to its toe and to its heel.
+func shoe() -> Vector2:
+	return Vector2(0.1, 0.1)
+
+
+## The same, measured on the sole of a mesh whose ball lies at `ball`.
+static func _measure_shoe(mesh: Mesh, ball: float, size: float) -> Vector2:
+	var box := mesh.get_aabb()
+	var out := Vector2.ZERO
+	for p: Vector3 in (mesh.create_convex_shape(true, false) as ConvexPolygonShape3D).points:
+		if p.y < box.position.y + 0.05:
+			out = Vector2(maxf(out.x, ball - p.z), maxf(out.y, p.z - ball))
+	return out * size
+
+
+func sole(_side: String) -> Vector3:
+	return global_position
+
+
+## Bends a leg so that its sole comes to `at`; `weight` 0 leaves it as it is. `swing` is the part done of the way
+## through the air, 1 on the ground.
+func put_foot(_side: String, _at: Vector3, _weight: float, _swing: float) -> void:
+	pass
 
 
 ## Takes the blow of a fall at `speed` metres per second.
@@ -125,7 +177,11 @@ func _process(delta: float) -> void:
 	var stretch := (0.055 * clampf(rise / 6.0, 0.0, 1.0) if anim == "jump" else 0.0) - 0.05 * clampf(squash, 0.0, 1.0)
 	scale = Vector3(1.0 - stretch * 0.5, 1.0 + stretch, 1.0 - stretch * 0.5)
 	clock += delta * tempo
+	if gait:
+		gait.step(self, delta)
 	_apply(1.0 - exp(-delta * _blend))
+	if gait:
+		gait.pose(self, delta)
 	if _durations().has(anim) and not _reported and clock >= _durations()[anim]:
 		var done := anim
 		_reported = true
@@ -263,6 +319,16 @@ func _plant(hips_y: float, thigh: float, shin: float, toe: float, heel: float, a
 		for z: float in [-toe, heel]:
 			lowest = minf(lowest, hips_y * cos(lean) - thigh * cos(a) * open - shin * (cos(b) - cos(a) * cos(b - a) * (1.0 - open)) - sole * cos(c) - z * sin(c))
 	_shift["rig"] = Vector3(_shift.get("rig", Vector3.ZERO).x, air - lowest, _shift.get("rig", Vector3.ZERO).z)
+
+
+## Two-bone reach in the side plane towards `to`: degrees for the upper bone and, relative to it, the lower one.
+## `fold` 1 bends like a knee, -1 like an elbow.
+static func _bend(to: Vector3, a: float, b: float, fold := 1.0) -> Vector2:
+	var d := clampf(Vector2(to.y, to.z).length(), absf(a - b) + 0.01, a + b - 0.002)
+	var aim := atan2(-to.z, -to.y)
+	var upper := aim + fold * acos(clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0))
+	var lower := aim - fold * acos(clampf((b * b + d * d - a * a) / (2.0 * b * d), -1.0, 1.0))
+	return Vector2(rad_to_deg(upper), rad_to_deg(lower - upper))
 
 
 ## Eased value at `t` from flat [time, value, time, value...] keys.

@@ -27,12 +27,7 @@ func rate(rival: String, trainer_level: int, family: String, rounds: int, vigor 
 		var battle := game.create_battle(rival, i + 1)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = i
-		var turns := 0
-		while not battle.is_over() and turns < 300:
-			var actor := battle.next_actor()
-			var pick := BattleAI.choose(battle, actor, rng, 0.95 if actor.team == 0 else 0.55)
-			battle.perform(actor, pick.action, pick.target, pick.slot)
-			turns += 1
+		fight(battle, rng)
 		check(battle.is_over(), "%s never ends" % rival)
 		wins += 1 if battle.winner() == 0 else 0
 	return float(wins) / rounds

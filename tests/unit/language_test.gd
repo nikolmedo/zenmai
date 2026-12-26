@@ -24,7 +24,7 @@ func _collect(value: Variant, found: Dictionary) -> void:
 func test_content_is_translated() -> void:
 	var spanish := I18n.spanish_messages()
 	var found := {}
-	for table in [catalog.parts, catalog.kokoros, catalog.clothes, catalog.rivals, catalog.allies, catalog.quests, Cast.HOSTS, _neighbours()]:
+	for table in [catalog.parts, catalog.kokoros, catalog.clothes, catalog.gadgets, catalog.rivals, catalog.allies, catalog.quests, Cast.HOSTS, _neighbours()]:
 		_collect(table, found)
 	for text in found:
 		check(text == "" or spanish.has(text), "no Spanish: %s" % text)

@@ -142,5 +142,205 @@
   "name": "Cream Dye",
   "price": 160,
   "level": 5
+ },
+ {
+  "id": "top_color_9c4f6e",
+  "slot": "top_color",
+  "value": "9c4f6e",
+  "name": "Plum Dye",
+  "price": 120,
+  "level": 3
+ },
+ {
+  "id": "top_color_ef8f4d",
+  "slot": "top_color",
+  "value": "ef8f4d",
+  "name": "Persimmon Dye",
+  "price": 140,
+  "level": 6
+ },
+ {
+  "id": "top_color_2f6a4f",
+  "slot": "top_color",
+  "value": "2f6a4f",
+  "name": "Pine Dye",
+  "price": 180,
+  "level": 8
+ },
+ {
+  "id": "top_color_3a3a48",
+  "slot": "top_color",
+  "value": "3a3a48",
+  "name": "Coal Dye",
+  "price": 220,
+  "level": 10
+ },
+ {
+  "id": "top_color_f0a8b8",
+  "slot": "top_color",
+  "value": "f0a8b8",
+  "name": "Blossom Dye",
+  "price": 260,
+  "level": 12
+ },
+ {
+  "id": "top_color_7a6bb0",
+  "slot": "top_color",
+  "value": "7a6bb0",
+  "name": "Wisteria Dye",
+  "price": 320,
+  "level": 14
+ },
+ {
+  "id": "top_color_8fd0d8",
+  "slot": "top_color",
+  "value": "8fd0d8",
+  "name": "Morning Tide Dye",
+  "price": 400,
+  "level": 17
+ },
+ {
+  "id": "bottom_color_34405c",
+  "slot": "bottom_color",
+  "value": "34405c",
+  "name": "Blue Trousers",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "bottom_color_5a4636",
+  "slot": "bottom_color",
+  "value": "5a4636",
+  "name": "Brown Trousers",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "bottom_color_2f6a66",
+  "slot": "bottom_color",
+  "value": "2f6a66",
+  "name": "Teal Trousers",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "bottom_color_7a3b3b",
+  "slot": "bottom_color",
+  "value": "7a3b3b",
+  "name": "Brick Trousers",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "bottom_color_c9b48c",
+  "slot": "bottom_color",
+  "value": "c9b48c",
+  "name": "Sand Trousers",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "bottom_color_1f2440",
+  "slot": "bottom_color",
+  "value": "1f2440",
+  "name": "Night Trousers",
+  "price": 110,
+  "level": 2
+ },
+ {
+  "id": "bottom_color_e8dcc0",
+  "slot": "bottom_color",
+  "value": "e8dcc0",
+  "name": "Linen Trousers",
+  "price": 150,
+  "level": 7
+ },
+ {
+  "id": "bottom_color_6b7a4a",
+  "slot": "bottom_color",
+  "value": "6b7a4a",
+  "name": "Olive Trousers",
+  "price": 190,
+  "level": 11
+ },
+ {
+  "id": "bottom_color_5d4a80",
+  "slot": "bottom_color",
+  "value": "5d4a80",
+  "name": "Festival Trousers",
+  "price": 280,
+  "level": 15
+ },
+ {
+  "id": "shoes_color_3a3a48",
+  "slot": "shoes_color",
+  "value": "3a3a48",
+  "name": "Dark Sneakers",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "shoes_color_f6ead2",
+  "slot": "shoes_color",
+  "value": "f6ead2",
+  "name": "White Sneakers",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "shoes_color_e2543b",
+  "slot": "shoes_color",
+  "value": "e2543b",
+  "name": "Red Sneakers",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "shoes_color_2f9fa8",
+  "slot": "shoes_color",
+  "value": "2f9fa8",
+  "name": "Sea Sneakers",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "shoes_color_6fae58",
+  "slot": "shoes_color",
+  "value": "6fae58",
+  "name": "Leaf Sneakers",
+  "price": 0,
+  "level": 1
+ },
+ {
+  "id": "shoes_color_ef8f4d",
+  "slot": "shoes_color",
+  "value": "ef8f4d",
+  "name": "Sunset Sneakers",
+  "price": 110,
+  "level": 4
+ },
+ {
+  "id": "shoes_color_34508c",
+  "slot": "shoes_color",
+  "value": "34508c",
+  "name": "Indigo Sneakers",
+  "price": 150,
+  "level": 9
+ },
+ {
+  "id": "shoes_color_f0a8b8",
+  "slot": "shoes_color",
+  "value": "f0a8b8",
+  "name": "Blossom Sneakers",
+  "price": 210,
+  "level": 13
+ },
+ {
+  "id": "shoes_color_c9984a",
+  "slot": "shoes_color",
+  "value": "c9984a",
+  "name": "Brass Sneakers",
+  "price": 300,
+  "level": 16
  }
 ]
