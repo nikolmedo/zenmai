@@ -48,14 +48,14 @@ const RIDDLES: Array[Dictionary] = [
 		"page": "A tin box wired under the rail that the crane runs on.", "reward": {"ryo": 150, "clothes": ["bottom_color_8c7b66"]}},
 	{"desc": "«In the park the water plays with nobody to wind it. Stand on its sunset side, close enough to get wet.»",
 		"page": "A tin box under a loose paving stone, by the fountain.", "reward": {"ryo": 180, "gadgets": ["buried_ratchet"]}},
-	{"desc": "«Find where the canal is born, under a golden gear. Stand at its eastern shoulder, in the corner of wall and water.»",
-		"page": "A tin box in a niche of the sluice wall.", "reward": {"ryo": 200, "clothes": ["shoes_color_d9a23a"]}},
+	{"desc": "«Find where the canal is born, under a golden gear. On its eastern shoulder, between the bridge and the sluice wall, a black railing keeps you out of the water: lean on it.»",
+		"page": "A tin box wired to the foot of the railing, a step from the water.", "reward": {"ryo": 200, "clothes": ["shoes_color_d9a23a"]}},
 	{"desc": "«Every crowd faces the ring. Go round to where the stadium turns its back, and knock at the door for crates.»",
 		"page": "A tin box pushed into a drain by the cargo door.", "reward": {"ryo": 240, "parts": ["komainu_legs"]}},
 	{"desc": "«Climb to the shrine, then keep climbing with your eyes. Behind the hall, where no prayer is said.»",
 		"page": "A tin box behind the shrine hall, under a flat stone.", "reward": {"ryo": 280, "clothes": ["top_color_5a2f52"]}},
-	{"desc": "«The clock tower has a door for people and a door for whoever keeps its works: iron, with a wheel, facing the sunset. Stand at that one.»",
-		"page": "The last tin box, behind the step of the iron door, salt all over it.", "reward": {"ryo": 400, "parts": ["namazu_arm_r"]}},
+	{"desc": "«The clock tower has a door for people and a door for whoever keeps its works: iron, with a wheel, facing the sunset. Stand below that one, where its steps meet the grass.»",
+		"page": "The last tin box, at the foot of the steps of the iron door, salt all over it.", "reward": {"ryo": 400, "parts": ["namazu_arm_r"]}},
 ]
 
 ## What the pedlar may have on the cart, for board stamps. None of it is in any shop.

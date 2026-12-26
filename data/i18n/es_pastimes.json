@@ -189,14 +189,10 @@
  "A tin box wired under the rail that the crane runs on.": "Una caja de lata atada con alambre bajo el riel por donde corre la grúa.",
  "«In the park the water plays with nobody to wind it. Stand on its sunset side, close enough to get wet.»": "«En el parque el agua juega sin que nadie le dé cuerda. Parate del lado por donde se pone el sol, tan cerca que te moje.»",
  "A tin box under a loose paving stone, by the fountain.": "Una caja de lata bajo una baldosa floja, junto a la fuente.",
- "«Find where the canal is born, under a golden gear. Stand at its eastern shoulder, in the corner of wall and water.»": "«Buscá donde nace el canal, bajo un engranaje dorado. Parate en su hombro del este, en el rincón que hacen el muro y el agua.»",
- "A tin box in a niche of the sluice wall.": "Una caja de lata en un nicho del muro de la esclusa.",
  "«Every crowd faces the ring. Go round to where the stadium turns its back, and knock at the door for crates.»": "«Toda multitud mira al ring. Dá la vuelta hasta donde el estadio da la espalda, y golpeá la puerta por donde entran los cajones.»",
  "A tin box pushed into a drain by the cargo door.": "Una caja de lata metida en un desagüe junto a la puerta de carga.",
  "«Climb to the shrine, then keep climbing with your eyes. Behind the hall, where no prayer is said.»": "«Subí al santuario y después seguí subiendo con la mirada. Detrás del pabellón, donde no se reza.»",
  "A tin box behind the shrine hall, under a flat stone.": "Una caja de lata detrás del pabellón del santuario, bajo una piedra chata.",
- "«The clock tower has a door for people and a door for whoever keeps its works: iron, with a wheel, facing the sunset. Stand at that one.»": "«La torre del reloj tiene una puerta para la gente y otra para quien cuida su maquinaria: de hierro, con un volante, mirando a la puesta del sol. Parate en esa.»",
- "The last tin box, behind the step of the iron door, salt all over it.": "La última caja de lata, detrás del escalón de la puerta de hierro, toda cubierta de sal.",
  "Low tide": "Marea baja",
  "Rising tide": "Marea subiendo",
  "High tide": "Marea alta",
@@ -224,5 +220,10 @@
  "Sepia Dye": "Tinte sepia",
  "Fisher's Creel": "Canasto de pescador",
  "Box Camera": "Cámara de cajón",
- "Camera": "Cámara"
+ "Camera": "Cámara",
+ "«Find where the canal is born, under a golden gear. On its eastern shoulder, between the bridge and the sluice wall, a black railing keeps you out of the water: lean on it.»": "«Buscá donde nace el canal, bajo un engranaje dorado. En su hombro del este, entre el puente y el muro de la esclusa, una baranda negra te separa del agua: apoyate en ella.»",
+ "A tin box wired to the foot of the railing, a step from the water.": "Una caja de lata atada con alambre al pie de la baranda, a un paso del agua.",
+ "«The clock tower has a door for people and a door for whoever keeps its works: iron, with a wheel, facing the sunset. Stand below that one, where its steps meet the grass.»": "«La torre del reloj tiene una puerta para la gente y otra para quien cuida su maquinaria: de hierro, con un volante, mirando al poniente. Parate debajo de esa, donde los escalones tocan el pasto.»",
+ "The last tin box, at the foot of the steps of the iron door, salt all over it.": "La última caja de lata, al pie de los escalones de la puerta de hierro, toda cubierta de sal.",
+ "Sea": "Mar"
 }

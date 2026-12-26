@@ -52,6 +52,9 @@ func _ready() -> void:
 	eye.far = _before.far
 	eye.global_position = _scene.player.global_position + Vector3.UP * 1.42 + Vector3(ahead.x, 0, ahead.z).normalized() * 0.2
 	_scene.player.visible = false
+	# The scene frees the mouse for whatever opens over the street; the lens is aimed with it, as the view is.
+	if Engine.get_main_loop().get_script() == null and not DisplayServer.is_touchscreen_available():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_turn(Vector2.ZERO)
 	eye.fov = FOVS[0]
 	eye.make_current()
@@ -190,12 +193,12 @@ func _subjects() -> Array:
 		list.append(["flock", middle / up, 7.0])
 	for child in _scene.get_children():
 		if child is Sweeper and child.visible:
-			list.append(["sweeper", child.global_position + Vector3.UP * 0.9, 1.7])
+			list.append(["sweeper", child.global_position + Vector3.UP * 0.5, 1.4])
 		elif child is Cyclist and child.visible:
 			list.append(["cyclist", child.global_position + Vector3.UP * 0.9, 1.9])
+		elif child is Sparring and child.visible:
+			list.append(["bout", child.global_position + Vector3.UP * 0.8, 5.0])
 	list.append(["karakuri", _scene.companion.global_position + Vector3.UP * 0.6, 1.3])
-	for ring: Vector3 in _scene.city.rings:
-		list.append(["bout", ring + Vector3.UP * 0.8, 5.0])
 	for person in _scene._people:
 		if person.rival_id != "" and person.visible:
 			list.append(["duellist", person.global_position + Vector3.UP * 1.0, 1.8])

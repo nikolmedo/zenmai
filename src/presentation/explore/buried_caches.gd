@@ -5,8 +5,8 @@ extends Node3D
 
 ## Where to stand for each riddle of `TownLife.RIDDLES`, in their order: only ever add at the end.
 const SPOTS: Array[Vector3] = [
-	Vector3(-77.6, 0.05, 112.6), Vector3(-62.0, 0, 84.4), Vector3(-86.9, 0, -40.0), Vector3(-10.3, 0, -75.6),
-	Vector3(84.0, 0, -56.0), Vector3(20.0, 12.0, -126.3), Vector3(91.5, 0.96, 112.0),
+	Vector3(-77.6, 0.05, 112.6), Vector3(-62.0, 0, 84.4), Vector3(-86.9, 0, -40.0), Vector3(-10.7, 0, -71.3),
+	Vector3(84.0, 0, -56.0), Vector3(20.0, 12.0, -126.3), Vector3(90.0, 0, 112.0),
 ]
 const REACH := 1.5
 

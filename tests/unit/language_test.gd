@@ -52,7 +52,7 @@ func test_code_strings_are_translated() -> void:
 ## and in what is played around the tides, every literal that reads as a sentence is looked up.
 func test_the_words_of_the_pastimes_are_translated() -> void:
 	var spanish := I18n.spanish_messages()
-	var pattern := RegEx.create_from_string("\"([A-Z«][^\"\\\n]{3,})\"")
+	var pattern := RegEx.create_from_string("\"([A-Z«][^\"\\\n]{2,})\"")
 	var files := ["ui/discoveries.gd", "explore/pastimes.gd", "explore/camera_lens.gd", "explore/reel_line.gd", "explore/pedlar.gd"]
 	var seen := 0
 	for file: String in files:
