@@ -524,7 +524,7 @@ func _make_room(person: Npc) -> void:
 	for reach: float in [0.6, 1.2, 1.8]:
 		for turn in 8:
 			var at := home + Vector3(reach, 0, 0).rotated(Vector3.UP, turn * TAU / 8.0)
-			if _room(at, 0.3, person):
+			if not city.on_walk(at) and _room(at, 0.3, person):
 				person.global_position = at
 				person.settle()
 				if person.partner.visible:
@@ -555,6 +555,7 @@ func _arrive(pair: Array, route := PackedVector3Array(), start := 0) -> Npc:
 	person.lift = city.lift
 	person.setup("", pair[0])
 	person.room = _room
+	person.in_the_way = city.on_walk
 	person.watched = _watched
 	person.sight = 48.0
 	if not route.is_empty():
@@ -668,6 +669,7 @@ func _stand(point: String, display_name: String, look: Dictionary) -> Npc:
 	npc.lift = city.lift
 	npc.setup(display_name, look)
 	npc.room = _room
+	npc.in_the_way = city.on_walk
 	npc.watched = _watched
 	_people.append(npc)
 	return npc

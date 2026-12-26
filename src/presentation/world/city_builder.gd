@@ -425,6 +425,11 @@ func sweepable(at: Vector3, girth: float, home: Vector3) -> bool:
 	return clear(at, girth, home)
 
 
+## True where somebody who stays would stand in the way of the strollers.
+func on_walk(at: Vector3) -> bool:
+	return absf(at.y) < 1.0 and _layout.near_walk(Vector2(at.x, at.z), 0.95)
+
+
 ## How far over the floor the ground is drawn under `at`: nothing for whoever is off the floor, on a deck or a stair.
 ## Whoever is not `still` strides over the kerb stones.
 func lift(at: Vector3, still := true) -> float:

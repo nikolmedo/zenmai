@@ -44,6 +44,31 @@ static func leave(walker: Node3D) -> void:
 	_walkers.erase(walker)
 
 
+## Metres of free way from `me` along `ahead`, at most `reach`, before a stroller or their karakuri who goes the same
+## way: a quick one stays behind a slow one. Of two who are each ahead of the other, as in a corner, one goes on.
+static func queue(me: Node3D, ahead: Vector3, reach: float, half: float) -> float:
+	var free := reach
+	for other in _walkers:
+		if other == me or not other.visible:
+			continue
+		var to := other.global_position - me.global_position
+		if to.x * to.x + to.z * to.z > (reach + 1.5) * (reach + 1.5) or absf(to.y) > 1.8:
+			continue
+		var theirs: Vector3 = other.heading
+		if theirs.x * ahead.x + theirs.z * ahead.z < 0.3:
+			continue
+		if to.x * theirs.x + to.z * theirs.z < 0.0 and me.get_instance_id() < other.get_instance_id():
+			continue
+		for body: Node3D in [other, other.partner]:
+			if body == null:
+				continue
+			to = body.global_position - me.global_position
+			var along := to.x * ahead.x + to.z * ahead.z
+			if along > 0.0 and along < free and absf(to.x * ahead.z - to.z * ahead.x) < half:
+				free = along
+	return free
+
+
 ## True when a stroller is crossing within `radius` of `point`. They walk on, so whoever rides only has to wait;
 ## hidden ones stand still, and nobody waits for them.
 ## `along` is the level way a road runs through `point`: a stroller who keeps `clear` to its side, walking along
