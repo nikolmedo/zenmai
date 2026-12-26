@@ -8,7 +8,9 @@ signal beeped
 const SIGHT := 60.0 ## metres from the camera beyond which it is neither drawn nor moved
 const SPEED := 0.78
 const GIRTH := 0.62 ## room it needs along a leg
-const TURNING := 0.78 ## and where it turns, for the arm that reaches past its nose
+const TURNING := 0.78 ## and where it turns, or scrubs a little back and forth
+const SWING := 1.12 ## and where it scrubs and waves with its arm out; elsewhere it turns with the arm up
+const FOLDED := Vector2(1.2, 0.36) ## tilt and turn of the arm held up, which keep it within its girth
 const BODY := 0.55 ## radius of the round body that is felt: it may turn beside somebody without pushing them
 const HALT := 1.2 ## distance kept from whoever stands in its way
 const MINDS := 2.4 ## metres ahead that it looks for them
@@ -43,6 +45,7 @@ var _clock := randf() * 10.0
 var _owed := 0.0
 var _born := -1 ## physics frame it was put in the street: walls are felt from a few frames later
 var _shaded := false
+var _roomy := false ## there is room for the arm where it is
 var _raised := 0.0
 var _gaze := 0.0
 var _gaze_to := 0.0
@@ -266,6 +269,7 @@ func _begin(what: Doing, seconds := 0.0) -> void:
 	_slid = 0.0
 	_pace = 0.0
 	_beeps = 0
+	_roomy = what != Doing.ROLL and is_inside_tree() and Engine.get_physics_frames() > _born + 3 and _may_be(position, SWING)
 
 
 ## The player who comes close is greeted, once until they go away again.
@@ -444,7 +448,11 @@ func _pose(delta: float) -> void:
 		_brushes[i].rotation.y = wrapf(_brushes[i].rotation.y + _bristling * delta * (1.0 if i else -1.0), -PI, PI)
 	# The arm scrubs from side to side, and waves.
 	var reach := Vector2(0.0, -0.05)
-	if greeting:
+	if doing == Doing.ROLL and _held <= 0.0:
+		reach.y = 0.03 + 0.05 * sin(_clock * 2.4) # straight ahead, within the width of the way it felt out
+	elif not _roomy:
+		reach = FOLDED + Vector2(0.04 * sin(_clock * 5.0) if sweeping else 0.0, 0.0)
+	elif greeting:
 		reach = Vector2(0.85, -0.12 + 0.24 * sin(_clock * 9.0))
 	elif doing == Doing.SCRUB:
 		reach = Vector2(0.03 * absf(sin(_clock * 5.0)), -0.12 + 0.17 * sin(_clock * 5.0))

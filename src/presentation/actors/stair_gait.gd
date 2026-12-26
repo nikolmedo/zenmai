@@ -9,6 +9,7 @@ extends RefCounted
 const LEAD_UP := 0.52
 const LEAD_DOWN := 0.45
 const REACH := 0.975 ## a leg is never pulled quite straight
+const SWAY := 0.24 ## metres the body may stand off its place, to be over feet that keep clear of an edge
 const GIVE := 0.2 ## and the hips sink by no more than this part of it
 
 
@@ -19,6 +20,7 @@ class Foot:
 	var from := Vector3.ZERO
 	var to := Vector3.ZERO
 	var swing := 1.0 ## 0 leaving the ground, 1 standing
+	var ease := Vector3.INF ## where the sole is in the level pose, in the frame of the body
 	var stood := 0.0 ## how much of its time on the ground has passed, 0 to 1
 
 
@@ -30,9 +32,12 @@ var _late := 0.0 ## how far, in treads, the feet come down ahead of where they w
 var _flight: CityStairs.Flight
 var _feet: Array[Foot] = []
 var _was := Vector3.INF
+var _halted := 0.0 ## seconds since the body last moved
 var _way := Vector3.FORWARD
 var _give := 0.0 ## how far the hips are moved up or down to follow the steps and to let both feet reach
 var _giving := 0.0 ## and how fast
+var _rested := 0.0 ## 1 once it stands: the hips are over the feet then, wherever on the slope the body is
+var _sway := Vector3.ZERO
 var _kept := {} ## the joints as the level gait left them
 
 
@@ -60,6 +65,8 @@ func step(rig: ActorRig, delta: float) -> void:
 		_way = -rig.global_basis.z.normalized()
 		_give = 0.0
 		_giving = 0.0
+		_rested = 0.0
+		_sway = Vector3.ZERO
 		for foot in _feet:
 			foot.at = _clear_of_edges(rig, rig.sole(foot.side))
 			foot.swing = 1.0
@@ -70,11 +77,14 @@ func step(rig: ActorRig, delta: float) -> void:
 		return
 	if moved.length() > 0.004:
 		_way = _way.lerp(moved.normalized(), 1.0 - exp(-delta * 14.0)).normalized()
-	var going := rig.pace > 0.45 and moved.length() > 0.002
+	# Bodies move by physics ticks: a frame between two of them is no halt.
+	_halted = 0.0 if moved.length() > 0.002 else _halted + delta
+	var going := rig.pace > 0.45 and _halted < 0.08
 	var slant := _way.dot(_flight.way)
 	climb = lerpf(climb, (_flight.steep(here) * slant if going else 0.0), 1.0 - exp(-delta * 6.0))
 	_span = _measure_step(rig, here, slant)
 	cycle = _span * (1.0 + 0.7 * _late)
+	_rested = move_toward(_rested, 0.0 if going else 1.0, delta * 5.0)
 	for foot in _feet:
 		if going:
 			_walk(rig, foot, here)
@@ -93,7 +103,14 @@ func _measure_step(rig: ActorRig, here: Vector3, slant: float) -> float:
 	var hurry := smoothstep(3.0, 4.6, rig.pace)
 	var tall := rig.leg() * (lerpf(0.55, 0.85, hurry) if slant > 0.0 else lerpf(0.36, 0.62, hurry))
 	var treads := mini(roundi(usual * 0.45 * absf(slant) / _flight.deep), floori(tall / _flight.rise))
-	return 2.0 * maxi(treads, 1) * _flight.deep / absf(slant)
+	var fitted := 2.0 * maxi(treads, 1) * _flight.deep / absf(slant)
+	# At an angle a tread is long: nobody stretches their legs to cross a whole one, least of all where it is steep.
+	return lerpf(minf(fitted, usual * (1.05 - 0.42 * _flight.rise / _flight.deep)), fitted, _square())
+
+
+## 1 straight up or down the steps, 0 at an angle to them.
+func _square() -> float:
+	return smoothstep(0.75, 0.97, absf(_way.dot(_flight.way)))
 
 
 func _walk(rig: ActorRig, foot: Foot, here: Vector3) -> void:
@@ -115,14 +132,14 @@ func _walk(rig: ActorRig, foot: Foot, here: Vector3) -> void:
 		foot.to = _clear_of_edges(rig, wish)
 		# The tread it got lies farther than it wished, or nearer: the next steps are taken later, or earlier, until
 		# the pace of the feet falls in with the stair.
-		_late = lerpf(_late, clampf((foot.to - wish).dot(_way) / _flight.deep, -0.5, 0.5), 0.3)
+		_late = lerpf(_late, clampf((foot.to - wish).dot(_way) / _flight.deep, -0.5, 0.5) * _square(), 0.3)
 	foot.swing = maxf(foot.swing if foot.swing < 1.0 else 0.0, turn)
 
 
 ## Standing: the feet come under the body one after the other, one a little ahead.
 func _rest(rig: ActorRig, foot: Foot, here: Vector3, delta: float) -> void:
 	foot.stood = 0.0
-	var home := _clear_of_edges(rig, here - rig.global_basis.z.normalized() * 0.06 * foot.way + _aside(rig, foot), here)
+	var home := _stance(rig, foot, here)
 	_late = 0.0
 	if foot.swing < 1.0:
 		foot.swing = minf(foot.swing + delta * 3.6, 1.0)
@@ -131,8 +148,11 @@ func _rest(rig: ActorRig, foot: Foot, here: Vector3, delta: float) -> void:
 		if foot.swing >= 1.0:
 			foot.at = foot.to
 		return
+	if foot.at.distance_to(home) < 0.07:
+		foot.at = foot.at.move_toward(home, delta * 0.12)
 	var other := _feet[1 if foot.way > 0.0 else 0]
-	if other.swing >= 1.0 and foot.at.distance_to(home) > 0.17:
+	# Not while they set off: one foot would go to the next tread and the other wait behind it.
+	if other.swing >= 1.0 and _halted > 0.0 and foot.at.distance_to(home) > 0.07:
 		foot.from = foot.at
 		foot.to = home
 		foot.swing = 0.0
@@ -142,12 +162,46 @@ func _aside(rig: ActorRig, foot: Foot) -> Vector3:
 	return rig.global_basis.x.normalized() * foot.way * rig.gauge()
 
 
-func _clear_of_edges(rig: ActorRig, p: Vector3, standing := Vector3.INF) -> Vector3:
-	# What the shoe needs between its ball and the riser: its toe on the way up, its heel on the way down.
+## Where a foot stands: as it would on the level, but both keep to one tread, and the pair moves as one off its edges.
+func _stance(rig: ActorRig, foot: Foot, here: Vector3) -> Vector3:
+	var middle := _ease(rig)
+	var off := (_aside(rig, foot) if foot.ease == Vector3.INF else rig.global_basis * foot.ease * Vector3(1, 0, 1)) - middle
+	var along := off.dot(_flight.way)
+	var place := _flight.stand(here + middle, _clear(rig) + 0.035, absf(along), _heel(rig))
+	var spot := Vector3(place.x, place.y, place.z) + off - _flight.way * along * (1.0 - place.w)
+	return _paved(rig, spot)
+
+
+## Level way from the middle of the body to the middle between its feet as they stand on the level.
+func _ease(rig: ActorRig) -> Vector3:
+	if _feet[0].ease == Vector3.INF:
+		return Vector3.ZERO
+	return rig.global_basis * (_feet[0].ease + _feet[1].ease) / 2 * Vector3(1, 0, 1)
+
+
+## What the shoe needs between its ball and the riser: its toe on the way up, its heel on the way down.
+func _clear(rig: ActorRig) -> float:
 	var slant := -rig.global_basis.z.normalized().dot(_flight.way)
 	var shoe := rig.shoe()
-	var clear := absf(slant) * (shoe.x if slant > 0.0 else shoe.y) + sqrt(maxf(1.0 - slant * slant, 0.0)) * 0.08 + 0.025
-	var spot := _flight.foothold(p, clear, standing)
+	return absf(slant) * (shoe.x if slant > 0.0 else shoe.y) + sqrt(maxf(1.0 - slant * slant, 0.0)) * rig.shoe_side() + 0.025 * absf(slant)
+
+
+func _heel(rig: ActorRig) -> float:
+	return lerpf(CityStairs.EDGE, CityStairs.HEEL, absf(rig.global_basis.z.normalized().dot(_flight.way)))
+
+
+func _clear_of_edges(rig: ActorRig, p: Vector3) -> Vector3:
+	var spot := _flight.foothold(p, _clear(rig) + 0.035, _square(), _heel(rig))
+	# Moved off an edge at an angle, a foot would land in front of the other one: along the tread it goes back to its side.
+	var right := _way.cross(Vector3.UP)
+	var across := _flight.way.cross(Vector3.UP)
+	var grip := across.dot(right)
+	if absf(grip) > 0.25:
+		spot -= across * clampf((spot - p).dot(right) / grip, -0.3, 0.3)
+	return _paved(rig, spot)
+
+
+func _paved(rig: ActorRig, spot: Vector3) -> Vector3:
 	if rig.paving.is_valid(): # the floors at both ends are drawn over the one that is felt
 		spot.y += rig.paving.call(spot, true)
 	return spot
@@ -158,13 +212,16 @@ func _clear_of_edges(rig: ActorRig, p: Vector3, standing := Vector3.INF) -> Vect
 func _path(foot: Foot) -> Vector3:
 	var t := foot.swing
 	var up := foot.to.y - foot.from.y
-	var out := foot.from.lerp(foot.to, smoothstep(0.08, 1.0, t) if up > -0.01 else smoothstep(0.02, 0.86, t))
+	# At an angle a foot may leave from close to a nose, or come down by one: it is over it before it goes on.
+	var square := _square()
+	var out := foot.from.lerp(foot.to, smoothstep(lerpf(0.25, 0.08, square) if up > 0.01 else 0.08, 1.0, t) if up > -0.01
+			else smoothstep(0.02, lerpf(0.64, 0.86, square), t))
 	var over := 0.05
 	if up > 0.01:
 		over += _flight.rise * (0.5 + 0.13 / _flight.deep)
 	elif up < -1.5 * _flight.rise: # there is a nose between
 		over += _flight.rise * 0.6
-	out.y = foot.from.y + up * (smoothstep(0.0, 0.8, t) if up > 0.0 else smoothstep(0.45, 1.0, t))
+	out.y = foot.from.y + up * (smoothstep(0.0, lerpf(0.5, 0.8, square), t) if up > 0.0 else smoothstep(lerpf(0.56, 0.45, square), 1.0, t))
 	out.y += over * smoothstep(0.0, 0.22, t) * (1.0 - smoothstep(0.72, 1.0, t))
 	return out
 
@@ -177,11 +234,18 @@ func pose(rig: ActorRig, delta: float) -> void:
 		if rig.joints.has(id):
 			_kept[id] = rig.joints[id].transform
 	var here := rig.global_position
+	for foot in _feet:
+		foot.ease = rig.global_basis.inverse() * (rig.sole(foot.side) - here)
 	var hips: Node3D = rig.joints.hips
 	var stand := hips.global_position.y - here.y
 	var base := _flight.slope(here)
 	if rig.paving.is_valid():
 		base += rig.paving.call(Vector3(here.x, _flight.tread(here), here.z), true) * (1.0 - clampf(_flight.steep(here) * 4.0, 0.0, 1.0))
+	base = lerpf(base, minf(_feet[0].at.y, _feet[1].at.y), _rested)
+	var over := ((_feet[0].at + _feet[1].at) / 2 - here) * Vector3(1, 0, 1) - _ease(rig)
+	_sway = _sway.lerp(over.limit_length(SWAY) * _rested, 1.0 - exp(-delta * 9.0))
+	here += _sway
+	(rig.joints.rig as Node3D).global_position += _sway * on
 	var most := base + stand
 	var leg := rig.leg() * REACH
 	for foot in _feet:
@@ -193,9 +257,34 @@ func pose(rig: ActorRig, delta: float) -> void:
 			most = minf(most, spot.y + sqrt(maxf(leg * leg - off * off, leg * leg * 0.3)) + rig.hip_drop() + loose)
 	# A spring without bounce: feet change place at once, hips do not.
 	var tick := minf(delta, 0.033)
-	var goal := base - here.y + clampf(most - base - stand, -GIVE * leg, 0.0)
+	var goal := base - here.y + clampf(most - base - stand, -GIVE * leg, 0.0) * (1.0 - _rested)
 	_giving += (24.0 * 24.0 * (goal - _give) - 2.0 * 24.0 * _giving) * tick
 	_give += _giving * tick
 	(rig.joints.rig as Node3D).position.y += _give * on / rig.scale.y
 	for foot in _feet:
-		rig.put_foot(foot.side, foot.at, on, foot.swing)
+		# Who stands where the level pose would have them keeps that pose: a leg bent for a centimetre shows at the knee.
+		var off := smoothstep(0.012, 0.035, ((rig.sole(foot.side) - foot.at) * Vector3(1, 4, 1)).length())
+		rig.put_foot(foot.side, _within_reach(rig, foot), on * lerpf(1.0, off, _rested), foot.swing)
+
+
+## A foot the body runs away from comes after it, as far as the leg is long: close over the noses on its way, neither
+## through them nor left up in the air behind who runs down.
+func _within_reach(rig: ActorRig, foot: Foot) -> Vector3:
+	var hip: Vector3 = (rig.joints["thigh_" + foot.side] as Node3D).global_position
+	var leg := rig.leg() * REACH
+	var far := foot.at - hip
+	if far.length() <= leg:
+		return _low(foot, foot.at)
+	var at := hip + far * (leg / far.length())
+	var dragged := Vector2(at.x - foot.at.x, at.z - foot.at.z).length()
+	var clear := _flight.slope(at) + _flight.rise * 0.5
+	var need := smoothstep(2.0, 4.0, rig.pace) * smoothstep(0.02, 0.16, dragged) * (1.0 - smoothstep(0.0, 0.08, _flight.room(foot.at, at, rig.shoe())))
+	at.y = lerpf(at.y, clear, need)
+	return foot.at.lerp(_low(foot, at), 1.0 - _rested)
+
+
+## In the air no higher over the noses than it takes to pass them.
+func _low(foot: Foot, at: Vector3) -> Vector3:
+	if foot.swing < 1.0:
+		at.y = minf(at.y, _flight.slope(at) + _flight.rise * 0.5 + 0.16)
+	return at

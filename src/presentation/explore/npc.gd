@@ -18,9 +18,11 @@ var _held := 0.0 ## seconds spent waiting for the way to clear
 var _dodge := 0.0 ## seconds left of walking round whoever would not move
 var _side := 1.0 ## and the side taken for it
 var _tight := 0.0 ## seconds the karakuri keeps behind them, for want of room at their side
+var heading := Vector3.ZERO ## level way they walk
 var _looked := 0.0 ## seconds until the room at their side is looked at again
 ## Tells whether somebody of a girth can stand at a point: `room.call(point, girth, who asks, mind people)`.
 var room := Callable()
+var in_the_way := Callable() ## where somebody who stays would be walked into
 ## Tells how far over the floor the ground is drawn under a point: `lift.call(point, standing still)`. See CityBuilder.lift().
 var lift := Callable()
 ## Tells whether the player would notice a change at a point: `watched.call(point, reach, metres around it)`.
@@ -51,6 +53,7 @@ var _partner_shape: CollisionShape3D
 const PARTNER_MIDDLE := 0.55 ## metres from the ground to the middle of a karakuri's body
 const REACH := 2.6 ## metres ahead a stroller minds
 const STOP := 1.0 ## and the distance kept from whoever stands there
+const QUEUE := 1.7 ## and from a slower stroller going the same way
 const PATIENCE := 1.4 ## seconds before walking round them
 ## Where their karakuri may stand, best first: at their right, at their left, then behind either shoulder.
 const SIDES: Array[Vector3] = [Vector3(0.95, 0, 0.15), Vector3(-0.95, 0, 0.15), Vector3(0.6, 0, 0.95), Vector3(-0.6, 0, 0.95), Vector3(0.1, 0, 1.15)]
@@ -165,15 +168,22 @@ func _place_partner(weight: float, behind := false) -> void:
 	var slot := (BEHIND if behind else SIDES[0]).rotated(Vector3.UP, turn)
 	if weight >= 1.0 and not behind:
 		var found := false
-		for side in SIDES:
-			if not found and _room(side.rotated(Vector3.UP, turn), 0.3):
-				slot = side.rotated(Vector3.UP, turn)
-				found = true
+		# Out of the way of the strollers. Only those with a name, who cannot step aside, make do with any side.
+		for off_walk: bool in ([true, false] if npc_name != "" or rival_id != "" else [true]):
+			for side in SIDES:
+				var at := side.rotated(Vector3.UP, turn)
+				if not found and _room(at, 0.3) and not (off_walk and in_the_way.is_valid() and in_the_way.call(to_global(at))):
+					slot = at
+					found = true
 		partner.visible = found or _route.size() > 1 # no room on any side of somebody who stays: it waits elsewhere
 	if weight < 1.0 and Traffic.near(to_global(slot), 0.9): # somebody stands where it would go
 		return
 	slot.y = partner.position.y # its height is _raise()'s business
 	partner.position = partner.position.lerp(slot, weight)
+	var out := Vector2(partner.position.x, partner.position.z)
+	if out.length() < 0.8 and out.length() > 0.01: # round their person, not through them
+		out = out.normalized() * 0.8
+		partner.position = Vector3(out.x, partner.position.y, out.y)
 	partner.rotation.y = lerp_angle(partner.rotation.y, turn, weight)
 
 
@@ -366,6 +376,7 @@ func _process(delta: float) -> void:
 		if _way(ahead, 1.05) >= REACH or not _open(aim): # past them, or up against a wall: back on the way
 			_dodge = 0.0
 			aim = ahead
+	heading = aim
 	var free := _way(aim)
 	_held = _held + delta if free < STOP + 0.1 and _dodge <= 0.0 else 0.0
 	if _held > PATIENCE:
@@ -385,6 +396,9 @@ func _process(delta: float) -> void:
 	_go = move_toward(_go, clampf((free - STOP) / 1.2, 0.0, 1.0), delta * 4.0)
 	if free < STOP:
 		_go = 0.0
+	var line := Traffic.queue(self, aim, QUEUE + 1.2, 0.7)
+	if line < QUEUE + 1.2:
+		_go = minf(_go, clampf((line - QUEUE) / 1.2, 0.0, 1.0))
 	var from := model.rotation.y
 	var want := atan2(-aim.x, -aim.z)
 	model.rotation.y = lerp_angle(from, want, 1.0 - exp(-delta * 4.0))
@@ -401,7 +415,8 @@ func _process(delta: float) -> void:
 		if look != Vector3.ZERO and not Traffic.near(global_position + look * 0.9, 0.9):
 			_pause = randf_range(3.5, 8.0)
 			_pause_to = atan2(-look.x, -look.z)
-			_pause_step = look * 0.9 if _room(look * 0.9, 0.34) and _room(look * 0.45, 0.34) else Vector3.ZERO
+			var both := partner == null or _room(partner.position + look * 0.9, 0.3)
+			_pause_step = look * 0.9 if both and _room(look * 0.9, 0.34) and _room(look * 0.45, 0.34) else Vector3.ZERO
 	var turning := angle_difference(from, model.rotation.y) / maxf(delta, 0.001)
 	model.travel(delta, pace, turning)
 	if partner:
@@ -410,7 +425,7 @@ func _process(delta: float) -> void:
 		_looked -= delta
 		if _looked <= 0.0:
 			_looked = 0.15
-			var blocked := false
+			var blocked := _beside()
 			for on: float in [-0.7, 0.0, 0.7, 1.4]:
 				blocked = blocked or not _room((SIDES[0] + Vector3(0, 0, -on)).rotated(Vector3.UP, model.rotation.y), 0.3, false)
 			# Through a corner it tucks in as well: its side would sweep over ground nobody looked at.
@@ -431,6 +446,24 @@ func _open(heading: Vector3) -> bool:
 	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 		return false
 	return not room.is_valid() or room.call(global_position + heading * 0.55, 0.28, self, false)
+
+
+## True when somebody is, or soon will be, where the karakuri goes at their right: people who stand by the walk with
+## theirs, and strollers who come the other way.
+func _beside() -> bool:
+	var right := Vector3(-heading.z, 0, heading.x)
+	for other in get_parent().get_children():
+		if other == self or not (other is Npc and other.visible):
+			continue
+		for body: Node3D in [other, other.partner]:
+			if body == null or not body.visible:
+				continue
+			var to := body.global_position - global_position
+			var along := to.x * heading.x + to.z * heading.z
+			var side := to.x * right.x + to.z * right.z
+			if absf(to.y) < 1.8 and along > -1.0 and along < 2.4 and absf(side - SIDES[0].x) < 0.8:
+				return true
+	return false
 
 
 ## Metres clear ahead of this person and of the karakuri at their side.

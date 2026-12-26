@@ -235,9 +235,8 @@ func actions(actor: Fighter, winding := -1) -> Array[Dictionary]:
 		action.id = slot
 		action.slot = slot
 		action.usable = actor.works(slot) and left >= action.cost
-		# What a head gives is the same at any level, except in the ones that are found: those grow in everything.
-		if slot == "head" and actor.parts[slot].data.has("growth"):
-			action.power = roundi(action.power * Catalog.factor(actor.parts[slot].data, actor.parts[slot].level))
+		if slot == "head": # what an arm gains by its level is added as it hits
+			action.power = Catalog.power(actor.parts[slot].data, actor.parts[slot].level)
 		list.append(action)
 	for i in actor.kokoro.skills.size():
 		var skill: Dictionary = actor.kokoro.skills[i].duplicate()

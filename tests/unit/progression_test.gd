@@ -136,11 +136,11 @@ func test_growth_counts_the_same_everywhere() -> void:
 			equal(fighter.parts[slot].max_hp, game.part_max_hp(game.state.equipped_part(slot)), "%s at %d" % [slot, level])
 		for action in battle.actions(fighter):
 			if action.id == "head":
-				equal(action.power, UiDetail._power(catalog.parts.nora_head, level), "the panel and the duel disagree")
+				equal(action.power, Catalog.power(catalog.parts.nora_head, level), "the panel and the duel disagree")
 			elif action.id == "arm_r":
 				var mod: float = 1.0 + fighter.modifier("power")
 				var hit := battle.expected_hit(fighter, battle.fighters[1], action, "head") / mod
-				check(absf(hit - UiDetail._power(catalog.parts.nora_arm_r, level)) <= 0.5, "the panel says another damage: %.1f" % hit)
+				check(absf(hit - Catalog.power(catalog.parts.nora_arm_r, level)) <= 0.5, "the panel says another damage: %.1f" % hit)
 
 
 func test_plain_parts_grow_as_ever() -> void:
@@ -179,3 +179,15 @@ func test_a_story_hands_over_its_prizes_and_says_so() -> void:
 	check("cats_bell" in game.state.gadgets, "the gadget never arrived")
 	equal(game.state.parts[-1].level, 2, "a prize comes tuned")
 	equal(Prizes.names(catalog, gains).size(), 3)
+
+
+func test_the_panel_says_what_a_head_does() -> void:
+	var game := _game(30, 0)
+	for head: Dictionary in catalog.parts.values().filter(func(p: Dictionary) -> bool: return p.slot == "head"):
+		for level: int in [1, 6, 10]:
+			game.equip(game.state.add_part(head.id, level).uid)
+			var battle := Battle.new(catalog, [game.loadout()], [game.loadout()], 1)
+			var action: Dictionary = battle.actions(battle.fighters[0]).filter(func(a: Dictionary) -> bool: return a.id == "head")[0]
+			equal(action.power, Catalog.power(head, level), "%s at %d" % [head.id, level])
+			if not head.has("growth"):
+				equal(action.power, int(head.action.power), "%s at %d does not grow" % [head.id, level])

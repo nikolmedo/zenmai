@@ -63,6 +63,15 @@ static func factor(part: Dictionary, level: int) -> float:
 	return Progression.part_factor(level, part.get("growth", Progression.GROWTH))
 
 
+## What one use of the action of a part is worth at that level, all its hits together. What a head gives is the same
+## at any level, except in the ones that are found: those grow in everything.
+static func power(part: Dictionary, level: int) -> int:
+	if not part.has("action"):
+		return 0
+	var full: float = part.action.power * part.action.hits
+	return roundi(full if part.slot == "head" and not part.has("growth") else full * factor(part, level))
+
+
 ## Those who wait in the streets for a duel, in the order they were added.
 func street_rivals() -> Array:
 	return rivals.keys().filter(func(id: String) -> bool: return rivals[id].street)

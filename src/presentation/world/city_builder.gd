@@ -425,13 +425,21 @@ func sweepable(at: Vector3, girth: float, home: Vector3) -> bool:
 	return clear(at, girth, home)
 
 
+## True where somebody who stays would stand in the way of the strollers.
+func on_walk(at: Vector3) -> bool:
+	return absf(at.y) < 1.0 and _layout.near_walk(Vector2(at.x, at.z), 0.95)
+
+
 ## How far over the floor the ground is drawn under `at`: nothing for whoever is off the floor, on a deck or a stair.
 ## Whoever is not `still` strides over the kerb stones.
 func lift(at: Vector3, still := true) -> float:
 	if absf(at.y) < 0.03:
 		return _layout.lift(Vector2(at.x, at.z), still)
-	if absf(at.y - CityLayout.PLATEAU_Y) < 0.03 and CityLayout.SHRINE_WAY.has_point(Vector2(at.x, at.z)):
-		return CityLayout.SHRINE_WAY_Y
+	if absf(at.y - CityLayout.PLATEAU_Y) < 0.03:
+		if CityLayout.SHRINE_WAY.has_point(Vector2(at.x, at.z)):
+			return CityLayout.SHRINE_WAY_Y
+		if absf(at.z - CityLayout.STAIR_Z1) < 0.2 and absf(at.x - CityLayout.STAIR_X) < 14.0: # the kerb at the head of the stair
+			return 0.03
 	return 0.0
 
 

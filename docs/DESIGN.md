@@ -187,14 +187,21 @@ Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
   coats and skirts do not go through the seat. Checked by `playthrough -- seated`.
 - `every`: frames between poses; only people off camera are animated less often.
 
-**Stairs.** The body climbs a smooth ramp; the feet do not. `CityStairs` describes each flight (shrine, lighthouse, station) from the same
-constants that draw it, and tells where a tread is and where on it a shoe fits. `StairGait` gives every step a foothold: the standing foot
-stays on its tread, the other passes over the edge with a bent knee, and the stride stretches to whole treads. The hips follow on a damped
-spring, low enough for both feet to reach; standing still, each foot rests flat on a tread. Only rigs that are given `stairs` (player and
+**Stairs.** The body climbs a smooth ramp; the feet do not. `CityStairs` describes each flight (shrine, lighthouse,
+station) from the same constants that draw it, and tells where a tread is and where on it a shoe fits. `StairGait`
+gives every step a foothold: the standing foot stays on its tread, the other passes over the edge with a bent knee,
+and the stride stretches to whole treads. The hips follow on a damped spring, low enough for both feet to reach.
+Standing still is the level pose on one tread: both feet keep to it, the pair moves as one off its edges and the model
+is shown over its feet, up to 24 cm off its body, so nobody crouches or crosses their legs by a nose. At an angle to
+the steps a foot takes any clear place on a tread and goes along it back to its own side, with shorter strides. A foot
+left out of reach by a run comes after the body close over the noses. Only rigs that are given `stairs` (player and
 companion) use it, and it fades out on level ground. People are slower on steps, the more so the steeper they are.
-`tools/preview_stairs.gd` measures how far soles sink, float and slide; add `shots` for stills, `flat` to compare without the gait,
-`as=<family>` for another karakuri. A new stair needs an entry in `CityStairs`. Known: going down, a shoe still clips an edge for a few
-frames, more at a run. Nobody has watched it in motion.
+`tools/preview_stairs.gd` measures how far soles sink, float and slide; add `shots` for stills, `flat` to compare
+without the gait, `slant` to cross the steps at an angle (`slant run` at a run), `stand` to stand about their edges,
+`as=<family>` for another karakuri. A new stair needs an entry in `CityStairs`. Known: a karakuri with wide feet still
+clips edges for a few frames, up to 20 cm on the five high steps of the lighthouse; whoever stops short going down at
+about 60 degrees to the way may leave a shoe in an edge for a fifth of a second. Nobody has watched it in motion, only
+in stills.
 
 `CityBuilder` (Node3D, `src/presentation/world/city_builder.gd`)
 - `build()`: geometry with collisions, sea, sky and vegetation. `point(id: String) -> Transform3D`, `has_point(id)`.
@@ -276,7 +283,7 @@ still shows the fourth round.
   streets, 127 show three figures or more and none is empty, against 105 and 8 before; twelve are still thin,
   along the quay at its ends, on the north road and at (40, 0) looking west. The people added are mostly single
   standers: nobody was added walking or sitting, and nobody sweeps or carries more than a bag. Since then
-  whoever stood alone with empty hands strolls, keepers have customers and four shops stand away from the plaza
+  whoever stood alone with empty hands strolls, keepers have customers and seven shops stand away from the plaza
   (see "A street with reasons"); the grid of views was not counted again.
 - **People**: hair is layered locks with a highlight from behind, a standing apron is two halves that follow
   the legs, the wave bends the elbow, clothes have hems, cuffs, pockets and turn-ups, and the stadium crowd has
@@ -339,6 +346,13 @@ call or has a word for their karakuri, or waits and looks up and down the street
 one with nothing in their hands strolls the town instead. A waver greets whoever comes by, once
 (`greets`). Strollers stop at a shop front now and then, take a step towards it, look, and walk on
 (`Npc.browse`, `CityBuilder.shop_fronts`).
+A quick stroller stays behind a slower one (`Traffic.queue`). A stroller's karakuri walks at their right and tucks
+in behind while somebody is at or near that side; the karakuri of whoever stands keeps off the walks (`in_the_way`)
+if there is any other side.
+
+### Cleaning robots
+`Sweeper` works the spots its `Beat` felt out: 0.62 m of room along the way, 0.78 m to turn. Its arm reaches 1.12 m, so it is
+held out only where that much is free and held up elsewhere; on the way it points straight ahead.
 
 ### Pigeons
 Fifty-one of them (`Pigeons`): eight on the plaza, nine smaller flocks of two to five on quiet open ground

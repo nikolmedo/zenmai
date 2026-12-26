@@ -38,6 +38,7 @@ var _stance: Array = KarakuriParts.PLAN.tsubame.stance
 var _lean := 0.0
 var _hang := 24.0
 var _shoe := Vector2.ZERO
+var _shoe_side := 0.0
 var _splay := {} ## degrees each arm swings forward when sitting so that its hand rests on the floor
 
 
@@ -444,6 +445,13 @@ func shoe() -> Vector2:
 	if _shoe == Vector2.ZERO:
 		_shoe = _measure_shoe(joints.foot_r.get_child(0).mesh, -0.025, _foot)
 	return _shoe
+
+
+func shoe_side() -> float:
+	if _shoe_side == 0.0:
+		var box := (joints.foot_r.get_child(0) as MeshInstance3D).mesh.get_aabb()
+		_shoe_side = maxf(box.end.x, -box.position.x) * _foot
+	return _shoe_side
 
 
 func sole(side: String) -> Vector3:
