@@ -307,7 +307,9 @@ func _shrine() -> void:
 	var up := z.cross(Vector3.RIGHT)
 	_city.solid_box((a + b) / 2 - up * 0.5, Vector3(7, 1, a.distance_to(b)), Basis(Vector3.RIGHT, up, z))
 	_city.solid_box(Vector3(x, 3, -83), Vector3(7, 0.2, 0.2))
-	_city.solid_box(Vector3(x, y - 1, -114), Vector3(34, 2, 28.2))
+	# The plateau starts where the ramp arrives: any further out and its edge stands over the ramp and stops the feet.
+	var back := -128.1
+	_city.solid_box(Vector3(x, y - 1, (b.z + back) / 2), Vector3(34, 2, b.z - back))
 	_city.solid_box(Vector3(x, y + 3, -118.4), Vector3(13, 6, 11))
 	for s: float in [-1.0, 1.0]:
 		_wall(Vector2(x + s * 3.2, -73), Vector2(x + s * 3.2, -100), 26)
