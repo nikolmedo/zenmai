@@ -1,6 +1,8 @@
 extends SceneTree
 ## Drives the real game scenes and saves screenshots. Parts can run in parallel:
-## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb|pigeons|sweeper|finds|perf|profile [es] [1600x900]
+## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb|pigeons|sweeper|finds|tides|perf|profile [es] [1600x900]
+## `finds` takes posters, scraps, clocks, gears or posts; `tides` takes fishing (and the first and last post, to do
+## some of them), board, riddles, album (and the first and last view), subjects, pedlar (and one corner), bell or reach.
 
 var _errors := 0
 var _tag := ""
@@ -696,6 +698,610 @@ func _finds(game: Node, _main: Node, city: Node) -> void:
 		_expect(i in state.get(kind), "%s %d was not taken" % [key, i])
 
 
+## What the tide brings, done as a player would: walk there, press the key, play it out, and find it kept in a save.
+func _tides(game: Node, main: Node, city: Node) -> void:
+	var kind: String = OS.get_cmdline_user_args()[1]
+	await call("_tide_" + kind, game, main, city)
+	await _kept(game)
+
+
+## Every post gives a fish to whoever waits for the bite, strikes, and lets go when it runs.
+func _tide_fishing(game: Node, _main: Node, city: Node) -> void:
+	var life: RefCounted = game.session.life
+	var spots: Array = city.pastimes.fishing.SPOTS
+	var args := OS.get_cmdline_user_args()
+	var last: int = int(args[3]) if args.size() > 3 and args[3].is_valid_int() else spots.size() - 1
+	for i in range(int(args[2]) if args.size() > 2 and args[2].is_valid_int() else 0, last + 1):
+		var out: Vector3 = spots[i][1]
+		await _go(city, spots[i][0] - out * 1.4 + out.cross(Vector3.UP) * 0.9, out, 0.3)
+		_expect(city._nearest().get("fishing", -1) == i, "fishing post %d is not offered: %s" % [i, city._nearest()])
+		await _shot("tides_fishing_%d" % i, 14)
+		var bite: Dictionary = life.next_bite(i)
+		var ryo: int = game.session.state.ryo
+		city._interact()
+		await create_timer(0.3).timeout
+		var outcome := await _reel(city, "tides_reel_%d" % i if i < 2 else "")
+		_expect(outcome == "landed", "the fish at post %d was not landed: %s" % [i, outcome])
+		await create_timer(0.4).timeout
+		if i < 2:
+			await _shot("tides_fishing_%d_after" % i, 10)
+		await _dismiss(city)
+		_expect(game.session.state.fish.has(bite.fish), "%s is not in the log" % bite.fish)
+		_expect(game.session.state.ryo == ryo + load("res://src/domain/tides.gd").worth(bite.fish, bite.cm), "the catch at post %d was not paid" % i)
+		_expect(life.bites_taken(i) == 1, "the bite at post %d was not spent" % i)
+	_expect(game.session.state.riddle == 0, "the first fish brought no bottle")
+	# A line held through a run parts, and the fish is gone with its bite. Small fry can be hauled in anyhow.
+	var strong: bool = load("res://src/domain/tides.gd").fish(life.next_bite(last).fish).pull >= 0.4
+	city._interact()
+	await create_timer(0.3).timeout
+	var lost := await _reel(city, "", true)
+	_expect(lost == ("snapped" if strong else "landed"), "a line never let go: %s" % lost)
+	await create_timer(0.3).timeout
+	await _dismiss(city)
+	_expect(life.bites_taken(last) == 2, "the fish that broke the line may be caught again")
+	# Fished out, the post says so and nothing opens.
+	life.lose(last)
+	city._interact()
+	await create_timer(0.4).timeout
+	_expect(city._busy and city._screen == null, "a spot fished out still gives a line")
+	await _shot("tides_fished_out", 6)
+	await _dismiss(city)
+	# The log names what was landed and keeps the rest to itself.
+	city._open(_screen("journal"))
+	city._screen.tabs.select(2)
+	city._screen.opens_at = "fish"
+	city._screen.rebuild()
+	await _shot("tides_fish_page", 12)
+	_expect(not life.state.fish.is_empty(), "nothing was landed")
+	await _press("ui_cancel")
+	await create_timer(0.3).timeout
+
+
+## The boards are read, and what they ask for is done on foot and with the line: a full card of stamps.
+func _tide_board(game: Node, _main: Node, city: Node) -> void:
+	var life: RefCounted = game.session.life
+	var state: RefCounted = game.session.state
+	var tides: GDScript = load("res://src/domain/tides.gd")
+	var boards: Node3D = city.pastimes.boards
+	for i in boards.SPOTS.size():
+		var out: Vector3 = boards.SPOTS[i][1]
+		await _go(city, boards.SPOTS[i][0] + out * 1.7, -out, 0.4)
+		_expect(city._nearest().get("board", -1) == i, "board %d is not offered: %s" % [i, city._nearest()])
+		await _shot("tides_board_%d" % i, 14)
+	# A tide that asks for a round of the town and two things of the water.
+	var tide := 1
+	while tides.errands(tide).map(func(errand: Dictionary) -> String: return errand.kind).any(func(kind: String) -> bool: return kind in ["photo", "duel"]):
+		tide += 1
+	state.play_seconds = tide * tides.SPAN + 2.0
+	await create_timer(0.6).timeout
+	_expect(absf(angle_difference(boards._hands[0].rotation.z, PI - posmod(tide, 4) * PI / 2)) < 0.01, "the dials did not turn with the tide")
+	city._interact()
+	await create_timer(0.5).timeout
+	await _shot("tides_board_first", 4)
+	await _dismiss_to_screen(city)
+	_expect(city._screen != null and city._screen.tabs.current == 2, "the board does not open the notebook")
+	await _shot("tides_board_page", 12)
+	await _press("ui_cancel")
+	await create_timer(0.4).timeout
+	_expect(life.page().read and "board" in state.notes, "the board was not read")
+	var stamps: int = state.stamps
+	for errand: Dictionary in life.errands():
+		match errand.kind:
+			"round":
+				for place: String in errand.places:
+					var spot: Transform3D = city.city.point(place)
+					city.player.place(Transform3D(spot.basis, spot.origin - spot.basis.z * 3.0))
+					city.companion.snap()
+					await create_timer(0.8).timeout
+					_expect(place in life.page().seen, "passing by %s does not count" % place)
+			"catch", "size":
+				var met := func(bite: Dictionary) -> bool: return bite.fish == errand.fish if errand.kind == "catch" else bite.cm >= errand.cm
+				var done := false
+				for spot in city.pastimes.fishing.SPOTS.size():
+					for turn in tides.BITES:
+						if done or not met.call(tides.bite(tide, spot, turn)) or life.bites_taken(spot) > turn:
+							continue
+						var post: Array = city.pastimes.fishing.SPOTS[spot]
+						await _go(city, post[0] - post[1] * 1.2 + post[1].cross(Vector3.UP) * 0.9, post[1], 0.3)
+						while life.bites_taken(spot) <= turn:
+							city._interact()
+							await create_timer(0.3).timeout
+							await _reel(city, "")
+							await create_timer(0.3).timeout
+							await _dismiss(city)
+						done = true
+		await create_timer(0.8).timeout
+	await _shot("tides_board_done", 6)
+	_expect(life.errands().all(func(errand: Dictionary) -> bool: return errand.done), "errands left undone: %s" % [life.errands()])
+	_expect(state.stamps == stamps + 4, "a full card gave %d stamps" % (state.stamps - stamps))
+	city._open(_screen("journal"))
+	city._screen.tabs.select(2)
+	await _shot("tides_board_stamped", 12)
+	await _press("ui_cancel")
+	await create_timer(0.3).timeout
+
+
+## Every riddle is dug up where it says, and nowhere else, and only by whoever holds it.
+func _tide_riddles(game: Node, _main: Node, city: Node) -> void:
+	var life: RefCounted = game.session.life
+	var state: RefCounted = game.session.state
+	var caches: Node3D = city.pastimes.caches
+	# The first bottle comes up with the first fish.
+	var post: Array = city.pastimes.fishing.SPOTS[0]
+	await _go(city, post[0] - post[1] * 1.2 + post[1].cross(Vector3.UP) * 0.9, post[1], 0.3)
+	while state.fish.is_empty() and life.bites_left(0) > 0:
+		city._interact()
+		await create_timer(0.3).timeout
+		await _reel(city, "")
+		await create_timer(0.3).timeout
+		if state.riddle == 0 and city._busy:
+			await _shot("tides_riddle_bottle", 6)
+		await _dismiss(city)
+	_expect(state.riddle == 0, "the first fish brings no bottle: riddle %d" % state.riddle)
+	city._open(_screen("journal"))
+	city._screen.tabs.select(2)
+	city._screen.opens_at = "riddles"
+	city._screen.rebuild()
+	await _shot("tides_riddle_page", 12)
+	await _press("ui_cancel")
+	await create_timer(0.3).timeout
+	for number in caches.SPOTS.size():
+		var at: Vector3 = caches.SPOTS[number]
+		var next: Vector3 = caches.SPOTS[(number + 1) % caches.SPOTS.size()]
+		state.riddle = number
+		await _go(city, next, Vector3.FORWARD, 0.0)
+		_expect(not city._nearest().get("prompt", "").contains(tr("Dig here")), "riddle %d digs at the place of another" % number)
+		state.riddle = -1
+		await _go(city, at, Vector3.FORWARD, 0.5)
+		_expect(not city._nearest().get("prompt", "").contains(tr("Dig here")), "place %d can be dug with no riddle" % number)
+		state.riddle = number
+		_expect(city._nearest().get("prompt", "") == tr("Dig here"), "riddle %d cannot be dug at its place: %s" % [number, city._nearest()])
+		if number == 0:
+			await _shot("tides_riddle_before", 10)
+		var ryo: int = state.ryo
+		city._interact()
+		await create_timer(0.4).timeout
+		await _dismiss(city)
+		_expect(number in state.caches and state.riddle == -1 and state.ryo > ryo, "riddle %d left nothing" % number)
+		await _shot("tides_riddle_%d" % number, 8)
+	_expect(caches.get_child_count() == caches.SPOTS.size(), "%d open boxes are left" % caches.get_child_count())
+	var again: Node3D = caches.get_script().new()
+	city.add_child(again)
+	again.setup(state.caches, city.city.lift)
+	_expect(again.get_child_count() == caches.SPOTS.size(), "the boxes are not there after loading")
+	again.queue_free()
+	_expect(life.next_riddle() == -1, "riddles are left")
+
+
+## The camera is taken out with its key and the album fills with what the town shows.
+func _tide_album(game: Node, _main: Node, city: Node) -> void:
+	var state: RefCounted = game.session.state
+	var lens_at: GDScript = load("res://src/presentation/explore/camera_lens.gd")
+	var args := OS.get_cmdline_user_args()
+	# Where to stand, and what to aim at.
+	var views := [["ring", Vector3(38, 0, 58)], ["lighthouse", Vector3(99, 0, 84)], ["pier", Vector3(-48, 0, 89)],
+		["bridge", Vector3(10, 0, 6)], ["park", Vector3(-83, 0, -29)], ["stadium", Vector3(92, 0, 14)],
+		["shrine", Vector3(20, 12, -103)], ["cable_car", Vector3(94, 0, 85)]]
+	var first: int = int(args[2]) if args.size() > 2 else 0
+	var last: int = int(args[3]) if args.size() > 3 else views.size() - 1
+	var seen := []
+	for i in range(first, last + 1):
+		var id: String = views[i][0]
+		var target: Vector3 = lens_at.SIGHTS[id][0]
+		await _go(city, views[i][1], target - views[i][1], 0.0)
+		await _press("camera")
+		await create_timer(0.3).timeout
+		_expect(city._screen != null and city._screen.get_script() == lens_at, "the camera does not come out")
+		if city._screen == null:
+			continue
+		var lens: Control = city._screen
+		lens.aim(target)
+		await create_timer(0.4).timeout
+		var report: Dictionary = lens.snap()
+		seen.append("%s %s" % [id, report.get("stars", 0)])
+		_expect(report.get("subject", "") == id and report.get("first", false), "no plate of %s from %s: %s" % [id, views[i][1], report.get("subject", "nothing")])
+		await _shot("tides_album_%s" % id, 22)
+		if i == first:
+			# The karakuri is always at hand; and a second plate of the same pays nothing.
+			var ryo: int = state.ryo
+			lens.zoom()
+			lens.aim(city.companion.global_position + Vector3.UP * 0.6)
+			await create_timer(0.5).timeout
+			var robot: Dictionary = lens.snap()
+			_expect(robot.get("subject", "") == "karakuri", "no plate of the karakuri: %s" % robot.get("subject", "nothing"))
+			await _shot("tides_album_karakuri", 6)
+			lens.snap()
+			_expect(state.ryo == ryo + 15, "plates pay %d" % (state.ryo - ryo))
+			lens.aim(lens.eye.global_position + Vector3.UP * 5.0)
+			await create_timer(0.2).timeout
+			_expect(lens.snap().is_empty(), "the sky is worth a plate")
+			await _shot("tides_album_nothing", 6)
+		await _press("ui_cancel")
+		await create_timer(0.5).timeout
+		_expect(city._screen == null and not city._busy and city.player.visible, "the camera is not put away")
+	print("album: ", ", ".join(seen), " kept=", state.photos.size())
+	await _shot("tides_album_after", 20)
+	city._open(_screen("journal"))
+	city._screen.tabs.select(2)
+	city._screen.opens_at = "album"
+	city._screen.rebuild()
+	await _shot("tides_album_page", 12)
+	await _press("ui_cancel")
+	await create_timer(0.3).timeout
+
+
+## The pedlar is where the tide says, moves only when nobody looks, and takes stamps for what no shop sells.
+func _tide_pedlar(game: Node, main: Node, city: Node) -> void:
+	var life: RefCounted = game.session.life
+	var state: RefCounted = game.session.state
+	var tides: GDScript = load("res://src/domain/tides.gd")
+	var pedlar: Node3D = city.pastimes.pedlar
+	var away := -1
+	for tide in range(1, 60):
+		if tides.pedlar(tide) < 0:
+			away = tide
+			break
+	var args := OS.get_cmdline_user_args()
+	var far: Array[Vector3] = [Vector3(38, 0, 60), Vector3(-60, 0, 20), Vector3(60, 0, -60), Vector3(-100, 0, 60), Vector3(0, 0, -60)]
+	for place in pedlar.SPOTS.size():
+		if args.size() > 2 and int(args[2]) != place:
+			continue
+		var tide := 1
+		while tides.pedlar(tide) != place:
+			tide += 1
+		var at: Vector3 = pedlar.SPOTS[place][0]
+		var out: Vector3 = pedlar.SPOTS[place][1]
+		var was: Vector3 = pedlar.SPOTS[maxi(pedlar.place, 0)][0]
+		await _go(city, far.filter(func(point: Vector3) -> bool: return point.distance_to(at) > 95.0 and point.distance_to(was) > 95.0)[0], Vector3.FORWARD, 0.0)
+		state.play_seconds = tide * tides.SPAN + 2.0
+		await create_timer(1.4).timeout
+		_expect(pedlar.place == place, "the pedlar is at %d, not %d" % [pedlar.place, place])
+		await _go(city, at + out * 1.9 + out.cross(Vector3.UP) * -1.3, -out, 0.2)
+		await create_timer(0.3).timeout
+		_expect(city._nearest().has("pedlar"), "the pedlar at %d cannot be talked to: %s" % [place, city._nearest()])
+		_expect(pedlar.man.visible, "the pedlar at %d is not seen" % place)
+		for person: Node3D in city._people:
+			_expect(person.global_position.distance_to(pedlar.man.global_position) > 2.6 and person.global_position.distance_to(at) > 2.6, "the pedlar at %d stands on %s" % [place, person.npc_name])
+		for child in city.get_children():
+			if child.get_script() == pedlar.man.get_script() and child.visible:
+				_expect(child.global_position.distance_to(at) > 2.4, "the cart at %d stands on a neighbour" % place)
+		await _shot("tides_pedlar_%d" % place, 10)
+		if place == 0:
+			# He does not fold his cart in front of anybody.
+			state.play_seconds = away * tides.SPAN + 2.0
+			await create_timer(1.5).timeout
+			_expect(pedlar.place == 0 and pedlar.man.visible, "the pedlar vanished in view")
+			state.play_seconds = tide * tides.SPAN + 2.0
+			state.stamps = 12
+			state.stamped = 12
+			city._interact()
+			for want: int in [0, 1, 2, 3]:
+				await _to_question(city)
+				if want == 0:
+					await _shot("tides_pedlar_ask", 4)
+				var list: Array = life.offers()
+				var stamps: int = state.stamps
+				await _choose(city, want)
+				await create_timer(0.3).timeout
+				_expect(state.stamps == stamps - int(list[want].stamps), "ware %d took %d stamps" % [want, stamps - state.stamps])
+			await _to_question(city)
+			await _shot("tides_pedlar_taken", 4)
+			await _choose(city, life.offers().size())
+			await _dismiss(city)
+			_expect(state.riddle >= 0, "the bottle held no riddle")
+			await _shot("tides_pedlar_dealt", 10)
+			await _fight(game, main, city)
+			await create_timer(0.5).timeout
+			await _dismiss(city)
+			_expect(pedlar.place == 0 and pedlar.man.visible and city._nearest().has("pedlar"), "the pedlar is gone after a duel: %s" % [city._nearest()])
+			await _shot("tides_pedlar_back", 10)
+	await _go(city, Vector3(38, 0, 60), Vector3.FORWARD, 0.0)
+	state.play_seconds = away * tides.SPAN + 2.0
+	await create_timer(1.4).timeout
+	_expect(pedlar.place == -1 and not pedlar.man.visible, "the pedlar stays on a tide he is away")
+
+
+## The bell under the tower is looked at, then rung by whoever fills its four hollows.
+func _tide_bell(game: Node, _main: Node, city: Node) -> void:
+	var life: RefCounted = game.session.life
+	var state: RefCounted = game.session.state
+	var bell: Node3D = city.pastimes.bell
+	await _go(city, bell.SPOT + bell.OUT * 1.6, -bell.OUT, 0.3)
+	_expect(city._nearest().get("prompt", "") == tr("Look at the bell"), "the bell is not offered: %s" % [city._nearest()])
+	await _shot("tides_bell_green", 12)
+	city._interact()
+	await create_timer(0.5).timeout
+	await _shot("tides_bell_look", 4)
+	await _dismiss(city)
+	_expect("bell" in state.notes and not state.bell, "looking rang it")
+	city._open(_screen("journal"))
+	city._screen.tabs.select(2)
+	city._screen.opens_at = "bell"
+	city._screen.rebuild()
+	await _shot("tides_bell_page", 12)
+	await _press("ui_cancel")
+	await create_timer(0.3).timeout
+	# What the four hollows ask for is done in the other parts: here it is only counted.
+	var tides: GDScript = load("res://src/domain/tides.gd")
+	for i in 8:
+		state.fish[tides.FISH[i].id] = {"cm": 20, "count": 1}
+	state.caches = [0, 1, 2, 3, 4]
+	for i in 12:
+		state.photos[life.SUBJECTS[i].id] = 1
+	state.stamped = 12
+	await create_timer(1.0).timeout
+	_expect(city._nearest().get("prompt", "") == tr("Ring the bell"), "the bell cannot be rung: %s %s" % [city._nearest(), life.seals()])
+	var ryo: int = state.ryo
+	city._interact()
+	await create_timer(0.5).timeout
+	await _dismiss(city)
+	_expect(state.bell and state.ryo == ryo + 500 and "tide_bell" in state.gadgets, "the bell gave nothing")
+	_expect(bell.rung, "the bell hangs as it did")
+	await _shot("tides_bell_rung", 12)
+	city._interact()
+	await create_timer(0.4).timeout
+	_expect(not city._busy and state.ryo == ryo + 500, "ringing it again pays")
+	await _go(city, bell.SPOT + Vector3(-3.6, 0, 0.9), Vector3.RIGHT, 0.0)
+	await _press("camera")
+	await create_timer(0.3).timeout
+	city._screen.aim(bell.hand(0) + Vector3.UP * 1.4)
+	await create_timer(0.4).timeout
+	_expect(city._screen.snap().get("subject", "") == "bell", "no plate of the bell")
+	await _shot("tides_bell_plate", 6)
+	await _press("ui_cancel")
+	await create_timer(0.4).timeout
+	var again: Node3D = bell.get_script().new()
+	city.add_child(again)
+	again.setup(state.bell, city.city.lift)
+	_expect(again.rung, "the bell is green again after loading")
+	again.queue_free()
+
+
+## What moves and what has to be earned is photographed too, each where the game put it.
+func _tide_subjects(game: Node, _main: Node, city: Node) -> void:
+	await _until_full(city)
+	var state: RefCounted = game.session.state
+	var tides: GDScript = load("res://src/domain/tides.gd")
+	var pedlar: Node3D = city.pastimes.pedlar
+	var plates := {}
+	# The pedlar, on a tide that brings him to the quay.
+	var tide := 1
+	while tides.pedlar(tide) != 0:
+		tide += 1
+	await _go(city, Vector3(-60, 0, 20), Vector3.FORWARD, 0.0)
+	state.play_seconds = tide * tides.SPAN + 2.0
+	await create_timer(1.4).timeout
+	plates.pedlar = await _plate(city, func() -> Vector3: return pedlar.hand(0) + Vector3.UP * 0.9, 4.5, 0)
+	# A clock wound again: the dial is played in `finds clocks`, here it is only set going.
+	game.session.wind_clock(2)
+	city.clocks.start(2)
+	plates.clock = await _plate(city, func() -> Vector3: return city.clocks.SPOTS[2][0] + Vector3.UP * 2.6, 6.0, 0)
+	for person: Node3D in city._people:
+		if person.rival_id != "" and person.visible and not plates.get("duellist", false):
+			plates.duellist = await _plate(city, func() -> Vector3: return person.global_position + Vector3.UP, 4.0, 0)
+	for child in city.get_children():
+		var kind: String = {"sparring": "bout", "sweeper": "sweeper", "cyclist": "cyclist"}.get(child.get_script().resource_path.get_file().get_basename() if child.get_script() else "", "")
+		if kind == "" or plates.get(kind, false) or (kind == "cyclist" and not child.visible):
+			continue # a bout and a sweeper are only drawn for whoever is near: the plate goes to them
+		plates[kind] = await _plate(city, func() -> Vector3: return child.global_position + Vector3.UP * 0.7, 7.0 if kind == "bout" else 5.0, 1 if kind == "sweeper" else 0, kind)
+	for bird in city.pigeons.birds:
+		if not bird.flying and not plates.get("pigeon", false):
+			plates.pigeon = await _plate(city, func() -> Vector3: return bird.at + Vector3.UP * 0.12, 9.0, 2, "pigeon")
+			if plates.pigeon:
+				# Run at them and they go up: three in the air at once is a plate of its own.
+				var flown := func() -> Array: return city.pigeons.birds.filter(func(one: RefCounted) -> bool:
+					return one.flying and one.at.distance_to(city.player.global_position) < 45.0)
+				await _walk_to(city, [bird.at], 4.0)
+				for again in 4:
+					if plates.get("flock", false) or flown.call().is_empty():
+						continue
+					plates.flock = await _plate(city, func() -> Vector3:
+						var up: Array = flown.call()
+						return up.reduce(func(sum: Vector3, one: RefCounted) -> Vector3: return sum + one.at, Vector3.ZERO) / maxf(up.size(), 1.0), 0.0, 0, "flock")
+				print("pigeons in the air nearby: ", flown.call().size())
+	print("subjects: ", plates, " album=", state.photos.keys())
+	for kind: String in ["pedlar", "clock", "duellist", "bout", "sweeper", "cyclist", "pigeon", "flock"]:
+		_expect(plates.get(kind, false), "no plate of a %s could be taken in the street" % kind)
+	_expect(state.photos.size() >= 8, "the album has %d pages" % state.photos.size())
+	await _kept(game)
+
+
+## Stands `away` metres from what `where` gives, on whichever side there is room and a clear view, raises the camera
+## and takes a plate: true when the album took it as `kind` (or as anything, with no kind). With `away` 0 the player
+## stays where they are.
+func _plate(city: Node, where: Callable, away: float, lens: int, kind := "") -> bool:
+	var state: RefCounted = city.pastimes.life.state
+	for turn in (8 if away > 0.0 else 1):
+		var at: Vector3 = where.call()
+		if away > 0.0:
+			var from := at + Vector3(sin(turn * TAU / 8), 0, cos(turn * TAU / 8)) * away
+			from.y = city.player.global_position.y if absf(at.y - city.player.global_position.y) < 3.0 else at.y - 1.0
+			if not city.city.clear(Vector3(from.x, 0, from.z), 0.4):
+				continue
+			city.player.place(Transform3D(Basis(), Vector3(from.x, at.y - 0.9, from.z)))
+			city.companion.snap()
+			await create_timer(0.6).timeout
+		await _press("camera")
+		await create_timer(0.25).timeout
+		if city._screen == null:
+			continue
+		for step in lens:
+			city._screen.zoom()
+		await create_timer(0.3 if lens > 0 else 0.05).timeout
+		city._screen.aim(where.call())
+		var before: int = state.photos.size()
+		var report: Dictionary = city._screen.snap()
+		if kind != "" and report.get("subject", "") != kind and not report.is_empty():
+			report = city._screen.snap() # something else stood in the frame too, and it is in the album now
+		var got: bool = report.get("subject", "") == kind if kind != "" else state.photos.size() > before
+		if got:
+			await _shot("tides_subject_%s" % report.subject, 18)
+		await _press("ui_cancel")
+		await create_timer(0.3).timeout
+		if got:
+			return true
+	return false
+
+
+## The hidden places are walked to, with the stick held: no wall, fence or step keeps anybody from them.
+func _tide_reach(_game: Node, _main: Node, city: Node) -> void:
+	var caches: Node3D = city.pastimes.caches
+	var bell: Node3D = city.pastimes.bell
+	# Neither audit of the town knows these props: no walk may run through one, and nobody may stand in one.
+	var hub: Node3D = city.pastimes
+	var props := {"bell": [bell.SPOT]}
+	props.post = hub.fishing.SPOTS.map(func(row: Array) -> Vector3: return row[0])
+	props.board = hub.boards.SPOTS.map(func(row: Array) -> Vector3: return row[0])
+	props.cart = hub.pedlar.SPOTS.map(func(row: Array) -> Vector3: return row[0])
+	props.box = Array(caches.SPOTS)
+	var tight := INF
+	for kind: String in props:
+		for at: Vector3 in props[kind]:
+			var walk := INF
+			for route: PackedVector3Array in city.city.routes():
+				for i in route.size() - 1:
+					if absf(route[i].y - at.y) < 2.0:
+						walk = minf(walk, Geometry3D.get_closest_point_to_segment(Vector3(at.x, route[i].y, at.z), route[i], route[i + 1]).distance_to(Vector3(at.x, route[i].y, at.z)))
+			var room := 1.6 if kind == "cart" else 0.9
+			tight = minf(tight, walk - room)
+			_expect(walk > room, "a %s at %s stands %.2f m from a walk" % [kind, at, walk])
+			for person: Node3D in city._people:
+				var off: Vector3 = person.global_position - at
+				_expect(absf(off.y) > 2.0 or Vector2(off.x, off.z).length() > room, "%s stands in the %s at %s" % [person.npc_name, kind, at])
+	print("props clear of every walk by %.2f m at least" % tight)
+	# Where the walk starts (a place the town is known to lead to), and the way round what stands between.
+	var walks := [
+		["pier", Vector3(-79, 0.05, 94), [caches.SPOTS[0]]],
+		["crane", Vector3(-62, 0, 79), [caches.SPOTS[1]]],
+		["fountain", Vector3(-83, 0, -30), [Vector3(-90, 0, -35), caches.SPOTS[2]]],
+		["canal head", Vector3(-8, 0, -64), [caches.SPOTS[3]]],
+		["cargo door", city.city.point("stagehand").origin, [caches.SPOTS[4]]],
+		["shrine hall", city.city.point("shrine").origin, [Vector3(31, 12, -108), Vector3(31, 12, -127), caches.SPOTS[5]]],
+		["iron door", Vector3(99, 0, 95), [Vector3(88, 0, 101), Vector3(88, 0, 112), caches.SPOTS[6]]],
+		["bell from the west", Vector3(99, 0, 95), [Vector3(88, 0, 101), Vector3(88, 0, 121), Vector3(96, 0, 126.3), bell.SPOT + bell.OUT * 1.6]],
+		["bell from the east", Vector3(99, 0, 95), [Vector3(116.6, 0, 101), Vector3(116.6, 0, 121), Vector3(108, 0, 126.4), Vector3(103, 0, 126.4), bell.SPOT + bell.OUT * 1.6]],
+	]
+	var rung := 0
+	for walk: Array in walks:
+		city.player.place(Transform3D(Basis(), walk[1]))
+		city.companion.snap()
+		await create_timer(0.3).timeout
+		var arrived := await _walk_to(city, walk[2])
+		var off: Vector3 = city.player.global_position - walk[2][-1]
+		print("reach ", walk[0], " arrived=", arrived, " off=%.2f" % Vector2(off.x, off.z).length(), " at ", city.player.global_position.snappedf(0.1))
+		if String(walk[0]).begins_with("bell"):
+			rung += int(arrived and city._nearest().get("bell", -1) == 0)
+		else:
+			_expect(arrived, "the %s cannot be walked to: stopped at %s" % [walk[0], city.player.global_position])
+	_expect(rung > 0, "the bell cannot be walked to from either side")
+
+
+## Walks by those points with the stick held, turning towards each, and round whatever stands in the way as anybody
+## would: a step aside, to one hand and then the other, when no ground is gained. True when the last one is reached.
+func _walk_to(city: Node, points: Array, secs := 14.0) -> bool:
+	Input.action_press("move_forward")
+	Input.action_press("run")
+	var reached := true
+	for point: Vector3 in points:
+		var limit := Time.get_ticks_msec() + int(secs * 1000)
+		var held: Vector3 = city.player.global_position
+		var ticks := 0
+		var aside := 0 # physics ticks left of a step aside
+		var hand := 1.0
+		while reached:
+			var to: Vector3 = point - city.player.global_position
+			if Vector2(to.x, to.z).length() < 0.8:
+				break
+			reached = Time.get_ticks_msec() < limit
+			ticks += 1
+			if aside > 0:
+				aside -= 1
+			elif ticks % 30 == 0:
+				if city.player.global_position.distance_to(held) < 0.6:
+					aside = 40
+					hand = -hand
+				held = city.player.global_position
+			city.player.yaw = atan2(-to.x, -to.z) + (hand * 1.35 if aside > 0 else 0.0)
+			await physics_frame
+	Input.action_release("move_forward")
+	Input.action_release("run")
+	await create_timer(0.2).timeout
+	return reached
+
+
+## Reads on until a question is asked.
+func _to_question(city: Node) -> void:
+	for page in 14:
+		if not city._dialogue._asking:
+			await _press("ui_accept")
+			await create_timer(0.15).timeout
+	_expect(city._dialogue._asking, "no question is asked")
+
+
+## Answers the question on screen with one of its options, counted from the top.
+func _choose(city: Node, option: int) -> void:
+	for step in option:
+		await _press("ui_down")
+	await _press("ui_accept")
+
+
+## Reads on until a screen opens over the street.
+func _dismiss_to_screen(city: Node) -> void:
+	for page in 12:
+		if city._screen == null:
+			await _press("ui_accept")
+			await create_timer(0.15).timeout
+
+
+## Plays the line that is open: strikes at the bite, reels while the fish rests. `stubborn` never lets go.
+func _reel(city: Node, shot: String, stubborn := false) -> String:
+	var dial: Control = city._screen
+	_expect(is_instance_valid(dial), "no line was cast")
+	if not is_instance_valid(dial):
+		return ""
+	var outcome := [""]
+	dial.closed.connect(func(how: String) -> void: outcome[0] = how)
+	var shots := 0
+	for frame in 9000:
+		if not is_instance_valid(dial) or dial.phase == 3:
+			break
+		if dial.phase == 1:
+			if shot != "" and shots == 0:
+				shots = 1
+				await _shot(shot + "_bite", 6)
+			await _press("interact")
+		elif dial.phase == 2:
+			if stubborn or dial.reel.mood == 0:
+				Input.action_press("interact")
+			else:
+				Input.action_release("interact")
+			if shot != "" and shots == 1 and dial.reel.mood == 2:
+				shots = 2
+				await _shot(shot + "_run", 1)
+		await process_frame
+	Input.action_release("interact")
+	return outcome[0]
+
+
+## Reads whatever is being said to its end.
+func _dismiss(city: Node) -> void:
+	for page in 12:
+		if city._busy:
+			await _press("ui_accept")
+			await create_timer(0.12).timeout
+	_expect(not city._busy, "still busy")
+
+
+## What was done comes back from a save file as it was left.
+func _kept(game: Node) -> void:
+	var state: RefCounted = game.session.state
+	_expect(game.saves.save("1", state) == OK, "the game cannot be saved")
+	var back: RefCounted = game.saves.load_state("1")
+	_expect(back != null, "the save cannot be read")
+	for key: String in ["fish", "photos", "caches", "riddle", "stamps", "stamped", "tide_log", "bell", "notes", "ryo"]:
+		_expect(back.get(key) == state.get(key), "the save does not bring back %s: %s, not %s" % [key, back.get(key), state.get(key)])
+
+
 ## Puts the player on the ground there, looking `ahead`, a little to one side so that they do not cover the view.
 func _go(city: Node, at: Vector3, ahead: Vector3, aside: float) -> void:
 	var to := Transform3D(Basis(Vector3.UP, atan2(-ahead.x, -ahead.z) + aside), at)
@@ -1081,6 +1687,9 @@ func _profile(_game: Node, _main: Node, city: Node) -> void:
 	var msaa := root.msaa_3d
 	var levers := {
 		"base": func(_on: bool) -> void: pass,
+		"nopastimes": func(on: bool) -> void: # boards, posts, the pedlar and the bell, drawn and moved
+			city.pastimes.visible = not on
+			city.pastimes.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT,
 		"smooth": func(on: bool) -> void: root.scaling_3d_scale = clampf(sqrt(UiSettings.SMOOTH_PIXELS / (float(root.size.x) * root.size.y)), 0.4, 1.0) if on else 1.0,
 		"msaa0": func(on: bool) -> void: root.msaa_3d = Viewport.MSAA_DISABLED if on else msaa,
 		"msaa4": func(on: bool) -> void: root.msaa_3d = Viewport.MSAA_4X if on else msaa,

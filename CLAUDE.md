@@ -35,6 +35,7 @@ Dependencies point inward: `presentation → application → domain`; `infrastru
 | The open town at play | `src/presentation/explore/explore_scene.gd`; who stands where and says what: `cast.gd` |
 | Things to find: gears, posters, scrap crates, stopped clocks | `explore/gear_hunt.gd`, `poster_hunt.gd`, `scrap_hunt.gd`, `street_clocks.gd` with `wind_dial.gd`; base: `street_finds.gd` |
 | What each shop sells (no item in two shops) | `data/shops.json` |
+| What turns with the tide: fishing, boards, pedlar, riddles, album, bell | rules in `src/domain/tides.gd`, `reel.gd` and `src/application/town_life.gd`; in the street `explore/pastimes.gd` (the hub) with `fishing_spots.gd`, `reel_line.gd`, `tide_boards.gd`, `pedlar.gd`, `buried_caches.gd`, `camera_lens.gd`, `tide_bell.gd`; the notebook's pages in `ui/discoveries.gd` |
 | What moves in the streets | `explore/npc.gd`, `cyclist.gd`, `sweeper.gd`, `pigeons.gd`; who gives way to whom: `traffic.gd` |
 | Plan of the town: roads, lots, shops, points | `src/presentation/world/city_layout.gd` |
 | Building the town | `city_builder.gd` calls `city_ground`, `city_buildings`, `city_shops` / `city_branches`, `city_landmarks`, `city_dressing` (props), `city_collision` |
@@ -58,6 +59,11 @@ shrine (20, -110), quay z 76–92, canal around x -6, park (-83, -40).
   in `city_branches.gd`, a place on the map, and its goods in `data/shops.json` (nothing may be in two shops).
 - **A robot family**: `KarakuriParts` (`FAMILIES`, `PAINT`, `PLAN`), one builder in each of heads, torsos, arms and
   legs, and five rows in `data/parts.json`.
+- **A fish, a ware of the pedlar, a riddle, a subject for the album**: a row in `Tides.FISH`, `TownLife.WARES`, `RIDDLES` (with its place at the end of `BuriedCaches.SPOTS`) or `SUBJECTS` (a sight also in
+  `CameraLens.SIGHTS`). What is found and not sold is `"price": 0, "level": 1` and, for clothes, `"found": true`. Then
+  `tools/test.sh life language` and `playthrough.gd -- tides fishing` (or `board`, `riddles`, `album`, `subjects`,
+  `pedlar`, `bell`). A new place is walked to with `tides reach`: `_go` teleports, and would stand you beyond the
+  town's invisible limits (z -73 in the north) without a word. Neither audit sees these props.
 - **Words on screen**: the English text is the key. Every one needs its Spanish in `data/i18n/es_*.json`;
   `language_test` tells which is missing.
 
@@ -70,6 +76,8 @@ shrine (20, -110), quay z 76–92, canal around x -6, park (-83, -40).
   A new entry in `_place_points` counts too: put later additions in `CityLayout.POSTS`.
 - **Collision** is boxes set by hand in `city_collision.gd`, plus the drawn faces within 7.5 m of every point.
   What is only light goes in its own mesh (`houses.light`, `houses.holo`), or people walk into it.
+- **The tide is a number, not a state**: what a tide brings comes from `Tides.dice(tide, name)` alone. Keep it so: a
+  new thing that renews takes its own name for the dice and saves nothing but what the player did.
 - **Nobody appears in view**: people and vehicles arrive where `_watched` says nobody looks.
 - **Duels take the town off the tree**: whatever lives in it must survive `_exit_tree` and `_enter_tree`.
 - **Frame cost** is measured against a second worktree in the same minute; numbers from different moments do not compare.

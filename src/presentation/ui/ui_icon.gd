@@ -129,6 +129,26 @@ static func paint(ci: CanvasItem, icon: String, rect: Rect2, c: Color) -> void:
 		"pin":
 			ci.draw_colored_polygon(_curve([Vector2(0.5, 0.96), Vector2(0.08, 0.32), Vector2(0.5, -0.1), Vector2(0.92, 0.32)]), c)
 			ci.draw_circle(Vector2(0.5, 0.34), 0.13, UiTheme.DEEP)
+		"wave":
+			for y: float in [0.3, 0.56, 0.82]:
+				var roll := PackedVector2Array()
+				for i in 13:
+					roll.append(Vector2(0.06 + 0.88 * i / 12.0, y - sin(TAU * i / 12.0) * 0.09))
+				ci.draw_polyline(roll, c, w * 1.2, true)
+		"fish":
+			ci.draw_colored_polygon(_curve([Vector2(0.08, 0.5), Vector2(0.38, 0.26), Vector2(0.7, 0.5), Vector2(0.38, 0.74)]), c)
+			ci.draw_colored_polygon(_pts([0.64, 0.5, 0.94, 0.24, 0.94, 0.76]), c)
+			ci.draw_circle(Vector2(0.26, 0.46), 0.045, UiTheme.DEEP)
+		"camera":
+			ci.draw_rect(Rect2(0.08, 0.3, 0.84, 0.56), c, false, w * 1.2)
+			ci.draw_rect(Rect2(0.3, 0.16, 0.3, 0.14), c)
+			ci.draw_arc(Vector2(0.5, 0.58), 0.17, 0, TAU, 20, c, w * 1.2, true)
+		"bottle":
+			_loop(ci, _pts([0.42, 0.06, 0.58, 0.06, 0.58, 0.3, 0.74, 0.46, 0.74, 0.94, 0.26, 0.94, 0.26, 0.46, 0.42, 0.3]), c, w)
+			ci.draw_rect(Rect2(0.36, 0.56, 0.28, 0.2), c)
+		"bell":
+			ci.draw_colored_polygon(_curve([Vector2(0.5, 0.1), Vector2(0.8, 0.36), Vector2(0.9, 0.78), Vector2(0.1, 0.78), Vector2(0.2, 0.36)]), c)
+			ci.draw_circle(Vector2(0.5, 0.88), 0.09, c)
 		"flag":
 			ci.draw_line(Vector2(0.24, 0.06), Vector2(0.24, 0.96), c, w * 1.4)
 			ci.draw_colored_polygon(_pts([0.24, 0.1, 0.86, 0.14, 0.68, 0.34, 0.86, 0.56, 0.24, 0.56]), c)

@@ -135,11 +135,58 @@ something and the shop screen, the news of a new level and the advice after a de
 what is bought at the wrong counter. What is priced must be in exactly one shop, and every shop has something for level 1
 (`content_test`). Free clothes are nobody's goods, and what is in the closet can be worn at any clothes shop.
 
+### The tide and what turns with it
+The town has one more clock: `Tides.number(play_seconds)`, a tide every 12 minutes of play, in four phases (low, rising,
+high, falling). Everything below is a pure function of that number and a name (`Tides.dice`), so nothing has to be saved
+to bring the same tide back, and a test can ask for any tide it wants. What the player did *in* a tide is kept in
+`GameState.tide_log` and thrown away when the number changes (`TownLife.page`). `TownLife`, held by `GameSession.life`,
+owns the rules; `Pastimes` is the one node of the street that knows them, and `ExploreScene` only asks it what is near.
+
+- **Fishing** (`fishing_spots.gd`, `reel_line.gd`, `Reel`). Seven posts with a painted fish: two piers, the quay wall,
+  the rocks under the light and three on the canal. A post gives three bites a tide; which of the twelve fish
+  (`Tides.FISH`) depends on the water, the phase and sometimes the post: two legends bite at one post in one phase only.
+  The line is played by hand: strike when the float goes under, hold to reel, let go while the fish runs or the strain
+  parts the line (`Reel` is the whole rule, and a test plays it with a patient and a stubborn hand). A catch pays a few
+  ryo by length; a first of its kind pays xp and fills the fish log, which gives a garment at 4 kinds, a gadget at 8 and
+  a purse and a dye at 12.
+- **Tide boards** (`tide_boards.gd`). Four boards (plaza, quay, park, forecourt) with a dial that shows the phase. Each
+  tide asks for three errands out of five kinds: land a named fish, land a long one, bring a fresh photograph, win a
+  street duel, walk a round of three places. They count whether the board was read or not and pay on the spot: ryo and
+  one stamp each, one stamp more for all three. A tide can pay 520 ryo by line and 720 in all at the very most
+  (`life_test` holds it under what one side story pays).
+- **The pedlar** (`pedlar.gd`). Six tides in ten he is at one of five corners, a different one each time; the notebook
+  says only that he was seen. He packs and unpacks where `_watched` says nobody looks. He takes stamps: a dye, trousers,
+  sneakers and two gadgets that no shop sells (price 0, `found: true`, so they are neither free at the start nor anybody's stock), a
+  bottle when there is no riddle in hand, or a purse.
+- **Riddles in bottles** (`buried_caches.gd`). The first fish, and every third after it, brings up a bottle while no
+  riddle is in hand. The riddle names a place and nothing marks it: the prompt to dig exists only for whoever stands
+  within a metre and a half of the spot *with that riddle*. Seven of them, in order; the open tin box stays where it
+  was dug. They pay 120 to 400 ryo and a thing each: garments, a gadget and two parts. Every spot is inside the limits
+  of the town and `playthrough.gd -- tides reach` walks to each with the stick held: riddles come in order, so one
+  that cannot be stood on would close all the ones after it.
+- **The album** (`camera_lens.gd`). `C` raises a box camera: the view goes to the eye, `Shift` changes between three
+  lenses and the shutter keeps the best subject in the frame. Eighteen subjects: eight sights, seven that move
+  (a pigeon, pigeons on the wing, a sweeper, a rider, a bout, a duellist, the karakuri) and three that have to be
+  earned first (a clock wound again, the pedlar's cart, the bell). One to three stars for being in the frame, centred,
+  and filling it; a page can be taken again for a better one. The first plate of a subject pays 15 ryo and 8 xp; 6, 12
+  and 18 pages give a dye, the camera to wear and a gadget. The lens sees through the walls that close the town, and
+  through nothing else.
+- **The tide bell** (`tide_bell.gd`). Under the clock tower, on its seaward side, hangs a bell green with salt. Its frame
+  has four hollows: 8 kinds of fish, 5 riddles, 12 pages of the album, 12 stamps ever earned (`TownLife.SEALS`). With
+  all four it rings: 500 ryo, 200 xp, a gadget, and from then on the bell is bronze, flies its pennants and rings
+  whenever asked.
+
+The notebook has a third tab, Discoveries (`Discoveries`): this tide with its errands, the fish log, the album, the
+riddles and the bell. A page is `???` with one line of rumour until its thing has been met, and a fish, a subject or a
+riddle not yet found is never named.
+
 ## Saving
 From the pause menu at any point while exploring, with 3 slots plus the automatic slot.
 `GameState.autosave` starts at `ASK`: nothing saves by itself until the player agrees, and they are asked after the first
 duel. Every automatic save goes through `Game.autosave()`, which reads the file back and emits `autosaved(ok)`; `UiSaveBadge`
 shows the gear while saving and then a tick or a cross. The game does not save during combat.
+What turns with the tide is saved as `fish`, `photos`, `caches`, `riddle`, `stamps`, `stamped`, `tide_log`, `bell` and
+`notes`; a save without them loads as a town where none of it has been touched.
 
 ## Art direction
 Sets **how things are drawn**, not what is drawn: robots, characters, city, shops, signs,

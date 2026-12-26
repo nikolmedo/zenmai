@@ -152,7 +152,7 @@ func _person_step() -> void:
 	column.add_child(_picker("bottom_color", "Trousers", _swatches("bottom_color")))
 	column.add_child(_picker("shoes_color", "Sneakers", _swatches("shoes_color")))
 	# Only garments every new player owns; the rest wait in the boutique.
-	var free := Game.catalog.clothes.values().filter(func(c: Dictionary) -> bool: return c.slot == "accessory" and c.price == 0)
+	var free := Game.catalog.clothes.values().filter(func(c: Dictionary) -> bool: return c.slot == "accessory" and c.price == 0 and not c.get("found", false))
 	column.add_child(_picker("accessory", "Accessory", free.map(func(c: Dictionary) -> Dictionary: return {"value": c.value, "label": c.name})))
 	column.add_child(UiTheme.paragraph("Three shops in town sell clothes, each its own. Today you're going out in your usual jacket.", 19, UiTheme.SOFT))
 	_stage.show_human(look)

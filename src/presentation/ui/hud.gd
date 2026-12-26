@@ -140,7 +140,7 @@ func _build_keys() -> void:
 	_keys.minimum_size_changed.connect(_keys.reset_size, CONNECT_DEFERRED)
 	var row := UiTheme.box(false, 18)
 	_keys.add_child(row)
-	for hint: Array in [["run", "Run"], ["workshop", "Workbench"], ["map", "Map"]]:
+	for hint: Array in [["run", "Run"], ["workshop", "Workbench"], ["camera", "Camera"], ["map", "Map"]]:
 		var pair := UiTheme.box(false, 8)
 		pair.add_child(UiGlyph.make(hint[0]))
 		var words := UiTheme.label(hint[1], 17, UiTheme.TEXT, "bold")
