@@ -9,7 +9,7 @@ const LIGHT := ArmorKit.FRAME_LIGHT
 const STEEL := ArmorKit.STEEL
 const OUT := Vector3.RIGHT
 ## Paint of the upper arm: bare metal there breaks the colour blocks from afar.
-const SLEEVE := {"tsubame": 1, "kamado": 1, "hanabi": 2, "shirasagi": 0, "komainu": 1, "kitsune": 1, "namazu": 0, "silent": 0, "zenith": 1}
+const SLEEVE := {"tsubame": 1, "kamado": 1, "hanabi": 2, "shirasagi": 0, "komainu": 1, "kitsune": 1, "namazu": 0, "silent": 0, "zenith": 1, "nora": 2}
 const BULK := {"kamado": 1.25, "komainu": 1.3, "namazu": 1.1, "hanabi": 1.05, "shirasagi": 0.88, "kitsune": 0.88, "silent": 0.92}
 
 
@@ -40,6 +40,8 @@ static func build(family: String, left: bool, u: ArmorKit, f: ArmorKit, c: Array
 			_silente(left, u, f, c)
 		"zenith":
 			_zenith(left, u, f, c)
+		"nora":
+			_nora(left, u, f, c)
 
 
 ## Articulated mechanical hand: wrist, palm plate, three two-joint fingers and a thumb.
@@ -274,3 +276,41 @@ static func _zenith(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
 			var prong := KarakuriHeads.side_xf(Vector3(0.004, -0.222, 0)) * Transform3D(Basis.from_scale(Vector3(z, 1, 1)), Vector3.ZERO)
 			f.slab([Vector2(0.024, 0.0), Vector2(0.048, 0.0), Vector2(0.064, -0.05), Vector2(0.056, -0.12), Vector2(0.032, -0.19), Vector2(0.042, -0.11), Vector2(0.046, -0.055)], 0.026, c[0], prong, 0.005)
 			f.slab([Vector2(0.041, -0.04), Vector2(0.069, -0.04), Vector2(0.067, -0.07), Vector2(0.043, -0.07)], 0.034, c[1], prong, 0.004)
+
+
+static func _nora(left: bool, u: ArmorKit, f: ArmorKit, c: Array) -> void:
+	# Tape round the upper arm, where it gave way.
+	for i in 2:
+		u.armor(Vector3(0, -0.088 - i * 0.021, 0), Vector3(0.062, 0.017, 0.068), c[0] if i == 1 and left else c[2], {"ch": 0.012, "deg": Vector3(0, 0, 7 - i * 10), "tier": false})
+	if left:
+		# Bottle cap for a pauldron.
+		u.armor(Vector3(0.036, 0.018, 0), Vector3(0.1, 0.11, 0.136), c[0], {"ch": 0.024, "cap": 0.03, "top": Vector2(0.86, 0.86), "deg": Vector3(0, 0, -10), "tier": false})
+		KarakuriHeads.cap(u, Vector3(0.076, 0.03, 0), Vector3(1, 0.34, 0), 0.094, 0.042, c[2], c[1])
+		# Slinger: an open tin with a spring round its neck, and the next caps waiting on top.
+		var body := f.armor(Vector3(0.004, -0.078, 0), Vector3(0.108, 0.108, 0.116), c[1], {"ch": 0.022, "cap": 0.024, "base": 0.014, "tier": false})
+		f.corners(body.front, 0.02, 0.007)
+		KarakuriHeads.patch(f, MeshKit.at(Vector3(0.062, -0.07, 0.008), Vector3(0, 90, 8)), Vector2(0.08, 0.07), c[2])
+		f.coil(Vector3(0.004, -0.128, 0), Vector3(0.004, -0.184, 0), 0.05, 3, STEEL, FRAME)
+		f.turn([Vector2(0, -0.086), Vector2(0.05, -0.086), Vector2(0.05, -0.108), Vector2(0.07, -0.108), Vector2(0.072, -0.094), Vector2(0.064, -0.088), Vector2(0.064, -0.012), Vector2(0.07, -0.006), Vector2(0.07, 0.004), Vector2(0, 0.004)], c[0], MeshKit.at(Vector3(0.004, -0.182, 0)), 10,
+				[DARK, DARK, STEEL, STEEL, LIGHT, c[0], LIGHT, STEEL, STEEL])
+		for i in 3:
+			KarakuriHeads.cap(f, Vector3(0.004, -0.2 + i * 0.034, -0.066 - i * 0.004), Vector3(0, -0.5, -1), 0.032, 0.018, [c[2], c[1], c[2]][i], [c[1], c[2], c[0]][i])
+		return
+	# Tin can for the other pauldron, its lid still hanging from the rim.
+	var can := ArmorKit.along(Vector3(-0.018, 0.022, 0), Vector3(0.982, 0.2, 0))
+	u.turn([Vector2(0, 0), Vector2(0.078, 0), Vector2(0.078, 0.012), Vector2(0.071, 0.016), Vector2(0.071, 0.04), Vector2(0.075, 0.046), Vector2(0.075, 0.054), Vector2(0.071, 0.06), Vector2(0.071, 0.088), Vector2(0.078, 0.092), Vector2(0.078, 0.106), Vector2(0.066, 0.106), Vector2(0.066, 0.088), Vector2(0, 0.088)],
+			STEEL, can, 12, [STEEL, STEEL, LIGHT, c[1], c[1], STEEL, c[1], c[1], LIGHT, STEEL, STEEL, FRAME, FRAME])
+	u.turn([Vector2(0, 0), Vector2(0.06, 0), Vector2(0.06, 0.012), Vector2(0.046, 0.012), Vector2(0.042, 0.006), Vector2(0, 0.006)], LIGHT, can * MeshKit.at(Vector3(-0.097, 0.144, 0), Vector3(0, 0, 118)), 12, [LIGHT, STEEL, STEEL, STEEL, LIGHT])
+	u.armor(can * Vector3(-0.078, 0.108, 0), Vector3(0.03, 0.024, 0.044), STEEL, {"deg": Vector3(0, 0, -20)})
+	var guard := f.armor(Vector3(0.006, -0.092, 0), Vector3(0.096, 0.14, 0.108), c[0], {"ch": 0.02, "base": 0.02, "cap": 0.026, "top": Vector2(0.84, 0.86), "tier": false})
+	f.seam(guard.front, [Vector2(-0.024, -0.03), Vector2(0.024, -0.022)])
+	f.armor(Vector3(0.006, -0.154, 0), Vector3(0.1, 0.022, 0.112), c[2], {"ch": 0.022, "deg": Vector3(0, 0, 5), "tier": false})
+	_hand(f, -0.188, 1.0, c[1])
+	# Can opener: a hooked blade and the toothed wheel that bites the rim.
+	var side := Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.074, -0.1, 0))
+	f.slab([Vector2(-0.03, 0.05), Vector2(0.026, 0.05), Vector2(0.034, -0.08), Vector2(0.05, -0.15), Vector2(0.092, -0.176), Vector2(0.06, -0.226), Vector2(0.0, -0.216), Vector2(-0.036, -0.15)], 0.026, STEEL, side, 0.005)
+	var teeth := PackedVector2Array()
+	for i in 16:
+		teeth.append(Vector2(sin(TAU * i / 16.0), cos(TAU * i / 16.0)) * (0.05 if i % 2 == 0 else 0.037))
+	f.slab(teeth, 0.024, c[2], side * MeshKit.at(Vector3(0, -0.012, 0.02)), 0.003)
+	f.disc(Vector3(0.108, -0.112, 0), OUT, 0.02, 0.018, c[1], STEEL, 8)

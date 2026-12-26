@@ -861,12 +861,16 @@ func _fountain(k: CityMesh, t: Transform3D) -> void:
 
 
 func _quay() -> void:
-	for x: float in [-96.0, -62.0, -14.0]:
-		CityLandmarks.crane(_city.at(x, 84), Vector3(x, 0, 84.4), PI + (x * 0.01), [Color("e2543b"), Color("f2b33d"), Color("2f8f98")][int(absf(x)) % 3])
+	for at in CityLandmarks.CRANES:
+		var x := at.x
+		CityLandmarks.crane(_city.at(x, 84), at, PI + (x * 0.01), [Color("e2543b"), Color("f2b33d"), Color("2f8f98")][int(absf(x)) % 3])
 		_taken.append(Vector3(x, 84.4, 3.2))
 		for rail: Vector2 in [Vector2(-3.4, -2.2), Vector2(3.4, -2.2), Vector2(-3.4, 2.2), Vector2(3.4, 2.2)]:
 			_taken.append(Vector3(x + rail.x, 84.4 + rail.y, 1.3)) # its rails run past the legs
-		_city.solid_box(Vector3(x, 2, 84.4), Vector3(5.2, 4, 5.2))
+		# Only the legs on their bogies stand in the way: people walk through between them.
+		for side: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			_city.solid_box(at + Vector3(side.x * 2.2, 0.4, side.y * 2.2), Vector3(1.24, 0.8, 0.56))
+			_city.solid_box(at + Vector3(side.x * 2.08, 2.0, side.y * 2.08), Vector3(0.62, 4.0, 0.62))
 	for i in 34:
 		var p := Vector2(_rng.randf_range(-112, -20), _rng.randf_range(77.5, 90.5))
 		if _claim(p, 0.8):

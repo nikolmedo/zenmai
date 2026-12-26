@@ -70,7 +70,7 @@ func _beside(_game: Node, _main: Node, city: Node) -> void:
 	await _feel(city)
 	var stood := 0
 	var ids: Array = ["workshop", "bazaar", "boutique", "clinic", "ramen", "plaza", "stadium", "shrine", "cable_car", "lighthouse", "pier",
-		"tinker", "tailor", "drydock", "pit"]
+		"tinker", "tailor", "drydock", "pit", "teahouse", "salvage", "dyer"]
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 1:
 		ids = Array(args[1].split(","))

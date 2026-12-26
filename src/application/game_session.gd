@@ -5,7 +5,13 @@ extends RefCounted
 const GEAR_RYO := 30
 ## What the workshop charges to raise a part one level, as a share of its price.
 const TUNE_SHARE := 0.25
-const GEAR_PRIZES := {10: "shirasagi_head", 20: "kitsune_arm_r", 30: "namazu_torso"}
+const GEAR_PRIZES := {10: "shirasagi_head", 20: "kitsune_arm_r", 30: "namazu_torso", 40: "kitsune_legs"}
+const POSTER_RYO := 25
+const POSTER_PRIZES := {4: "shirasagi_legs", 8: "komainu_arm_l", 12: "namazu_head"}
+## What each crate of scrap holds, by its number in ScrapHunt.SPOTS. The Stray parts are only found here.
+const SCRAP: Array[String] = ["nora_arm_r", "kamado_arm_l", "nora_legs", "hanabi_head", "nora_head", "tsubame_legs", "nora_arm_l", "kamado_torso", "nora_torso", "hanabi_arm_r"]
+const CLOCK_RYO := 60
+const CLOCK_XP := 30
 ## A street rival proposes one of these each duel, in turn. Story duels bring their own in the quest step.
 ## How many turns count as quick depends on the rival: its "pace", measured with the AI on both sides.
 const STREET_CHALLENGES: Array[Dictionary] = [{"kind": "breaks", "value": 2}, {"kind": "intact"}, {"kind": "turns", "value": 8}]
@@ -115,8 +121,13 @@ func price_of(base: int) -> int:
 	return roundi(base * (1.0 - discount()))
 
 
-func buy_part(id: String) -> bool:
-	if not catalog.parts_for_sale(state.trainer.level).any(func(p): return p.id == id):
+## Buying takes the shop it is done at: each sells only its own. Left out, any shop will do.
+func _sold_at(id: String, shop: String) -> bool:
+	return shop == "" or catalog.seller(id) == shop
+
+
+func buy_part(id: String, shop := "") -> bool:
+	if not _sold_at(id, shop) or not catalog.parts_for_sale(state.trainer.level).any(func(p): return p.id == id):
 		return false
 	if not _pay(price_of(catalog.parts[id].price)):
 		return false
@@ -124,8 +135,8 @@ func buy_part(id: String) -> bool:
 	return true
 
 
-func buy_kokoro(id: String) -> bool:
-	if not catalog.kokoros_for_sale(state.trainer.level).any(func(k): return k.id == id):
+func buy_kokoro(id: String, shop := "") -> bool:
+	if not _sold_at(id, shop) or not catalog.kokoros_for_sale(state.trainer.level).any(func(k): return k.id == id):
 		return false
 	if state.kokoros.any(func(k): return k.id == id) or not _pay(price_of(catalog.kokoros[id].price)):
 		return false
@@ -133,16 +144,16 @@ func buy_kokoro(id: String) -> bool:
 	return true
 
 
-func buy_gadget(id: String) -> bool:
+func buy_gadget(id: String, shop := "") -> bool:
 	var item: Dictionary = catalog.gadgets[id]
-	if id in state.gadgets or item.price == 0 or state.trainer.level < item.level or not _pay(price_of(item.price)):
+	if not _sold_at(id, shop) or id in state.gadgets or item.price == 0 or state.trainer.level < item.level or not _pay(price_of(item.price)):
 		return false
 	state.gadgets.append(id)
 	return true
 
 
 func sell_value(item: Dictionary) -> int:
-	return roundi(catalog.parts[item.id].price * 0.4 * Progression.part_factor(item.level))
+	return roundi(catalog.parts[item.id].price * 0.4 * Catalog.factor(catalog.parts[item.id], item.level))
 
 
 ## A legend was given, not bought: nobody in the bazaar would take it.
@@ -159,9 +170,9 @@ func sell_part(uid: int) -> bool:
 	return true
 
 
-func buy_clothes(id: String) -> bool:
+func buy_clothes(id: String, shop := "") -> bool:
 	var item: Dictionary = catalog.clothes[id]
-	if id in state.clothes or state.trainer.level < item.level or not _pay(price_of(item.price)):
+	if not _sold_at(id, shop) or id in state.clothes or state.trainer.level < item.level or not _pay(price_of(item.price)):
 		return false
 	state.clothes.append(id)
 	return true
@@ -190,7 +201,7 @@ func tune_limit() -> int:
 
 
 func tune_cost(item: Dictionary) -> int:
-	return price_of(roundi(catalog.parts[item.id].price * TUNE_SHARE * Progression.part_factor(item.level)))
+	return price_of(roundi(catalog.parts[item.id].price * TUNE_SHARE * Catalog.factor(catalog.parts[item.id], item.level)))
 
 
 ## Raises a part one level for ryo, so a new one can catch up with the old. Keeps the experience it had.
@@ -356,7 +367,7 @@ func _tip(rival_id: String, battle: Battle) -> Dictionary:
 	var weak: Variant = Battle.BEATS.find_key(foe.element())
 	if weak != null and not ["arm_r", "arm_l"].any(func(slot: String) -> bool:
 			return catalog.parts[state.equipped_part(slot).id].action.get("element", "") == weak):
-		return {"kind": "element", "element": weak, "family": catalog.parts[foe.parts.torso.data.id].family_name}
+		return {"kind": "element", "element": weak, "family": catalog.parts[foe.parts.torso.data.id].family_name, "shops": catalog.shops_with(weak, state.trainer.level)}
 	var level: int = catalog.rivals[rival_id].bots.reduce(func(best: int, bot: Dictionary) -> int: return maxi(best, rival_level(rival_id, bot)), 1)
 	if level > state.trainer.level:
 		return {"kind": "level", "level": level}
@@ -377,14 +388,43 @@ func _spoil(rival_id: String, battle: Battle) -> String:
 
 ## Picks up a loose gear. Every tenth one also pays with a part. Returns {ryo, part}.
 func collect_gear(number: int) -> Dictionary:
-	if number in state.gears:
+	return _collect(state.gears, number, GEAR_RYO, GEAR_PRIZES)
+
+
+## An old poster off a wall: {ryo, part}, or nothing when it was taken already.
+func take_poster(number: int) -> Dictionary:
+	return _collect(state.posters, number, POSTER_RYO, POSTER_PRIZES)
+
+
+func _collect(found: Array, number: int, ryo: int, prizes: Dictionary) -> Dictionary:
+	if number in found:
 		return {}
-	state.gears.append(number)
-	var part: String = GEAR_PRIZES.get(state.gears.size(), "")
-	state.ryo += GEAR_RYO
+	found.append(number)
+	var part: String = prizes.get(found.size(), "")
+	state.ryo += ryo
 	if part != "":
 		state.add_part(part)
-	return {"ryo": GEAR_RYO, "part": part}
+	return {"ryo": ryo, "part": part}
+
+
+## The part inside a crate of scrap, as whoever threw it out left it: not tuned. "" when it was opened already.
+func open_scrap(number: int) -> String:
+	if number in state.scraps:
+		return ""
+	state.scraps.append(number)
+	state.add_part(SCRAP[number])
+	return SCRAP[number]
+
+
+## A street clock that runs again: {ryo, xp, levels, arrivals}, or nothing when it was running already.
+func wind_clock(number: int) -> Dictionary:
+	if number in state.clocks:
+		return {}
+	state.clocks.append(number)
+	state.ryo += CLOCK_RYO
+	var level: int = state.trainer.level
+	var levels := Progression.gain(state.trainer, "trainer", CLOCK_XP)
+	return {"ryo": CLOCK_RYO, "xp": CLOCK_XP, "levels": levels, "arrivals": catalog.arrivals(level, state.trainer.level)}
 
 
 ## Completes a quest step and pays its reward. Returns {finished, reward}, and once finished also what it brought:

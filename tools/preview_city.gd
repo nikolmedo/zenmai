@@ -1,6 +1,7 @@
 extends SceneTree
 ## Builds the city, checks its contract, and saves one PNG per viewpoint.
 ## Extra args after "--": names of the views to render (all by default), or "name:x,y,z,x,y,z" for a new one.
+## Headless it only checks; "part:points", "part:passages", "part:arms" or "part:climb" runs that part alone, so they can go in parallel.
 
 const REQUIRED: Array[String] = ["spawn", "workshop", "bazaar", "boutique", "clinic", "plaza", "stadium", "pier", "shrine", "lighthouse", "cable_car", "ramen"]
 const VIEWS := {
@@ -177,6 +178,11 @@ func _fail(message: String) -> void:
 		print("FAIL ", message)
 
 
+func _wanted(part: String) -> bool:
+	var parts := Array(OS.get_cmdline_user_args()).filter(func(arg: String) -> bool: return arg.begins_with("part:"))
+	return parts.is_empty() or "part:" + part in parts
+
+
 func _check(city: CityBuilder) -> void:
 	var space := city.get_world_3d().direct_space_state
 	var ids := REQUIRED.duplicate()
@@ -199,12 +205,45 @@ func _check(city: CityBuilder) -> void:
 			_ground(space, "route %d %s" % [r, p], p)
 			if _blocked(space, p, 0.35, 0.8):
 				_fail("route %d blocked at %s" % [r, p])
-	if DisplayServer.get_name() != "headless": # The dummy renderer keeps no copies.
+	if not _wanted("points"):
+		pass
+	elif DisplayServer.get_name() != "headless": # The dummy renderer keeps no copies.
 		_loose_props(city)
-	_flood(space, city, ids)
-	await _camera_arm(space, city, ids)
-	await _climb(city)
+	if _wanted("points"):
+		_flood(space, city, ids)
+	if _wanted("passages"):
+		_passages(space)
+	if _wanted("arms"):
+		await _camera_arm(space, city, ids)
+	if _wanted("climb"):
+		await _climb(city)
 	print("checked points=%d routes=%d shapes=%d solids=%d fails=%d" % [ids.size(), walks.size(), city.map_shapes().size(), city.body.get_child_count(), _fails])
+
+
+## What looks open is open: the light of the duel rings, logos included, and the ground between the legs of a crane.
+func _passages(space: PhysicsDirectSpaceState3D) -> void:
+	var stops := {}
+	var slab := PhysicsShapeQueryParameters3D.new()
+	slab.shape = BoxShape3D.new()
+	slab.shape.size = Vector3(5.0, 1.5, 0.5)
+	slab.collision_mask = 1
+	for ring in CityLayout.RINGS:
+		for i in 8:
+			if i % 4 == 1:
+				continue
+			var a := TAU * (i + 1) / 8
+			slab.transform = Transform3D(Basis(Vector3.UP, PI / 2 - a), Vector3(ring.x, 1.4, ring.y) + Vector3(cos(a), 0, sin(a)) * 9.0 * cos(PI / 8))
+			if not space.intersect_shape(slab, 1).is_empty():
+				stops["the light of a duel ring stops people at %s" % slab.transform.origin] = true
+	for at in CityLandmarks.CRANES:
+		for way: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
+			for step in range(-30, 31):
+				for aside: float in [-1.0, 0.0, 1.0]:
+					var p := at + way * step * 0.1 + way.cross(Vector3.UP) * aside
+					if _blocked(space, p, 0.35, 0.3):
+						stops["no way under the crane at %s" % at] = true
+	for line: String in stops:
+		_fail(line)
 
 
 ## Bikes have no body, so the walks and roads are tested against the drawn copies.

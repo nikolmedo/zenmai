@@ -24,6 +24,9 @@ var goal := "" ## world point chosen on the map; empty follows the tracked quest
 var autosave := Autosave.ASK
 var wins := {} ## rival id -> times beaten
 var gears: Array = [] ## numbers of the loose gears already found
+var posters: Array = [] ## of the old posters taken off the walls
+var scraps: Array = [] ## of the scrap crates opened
+var clocks: Array = [] ## of the street clocks wound
 var stops: Array = [] ## rickshaw stops already visited
 var position := [0.0, 0.0, 0.0]
 var has_position := false
@@ -65,7 +68,8 @@ func equipped_part(slot: String) -> Dictionary:
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "trainer": trainer, "look": look, "ryo": ryo, "parts": parts, "kokoros": kokoros,
 		"equipped": equipped, "kokoro_uid": kokoro_uid, "next_uid": next_uid, "clothes": clothes, "gadgets": gadgets, "gadget": gadget, "quests": quests,
-		"tracked": tracked, "goal": goal, "autosave": autosave, "wins": wins, "gears": gears, "stops": stops, "position": position, "has_position": has_position,
+		"tracked": tracked, "goal": goal, "autosave": autosave, "wins": wins, "gears": gears, "posters": posters, "scraps": scraps, "clocks": clocks,
+		"stops": stops, "position": position, "has_position": has_position,
 		"play_seconds": play_seconds}.duplicate(true)
 
 

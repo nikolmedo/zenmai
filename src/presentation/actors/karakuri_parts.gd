@@ -3,7 +3,7 @@ extends RefCounted
 ## Meshes of every family and slot, built once and shared by all actors.
 ## Sockets are common, so any mix fits: neck, elbow, hip, knee and ankle pivots sit at each mesh origin.
 
-const FAMILIES: PackedStringArray = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent", "zenith"]
+const FAMILIES: PackedStringArray = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent", "zenith", "nora"]
 const SLOTS: PackedStringArray = ["head", "torso", "arm_r", "arm_l", "legs"]
 
 ## Main, secondary and accent colour of each family.
@@ -17,6 +17,7 @@ const PAINT := {
 	"namazu": [Color("1d6177"), Color("b4e04c"), Color("d98a4e")],
 	"silent": [Color("30323f"), Color("dcdfe9"), Color("8a90a4")],
 	"zenith": [Color("f4efe4"), Color("e4b552"), Color("2b3764")],
+	"nora": [Color("ab705a"), Color("6d879c"), Color("cfc5b0")],
 }
 
 ## Girth of upper arm, forearm, thigh, shin and foot: limbs swell towards their ends.
@@ -39,6 +40,7 @@ const PLAN := {
 	"namazu": {"legs": [0.85, 1.0, 1.15, 1.15, 1.05], "stance": [8, 13, -16, 12, 0.8], "trunk": Vector3(1.12, 1.1, 1.16), "lean": 2, "neck": Vector3.ZERO, "hang": 24, "arm": [1.05, 1.05, 1.0, 1.05], "head": 0.92},
 	"silent": {"legs": [1.5, 1.6, 0.82, 0.8, 0.9], "stance": [3, 2, -5, 3, 0.3], "trunk": Vector3(0.86, 1.2, 0.85), "lean": 0, "neck": Vector3.ZERO, "hang": 10, "arm": [1.3, 0.85, 1.3, 0.85], "head": 0.9},
 	"zenith": {"legs": [1.3, 1.36, 1.0, 1.0, 1.02], "stance": [10, 8, -17, 7, 1.0], "trunk": Vector3(1.02, 1.12, 1.0), "lean": -1, "neck": Vector3.ZERO, "hang": 21, "arm": [1.14, 1.04, 1.12, 1.04], "head": 0.95},
+	"nora": {"legs": [1.0, 1.06, 0.96, 1.02, 1.04], "stance": [26, 11, -46, 9, 1.4], "trunk": Vector3(0.94, 1.0, 0.95), "lean": -11, "neck": Vector3(0, 0, -0.01), "hang": 24, "arm": [1.06, 0.98, 1.08, 1.0], "head": 1.04},
 }
 const ANKLE := 0.21
 const SOLE := 0.08
@@ -147,7 +149,7 @@ static func _build(family: String, slot: String, plain := false) -> Dictionary:
 				for i in 3:
 					kits.append(_kit(plain, side == "l"))
 				_widen(kits, family, 2)
-				KarakuriLegs.leg(family, kits[0], kits[1], kits[2], PAINT[family])
+				KarakuriLegs.leg(family, kits[0], kits[1], kits[2], PAINT[family], side == "l")
 				kits[0].swell([[0.0, 1.0, 1.0], [-0.17, 0.84, 0.88]])
 				kits[1].swell([[0.02, 0.86, 0.9], [-0.06, 1.0, 1.02], [-0.19, 1.24, 1.26]])
 				for i in 3:

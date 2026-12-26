@@ -1,0 +1,77 @@
+# Zenmai — guide for agents
+
+Godot 4.8 game in typed GDScript: an open seaside town, karakuri robots built from parts, turn-based duels. The whole
+town, the people and the robots are drawn by code; there are no scene files or imported models to look for.
+
+**Start here, not with a survey.** Find the feature in the table, open those files and nothing else. `docs/DESIGN.md`
+is long (about 10k tokens): run `grep -n '^#' docs/DESIGN.md` and read only the section you need. `README.md` is for
+players.
+
+## Commands
+
+| Need | Run |
+| --- | --- |
+| All tests, in parallel, about 20 s | `tools/test.sh` |
+| Some suites | `tools/test.sh content language` (a file name in `tests/` without `_test`) |
+| The contract of the town, 8 s a part | `tools/godot.sh --headless --path . --script res://tools/preview_city.gd -- part:points` (`part:passages`, `part:arms`, `part:climb`) |
+| A picture of any place | `HIDE=1 tools/shot.sh res://tools/preview_city.gd -- part:none "name:x,y,z,x,y,z"` (from, to) → `artifacts/city_name.png` |
+| The real game, driven | `HIDE=1 tools/shot.sh res://tools/playthrough.gd -- walk` (parts are listed at its top; `story 3 5` plays quests 3 to 5) |
+| Robots, people, screens, arenas | `tools/preview_actors.gd`, `preview_ui.gd`, `preview_battle.gd` in the same way |
+| Things that overlap, people inside things | `tools/audit_overlaps.gd`, `tools/audit_people.gd` with `HIDE=1 tools/shot.sh` |
+
+`HIDE=1` keeps windows off the user's screen. `tools/godot.sh` finds Godot by itself, in a worktree too. Run independent
+parts at the same time. A new `class_name` is known only after `tools/godot.sh --headless --path . --import`.
+Everything written goes to `artifacts/` (ignored by git).
+
+## Where things are
+
+Dependencies point inward: `presentation → application → domain`; `infrastructure` reads and writes files.
+
+| Feature | Files |
+| --- | --- |
+| Rules: battle, levels, quests, what is saved | `src/domain/` (`battle`, `fighter`, `progression`, `quest_log`, `catalog`, `game_state`) |
+| What the player can do: buy, tune, collect, advance a quest | `src/application/game_session.gd` |
+| Content | `data/*.json`; Spanish in `data/i18n/es_*.json` |
+| The open town at play | `src/presentation/explore/explore_scene.gd`; who stands where and says what: `cast.gd` |
+| Things to find: gears, posters, scrap crates, stopped clocks | `explore/gear_hunt.gd`, `poster_hunt.gd`, `scrap_hunt.gd`, `street_clocks.gd` with `wind_dial.gd`; base: `street_finds.gd` |
+| What each shop sells (no item in two shops) | `data/shops.json` |
+| What moves in the streets | `explore/npc.gd`, `cyclist.gd`, `sweeper.gd`, `pigeons.gd`; who gives way to whom: `traffic.gd` |
+| Plan of the town: roads, lots, shops, points | `src/presentation/world/city_layout.gd` |
+| Building the town | `city_builder.gd` calls `city_ground`, `city_buildings`, `city_shops` / `city_branches`, `city_landmarks`, `city_dressing` (props), `city_collision` |
+| Mesh helpers | `city_mesh.gd` for the town, `actors/armor_kit.gd` for robots |
+| Robots, by family and slot | `src/presentation/actors/karakuri_{parts,heads,torsos,arms,legs}.gd` |
+| Screens | `src/presentation/ui/*_screen.gd`; the panel of a part: `ui_detail.gd`; the map's places: `journal_screen.gd` `PLACES` |
+
+x grows east, z grows south, the ground is y = 0. Plaza (38, 43), stadium (84, -33), lighthouse (101, 112),
+shrine (20, -110), quay z 76–92, canal around x -6, park (-83, -40).
+
+## Recipes
+
+- **A quest**: add it at the end of `data/quests.json`. Step kinds: `talk`, `battle`, `find`, `beat`, `deliver`. Each
+  `point` must be in `JournalScreen.PLACES`. Then the Spanish, then `tools/test.sh content language story pacing balance`.
+- **Somebody to talk to**: a row in `Cast.HOSTS`, standing at a point of `CityLayout` or at one of `CityLayout.POSTS`.
+- **A street rival**: `street_NN` in `data/rivals.json` and `npc_NN` with the same number in `CityLayout.POSTS`
+  (13 to 16 are taken by neighbours).
+- **One more thing to find**: at the end of its `SPOTS`. Look at the wall first (`preview_city.gd` picture): ivy, washing and
+  sheds have no collision to warn you. Then `playthrough.gd -- finds posters` (or `scraps`, `clocks`, `gears`, `posts`) takes them all.
+- **A shop away from the plaza**: `CityLayout.BRANCHES` and `OPEN_DEPTH`, `Cast.SHOPS`, `TRADES` and `HOSTS`, a room
+  in `city_branches.gd`, a place on the map, and its goods in `data/shops.json` (nothing may be in two shops).
+- **A robot family**: `KarakuriParts` (`FAMILIES`, `PAINT`, `PLAN`), one builder in each of heads, torsos, arms and
+  legs, and five rows in `data/parts.json`.
+- **Words on screen**: the English text is the key. Every one needs its Spanish in `data/i18n/es_*.json`;
+  `language_test` tells which is missing.
+
+## Rules that are easy to break
+
+- **Saves**: gears, posters, crates, clocks and quest steps are kept by number. Add at the end, never insert, reorder or remove. A new
+  field of `GameState` also goes in `to_dict`, and an old save must load without it.
+- **The dice of the town**: `CityDressing` and `CityLayout` draw from one seeded sequence. One more or one less draw
+  moves every prop after it, onto gears and people. Change what is drawn at a place, not how many times it draws.
+  A new entry in `_place_points` counts too: put later additions in `CityLayout.POSTS`.
+- **Collision** is boxes set by hand in `city_collision.gd`, plus the drawn faces within 7.5 m of every point.
+  What is only light goes in its own mesh (`houses.light`, `houses.holo`), or people walk into it.
+- **Nobody appears in view**: people and vehicles arrive where `_watched` says nobody looks.
+- **Duels take the town off the tree**: whatever lives in it must survive `_exit_tree` and `_enter_tree`.
+- **Frame cost** is measured against a second worktree in the same minute; numbers from different moments do not compare.
+- All designs and names are original: no reference to any existing franchise.
+- Code, comments and docs in English. Conventional Commits, without attribution lines. Commit only when asked.

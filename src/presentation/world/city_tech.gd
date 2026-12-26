@@ -106,10 +106,30 @@ static func _bolts(k: CityMesh, f: Transform3D, x: float, low: float, high: floa
 		CityLandmarks._plate(k, f, at.x - 0.011, at.x + 0.011, at.y - 0.011, at.y + 0.011, -0.004, STEEL, CityMesh.PAINT)
 
 
+## Where the moving parts of the service bot are joined to it: Sweeper turns them there.
+const BOT_HEAD := Vector3(0, 0.64, -0.23)
+const BOT_TILT := 0.5 ## how far its face leans back
+const BOT_ARM := Vector3(0.3, 0.5, 0.2)
+const BOT_BEACON := Vector3(0, 0.875, 0.18)
+const BOT_BRUSH := Vector3(0.15, 0.02, -0.41) ## the right one; the left one mirrors it
+
+
 ## Knee-high sweeper unit: tracks with a hazard skirt, two spinning brushes in front, an optic bar, a dust hatch with
-## vents behind, a beacon on the lid and a folded brush arm.
+## vents behind, a beacon on the lid and a folded brush arm. Whole, for where it stands still.
 static func service_bot() -> CityMesh:
 	var k := CityMesh.new()
+	bot_body(k)
+	bot_head(k, Transform3D(Basis(), BOT_HEAD))
+	bot_eyes(k, Transform3D(Basis(), BOT_HEAD))
+	bot_beacon(k, Transform3D(Basis(), BOT_BEACON))
+	for s: float in [-1.0, 1.0]:
+		bot_brush(k, Transform3D(Basis(Vector3.UP, s), BOT_BRUSH * Vector3(s, 1, 1)))
+	bot_arm(k, Transform3D(Basis(), BOT_ARM))
+	return k
+
+
+## Everything of it that does not move on its own, in the frame of the whole.
+static func bot_body(k: CityMesh) -> void:
 	var t := Transform3D.IDENTITY
 	var orange := Color("f28a3c")
 	var seam := Color("b9c4cc")
@@ -122,13 +142,7 @@ static func service_bot() -> CityMesh:
 	k.box(t, 0, 0.2, 0, 0.56, 0.4, 0.7, SHELL)
 	k.kind = CityMesh.PAINT
 	k.box(t, 0, 0.58, 0, 0.6, 0.035, 0.74, orange)
-	# Slanted face: dark glass with two round eyes that glow.
-	k.beam(Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0, 0.64, -0.23)), Vector3(0.5, 0.16, 0.36), SHELL)
-	var brow := Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0, 0.64, -0.23))
-	k.beam(brow.translated_local(Vector3(0, 0, -0.183)), Vector3(0.42, 0.11, 0.012), INK)
 	k.kind = CityMesh.NEON
-	for s: float in [-1.0, 1.0]:
-		k.beam(brow.translated_local(Vector3(s * 0.1, 0, -0.194)), Vector3(0.075, 0.06, 0.012), GLOW)
 	k.box(t, 0, 0.5, -0.356, 0.4, 0.03, 0.015, GLOW)
 	k.kind = CityMesh.PAINT
 	# Body: hazard stripes low in front, then the service panel on each flank with its latch.
@@ -153,20 +167,50 @@ static func service_bot() -> CityMesh:
 		k.box(t, s * 0.22, 0.5, 0.354, 0.06, 0.04, 0.012, Color("ff5a48"))
 		k.kind = CityMesh.PAINT
 	k.cylinder(Transform3D(Basis(), Vector3(0, 0.84, 0.18)), 0.1, 0.085, 0.035, 8, INK)
+
+
+## Slanted face with its dark glass, about BOT_HEAD.
+static func bot_head(k: CityMesh, t: Transform3D) -> void:
+	var brow := t * Transform3D(Basis(Vector3.RIGHT, BOT_TILT), Vector3.ZERO)
+	k.beam(brow, Vector3(0.5, 0.16, 0.36), SHELL)
+	k.beam(brow.translated_local(Vector3(0, 0, -0.183)), Vector3(0.42, 0.11, 0.012), INK)
+
+
+## The two eyes that glow on the glass, about BOT_HEAD: wide open, or two arches when it is `glad`.
+static func bot_eyes(k: CityMesh, t: Transform3D, glad := false) -> void:
+	var brow := t * Transform3D(Basis(Vector3.RIGHT, BOT_TILT), Vector3.ZERO)
 	k.kind = CityMesh.NEON
-	k.cylinder(Transform3D(Basis(), Vector3(0, 0.875, 0.18)), 0.065, 0.045, 0.065, 8, Color("ffb83d"))
-	k.kind = CityMesh.PAINT
-	# Round brushes under the nose: a hub with bristles splayed over the ground.
 	for s: float in [-1.0, 1.0]:
-		var hub := Transform3D(Basis(Vector3.UP, s), Vector3(s * 0.15, 0.02, -0.41))
-		k.cylinder(hub, 0.15, 0.07, 0.07, 9, Color("e3c274"))
-		k.cylinder(hub.translated_local(Vector3(0, 0.07, 0)), 0.05, 0.05, 0.06, 6, INK)
-	k.strut(Vector3(0.3, 0.5, 0.2), Vector3(0.48, 0.72, -0.1), 0.08, 0.08, STEEL)
-	k.strut(Vector3(0.48, 0.72, -0.1), Vector3(0.44, 0.2, -0.5), 0.07, 0.07, STEEL)
-	k.box(t, 0.48, 0.67, -0.1, 0.11, 0.11, 0.11, orange)
-	k.box(t, 0.44, 0.12, -0.52, 0.24, 0.08, 0.16, Color("f2b33d"))
-	k.box(t, 0.44, 0.04, -0.52, 0.21, 0.09, 0.13, Color("e3c274"))
-	return k
+		if not glad:
+			k.beam(brow.translated_local(Vector3(s * 0.1, 0, -0.194)), Vector3(0.075, 0.06, 0.012), GLOW)
+			continue
+		for side: float in [-1.0, 1.0]:
+			k.beam(brow * Transform3D(Basis(Vector3.BACK, -side * 0.75), Vector3(s * 0.1 + side * 0.022, 0.002, -0.194)), Vector3(0.066, 0.022, 0.012), GLOW)
+	k.kind = CityMesh.PAINT
+
+
+## The amber glass of the beacon, about BOT_BEACON.
+static func bot_beacon(k: CityMesh, t: Transform3D) -> void:
+	k.kind = CityMesh.NEON
+	k.cylinder(t, 0.065, 0.045, 0.065, 8, Color("ffb83d"))
+	k.kind = CityMesh.PAINT
+
+
+## Round brush under the nose: a hub with bristles splayed over the ground.
+static func bot_brush(k: CityMesh, t: Transform3D) -> void:
+	k.cylinder(t, 0.15, 0.07, 0.07, 9, Color("e3c274"))
+	k.cylinder(t.translated_local(Vector3(0, 0.07, 0)), 0.05, 0.05, 0.06, 6, INK)
+
+
+## The brush arm, from its shoulder at BOT_ARM.
+static func bot_arm(k: CityMesh, t: Transform3D) -> void:
+	var elbow := Vector3(0.48, 0.72, -0.1) - BOT_ARM
+	k.strut(t.origin, t * elbow, 0.08, 0.08, STEEL)
+	k.strut(t * elbow, t * (Vector3(0.44, 0.2, -0.5) - BOT_ARM), 0.07, 0.07, STEEL)
+	var f := t.translated_local(-BOT_ARM)
+	k.box(f, 0.48, 0.67, -0.1, 0.11, 0.11, 0.11, Color("f28a3c"))
+	k.box(f, 0.44, 0.12, -0.52, 0.24, 0.08, 0.16, Color("f2b33d"))
+	k.box(f, 0.44, 0.04, -0.52, 0.21, 0.09, 0.13, Color("e3c274"))
 
 
 ## Slim LED pendant that replaces festival lamps.

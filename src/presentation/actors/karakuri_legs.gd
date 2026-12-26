@@ -30,7 +30,7 @@ static func pelvis(family: String, k: ArmorKit, c: Array) -> float:
 	return hip * 1.16
 
 
-static func leg(family: String, t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
+static func leg(family: String, t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array, left := false) -> void:
 	var b: float = BULK.get(family, 1.0)
 	t.ball(Vector3.ZERO, Vector3.ONE * 0.042 * b, FRAME, Vector3.ZERO, 12)
 	t.armor(Vector3(0, -0.095, 0), Vector3(0.056 * b, 0.17, 0.064 * b), FRAME, {"ch": 0.014})
@@ -60,6 +60,8 @@ static func leg(family: String, t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array)
 			_silente(t, s, f, c)
 		"zenith":
 			_zenith(t, s, f, c)
+		"nora":
+			_nora(t, s, f, c, left)
 
 
 static func _thigh(t: ArmorKit, size: Vector3, paint: Color) -> Dictionary:
@@ -189,3 +191,25 @@ static func _zenith(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	s.slab([Vector2(0.03, -0.06), Vector2(-0.05, -0.064), Vector2(-0.13, 0.066), Vector2(-0.05, 0.03), Vector2(0.03, 0.03)], 0.024, c[1], KarakuriHeads.side_xf(Vector3(0.07, -0.1, 0.03), 16), 0.006)
 	s.slab([Vector2(0.036, -0.03), Vector2(-0.03, -0.034), Vector2(-0.056, 0.014), Vector2(0.036, 0.014)], 0.036, c[0], KarakuriHeads.side_xf(Vector3(0.07, -0.1, 0.03), 16), 0.006)
 	_boot(f, 0.112, 0.144, 0.07, c[0], c[1])
+
+
+## No two legs alike: a bottle cap on one knee, a patch on the other shin.
+static func _nora(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array, left: bool) -> void:
+	_thigh(t, Vector3(0.088, 0.13, 0.102), c[2] if left else c[1])
+	var greave: Color = c[1] if left else c[0]
+	s.armor(Vector3(0.002, -0.118, 0.01), Vector3(0.114, 0.17, 0.126), greave, {"ch": 0.024, "cap": 0.03, "base": 0.02, "top": Vector2(0.82, 0.86), "tier": false})
+	if left:
+		s.armor(Vector3(0, -0.004, -0.054), Vector3(0.088, 0.08, 0.042), c[0], {"ch": 0.014, "cap": 0.022, "base": 0.016, "deg": Vector3(0, 0, 6), "tier": false})
+		KarakuriHeads.patch(s, MeshKit.at(Vector3(0.004, -0.118, -0.058), Vector3(0, 180, 7)), Vector2(0.078, 0.086), c[2])
+	else:
+		KarakuriHeads.cap(s, Vector3(0, 0.002, -0.044), Vector3.FORWARD, 0.05, 0.034, c[2], c[1])
+		s.armor(Vector3(0, -0.1, -0.056), Vector3(0.05, 0.1, 0.022), c[2], {"ch": 0.008, "cap": 0.018, "base": 0.018, "deg": Vector3(0, 0, -4), "tier": false})
+	# Suspension spring on the calf, tape round the ankle.
+	s.coil(Vector3(0.066, -0.04, 0.04), Vector3(0.066, -0.142, 0.03), 0.024, 5, STEEL, FRAME)
+	for i in 2:
+		s.armor(Vector3(0, -0.19 - i * 0.014, 0.004), Vector3(0.088 - i * 0.008, 0.014, 0.094 - i * 0.008), c[2], {"ch": 0.018, "deg": Vector3(0, 0, 5 - i * 9), "tier": false})
+	# Paw: three toes on a rubber sole.
+	f.armor(Vector3(0, -0.071, -0.012), Vector3(0.112, 0.018, 0.17), DARK, {"ch": 0.026, "bevel": 0.003})
+	f.armor(Vector3(0, -0.036, 0.006), Vector3(0.1, 0.058, 0.12), c[0] if left else c[1], {"ch": 0.02, "cap": 0.02, "top": Vector2(0.8, 0.78), "tier": false})
+	for i in 3:
+		f.armor(Vector3((i - 1) * 0.036, -0.052, -0.088 - (0.012 if i == 1 else 0.0)), Vector3(0.035, 0.044, 0.07), c[2], {"ch": 0.008, "cap": 0.014, "top": Vector2(0.84, 0.66), "shift": Vector2(0, 0.016), "deg": Vector3(0, (1 - i) * 9, 0), "tier": false})

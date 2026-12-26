@@ -14,6 +14,9 @@ const SPOTS: Array[Vector3] = [
 	Vector3(-91.4, 2.50, 31.1), Vector3(-68.1, 1.00, 77.9), Vector3(113.9, 2.50, -30.3), Vector3(-35.3, 1.00, -32.9), Vector3(0.7, 2.88, 59.6),
 	Vector3(111.9, 1.00, 41.7), Vector3(67.5, 2.50, -0.8), Vector3(74.8, 1.00, 85.2), Vector3(55.6, 2.50, -65.2), Vector3(-57.9, 1.00, 33.3),
 	Vector3(-67.0, 2.50, -30.9), Vector3(45.5, 1.00, 57.4), Vector3(-108.9, 2.50, -36.7), Vector3(-24.1, 1.00, 0.6), Vector3(53.4, 2.50, 27.9),
+	# Those of the back alleys, added later.
+	Vector3(102.8, 1.00, -56.8), Vector3(101.3, 2.50, -9.3), Vector3(67.8, 1.00, -56.8), Vector3(24.8, 2.50, 71.8), Vector3(-102.8, 1.00, -38.8),
+	Vector3(-8.8, 2.50, 26.8), Vector3(-30.8, 1.00, -39.8), Vector3(26.8, 2.50, -18.3), Vector3(-1.8, 1.00, -35.3), Vector3(-85.8, 2.50, 16.8),
 ]
 
 var _gears := {} ## number -> MeshInstance3D
@@ -32,6 +35,11 @@ func setup(found: Array) -> void:
 		gear.position = SPOTS[i]
 		add_child(gear)
 		_gears[i] = gear
+
+
+## Where those still to be found are.
+func left() -> Array:
+	return _gears.keys().map(func(number: int) -> Vector3: return SPOTS[number])
 
 
 ## `body` is the middle of whoever collects.

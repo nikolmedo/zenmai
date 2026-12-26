@@ -321,10 +321,18 @@ func _shrine() -> void:
 
 func _limits() -> void:
 	# Perimeter with openings for the shrine stairs, piers and promontory.
-	_wall(Vector2(-119, -73), Vector2(CityLayout.STAIR_X - 3.2, -73))
-	_wall(Vector2(CityLayout.STAIR_X + 3.2, -73), Vector2(119, -73))
-	# The walls of the west and east edges run along the house fronts there: a shop among those houses is called
-	# at across its counter, so the wall stops short of it. Its own counter and walls close the gap.
+	# The walls of the north, west and east edges run along the house fronts there: a shop among those houses is
+	# called at across its counter, so the wall stops short of it. Its own counter and walls close the gap.
+	var from_x := -119.0
+	var breaks: Array[Vector2] = [Vector2(CityLayout.STAIR_X - 3.2, CityLayout.STAIR_X + 3.2)]
+	for lot in _layout.lots:
+		if CityLayout.BRANCHES.has(lot.kind) and absf(lot.front.y + 73.0) < 0.5 and absf(lot.facing.y) > 0.5:
+			breaks.append(Vector2(lot.front.x - lot.width * 0.5, lot.front.x + lot.width * 0.5))
+	breaks.sort()
+	for gap in breaks:
+		_wall(Vector2(from_x, -73), Vector2(gap.x, -73))
+		from_x = gap.y
+	_wall(Vector2(from_x, -73), Vector2(119, -73))
 	for x: float in [-119.0, 119.0]:
 		var from_z := -73.0
 		var shops: Array = _layout.lots.filter(func(lot: CityLayout.Lot) -> bool:

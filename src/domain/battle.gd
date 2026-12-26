@@ -235,6 +235,9 @@ func actions(actor: Fighter, winding := -1) -> Array[Dictionary]:
 		action.id = slot
 		action.slot = slot
 		action.usable = actor.works(slot) and left >= action.cost
+		# What a head gives is the same at any level, except in the ones that are found: those grow in everything.
+		if slot == "head" and actor.parts[slot].data.has("growth"):
+			action.power = roundi(action.power * Catalog.factor(actor.parts[slot].data, actor.parts[slot].level))
 		list.append(action)
 	for i in actor.kokoro.skills.size():
 		var skill: Dictionary = actor.kokoro.skills[i].duplicate()
@@ -319,9 +322,10 @@ func exposure(target: Fighter, action: Dictionary, slot: String) -> float:
 
 
 func expected_hit(actor: Fighter, target: Fighter, action: Dictionary, slot := "") -> float:
-	var level: int = actor.parts[action.slot].level if action.has("slot") else actor.kokoro_level
+	var factor := Catalog.factor(actor.parts[action.slot].data, actor.parts[action.slot].level) if action.has("slot") \
+		else Progression.part_factor(actor.kokoro_level)
 	var power: float = action.power if action.has("power") else action.value
-	return power * actor.vigor * Progression.part_factor(level) * (1.0 + actor.modifier("power")) \
+	return power * actor.vigor * factor * (1.0 + actor.modifier("power")) \
 		* (1.0 + actor.boost) * (1.0 + target.mark) * (1.0 - target.guard) \
 		* element_factor(action.get("element", ""), target.element()) * exposure(target, action, slot)
 

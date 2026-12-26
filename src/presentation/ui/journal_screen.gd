@@ -4,7 +4,9 @@ extends UiBrowse
 
 const PLACES := {"workshop": "Three Chimes", "bazaar": "Gearwork Bazaar", "boutique": "Thread & Steam", "clinic": "Winding Clinic", "plaza": "The plaza",
 	"stadium": "High Tide Stadium", "pier": "Pier 7", "shrine": "The shrine", "lighthouse": "The lighthouse", "cable_car": "The cable car", "ramen": "Ramen Hamada",
-	"tinker": "Second Wind Spares", "tailor": "Needle & Tide", "drydock": "Slipway Fitters", "pit": "The Pit Stop"}
+	"tinker": "Second Wind Spares", "tailor": "Needle & Tide", "drydock": "Slipway Fitters", "pit": "The Pit Stop",
+	"teahouse": "The Stopped Kettle", "salvage": "Lost & Wound", "dyer": "Blue Vat",
+	"printer": "The printer's corner", "warden": "The timekeeper's post", "captain": "Captain Umi's berth", "gardener": "The flower beds", "courtyard": "The yard by the canal", "stagehand": "Behind the stadium"}
 
 
 func _uses_stage() -> bool:

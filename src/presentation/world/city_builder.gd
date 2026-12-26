@@ -11,6 +11,8 @@ var seats: Array[Dictionary] = [] ## {at: Transform3D, pose: String}
 var meetings: Array[Vector3] = [] ## open ground where a group can stand
 var fitted: Array[Vector3] = [] ## where something is made fast to a prop: a line on a bollard or a cleat, cloths on a lamp
 var rings: Array[Vector3] = [] ## centres of the duel rings, the plaza one first
+var rolling := false ## set before `build`: the service bots are left out, for Sweeper to send round their `sweepers`
+var sweepers: Array[Transform3D] = [] ## where each of them is at home
 var _layout := CityLayout.new()
 var _props: CityProps
 var _room: PhysicsShapeQueryParameters3D
@@ -56,7 +58,7 @@ func build() -> void:
 	CityLandmarks.stadium(at(CityLayout.STADIUM.x, CityLayout.STADIUM.z), teal, coral)
 	CityLandmarks.shrine(at(20, -110))
 	for c in CityLayout.RINGS:
-		CityLandmarks.duel_ring(at(c.x, c.y), houses.holo, c)
+		CityLandmarks.duel_ring(at(c.x, c.y), houses.holo, houses.light, c)
 		rings.append(Vector3(c.x, 0.05, c.y))
 	var viaduct := CityMesh.new()
 	CityRail.build(self, _layout, viaduct)
@@ -66,6 +68,8 @@ func build() -> void:
 		CityLandmarks.bridge(at(CityLayout.canal_x(b.z), b.z), b)
 	var props := CityProps.new()
 	_props = props
+	props.rolling = rolling
+	sweepers = props.sweepers
 	CityDressing.new(_layout, props, self).dress()
 	var slopes := CityMesh.new()
 	_outskirts(slopes, props)
@@ -92,6 +96,7 @@ func build() -> void:
 	_add_mesh("CableLine", line, matte, true)
 	_add_mesh("Viaduct", viaduct, matte, false)
 	_add_mesh("Holograms", houses.holo, CityMaterials.barrier(), false)
+	_add_mesh("HoloSymbols", houses.light, matte, false)
 	var uptown := CityMesh.new()
 	CityGround.new(_layout).uptown(uptown)
 	_add_mesh("Uptown", uptown, CityMaterials.far_surface(), false)
@@ -345,9 +350,10 @@ func touches(at: Vector3, girth: float) -> bool:
 
 
 ## True when somebody that wide can stand at `at`: on firm ground and clear of every prop, wall, rail and counter.
-## Colliders alone cannot tell, since many props have none; the props know where each of them stands.
-func clear(at: Vector3, girth := 0.3) -> bool:
-	if _props.touches(at, girth):
+## Colliders alone cannot tell, since many props have none; the props know where each of them stands. The one that
+## stands at `but` is passed over.
+func clear(at: Vector3, girth := 0.3, but := Vector3.INF) -> bool:
+	if _props.touches(at, girth, 1.2, but):
 		return false
 	var flat := Vector2(at.x, at.z)
 	# The floor that is felt runs on under the canal: between its rails there is only water, but for the bridges.
@@ -397,6 +403,28 @@ func open_ground(p: Vector2, reach: float, calm := false) -> bool:
 	return true
 
 
+## True when the service bot that is at home at `home` may roll over `at`: level floor, clear for that girth, off the
+## roads and the duel rings with whoever watches them, and away from doors, from where people stroll and from where
+## somebody stands or sits.
+func sweepable(at: Vector3, girth: float, home: Vector3) -> bool:
+	var p := Vector2(at.x, at.z)
+	if _layout.ground_y(p) > 0.01 or CityLayout.in_road(p, 0.62) or _layout.near_point(p, 2.2) or _layout.near_walk(p, 0.98):
+		return false
+	for ring in CityLayout.RINGS:
+		if ring.distance_to(p) < 12.3:
+			return false
+	for spot in meetings:
+		if Vector2(spot.x, spot.z).distance_to(p) < 2.0:
+			return false
+	for seat in seats:
+		if Vector2(seat.at.origin.x, seat.at.origin.z).distance_to(p) < 1.5:
+			return false
+	for door in CityBuildings.doors:
+		if Vector2(door.x, door.y).distance_to(p) < 1.6:
+			return false
+	return clear(at, girth, home)
+
+
 ## How far over the floor the ground is drawn under `at`: nothing for whoever is off the floor, on a deck or a stair.
 ## Whoever is not `still` strides over the kerb stones.
 func lift(at: Vector3, still := true) -> float:
@@ -409,11 +437,11 @@ func lift(at: Vector3, still := true) -> float:
 
 ## Shop and landmark points look away from their door; -Z is the facing side.
 func point(id: String) -> Transform3D:
-	return global_transform_or_local() * (_layout.points.get(id, Transform3D.IDENTITY) as Transform3D)
+	return global_transform_or_local() * _layout.place(id)
 
 
 func has_point(id: String) -> bool:
-	return _layout.points.has(id)
+	return _layout.points.has(id) or CityLayout.POSTS.has(id)
 
 
 func point_ids() -> Array[String]:

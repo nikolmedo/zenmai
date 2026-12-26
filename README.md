@@ -32,14 +32,17 @@ selling hearts that never need winding.
 ![The plaza of Shiokaze, with a holographic duel ring, shops and an elevated train](docs/media/city.webp)
 
 Walk along canals, markets, a shrine and a working harbor under a hand-painted sky. Talk to the neighbors, deliver ramen before it
-gets cold, chase 30 loose gears across the city or take the wind-up rickshaw. If someone on the street looks ready for
+gets cold, chase 40 loose gears across the city or take the wind-up rickshaw. The back alleys pay
+off too: peel old Cup posters off the walls, wind the street clocks that stopped at 11:11 and open crates of scrap for stray parts
+that look hopeless until you tune them. If someone on the street looks ready for
 a duel, they probably are.
 
 ![Slipway Fitters, a repair shop on the quay open to the street, with its fitter behind the counter](docs/media/branch.webp)
 
 Shops are open to the street: the stock is in plain sight and you call across the counter. Besides the four around
-the plaza there is a spare-parts stall on the west street, fitters on the quay, a tuning pit north of the plaza and a
-tailor on the way to the lighthouse.
+the plaza there are seven more to come across, from a spare-parts stall on the west street and fitters on the quay to a
+teahouse that mends karakuri while the kettle stays stopped. No two sell the same thing: which one has the arm you want
+is worth asking.
 
 ### Duels where every part matters
 
@@ -60,7 +63,7 @@ Fight alone in the Cup, or three on three alongside your friends Rin and Tobi: e
 
 ![The workbench, with a robot, its five parts and the details of the selected one](docs/media/workbench.webp)
 
-Mix **45 parts from 9 families**, from the light and sharp Vector to the heavily armored Bastion. Then choose its heart: **9 kokoros**, each
+Mix **50 parts from 10 families**, from the light and sharp Vector to the heavily armored Bastion. Then choose its heart: **9 kokoros**, each
 with its own temper and three skills to unlock, and one of **13 gadgets** to carry. Parts, hearts and you all level up, the shops bring
 new stock as you do, and damage stays until it is repaired.
 
@@ -68,8 +71,8 @@ new stock as you do, and damage stays until it is repaired.
 
 ![The High Tide Cup stadium during the first round](docs/media/stadium.webp)
 
-- **29 stories**: 8 chapters of the main plot and 21 neighborhood tales, some of them for after the credits.
-- **Over 25 rivals and gangs**, from a baker whose dough is rising to the undefeated Mrs. Ume.
+- **37 stories**: 8 chapters of the main plot and 29 neighborhood tales, some of them for after the credits.
+- **Over 30 rivals and gangs**, from a baker whose dough is rising to the undefeated Mrs. Ume.
 - Playable in **English and Spanish**, with keyboard and mouse or a gamepad.
 
 ### Made from scratch

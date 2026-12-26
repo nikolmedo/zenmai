@@ -1,8 +1,26 @@
 extends TestCase
 
+var HIDDEN := {"gears": GearHunt.SPOTS.size(), "posters": PosterHunt.SPOTS.size(), "scraps": ScrapHunt.SPOTS.size(), "clocks": StreetClocks.SPOTS.size()}
+
+
+func test_everything_hidden_in_the_town_has_its_row() -> void:
+	equal(PosterHunt.NOTES.size(), PosterHunt.SPOTS.size())
+	equal(PosterHunt.PRINTS.size(), PosterHunt.SPOTS.size())
+	equal(GameSession.SCRAP.size(), ScrapHunt.SPOTS.size())
+	for id in GameSession.SCRAP + GameSession.GEAR_PRIZES.values() + GameSession.POSTER_PRIZES.values():
+		check(catalog.parts.has(id), "nothing called %s" % id)
+	for prizes: Array in [[GameSession.GEAR_PRIZES, "gears"], [GameSession.POSTER_PRIZES, "posters"]]:
+		check(prizes[0].keys().max() <= HIDDEN[prizes[1]], "a prize out of reach for the %s" % prizes[1])
+
+
+func test_street_rivals_have_a_place() -> void:
+	for id: String in catalog.street_rivals():
+		var number := int(id.trim_prefix("street_"))
+		check(number <= 12 or CityLayout.POSTS.has(QuestLog.spot_of(id)), "%s stands nowhere" % id)
+
 
 func test_every_family_has_every_slot() -> void:
-	for family in ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent", "zenith"]:
+	for family in ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent", "zenith", "nora"]:
 		for slot in Catalog.SLOTS:
 			var part: Dictionary = catalog.parts.get("%s_%s" % [family, slot], {})
 			check(not part.is_empty(), "%s_%s" % [family, slot])
@@ -49,6 +67,42 @@ func test_the_legendary_set_stands_above_the_rest() -> void:
 	for level in [1, 8, Progression.CAPS.trainer]:
 		check(catalog.parts_for_sale(level).all(func(p: Dictionary) -> bool: return p.family != "zenith"), "the legend is for sale")
 		check(catalog.kokoros_for_sale(level).all(func(k: Dictionary) -> bool: return k.id != "dawn"), "Dawn is for sale")
+
+
+## What nobody sells but the alleys give: worse than any first robot when found, as good as one halfway up, and at the
+## top a match for the best of the shops, a little over it in something. Never a legend.
+func test_a_stray_starts_last_and_catches_up() -> void:
+	var over := 0
+	for slot in Catalog.SLOTS:
+		var stray: Dictionary = catalog.parts["nora_" + slot]
+		check(stray.found and stray.growth > Progression.GROWTH and stray.tier == 1, stray.id)
+		var first := _tier(1, slot)
+		var third := _tier(3, slot)
+		for key in ["armor", "blow"]:
+			if key == "blow" and slot not in ["arm_r", "arm_l"]:
+				continue
+			var now := func(part: Dictionary, level: int) -> float: return _value(part, key) * Catalog.factor(part, level)
+			var least: float = first.map(now.bind(1)).min()
+			check(now.call(stray, 1) <= least * 0.8 and now.call(stray, 1) >= least * 0.65, "%s starts at %.2f of the weakest %s" % [stray.id, now.call(stray, 1) / least, key])
+			var halfway: Array = first.map(now.bind(5))
+			check(now.call(stray, 5) >= halfway.min() * 0.95 and now.call(stray, 5) <= halfway.max() * 1.1, "%s at 5: %s %.0f" % [stray.id, key, now.call(stray, 5)])
+			var best: Array = third.map(now.bind(10))
+			check(now.call(stray, 10) >= best.min() * 0.9 and now.call(stray, 10) <= best.max() * 1.15, "%s at 10: %s %.0f" % [stray.id, key, now.call(stray, 10)])
+			over += 1 if now.call(stray, 10) > best.min() else 0
+			for level in [1, 5, 10]:
+				check(now.call(stray, level) < now.call(catalog.parts["zenith_" + slot], level), "%s matches the legend in %s at %d" % [stray.id, key, level])
+		for key in ["speed", "evasion"]:
+			check(not stray.has(key) or stray[key] <= first.map(func(p: Dictionary) -> float: return p[key]).max() * 0.8, "%s is quick from the start" % stray.id)
+	check(over > 0, "nothing in it surprises at the top")
+
+
+func _tier(tier: int, slot: String) -> Array:
+	return catalog.parts.values().filter(func(p: Dictionary) -> bool: return p.tier == tier and p.slot == slot and not p.get("found", false))
+
+
+## Armor, or what a blow does per turn of the spring.
+func _value(part: Dictionary, key: String) -> float:
+	return float(part.armor) if key == "armor" else _worth(part.action) * (part.action.accuracy / 100.0 if part.action.kind == "drain" else 1.0) / part.action.cost
 
 
 func _worth(action: Dictionary) -> float:
@@ -106,7 +160,9 @@ func test_quest_steps_can_be_played() -> void:
 					check(step.get("from", "") in points and step.from != step.point, "%s: parcel from %s" % [id, step.get("from", "")])
 					check(step.get("seconds", 0) > 0 and step.has("pickup") and not step.get("hurry", []).is_empty(), "%s: parcel details" % id)
 				"find":
-					check(int(step.gears) <= GearHunt.SPOTS.size() and not step.get("waiting", []).is_empty(), "%s: gears" % id)
+					var kinds := Array(QuestLog.FINDS).filter(func(kind: String) -> bool: return step.has(kind))
+					equal(kinds.size(), 1, "%s: one kind of thing to find" % id)
+					check(int(step[kinds[0]]) <= HIDDEN[kinds[0]] and not step.get("waiting", []).is_empty(), "%s: too many %s" % [id, kinds[0]])
 				"beat":
 					check(step.rivals.all(func(rival: String) -> bool: return catalog.rivals.has(rival) and catalog.rivals[rival].street), "%s: duels owed are street duels" % id)
 					check(int(step.get("count", 1)) <= step.rivals.size() and not step.get("waiting", []).is_empty(), "%s: duels owed" % id)
@@ -119,3 +175,29 @@ func test_quest_steps_can_be_played() -> void:
 					check(line.size() == 2 or (line.size() == 3 and catalog.quests.has(line[2])), "%s: line %s" % [id, line])
 			if step.has("choice"):
 				check(step.choice.options.size() >= 2 and step.choice.options.all(func(option: Dictionary) -> bool: return not option.lines.is_empty()), "%s: choice" % id)
+
+
+## Two shops of a trade are two reasons to walk: nothing is sold twice, and nothing on sale is left without a shop.
+func test_every_shop_has_goods_of_its_own() -> void:
+	var tables := {"kokoros": catalog.kokoros, "gadgets": catalog.gadgets, "clothes": catalog.clothes}
+	var count := {}
+	for shop: String in catalog.shops:
+		check(Cast.SHOPS.has(shop), "%s is not a shop" % shop)
+		var row: Dictionary = catalog.shops[shop]
+		var goods := catalog.parts_in_shops().filter(func(p: Dictionary) -> bool: return p.family in row.get("families", []))
+		for family: String in row.get("families", []):
+			check(goods.any(func(p: Dictionary) -> bool: return p.family == family), "%s cannot sell %s" % [shop, family])
+		for group: String in tables:
+			for id: String in row.get(group, []):
+				check(tables[group].has(id), "%s sells %s, which does not exist" % [shop, id])
+				goods.append(tables[group].get(id, {"id": id, "price": 0, "level": 99}))
+		for item: Dictionary in goods:
+			check(item.price > 0 and not item.get("found", false), "%s sells %s, which has no price" % [shop, item.id])
+			count[item.id] = count.get(item.id, 0) + 1
+			equal(catalog.seller(item.id), shop)
+		check(goods.any(func(item: Dictionary) -> bool: return Catalog.sale_level(item) == 1), "nothing to buy at %s on the first day" % shop)
+	var priced := catalog.clothes.values().filter(func(c: Dictionary) -> bool: return c.price > 0)
+	for item: Dictionary in catalog.parts_in_shops() + catalog.kokoros_in_shops() + catalog.gadgets_in_shops() + priced:
+		equal(count.get(item.id, 0), 1, "%s should be in exactly one shop" % item.id)
+	for id: String in Cast.SHOPS:
+		equal(catalog.shops.has(id), Cast.trade(id) in ["bazaar", "boutique"], "stock of %s" % id)

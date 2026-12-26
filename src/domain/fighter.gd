@@ -41,7 +41,7 @@ func _init(catalog: Catalog, loadout: Dictionary, team_index: int) -> void:
 
 static func max_hp(catalog: Catalog, item: Dictionary, kokoro_item: Dictionary, gadget_id := "") -> int:
 	var extra: float = catalog.kokoros[kokoro_item.id].mods.get("armor", 0.0) + catalog.gadgets.get(gadget_id, {}).get("mods", {}).get("armor", 0.0)
-	return roundi(catalog.parts[item.id].armor * Progression.part_factor(item.level) * (1.0 + extra))
+	return roundi(catalog.parts[item.id].armor * Catalog.factor(catalog.parts[item.id], item.level) * (1.0 + extra))
 
 
 func alive() -> bool:

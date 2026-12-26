@@ -137,7 +137,9 @@ static func tip_text(tip: Dictionary) -> String:
 		"repair":
 			return UiTheme.t("You went in with damaged parts. Hisa patches you up to half for free, and the clinic does the rest.")
 		"element":
-			return UiTheme.t("%s armor gives way to %s attacks. Look for one at the bazaar or among your spare parts.") % [UiTheme.t(tip.family), UiTheme.t(UiTheme.ELEMENT_NAMES[tip.element])] + " " + patch
+			var shops: Array = tip.get("shops", []).map(func(id: String) -> String: return UiTheme.t(Cast.SHOPS[id]))
+			var where := UiTheme.t("Look for one among your spare parts.") if shops.is_empty() else UiTheme.t("Look for one among your spare parts or at %s.") % ", ".join(shops)
+			return UiTheme.t("%s armor gives way to %s attacks.") % [UiTheme.t(tip.family), UiTheme.t(UiTheme.ELEMENT_NAMES[tip.element])] + " " + where + " " + patch
 		"level":
 			return UiTheme.t("That rival fights at level %d. A few street duels will close the gap.") % tip.level + " " + patch
 		"aim":

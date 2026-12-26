@@ -156,6 +156,7 @@ func _initialize() -> void:
 		acting.append(a)
 	await _sheet("humans_anims", acting, 130.0, true)
 	await _legend()
+	await _stray()
 	quit()
 
 
@@ -184,6 +185,33 @@ func _legend() -> void:
 		moving.append(_same(NAME, "ffd27a").merged({"anim": move}))
 	await _sheet("zenith_moves", moving, 130.0)
 	await _sheet("zenith_figure", [{"figure": _same(NAME, "").families, "heart": "ffd27a"}, {"figure": mixed[0].families, "heart": HEARTS[0]}], 160.0)
+
+
+## What turns up in the alleys: around, piece by piece, in motion and mixed with other families.
+func _stray() -> void:
+	const NAME := "nora"
+	var around := []
+	for yaw: float in [165.0, 205.0, 90.0, 335.0]:
+		around.append(_same(NAME, "8fe36a").merged({"yaw": yaw}))
+	await _sheet("nora_around", around, 0.0)
+	await _sheet("nora_beside", [_same("tsubame", HEARTS[0]), _same(NAME, "8fe36a"), _same("kitsune", HEARTS[2]), _same("hanabi", HEARTS[1])], 160.0)
+	var mixed := []
+	for i in 4:
+		var one := _same(["shirasagi", "komainu", NAME, NAME][i], HEARTS[i])
+		for slot: String in [["head", "arm_r"], ["torso", "arm_l"], ["head", "legs"], ["torso", "arm_r"]][i]:
+			one.families[slot] = [NAME, NAME, "namazu", "kamado"][i]
+		mixed.append(one)
+	await _sheet("nora_mixed", mixed, 158.0)
+	await _sheet("nora_mixed_back", mixed, 330.0)
+	var slots := []
+	for slot: String in KarakuriParts.SLOTS:
+		slots.append(_same(NAME, "8fe36a").merged({"only": slot}))
+	await _sheet("nora_slots", slots, 150.0)
+	var moving := []
+	for move: Array in [["walk", 0.17], ["melee", 0.46], ["ranged", 0.38], ["guard", 1.0]]:
+		moving.append(_same(NAME, "8fe36a").merged({"anim": move}))
+	await _sheet("nora_moves", moving, 130.0)
+	await _sheet("nora_figure", [{"figure": _same(NAME, "").families, "heart": "8fe36a"}, {"figure": mixed[1].families, "heart": HEARTS[1]}], 160.0)
 
 
 func people_look() -> Dictionary:

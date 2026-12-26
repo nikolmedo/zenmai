@@ -1,0 +1,32 @@
+{
+ "bazaar": {
+  "sells": "Vector, Lance and Dynamo parts",
+  "families": ["tsubame", "shirasagi", "namazu"],
+  "kokoros": ["echo", "shadow"],
+  "gadgets": ["fine_oil", "ground_lens", "spare_spring"]
+ },
+ "tinker": {
+  "sells": "Bastion and Colossus parts",
+  "families": ["kamado", "komainu"],
+  "kokoros": ["rock"],
+  "gadgets": ["riveted_plates", "ballast", "tempered_shell"]
+ },
+ "salvage": {
+  "sells": "Salvo and Specter parts",
+  "families": ["hanabi", "kitsune"],
+  "kokoros": ["lantern"],
+  "gadgets": ["paper_charm", "double_mainspring"]
+ },
+ "boutique": {
+  "sells": "Smart clothes in warm colors",
+  "clothes": ["top_haori", "top_uniform", "accessory_scarf", "accessory_glasses", "top_color_f6ead2", "top_color_9c4f6e", "top_color_ef8f4d", "top_color_f0a8b8", "bottom_color_e8dcc0", "bottom_color_6e3f4a", "shoes_color_ef8f4d", "shoes_color_f0a8b8"]
+ },
+ "tailor": {
+  "sells": "Clothes for work and for the sea",
+  "clothes": ["top_apron", "hat_cap", "hat_headband", "hat_straw_hat", "top_color_8a97a3", "top_color_c9984a", "top_color_3a3a48", "bottom_color_4b5560", "bottom_color_6b7a4a", "shoes_color_b7a58a", "shoes_color_c9984a"]
+ },
+ "dyer": {
+  "sells": "Blues, greens and violets",
+  "clothes": ["top_color_2f9fa8", "top_color_34508c", "top_color_6fae58", "top_color_2f6a4f", "top_color_7a6bb0", "top_color_8fd0d8", "bottom_color_1f2440", "bottom_color_5d4a80", "shoes_color_34508c", "shoes_color_8fd0d8"]
+ }
+}

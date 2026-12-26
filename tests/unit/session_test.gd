@@ -102,6 +102,28 @@ func test_loose_gears_pay_once_and_every_tenth_gives_a_part() -> void:
 	equal(game.collect_gear(3).size(), 0, "already collected")
 
 
+func test_posters_scraps_and_clocks_pay_once() -> void:
+	var game := session()
+	var ryo: int = game.state.ryo
+	for i in 4:
+		equal(game.take_poster(i).part != "", i == 3)
+	equal(game.take_poster(0).size(), 0, "already taken")
+	equal(game.state.ryo, ryo + 4 * GameSession.POSTER_RYO)
+	var parts: int = game.state.parts.size()
+	equal(game.open_scrap(0), GameSession.SCRAP[0])
+	equal(game.open_scrap(0), "", "already empty")
+	equal(game.state.parts.size(), parts + 1)
+	equal(game.state.parts[-1].level, 1)
+	equal(game.wind_clock(2).ryo, GameSession.CLOCK_RYO)
+	equal(game.wind_clock(2).size(), 0, "already running")
+	var back := GameState.from_dict(game.state.to_dict())
+	equal([back.posters.size(), back.scraps, back.clocks], [4, [0], [2]])
+	var old := game.state.to_dict()
+	for key in ["posters", "scraps", "clocks"]:
+		old.erase(key)
+	equal(GameState.from_dict(old).posters, [], "a save from before the posters")
+
+
 func test_late_delivery_goes_back_to_the_pickup() -> void:
 	var game := session()
 	game.state.quests.flying_ramen = {"step": 1, "done": false}

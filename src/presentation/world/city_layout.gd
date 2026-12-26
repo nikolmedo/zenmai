@@ -32,11 +32,15 @@ const STATION := Rect2(80, 52, 24, 22)
 const SHOPS: Array[String] = ["workshop", "bazaar", "boutique", "clinic", "ramen"]
 ## What other quarters have of their own: a lot near each of these places is given over to it. A spare-parts
 ## stall on the west street, fitters on the quay, a tuning pit north of the plaza and a tailor on the east street,
-## between the cable car and the lighthouse.
-const BRANCHES := {"tinker": Vector2(-84.0, 7.0), "drydock": Vector2(-35.2, 73.0), "pit": Vector2(49.0, -25.0), "tailor": Vector2(119.0, 61.1)}
+## between the cable car and the lighthouse; on the north road a teahouse near the park and a scrap shop behind the
+## stadium, and a dyer in the lane.
+const BRANCHES := {"tinker": Vector2(-84.0, 7.0), "drydock": Vector2(-35.2, 73.0), "pit": Vector2(49.0, -25.0), "tailor": Vector2(119.0, 61.1),
+	"teahouse": Vector2(-71.25, -73.0), "salvage": Vector2(99.7, -73.0), "dyer": Vector2(13.25, -29.0)}
 ## How deep behind its front each of them stands open to the street: nothing of the building hides what is in there.
 const KEEPER_IN := 1.25 ## metres behind the front line of a branch where its keeper stands
-const OPEN_DEPTH := {"tinker": 3.2, "drydock": 5.0, "pit": 4.2, "tailor": 3.2}
+const OPEN_DEPTH := {"tinker": 3.2, "drydock": 5.0, "pit": 4.2, "tailor": 3.2, "teahouse": 3.2, "salvage": 4.2, "dyer": 4.2}
+## Branches in a house of their own, lower than the block that was laid out there.
+const BRANCH_FLOORS := {"teahouse": 2}
 ## Low roofs along this line leave the stadium in sight from the plaza.
 const SIGHT: Array[Vector2] = [Vector2(56, -90), Vector2(56, -34), Vector2(58.5, -20), Vector2(64, -9), Vector2(69.5, 2), Vector2(72, 16), Vector2(72, 80)]
 const STADIUM := Vector3(84, 0, -33)
@@ -63,6 +67,15 @@ const QUAY := Rect2(-118, 76, 236, 16)
 const CABLE: Array[Vector3] = [
 	Vector3(92, 9, 66), Vector3(66.4, 31, 38), Vector3(17.6, 28, -15), Vector3(-34, 31, -73), Vector3(-66, 26, -106),
 ]
+
+## Where people of the outer quarters stand, and the way they look: x, z, and both of a direction. They came after
+## the town was dressed: kept apart from `points`, they move no prop and need no collision of their own.
+const POSTS := {
+	"npc_17": Vector4(-105.0, 62.5, -1, 0), "npc_18": Vector4(-37.5, 47.5, 0, 1), "npc_19": Vector4(17.0, -46.2, 1, 0),
+	"npc_20": Vector4(100.0, -58.2, 0, -1), "npc_21": Vector4(-70.0, -56.0, 0, -1), "npc_22": Vector4(105.0, 41.0, 1, 0),
+	"printer": Vector4(-41.0, -18.7, 0, -1), "warden": Vector4(-104.6, -19.5, -1, 0), "captain": Vector4(58.0, 84.5, 0, -1),
+	"gardener": Vector4(-86.0, -53.5, 0, 1), "courtyard": Vector4(-24.0, 59.5, 0, -1), "stagehand": Vector4(72.0, -58.0, 0, -1),
+}
 
 class Lot:
 	var id: int
@@ -314,6 +327,7 @@ func _place_branches() -> void:
 				best = lot
 		best.was = best.kind
 		best.kind = id
+		best.floors = mini(best.floors, BRANCH_FLOORS.get(id, best.floors))
 
 
 func lot_of(kind: String) -> Lot:
@@ -494,6 +508,14 @@ static func _overlap(a: PackedVector2Array, b: PackedVector2Array) -> bool:
 
 func _point(id: String, p: Vector2, facing: Vector2) -> void:
 	points[id] = Transform3D(Basis(Vector3.UP, atan2(-facing.x, -facing.y)), Vector3(p.x, ground_y(p), p.y))
+
+
+## A named point or one of the POSTS.
+func place(id: String) -> Transform3D:
+	if POSTS.has(id):
+		var post: Vector4 = POSTS[id]
+		return Transform3D(Basis(Vector3.UP, atan2(-post.z, -post.w)), Vector3(post.x, 0, post.y))
+	return points.get(id, Transform3D.IDENTITY)
 
 
 func _place_points() -> void:

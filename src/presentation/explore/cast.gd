@@ -3,12 +3,16 @@ extends RefCounted
 ## Who stands where in Shiokaze, and what they say when there is no quest for them.
 
 const SHOPS := {"bazaar": "Gearwork Bazaar", "boutique": "Thread & Steam", "clinic": "Winding Clinic", "workshop": "Three Chimes",
-	"tinker": "Second Wind Spares", "tailor": "Needle & Tide", "drydock": "Slipway Fitters", "pit": "The Pit Stop"}
+	"tinker": "Second Wind Spares", "tailor": "Needle & Tide", "drydock": "Slipway Fitters", "pit": "The Pit Stop",
+	"teahouse": "The Stopped Kettle", "salvage": "Lost & Wound", "dyer": "Blue Vat"}
 ## What the shops away from the plaza do: each plies the trade of one of the four around it, under its own roof.
-const TRADES := {"tinker": "bazaar", "tailor": "boutique", "drydock": "clinic", "pit": "workshop"}
+const TRADES := {"tinker": "bazaar", "tailor": "boutique", "drydock": "clinic", "pit": "workshop",
+	"teahouse": "clinic", "salvage": "bazaar", "dyer": "boutique"}
 ## What is said under the name of each of them, on its screen.
 const MOTTOS := {"tinker": "Nothing new. Everything works.", "tailor": "Hemmed while the tide turns.",
-	"drydock": "Fitter Nagisa: \"Salt gets in everywhere. So do I.\""}
+	"drydock": "Fitter Nagisa: \"Salt gets in everywhere. So do I.\"",
+	"teahouse": "Granny Sencha: \"Sit. Whatever broke can wait for the water.\"", "salvage": "If you lost it, I found it.",
+	"dyer": "Blue takes its time. We have plenty."}
 
 const HOSTS := {
 	"workshop": {"name": "Grandma Hisa", "rival": "tutorial"},
@@ -19,11 +23,24 @@ const HOSTS := {
 	"tailor": {"name": "Mako the Tailor", "look": {"skin": "f0c8a0", "hair": "bun", "hair_color": "1f1f26", "top_color": "34508c", "bottom_color": "e8dcc0", "shoes_color": "3a3a48", "top": "haori", "hat": "none", "accessory": "scarf", "build": "adult"}},
 	"drydock": {"name": "Fitter Nagisa", "look": {"skin": "b57b50", "hair": "ponytail", "hair_color": "2a2a30", "top_color": "34508c", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "uniform", "hat": "headband", "accessory": "none", "build": "sturdy"}},
 	"pit": {"name": "Pit Chief Oto", "look": {"skin": "f0c8a0", "hair": "spiky", "hair_color": "2a2a30", "top_color": "e2543b", "bottom_color": "3a3a48", "shoes_color": "f6ead2", "top": "uniform", "hat": "cap", "accessory": "none", "build": "adult"}},
+	"teahouse": {"name": "Granny Sencha", "look": {"skin": "e8b88f", "hair": "bun", "hair_color": "d8d5da", "top_color": "6f8f5a", "bottom_color": "4a3f4c", "shoes_color": "5a4a3c", "top": "haori", "hat": "none", "accessory": "scarf", "build": "elder"},
+		"lines": ["The kettle came off the boil at 11:11 and hasn't sung since. The water is still warm. I don't ask.", "Late? Nobody's been late in this town for ten years, dear. Sit down.", "A karakuri in a hurry unwinds twice as fast. People too, but nobody sells keys for that."]},
+	"salvage": {"name": "Bolt Maru", "look": {"skin": "8d5a3b", "hair": "curls", "hair_color": "b0713a", "top_color": "f2a23a", "bottom_color": "3f5a4c", "shoes_color": "2a2a30", "top": "apron", "hat": "headband", "accessory": "backpack", "build": "sturdy"},
+		"lines": ["Forty-one clocks in the back, all stuck at 11:11. I sell them as very punctual, twice a day.", "One person's scrap is another person's left knee!", "Perpetua hearts never need winding, they say. Then why do I always find them next to one that ran flat?"]},
+	"dyer": {"name": "Aoi the Dyer", "look": {"skin": "f0c8a0", "hair": "braid", "hair_color": "2b3a78", "top_color": "2f55a4", "bottom_color": "dfe6ee", "shoes_color": "2b2f52", "top": "tshirt", "hat": "none", "accessory": "none", "build": "adult"},
+		"lines": ["Eleven dips for sky, twelve for the hour before dawn. I always stop at eleven. Habit of the town.", "Don't shake my hand. Well, you can. Blue suits everybody.", "Aya the clockmaker brought me her ribbons once. Blue, she said, is the only colour that keeps time."]},
 	"ramen": {"name": "Tobi Hamada", "ally": "tobi", "lines": ["My mom says a rushed broth is just sad water.", "If you're about to fight hungry, tell me. That's an emergency."]},
 	"plaza": {"name": "Rin Kurose", "ally": "rin", "lines": ["I know every shortcut. Some are even legal.", "There are people on the street itching for a duel. Ask them."]},
 	"stadium": {"name": "Announcer Banzo", "look": {"skin": "f0c8a0", "hair": "spiky", "hair_color": "d9a55c", "top_color": "e2543b", "bottom_color": "1f2440", "shoes_color": "f6ead2", "top": "haori", "hat": "headband", "accessory": "none", "build": "sturdy"}, "lines": ["The High Tide Cup! You win it one duel at a time."]},
 	"shrine": {"name": "Sister Seiran", "rival": "cup_2", "lines": ["Listen. Something happens between two chimes, too."]},
 	"cable_car": {"name": "Operator Chiro", "look": {"skin": "f0c8a0", "hair": "short", "hair_color": "8a5a3c", "top_color": "34508c", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "uniform", "hat": "cap", "accessory": "none", "build": "adult"}, "lines": ["From up there the canal looks like a coiled spring."]},
+	# The outer quarters, at CityLayout.POSTS.
+	"printer": {"name": "Ichiro the Printer", "look": {"skin": "d9a377", "hair": "short", "hair_color": "5a3424", "top_color": "2b3550", "bottom_color": "5a4636", "shoes_color": "3a3a48", "top": "apron", "hat": "none", "accessory": "glasses", "build": "adult"}, "lines": ["Read the walls. They are the only newspaper that waits for you."]},
+	"warden": {"name": "Timekeeper Nozomi", "look": {"skin": "b57b50", "hair": "bun", "hair_color": "1f1f26", "top_color": "34508c", "bottom_color": "1f2440", "shoes_color": "3a3a48", "top": "uniform", "hat": "cap", "accessory": "none", "build": "adult"}, "lines": ["It is exactly now. I'm never wrong about that."]},
+	"captain": {"name": "Captain Umi", "look": {"skin": "d9a377", "hair": "ponytail", "hair_color": "a9a6b4", "top_color": "1f2440", "bottom_color": "e8dcc0", "shoes_color": "3a3a48", "top": "jacket", "hat": "cap", "accessory": "scarf", "build": "sturdy"}, "lines": ["The sea is calm. It's up to something."]},
+	"gardener": {"name": "Gardener Hachi", "look": {"skin": "b57b50", "hair": "buzz", "hair_color": "2a2a30", "top_color": "6fae58", "bottom_color": "5a4636", "shoes_color": "5a4636", "top": "apron", "hat": "straw_hat", "accessory": "none", "build": "elder"}, "lines": ["Plants don't need winding. They need you to stop asking how they are."]},
+	"courtyard": {"name": "Momo", "look": {"skin": "f0c8a0", "hair": "ponytail", "hair_color": "5a3424", "top_color": "f0a8b8", "bottom_color": "6b7a4a", "shoes_color": "e2543b", "top": "jacket", "hat": "none", "accessory": "none", "build": "child"}, "lines": ["If you see something with a key in its back, it's mine."]},
+	"stagehand": {"name": "Stagehand Jiro", "look": {"skin": "f0c8a0", "hair": "buzz", "hair_color": "2a2a30", "top_color": "3a3a48", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "uniform", "hat": "headband", "accessory": "none", "build": "sturdy"}, "lines": ["The ring is round so nobody can sulk in a corner."]},
 }
 
 ## The trade plied at a shop: its own, or that of the plaza shop it is a branch of.
@@ -161,8 +178,8 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 static func random_robot(rng: RandomNumberGenerator, catalog: Catalog) -> Dictionary:
 	var known := {}
 	for part in catalog.parts.values():
-		# Neither a Silent nor the only Zenith there is walks about as somebody's pet.
-		if part.tier < 4:
+		# Neither a Silent nor the only Zenith there is walks about as somebody's pet, and what is found is the player's.
+		if part.tier < 4 and not part.get("found", false):
 			known[part.family] = true
 	var names := known.keys()
 	var main: String = names[rng.randi() % names.size()]

@@ -2,6 +2,9 @@ class_name QuestLog
 extends RefCounted
 ## Moves quests forward. Steps are {kind: talk|battle|find|beat|deliver, ...} from data/quests.json.
 
+## What a "find" step may ask for, by the name of its list in GameState.
+const FINDS: PackedStringArray = ["gears", "posters", "scraps", "clocks"]
+
 var _catalog: Catalog
 var _state: GameState
 var delivery := {} ## parcel on its way: {id, left} with the seconds that remain
@@ -90,7 +93,7 @@ func tick(delta: float) -> bool:
 	return true
 
 
-## Whether the current step can be handed in: "find" asks for loose gears and "beat" for street rivals.
+## Whether the current step can be handed in: "find" asks for things of one kind (FINDS) and "beat" for street rivals.
 func ready(id: String) -> bool:
 	var count := progress(id)
 	return count[0] >= count[1]
@@ -103,8 +106,11 @@ func progress(id: String) -> Array[int]:
 		var need := int(now.get("count", now.rivals.size()))
 		var beaten: int = now.rivals.filter(func(rival: String) -> bool: return _state.wins.get(rival, 0) > 0).size()
 		return [mini(beaten, need), need]
-	var gears := int(now.get("gears", 0))
-	return [mini(_state.gears.size(), gears), gears]
+	for kind in FINDS:
+		if now.has(kind):
+			var asked := int(now[kind])
+			return [mini((_state.get(kind) as Array).size(), asked), asked]
+	return [0, 0]
 
 
 ## The lines of a scene. A line written as [speaker, text, quest] is only said once that story is finished.

@@ -270,6 +270,6 @@ func toast(source: String) -> void:
 	note.modulate.a = 0.0
 	var tween := note.create_tween()
 	tween.tween_property(note, "modulate:a", 1.0, 0.15)
-	tween.tween_interval(3.2)
+	tween.tween_interval(3.2 + 1.2 * text.count("\n")) # news of several shops takes longer to read
 	tween.tween_property(note, "modulate:a", 0.0, 0.2)
 	tween.tween_callback(note.queue_free)

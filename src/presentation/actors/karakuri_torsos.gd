@@ -38,6 +38,8 @@ static func build(family: String, c: Array, k: ArmorKit) -> Dictionary:
 			_silente(k, c, out)
 		"zenith":
 			_zenith(k, c, out)
+		"nora":
+			_nora(k, c, out)
 	var x: float = out.shoulder.x
 	k.rod(Vector3(-x, out.shoulder.y, 0), Vector3(x, out.shoulder.y, 0), 0.036, FRAME, 12)
 	var at: Vector3 = out.kokoro_at
@@ -272,3 +274,38 @@ static func _zenith(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	KarakuriHeads.rays(k, dial, [-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5], 0.276, 0.322, 0.014, 0.012, c[0])
 	for s: float in [-1.0, 1.0]:
 		k.rod(Vector3(s * 0.05, 0.19, 0.12), dial * Vector3(s * 0.2, -0.155, 0), 0.016, STEEL, 8)
+
+
+static func _nora(k: ArmorKit, c: Array, out: Dictionary) -> void:
+	out.shoulder = Vector3(0.188, 0.204, 0)
+	out.kokoro_at = Vector3(0, 0.16, -0.134)
+	out.kokoro_r = 0.038
+	out.key_at = Vector3(0, 0.178, 0.192)
+	var chest := k.armor(Vector3(0, 0.172, 0), Vector3(0.29, 0.166, 0.194), c[0], {"ch": 0.036, "base": 0.04, "low": Vector2(0.76, 0.86), "cap": 0.024, "top": Vector2(0.94, 0.86), "tier": false})
+	k.seam(chest.left, [Vector2(-0.05, -0.02), Vector2(0.05, -0.02)])
+	# Breastplates of two makers, hung at two heights.
+	var big := k.armor(Vector3(0.082, 0.178, -0.094), Vector3(0.13, 0.13, 0.044), c[1], {"ch": 0.012, "base": 0.024, "low": Vector2(0.8, 0.9), "deg": Vector3(2, -11, 3)})
+	k.vent(big.front, Vector2(0.018, -0.022), Vector2(0.046, 0.026), 2)
+	var small := k.armor(Vector3(-0.088, 0.204, -0.094), Vector3(0.108, 0.076, 0.04), c[2], {"ch": 0.012, "base": 0.018, "deg": Vector3(2, 12, -8)})
+	k.bolts(small.front, [Vector2(-0.03, 0.012), Vector2(0.026, 0.012)], 0.008)
+	k.armor(Vector3(-0.082, 0.126, -0.088), Vector3(0.09, 0.05, 0.036), c[0], {"ch": 0.01, "deg": Vector3(4, 12, 5), "tier": false})
+	# The belly is a tin can with its ribs showing.
+	k.turn([Vector2(0, 0), Vector2(0.074, 0), Vector2(0.074, 0.012), Vector2(0.066, 0.016), Vector2(0.066, 0.026), Vector2(0.072, 0.032), Vector2(0.066, 0.038), Vector2(0.066, 0.05), Vector2(0.074, 0.054), Vector2(0.074, 0.066), Vector2(0, 0.066)],
+			STEEL, MeshKit.at(Vector3(0, 0.038, -0.002)), 10, [STEEL, STEEL, LIGHT, c[2], c[2], c[2], c[2], LIGHT, STEEL, STEEL])
+	k.armor(Vector3(0.012, 0.256, -0.056), Vector3(0.18, 0.026, 0.07), c[2], {"ch": 0.018, "deg": Vector3(8, 0, -4), "tier": false})
+	# Backpack out of a lunch tin, patched, with an exhaust on one side only.
+	var pack := k.armor(Vector3(0, 0.172, 0.132), Vector3(0.19, 0.15, 0.094), c[1], {"ch": 0.018, "cap": 0.02, "base": 0.02, "deg": Vector3(0, 0, -3), "tier": false})
+	k.corners(pack.back, 0.022, 0.008)
+	k.armor(Vector3(0, 0.226, 0.134), Vector3(0.2, 0.024, 0.106), c[2], {"ch": 0.02, "deg": Vector3(0, 0, -3), "tier": false})
+	KarakuriHeads.patch(k, MeshKit.at(Vector3(-0.136, 0.172, 0.03), Vector3(0, -84, 6)), Vector2(0.09, 0.08), c[2])
+	k.rod(Vector3(-0.078, 0.17, 0.17), Vector3(-0.1, 0.33, 0.186), 0.02, LIGHT, 8)
+	k.armor(Vector3(-0.092, 0.268, 0.18), Vector3(0.05, 0.034, 0.05), c[2], {"deg": Vector3(4, 0, 8), "tier": false})
+	k.rod(Vector3(-0.1, 0.33, 0.186), Vector3(-0.142, 0.376, 0.196), 0.022, STEEL, 8)
+	# A bedspring for a tail, kinked and taped where it once broke.
+	var way: Array[Vector3] = [Vector3(0.062, 0.12, 0.17), Vector3(0.128, 0.04, 0.27), Vector3(0.214, 0.11, 0.35), Vector3(0.226, 0.25, 0.352)]
+	for i in 3:
+		k.coil(way[i], way[i + 1], 0.027, 5, STEEL, FRAME)
+	k.armor(way[2], Vector3(0.062, 0.05, 0.062), c[2], {"ch": 0.012, "deg": Vector3(-14, 0, -22), "tier": false})
+	k.ball(way[1], Vector3.ONE * 0.028, FRAME, Vector3.ZERO, 8)
+	var tip := ArmorKit.along(way[3], way[3] + Vector3(-0.5, 1.0, -0.1))
+	k.loft([Vector2(-0.034, -0.02), Vector2(0, -0.036), Vector2(0.034, -0.02), Vector2(0.034, 0.02), Vector2(0, 0.036), Vector2(-0.034, 0.02)], [[-0.01, 0.8, 0.8, 0, 0], [0.04, 1.1, 1.1, 0, 0], [0.108, 0.2, 0.2, 0, 0]], c[0], tip, 0.005)

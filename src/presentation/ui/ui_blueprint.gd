@@ -279,7 +279,7 @@ func _add_cards(marks: Control) -> void:
 		var facts := [["Armor", "%d / %d" % [fact.hp, fact.max]]]
 		if fact.data.has("action"):
 			var action: Dictionary = fact.data.action
-			facts.append([UiDetail.KINDS[action.kind], str(UiDetail._power(action, fact.item.level))])
+			facts.append([UiDetail.KINDS[action.kind], str(UiDetail._power(fact.data, fact.item.level))])
 			facts.append(["Winding", str(action.cost)] if action.accuracy == 0 else ["Accuracy", "%d %%" % action.accuracy])
 		elif fact.data.has("speed"):
 			facts.append(["Speed", str(fact.data.speed)])

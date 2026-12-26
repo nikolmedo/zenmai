@@ -86,6 +86,7 @@ func test_hud_contract() -> void:
 func test_bazaar_buys_and_sells() -> void:
 	var game := _start()
 	var shop := ShopScreen.new()
+	shop.place = "tinker"
 	shop.open("bazaar")
 	shop.tabs.select(2)
 	check("kamado_arm_r" in _keys(shop), "the part is not listed")
@@ -107,6 +108,7 @@ func test_boutique_buys_and_wears() -> void:
 	var game := _start()
 	var shop := ShopScreen.new()
 	shop.prepare()
+	shop.place = "tailor"
 	shop.open("boutique")
 	shop.tabs.select(1)
 	check(not shop.buy("hat_straw_hat"), "ignores the level")
@@ -122,11 +124,44 @@ func test_shops_show_what_is_still_to_come() -> void:
 	var shop := ShopScreen.new()
 	shop.open("bazaar")
 	shop.tabs.select(0)
-	check("komainu_head" in _keys(shop) and not shop.buy("komainu_head"), "a part of a later tier is hidden, or on sale")
+	check("shirasagi_head" in _keys(shop) and not shop.buy("shirasagi_head"), "a part of a later tier is hidden, or on sale")
 	check("silent_head" not in _keys(shop) and "zenith_head" not in _keys(shop), "lists what no shop sells")
 	shop.tabs.select(6)
-	check(shop.buy("fine_oil") and not shop.buy("ballast"), "gadgets ignore the level")
+	check(shop.buy("fine_oil") and not shop.buy("ground_lens"), "gadgets ignore the level")
 	shop.free()
+
+
+func test_each_shop_shows_and_sells_only_its_own() -> void:
+	var game := _start()
+	game.state.trainer.level = 20
+	game.state.ryo = 100000
+	var seen := {}
+	for place: String in catalog.shops:
+		var shop := ShopScreen.new()
+		shop.place = place
+		shop.open(Cast.trade(place))
+		for tab in shop._tab_list().size():
+			if shop._tab_list()[tab][0] == "ryo":
+				continue
+			shop.tabs.select(tab)
+			check(not shop._cards.is_empty(), "an empty tab at %s" % place)
+			for entry: Dictionary in shop._items():
+				if entry.get("owned", false):
+					continue
+				check(not seen.has(entry.key), "%s is at %s and at %s" % [entry.key, place, seen.get(entry.key)])
+				seen[entry.key] = place
+		shop.free()
+	var bazaar := ShopScreen.new()
+	bazaar.open("bazaar")
+	check(not bazaar.buy("kamado_arm_r") and bazaar.buy("tsubame_arm_r"), "sells what is at another shop, or not its own")
+	bazaar.free()
+
+
+func test_news_names_the_shop() -> void:
+	_start()
+	var text := Prizes.arrivals_text(catalog.arrivals(1, 4))
+	for shop: String in ["bazaar", "tinker"]:
+		check(TranslationServer.translate(Cast.SHOPS[shop]) in text, "the news of %s are missing: %s" % [shop, text])
 
 
 func test_workshop_carries_and_tunes() -> void:
