@@ -215,26 +215,29 @@ brands and interface belong to Zenmai. No names, silhouettes or logos from other
 
 - **Rendering:** 3D anime NPR. Base, mid shadow and a sharp rim light still read at a glance, with soft edges between them and
   wide, soft shadows. Each surface answers as what it is made of (see Materials). Fine grain only close by, and faint.
-- **One sun:** `Toon.sun_direction` gives it and `CityMaterials.set_sun` tells every shader: sky, water, glass, leaves, dust and
-  shafts of light agree. A light that is turned after `apply_sky` has to be told again.
-- **Outlines:** thin, clean and dark, warm charcoal `2b2430`, never pure black. Pronounced on characters and robots;
+- **One sun:** `Toon.sun_direction` gives it and `CityMaterials.set_sun`, called by `apply_sky`, tells the surfaces and the leaves; sky,
+  water, canal mirror and `Atmosphere` take it when they are built. Robots have the direction written in `toon.gdshader`, so a new
+  hour for the town changes it there too.
+- **Outlines:** thin, clean and dark, warm charcoal `2b2430` (`251f2b` on the town), never pure black. Pronounced on characters and robots;
   in the background they thin out and fade with distance through atmospheric perspective.
-- **Light and color:** sunny midday, vibrant cyan sky and painted clouds. Slightly desaturated surroundings (warm greys, muted
+- **Light and color:** a warm afternoon sun, a sky that goes from deep blue to pale at the horizon, lit clouds and thin
+  cirrus above them. Far things melt into that horizon, warmer towards the sun. Slightly desaturated surroundings (warm greys, muted
   brick, soft greens) so that protagonists and robots stand out (yellow, orange, red, blue, metallic white).
-  Blue-grey shadows, no longer lavender.
-- **Materials:** hand-painted architecture and streets, with little noise. In `city.gdshader` every kind of surface has its
-  roughness (`rough`), what it reflects head on (`glint`: near 4 % of white for stone, 8 % for lacquer, its own colour for
+  Shade is blue from the sky above and warm from the pavement below, darker in corners, joints and under ledges.
+- **Materials:** hand-painted architecture and streets, with grain that is only felt close by. In `city.gdshader` every kind of surface has its
+  roughness (`rough`), what it reflects head on (`glint`: near 4 % of white for stone, 9 % for lacquer, its own colour for
   bare metal) and a shallow `relief` in joints and grain, which widens with distance so that it never sparkles. One highlight of the
   sun, as wide as the surface is rough, serves them all. Robots are lacquer over bare metal: `gloss` in `toon.gdshader` is
   how polished they are, and with `metal` the greys of frames and rods are steel. White armour is lifted
-  a fifth in the shader, so that it stays white under the exposure of the grade. People and cloth have no gloss.
+  by 18 % in the shader, so that it stays white under the exposure of the grade. People and cloth have no gloss.
 - **Grade:** `Toon.grade` serves the town, the duels and the 3D of the screens. ACES at exposure 0.86, then `Toon.film()`, a table of
   colours made in code for what ACES gives: teal in the shade, warm light, highlights that bend before they burn.
 - **Air:** `Atmosphere` hangs shafts of light over chosen places and keeps dust, petals and sea mist around the camera. The
   vertex shader moves all of it, so it costs nothing in script, and next to nothing on the card.
 - **What light costs:** reading shadows is the dearest thing in a frame. Blending their splits reads them twice (2 ms on an Adreno
   X1-85). The clouds move, so the sky's own light is painted again in every frame: at 32 it looks like 128 for 2 ms less.
-- **Reflections:** water reflects the real scene (`WaterMirror`, only near the water and at low resolution). Everything smooth enough
+- **Reflections:** water reflects the real scene (`WaterMirror`, only near the water and 960 pixels wide), bent by its waves, and farther off
+  the painted sky; its own colour goes from turquoise by the banks to deep blue. Everything smooth enough
   within 60 m reflects a fixed panorama (`sky/street.png`, baked without the grade) and over it the sky painted by `hdri_sky`, more at
   a grazing angle; robots, a sky and a ground painted in their shader: after big changes to the city, bake it again with
   `tools/shot.sh res://tools/bake_street.gd -- bake` and an import. Always soft, never a mirror.

@@ -40,6 +40,7 @@ Dependencies point inward: `presentation → application → domain`; `infrastru
 | What moves in the streets | `explore/npc.gd`, `cyclist.gd`, `sweeper.gd`, `pigeons.gd`; who gives way to whom: `traffic.gd` |
 | Plan of the town: roads, lots, shops, points | `src/presentation/world/city_layout.gd` |
 | Building the town | `city_builder.gd` calls `city_ground`, `city_buildings`, `city_shops` / `city_branches`, `city_landmarks`, `city_dressing` (props), `city_collision` |
+| Light, sky, water, colour, air | `shaders/toon.gd` (sun and grade), `world/city_builder.gd` `apply_sky`, `world/city_materials.gd`, `world/atmosphere.gd` and the `*.gdshader` beside them; what costs: `docs/DESIGN.md`, Art direction |
 | Mesh helpers | `city_mesh.gd` for the town, `actors/armor_kit.gd` for robots |
 | Robots, by family and slot | `src/presentation/actors/karakuri_{parts,heads,torsos,arms,legs}.gd` |
 | Screens | `src/presentation/ui/*_screen.gd`; the panel of a part: `ui_detail.gd`; the map's places: `journal_screen.gd` `PLACES` |
