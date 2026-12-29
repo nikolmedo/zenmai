@@ -1667,5 +1667,54 @@
   "street": false,
   "team": false,
   "vigor": 0.66
+ },
+ "luna_true": {
+  "name": "Luna",
+  "title": "The 11:11 Chronicler",
+  "victory": "You ran down at a minute to. It happens. Wind up and come back.",
+  "bots": [
+   {
+    "families": {
+     "head": "shirasagi",
+     "torso": "shirasagi",
+     "arm_r": "kitsune",
+     "arm_l": "kitsune",
+     "legs": "shirasagi"
+    },
+    "kokoro": "shadow",
+    "level": 19
+   }
+  ],
+  "reward": {
+   "ryo": 2000,
+   "xp": 700
+  },
+  "intro": "Take your time. No, really. I'd like to have it.",
+  "defeat": "You wound when it was time to wind. That goes on page one.",
+  "look": {
+   "skin": "c98f63",
+   "hair": "wavy",
+   "hair_color": "1b1a30",
+   "streak": "2f8cff",
+   "eyes": "7a4526",
+   "earrings": "d9a23a",
+   "top": "blazer",
+   "cuffs": "rolled",
+   "top_color": "1f2a52",
+   "bottom_color": "2b2d3c",
+   "shoes_color": "4a3428",
+   "shoes": "boots",
+   "accent": "1d1b2a",
+   "pattern": 2,
+   "hat": "none",
+   "accessory": "register",
+   "build": "adult",
+   "face": 6,
+   "girth": 0.94
+  },
+  "street": false,
+  "team": false,
+  "vigor": 0.7,
+  "thief": 26
  }
 }

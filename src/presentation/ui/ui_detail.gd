@@ -3,7 +3,8 @@ extends PanelContainer
 ## Right-hand panel describing the focused item, with deltas against what is in use.
 
 const KINDS := {"attack": "Damage", "guard": "Protection", "focus": "Aim", "repair": "Repairs", "drain": "Drained"}
-const MODS := {"power": "Power", "armor": "Armor", "speed": "Speed", "accuracy": "Accuracy", "evasion": "Evasion", "winding": "Winding"}
+const MODS := {"power": "Power", "armor": "Armor", "speed": "Speed", "accuracy": "Accuracy", "evasion": "Evasion", "winding": "Winding",
+	"first_wind": "Time of the first wind-up"}
 
 const TOPS := {"Armor": 260.0, "Speed": 20.0, "Evasion": 25.0, "Accuracy": 100.0, "Winding": 6.0} ## full bar
 
@@ -177,13 +178,15 @@ static func mods_text(mods: Dictionary) -> String:
 	return ", ".join(mods.keys().map(func(mod: String) -> String: return "%s %s" % [UiTheme.t(MODS.get(mod, mod)), mod_amount(mod, mods[mod])]))
 
 
-## Most mods are shares; evasion adds points of chance and winding adds turns of the key.
+## Most mods are shares; evasion adds points of chance, winding adds turns of the key and first_wind takes time off.
 static func mod_amount(mod: String, amount: float) -> String:
 	match mod:
 		"winding":
 			return "%+d" % roundi(amount)
 		"evasion":
 			return "%+d %%" % roundi(amount)
+		"first_wind": # a share taken off
+			return "%+d %%" % roundi(amount * -100.0)
 	return "%+d %%" % roundi(amount * 100.0)
 
 

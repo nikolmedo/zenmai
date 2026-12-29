@@ -41,7 +41,28 @@ const HOSTS := {
 	"gardener": {"name": "Gardener Hachi", "look": {"skin": "b57b50", "hair": "buzz", "hair_color": "2a2a30", "top_color": "6fae58", "bottom_color": "5a4636", "shoes_color": "5a4636", "top": "apron", "hat": "straw_hat", "accessory": "none", "build": "elder"}, "lines": ["Plants don't need winding. They need you to stop asking how they are."]},
 	"courtyard": {"name": "Momo", "look": {"skin": "f0c8a0", "hair": "ponytail", "hair_color": "5a3424", "top_color": "f0a8b8", "bottom_color": "6b7a4a", "shoes_color": "e2543b", "top": "jacket", "hat": "none", "accessory": "none", "build": "child"}, "lines": ["If you see something with a key in its back, it's mine."]},
 	"stagehand": {"name": "Stagehand Jiro", "look": {"skin": "f0c8a0", "hair": "buzz", "hair_color": "2a2a30", "top_color": "3a3a48", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "uniform", "hat": "headband", "accessory": "none", "build": "sturdy"}, "lines": ["The ring is round so nobody can sulk in a corner."]},
+	# `after` holds what they say once something was decided about Knot, by `Chronicle.choice()`, on top of the rest.
+	"luna": {"name": "Luna", "rival": "luna_true", "lines": ["The tide turns in the middle of sentences. Watch people: they finish slower.", "The baker opens four minutes before the sign says. The sign has never noticed.",
+			"People ask who winds me. I ask who wound their clock this morning. We both change the subject.", "I don't fix voices. I remember what they were busy saying.",
+			"That gull lands on the same post at four. Today it was late. I'm waiting to hear why.", "You're the ninth to ask how long I've been doing this. Page one got wet. Conveniently."],
+		"after": {
+			"hand": {"lines": ["Knot hummed today. Two notes. Nobu says three. I've written two and a half.", "Nobu was late on Tuesday. Knot waited. That's in the Register too, under good news."]},
+			"heart": {"lines": ["Knot tied up four boats before breakfast. Nobu slept through all four. I wrote down both.", "No hum yet. Knot isn't unhappy. It's punctual. I've left the column open."]}}},
+	"mooring": {"name": "Dockhand Nobu", "look": {"skin": "b57b50", "hair": "short", "hair_color": "2a2a30", "top_color": "c9984a", "bottom_color": "34405c", "shoes_color": "5a4636", "shoes": "boots", "top": "tshirt", "hat": "headband", "accessory": "none", "build": "sturdy"}, "robot": "namazu",
+		"lines": ["Mind the rope. No, the other one. Everything here is rope.", "That's Knot, beside me. Knot does the work. I do the talking."],
+		"after": {
+			"hand": {"lines": ["First boat, eleven turns, coffee. If I swap them, Knot looks at me until I start over."]},
+			"heart": {"lines": ["My first morning off in eleven years. I came down to the quay anyway. Habit."]}}},
 }
+
+## The heart in Knot's chest while it has no voice, and after each of the two ways it can go.
+const KNOT_HEARTS := {"": "3d4a58", "hand": "ffb45a", "heart": "dfeaf5"}
+
+
+## What a host may say when there is no story for them. `choice` is what was decided about Knot, "" while it is open.
+static func lines_of(host: Dictionary, choice := "") -> Array:
+	return host.get("lines", []) + host.get("after", {}).get(choice, {}).get("lines", [])
+
 
 ## The trade plied at a shop: its own, or that of the plaza shop it is a branch of.
 static func trade(point: String) -> String:

@@ -82,7 +82,7 @@ static func townsperson(person: int) -> Dictionary:
 		"build": age,
 	}
 	# Drawn after the rest, so whoever a number stood for keeps their clothes and colours.
-	look.face = rng.randi() % HumanParts.FACES.size()
+	look.face = rng.randi() % HumanParts.TOWN_FACES
 	look.accent = pick.call(["e2543b", "e2543b", "2f7f8c", "e0a23c", "4d6fb0", "5f8f4e", "8a4f7d"])
 	look.pattern = rng.randi() % {"tshirt": 4, "jacket": 3, "haori": 3, "blazer": 2}.get(top, 1)
 	look.shoes = pick.call({"child": ["trainers"], "young": ["trainers", "trainers", "boots"], "adult": ["loafers", "boots", "trainers"], "elder": ["loafers", "loafers", "trainers"]}[age])
@@ -155,7 +155,7 @@ func build(look: Dictionary) -> void:
 			_habits.erase(6)
 	_hold = full.hold
 	if _hold != "none":
-		_habits.assign({"phone": [7, 7, 7, 3], "cup": [8, 8, 8, 3], "bag": [0, 3, 0]}[_hold])
+		_habits.assign({"phone": [7, 7, 7, 3], "cup": [8, 8, 8, 3], "bag": [0, 3, 0], "lantern": [0, 3, 0]}[_hold])
 	# Half the town rests on the left leg. Hands that carry something keep their side, and so do those that would
 	# reach for the chin through the braid on the left shoulder.
 	_mirrored = _hold == "none" and full.hair != "braid" and _seed > PI
@@ -186,6 +186,10 @@ func build(look: Dictionary) -> void:
 		_mesh(_joint("skirt", hips, Vector3(0, 0.03, 0)), m.skirt, cloth).scale = Vector3.ONE if _lapped() else size.pelvis
 	if _hold == "bag":
 		_mesh(_joint("bag", joints.fore_l, Vector3(0, -0.235, 0)), m.held, cloth)
+	elif _hold == "lantern":
+		var hung := _joint("bag", joints.fore_l, Vector3(0, -0.235, 0))
+		_mesh(hung, HumanParts.lantern(), cloth)
+		_mesh(hung, KarakuriParts.kokoro(), Toon.material(Color("ffc765"), KarakuriModel.GLASS), Vector3(0, -0.168, 0), false).scale = Vector3(0.048, 0.054, 0.055)
 	elif _hold != "none":
 		_mesh(joints.fore_r, m.held, cloth)
 	_apply(1.0)
@@ -299,7 +303,7 @@ func _pose(name_: String, t: float) -> void:
 			_pair("fore", 4.0 + 28.0 * press, 0, 8.0)
 			_pair("thigh", 22.0 * press + 8.0 * rise)
 			_pair("shin", -42.0 * press - 40.0 * rise)
-	if _hold == "bag": # hangs straight down whatever the arm does
+	if joints.has("bag"): # hangs straight down whatever the arm does
 		for id: String in ["rig", "chest", "arm_l", "fore_l"]:
 			_spin.bag = _spin.get("bag", Vector3.ZERO) - _spin.get(id, Vector3.ZERO)
 	_stand(air)

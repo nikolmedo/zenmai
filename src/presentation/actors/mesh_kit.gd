@@ -32,6 +32,7 @@ var cols := PackedColorArray()
 var idx := PackedInt32Array()
 ## Applied to everything added; a negative X scale mirrors a left-hand part.
 var base := Transform3D.IDENTITY
+var sheen := Color(1.0, 0.95, 0.9) ## tone of the highlight painted on locks of hair
 
 
 static func mirrored() -> MeshKit:
@@ -356,7 +357,7 @@ func lock(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, f
 				break
 		i += 1
 	var up := thin
-	var light := color.lerp(Color(1.0, 0.95, 0.9), 0.34)
+	var light := color.lerp(sheen, 0.34)
 	# Columns at both edges of the strand are doubled, so its tone starts and ends sharply at no cost in triangles.
 	var strand := Vector2i(roundi(segs * 0.33), roundi(segs * 0.52))
 	var columns: Array[Vector2i] = []

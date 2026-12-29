@@ -25,7 +25,7 @@ func test_content_is_translated() -> void:
 	var spanish := I18n.spanish_messages()
 	var found := {}
 	for table in [catalog.parts, catalog.kokoros, catalog.clothes, catalog.gadgets, catalog.rivals, catalog.allies, catalog.quests, Cast.HOSTS, _neighbours(),
-			Tides.FISH, Tides.SPOTS, TownLife.SUBJECTS, TownLife.RIDDLES]:
+			Tides.FISH, Tides.SPOTS, TownLife.SUBJECTS, TownLife.RIDDLES, Chronicle.ENTRIES, Chronicle.HINTS]:
 		_collect(table, found)
 	for phase: String in Tides.PHASE_NAMES:
 		found[Tides.PHASE_NAMES[phase]] = true

@@ -156,9 +156,14 @@ func _populate() -> void:
 	for id in Cast.HOSTS:
 		var host: Dictionary = Cast.HOSTS[id]
 		# The keeper of a shop with an open front stands inside it, behind the counter.
-		var npc := _stand(id + "_counter" if city.has_point(id + "_counter") else id, host.name, Cast.look_for(host, Game.catalog))
-		npc.lines = host.get("lines", [])
+		var look := Cast.look_for(host, Game.catalog)
+		if id == "luna" and Game.session.chronicle.lantern():
+			look = look.merged({"hold": "lantern"}, true)
+		var npc := _stand(id + "_counter" if city.has_point(id + "_counter") else id, host.name, look)
+		if host.has("robot"):
+			npc.bring(_whole(host.robot), Color(Cast.KNOT_HEARTS[Game.session.chronicle.choice()]))
 		_hosts[id] = npc
+	_freshen_hosts()
 	for rival in Game.catalog.street_rivals():
 		var data: Dictionary = Game.catalog.rivals[rival]
 		var owner_npc := _stand(QuestLog.spot_of(rival), data.name, data.look)
@@ -171,6 +176,20 @@ func _populate() -> void:
 		if row[0] == Cast.KITE_FLYER:
 			Kite.new().fly(neighbour, Cast.KITE_WIND)
 	_fill_streets()
+
+
+## A robot of one family from head to feet.
+static func _whole(family: String) -> Dictionary:
+	var families := {}
+	for slot in Catalog.SLOTS:
+		families[slot] = family
+	return families
+
+
+## What the hosts say follows what was decided about Knot.
+func _freshen_hosts() -> void:
+	for id: String in _hosts:
+		_hosts[id].lines = Cast.lines_of(Cast.HOSTS[id], Game.session.chronicle.choice())
 
 
 ## True when somebody of that girth can stand at `at`: the town leaves room and nobody else stands there.
@@ -900,6 +919,9 @@ func _visit(point: String, npc: Npc) -> void:
 				var clinic := ClinicScreen.new()
 				clinic.place = point
 				_open(clinic))
+	if point == "luna" and not Game.session.chronicle.hint().is_empty():
+		options.append(tr("Noticed anything lately?"))
+		actions.append(_ask_luna)
 	if npc and not npc.lines.is_empty():
 		options.append(tr("Chat"))
 		actions.append(func(): say([[npc.npc_name, npc.lines.pick_random()]]))
@@ -912,6 +934,13 @@ func _visit(point: String, npc: Npc) -> void:
 		_set_busy(false)
 		if choice >= 0 and choice < actions.size():
 			actions[choice].call()
+
+
+## One thing the player left half done, as Luna sees it. It is written in the Register, so she says it once.
+func _ask_luna() -> void:
+	await say([["Luna", Game.session.chronicle.take_hint().say]])
+	remember_position()
+	Game.autosave()
 
 
 func _play_quest(id: String) -> void:
@@ -940,8 +969,8 @@ func _play_quest(id: String) -> void:
 		Game.changed.emit()
 		return
 	await say(session.quests.spoken(step.lines))
-	if step.has("choice"):
-		await _answer(step.choice)
+	if step.has("choice") and (await _answer(step.choice)).get("stay", false):
+		return # they want to think about it: asked again another time
 	await complete_step(id)
 
 
@@ -970,15 +999,24 @@ func _hint(step: Dictionary) -> Array:
 var _answered := {} ## questions asked before a duel: a rematch does not ask them again
 
 
-## A question in the middle of a scene. Every answer gets its own reply and the story goes on either way.
-func _answer(choice: Dictionary) -> void:
+## A question in the middle of a scene. Every answer gets its own reply and the story goes on either way, but for an
+## option with `stay`. Returns the option taken. See GameSession.remember() for the ones that are not forgotten.
+func _answer(choice: Dictionary) -> Dictionary:
 	var options: Array[String] = []
 	for option: Dictionary in choice.options:
 		options.append(tr(option.say))
 	_set_busy(true)
 	var picked: int = await _dialogue.ask(tr(choice.prompt), options, [], choice.get("speaker", ""))
 	_set_busy(false)
-	await say(choice.options[clampi(picked, 0, options.size() - 1)].lines)
+	var option: Dictionary = choice.options[clampi(picked, 0, options.size() - 1)]
+	Game.session.remember(choice, option)
+	if choice.get("note", "") == Chronicle.KNOT and option.has("key"):
+		_freshen_hosts()
+		var knot: KarakuriModel = _hosts.mooring.partner
+		knot.build(_whole(Cast.HOSTS.mooring.robot), Color(Cast.KNOT_HEARTS[option.key]))
+		knot.play("idle")
+	await say(option.lines)
+	return option
 
 
 func _on_gear(number: int) -> void:
@@ -1039,6 +1077,9 @@ func _wind(number: int) -> void:
 	if prize.levels > 0:
 		hud.toast(tr("You are now a level %d artisan") % Game.session.state.trainer.level)
 		hud.toast(Prizes.arrivals_text(prize.arrivals))
+	var entry: Dictionary = Game.session.chronicle.entry(number)
+	if not entry.is_empty():
+		await say([["The 11:11 Register", entry.page]])
 	_found("")
 
 

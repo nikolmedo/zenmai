@@ -43,6 +43,8 @@ does). Borrow a hand line and learn when to let a fish run; fish up a bottle wit
 with nothing on the ground to tell you that you are right; carry a box camera and fill an album with what the town shows
 you. The notebook keeps a page for each, and for the green bell under the clock tower that nobody has rung in years.
 
+By the canal steps, near the plaza, somebody writes down what every street was doing when its clock stopped. Ask Luna.
+
 ![Slipway Fitters, a repair shop on the quay open to the street, with its fitter behind the counter](docs/media/branch.webp)
 
 Shops are open to the street: the stock is in plain sight and you call across the counter. Besides the four around
@@ -70,14 +72,14 @@ Fight alone in the Cup, or three on three alongside your friends Rin and Tobi: e
 ![The workbench, with a robot, its five parts and the details of the selected one](docs/media/workbench.webp)
 
 Mix **50 parts from 10 families**, from the light and sharp Vector to the heavily armored Bastion. Then choose its heart: **9 kokoros**, each
-with its own temper and three skills to unlock, and one of **13 gadgets** to carry. Parts, hearts and you all level up, the shops bring
+with its own temper and three skills to unlock, and one of **20 gadgets** to carry. Parts, hearts and you all level up, the shops bring
 new stock as you do, and damage stays until it is repaired.
 
 ### A story with heart
 
 ![The High Tide Cup stadium during the first round](docs/media/stadium.webp)
 
-- **37 stories**: 8 chapters of the main plot and 29 neighborhood tales, some of them for after the credits.
+- **39 stories**: 8 chapters of the main plot and 31 neighborhood tales, some of them for after the credits.
 - **Over 30 rivals and gangs**, from a baker whose dough is rising to the undefeated Mrs. Ume.
 - Playable in **English and Spanish**, with keyboard and mouse or a gamepad.
 

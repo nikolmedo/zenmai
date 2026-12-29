@@ -75,6 +75,7 @@ const POSTS := {
 	"npc_20": Vector4(100.0, -58.2, 0, -1), "npc_21": Vector4(-70.0, -56.0, 0, -1), "npc_22": Vector4(105.0, 41.0, 1, 0),
 	"printer": Vector4(-41.0, -18.7, 0, -1), "warden": Vector4(-104.6, -19.5, -1, 0), "captain": Vector4(58.0, 84.5, 0, -1),
 	"gardener": Vector4(-86.0, -53.5, 0, 1), "courtyard": Vector4(-24.0, 59.5, 0, -1), "stagehand": Vector4(72.0, -58.0, 0, -1),
+	"luna": Vector4(13.75, 34.7, 0, 1), "mooring": Vector4(-19.4, 85.2, 0, 1),
 }
 
 class Lot:

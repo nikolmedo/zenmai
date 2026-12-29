@@ -3608,5 +3608,380 @@
   "requires": [
    "high_tide"
   ]
+ },
+ {
+  "id": "register",
+  "name": "The 11:11 Register",
+  "main": false,
+  "desc": "Somebody winds the street clocks at night and writes down what each street was doing when time stopped.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "luna",
+    "objective": "Meet whoever is writing by the canal steps",
+    "lines": [
+     [
+      "Luna",
+      "You're three minutes early. Good. The tide isn't."
+     ],
+     [
+      "{name}",
+      "Do we know each other?"
+     ],
+     [
+      "Luna",
+      "Luna. I wind the street clocks at night. By morning they're back at 11:11, and I write down the disappointment."
+     ],
+     [
+      "Luna",
+      "Nozomi says nobody dares. Nozomi goes home at six."
+     ],
+     [
+      "Luna",
+      "This is the 11:11 Register. What every street was doing when time stopped. What comes after, I'm missing."
+     ],
+     [
+      "Luna",
+      "Wind three by day, where people can see you. Yours may hold. Then tell me what changed around them."
+     ],
+     [
+      "Luna",
+      "Nozomi's eight already run, I know. I heard the difference from here. Start with those.",
+      "stopped_clocks"
+     ],
+     [
+      "Luna",
+      "Don't wind it harder. Wind it like you mean to come back tomorrow."
+     ]
+    ]
+   },
+   {
+    "kind": "find",
+    "point": "luna",
+    "objective": "Wind 3 street clocks and tell Luna what changed",
+    "clocks": 3,
+    "lines": [
+     [
+      "Luna",
+      "Three, at least. I heard them from here, each one late in its own way."
+     ]
+    ],
+    "waiting": [
+     [
+      "Luna",
+      "Not three yet. Walking past one doesn't count. I've tried."
+     ]
+    ],
+    "choice": {
+     "speaker": "Luna",
+     "prompt": "What changed around them?",
+     "options": [
+      {
+       "say": "People stopped to set their watches.",
+       "lines": [
+        [
+         "Luna",
+         "Ten years of watches, all wrong together. That goes on the left page."
+        ],
+        [
+         "Luna",
+         "There's a karakuri on the quay, Knot. It came back from the harbor without a voice, and Perpetua has already sent a brochure."
+        ],
+        [
+         "Luna",
+         "Perpetua sells hearts that never need winding. A heart that needs no one isn't free. It's just alone, with better marketing."
+        ],
+        [
+         "Luna",
+         "Go and look at Knot. Only look. Repairs come later, if at all."
+        ]
+       ]
+      },
+      {
+       "say": "Somebody had swept the corner.",
+       "lines": [
+        [
+         "Luna",
+         "Then somebody expects to be looked at again. I'll write down the broom."
+        ],
+        [
+         "Luna",
+         "There's a karakuri on the quay, Knot. It came back from the harbor without a voice, and Perpetua has already sent a brochure."
+        ],
+        [
+         "Luna",
+         "Perpetua sells hearts that never need winding. A heart that needs no one isn't free. It's just alone, with better marketing."
+        ],
+        [
+         "Luna",
+         "Go and look at Knot. Only look. Repairs come later, if at all."
+        ]
+       ]
+      },
+      {
+       "say": "Nothing much. It was less quiet.",
+       "lines": [
+        [
+         "Luna",
+         "That's the most accurate thing anyone has told me this month."
+        ],
+        [
+         "Luna",
+         "There's a karakuri on the quay, Knot. It came back from the harbor without a voice, and Perpetua has already sent a brochure."
+        ],
+        [
+         "Luna",
+         "Perpetua sells hearts that never need winding. A heart that needs no one isn't free. It's just alone, with better marketing."
+        ],
+        [
+         "Luna",
+         "Go and look at Knot. Only look. Repairs come later, if at all."
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "kind": "talk",
+    "point": "mooring",
+    "objective": "Find Knot and Dockhand Nobu on the quay",
+    "lines": [
+     [
+      "Dockhand Nobu",
+      "Knot walks, lifts, listens. It just doesn't hum anymore. It used to hum for every rope."
+     ],
+     [
+      "Dockhand Nobu",
+      "Perpetua left a heart, in a box. It never needs winding. I haven't opened it. I haven't sent it back, either."
+     ],
+     [
+      "",
+      "Knot turns when Nobu turns. Nothing else about it moves without a reason."
+     ]
+    ],
+    "choice": {
+     "speaker": "",
+     "prompt": "Where do you look?",
+     "options": [
+      {
+       "say": "At its hands.",
+       "lines": [
+        [
+         "",
+         "They close on nothing, hold and open. Eleven times. Then they rest, and start again."
+        ],
+        [
+         "Dockhand Nobu",
+         "It stopped at Pier 7 every morning, before they took it. I never asked what for. Have a look, if you like."
+        ]
+       ]
+      },
+      {
+       "say": "At its eyes.",
+       "lines": [
+        [
+         "",
+         "They go past you, to the bollards of Pier 7. When a boat ties up there, Knot leans half a step forward."
+        ],
+        [
+         "Dockhand Nobu",
+         "It stopped at Pier 7 every morning, before they took it. I never asked what for. Have a look, if you like."
+        ]
+       ]
+      },
+      {
+       "say": "At its key.",
+       "lines": [
+        [
+         "",
+         "The brass is worn on one side only. The same hand has always wound it, standing in the same place."
+        ],
+        [
+         "Dockhand Nobu",
+         "It stopped at Pier 7 every morning, before they took it. I never asked what for. Have a look, if you like."
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "kind": "talk",
+    "point": "pier",
+    "objective": "Look around Pier 7, where Knot used to stop",
+    "lines": [
+     [
+      "",
+      "A ferry ties up at its usual time. Somebody throws a line and somebody catches it. There is a gap in the middle, about one hum long."
+     ],
+     [
+      "",
+      "On the nearest bollard, eleven short scratches. Under them, chalk that has been gone over many times:"
+     ],
+     [
+      "",
+      "“Wind Knot after the first boat. Eleven turns. Then coffee.” The writing is Nobu's."
+     ],
+     [
+      "{name}",
+      "It isn't broken. It's waiting for the first boat."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "luna",
+    "objective": "Tell Luna what Knot is waiting for",
+    "lines": [
+     [
+      "Luna",
+      "The first boat, eleven turns, then coffee. So that's what the silence is the shape of."
+     ],
+     [
+      "Luna",
+      "I can't give it a voice. I can keep the place where it goes. The rest is up to whoever gets up early."
+     ],
+     [
+      "Luna",
+      "Nobu asked me to ask you. You're the one who looked."
+     ]
+    ],
+    "choice": {
+     "speaker": "Luna",
+     "note": "knot",
+     "prompt": "What do I write down for Knot?",
+     "options": [
+      {
+       "say": "Eleven turns by hand, after the first boat.",
+       "key": "hand",
+       "lines": [
+        [
+         "Luna",
+         "Then Nobu gets up at six tomorrow, and the day after. That's the whole price. It's also the whole idea."
+        ],
+        [
+         "Luna",
+         "If it hums, I'll write down the note. If it doesn't, I'll write down that Nobu came."
+        ],
+        [
+         "Luna",
+         "Take this. I cut it like a moon to find it in the dark. The first turn is always the slow one. Not with this."
+        ]
+       ]
+      },
+      {
+       "say": "The Perpetua heart. Nobu gets to sleep in.",
+       "key": "heart",
+       "lines": [
+        [
+         "Luna",
+         "Then that's what I'll write. Nobu sleeps past six for the first time in years. That counts."
+        ],
+        [
+         "Luna",
+         "Knot won't miss a boat. Whether it hums goes in another column. I'll leave it open."
+        ],
+        [
+         "Luna",
+         "Take this. I cut it like a moon to find it in the dark. The first turn is always the slow one. Not with this."
+        ]
+       ]
+      },
+      {
+       "say": "Let me think about it.",
+       "stay": true,
+       "lines": [
+        [
+         "Luna",
+         "Take your time. Officially, it's still 11:11."
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "reward": {
+   "ryo": 600,
+   "xp": 180,
+   "gadgets": [
+    "crescent_key"
+   ]
+  },
+  "requires": [
+   "pier_seven"
+  ]
+ },
+ {
+  "id": "minute_after",
+  "name": "The Minute After",
+  "main": false,
+  "desc": "Luna has a karakuri after all. She was waiting for 11:12 to mention it.",
+  "steps": [
+   {
+    "kind": "talk",
+    "point": "luna",
+    "objective": "See what Luna writes now that time moves",
+    "lines": [
+     [
+      "Luna",
+      "11:12. I had to buy a second notebook."
+     ],
+     [
+      "{name}",
+      "What goes in it?"
+     ],
+     [
+      "Luna",
+      "Nothing has stopped, so far. It's dull reading. I recommend it."
+     ],
+     [
+      "Luna",
+      "I have a karakuri, since you never asked. Comma. It doesn't hit hard. It makes you wait."
+     ]
+    ]
+   },
+   {
+    "kind": "battle",
+    "point": "luna",
+    "objective": "Play a friendly duel with Luna",
+    "min_level": 17,
+    "rival": "luna_true",
+    "lines": [
+     [
+      "Luna",
+      "A friendly one. I'll be taking turns. Yours, mostly."
+     ]
+    ]
+   },
+   {
+    "kind": "talk",
+    "point": "luna",
+    "objective": "Hear what Luna wrote about the duel",
+    "lines": [
+     [
+      "Luna",
+      "You kept count. Most people swing harder and run down sooner."
+     ],
+     [
+      "Luna",
+      "I wrote it on the first page of the new one. In pen."
+     ],
+     [
+      "Luna",
+      "Same time tomorrow? You'll be three minutes early."
+     ]
+    ]
+   }
+  ],
+  "reward": {
+   "ryo": 2500,
+   "xp": 700
+  },
+  "requires": [
+   "final",
+   "register"
+  ]
  }
 ]
