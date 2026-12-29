@@ -903,9 +903,9 @@ static func bridge(k: CityMesh, b: CityLayout.Bridge) -> void:
 			k.box(post, 0, -0.45, 0, 0.42, 1.7, 0.42, rail)
 			k.ball(post.translated(Vector3(0, 1.45, 0)), Vector3(0.24, 0.3, 0.24), 12, 8, BRASS)
 	if steel:
-		_bridge_arch(k, b, CityMesh.PAINT, INDIGO, [])
+		_bridge_arch(k, b, CityMesh.PAINT, INDIGO, CityMesh.shade(INDIGO, -0.1), [])
 	else:
-		_bridge_arch(k, b, CityMesh.STONE, CityMesh.shade(rail, -0.12), [masonry, CityMesh.shade(masonry, 0.12)])
+		_bridge_arch(k, b, CityMesh.STONE, CityMesh.shade(rail, -0.12), CityMesh.shade(masonry, 0.2), [masonry, CityMesh.shade(masonry, 0.12)])
 	k.kind = CityMesh.STONE
 	var low := Vector3(0, -2.4, 0)
 	var spring := Vector3(0, CityLayout.Bridge.SPRING_Y, 0)
@@ -950,15 +950,16 @@ static func bridge(k: CityMesh, b: CityLayout.Bridge) -> void:
 	k.kind = CityMesh.PAINT
 
 
-## The barrel under the deck and the two faces that close it, in the planes of the edges of the deck. A `ring` of
+## The barrel under the deck and the two faces that close it, in the planes of the edges of the deck. The `barrel` is
+## painted lighter than it looks: only the shade reaches it. A `ring` of
 ## two colours is laid as arch stones along the foot of each face.
-static func _bridge_arch(k: CityMesh, b: CityLayout.Bridge, skin: int, col: Color, ring: Array[Color]) -> void:
+static func _bridge_arch(k: CityMesh, b: CityLayout.Bridge, skin: int, col: Color, barrel: Color, ring: Array[Color]) -> void:
 	var n := CityLayout.Bridge.SPANS
 	k.kind = skin
 	for i in n:
 		var u0 := lerpf(-1, 1, float(i) / n)
 		var u1 := lerpf(-1, 1, float(i + 1) / n)
-		k.quad(b.soffit(-1, u0), b.soffit(-1, u1), b.soffit(1, u1), b.soffit(1, u0), CityMesh.shade(col, -0.1))
+		k.quad(b.soffit(-1, u0), b.soffit(-1, u1), b.soffit(1, u1), b.soffit(1, u0), barrel)
 		for face: float in [-1.0, 1.0]:
 			# West to east on the south face and east to west on the north one: both are seen from outside.
 			var a := b.soffit(face, u0 if face > 0 else u1)

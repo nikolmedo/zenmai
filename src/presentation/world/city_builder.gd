@@ -437,9 +437,13 @@ func on_walk(at: Vector3) -> bool:
 ## How far over the floor the ground is drawn under `at`: nothing for whoever is off the floor, on a deck or a stair.
 ## Whoever is not `still` strides over the kerb stones.
 func lift(at: Vector3, still := true) -> float:
-	# A deck leaves the street from under the paving of the bank: the feet stay on whichever is on top.
-	if at.y > -0.03 and at.y < CityLayout.BANK_PAVING_Y + 0.03 and _layout.on_bridge(Vector2(at.x, at.z)):
-		return maxf(_layout.lift(Vector2(at.x, at.z), still) - maxf(at.y, 0.0), 0.0)
+	# A deck leaves the street from under the paving of the bank: the feet stay on whichever is on top. Walkers cross
+	# in straight steps between the points of their walk, a little under the crown and a little over the toes.
+	var flat := Vector2(at.x, at.z)
+	if _layout.on_bridge(flat):
+		var ground := maxf(_layout.ground_y(flat) + 0.02, _layout.lift(flat, still))
+		if at.y > ground - 0.2 and at.y < ground + 0.1:
+			return ground - at.y
 	if absf(at.y) < 0.03:
 		return _layout.lift(Vector2(at.x, at.z), still)
 	if absf(at.y - CityLayout.PLATEAU_Y) < 0.03:
