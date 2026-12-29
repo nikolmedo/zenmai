@@ -204,7 +204,7 @@ static func _wheelhouse(k: CityMesh) -> void:
 	var back := Transform3D(Basis(Vector3.UP, PI), Vector3(-0.22, 0, z1))
 	k.trim_box(Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO), 0.22, 0.5, -z1 - 0.02, 0.7, 1.56, 0.05, NAVY)
 	k.trim_box(Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO), 0.22, 0.55, -z1 - 0.04, 0.58, 1.45, 0.05, TIMBER)
-	_window(k, back.translated(Vector3(0, 1.65, 0.06)), 0.34, 0.38, CREAM)
+	_window(k, back.translated(Vector3(0, 1.65, 0.07)), 0.34, 0.38, CREAM)
 	k.box(t, 0.0, 1.18, z1 + 0.09, 0.06, 0.14, 0.05, AMBER)
 	_window(k, Transform3D(Basis(Vector3.UP, PI), Vector3(0.4, 1.7, z1)), 0.36, 0.5, NAVY)
 	# Roof gear: search lamp, scanner bar, horn and the exhaust stack.

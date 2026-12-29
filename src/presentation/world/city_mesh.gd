@@ -5,7 +5,7 @@ extends RefCounted
 ## Quads are given counter-clockwise as seen from outside.
 
 ## Surface ids understood by city.gdshader, stored in the colour alpha.
-enum { PAINT, PLASTER, BRICK, WOOD, ASPHALT, PAVE, STONE, GLASS, PLAIN, GRASS, PANEL, NEON, TOWER, SLAB, METAL, CLAD }
+enum { PAINT, PLASTER, BRICK, WOOD, ASPHALT, PAVE, STONE, GLASS, PLAIN, GRASS, PANEL, NEON, TOWER, SLAB, METAL, CLAD, BARK }
 
 const FACE: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
 const NO_EDGE: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -367,31 +367,44 @@ func gear(t: Transform3D, radius: float, teeth: int, depth: float, col: Color, h
 		var pa := Vector3(cos(a), sin(a), 0)
 		var pb := Vector3(cos(b), sin(b), 0)
 		var back := Vector3(0, 0, depth)
-		quad(t * (pb * inner), t * (pa * inner), t * (pa * r), t * (pb * r), col)
+		quad(t * (pa * inner), t * (pb * inner), t * (pb * r), t * (pa * r), col)
 		_rims_only()
-		quad(t * (pa * inner + back), t * (pb * inner + back), t * (pb * r + back), t * (pa * r + back), col)
+		quad(t * (pb * inner + back), t * (pa * inner + back), t * (pa * r + back), t * (pb * r + back), col)
 		_rims_only()
-		quad(t * (pb * r), t * (pa * r), t * (pa * r + back), t * (pb * r + back), shade(col, -0.2))
-		quad(t * (pa * inner), t * (pb * inner), t * (pb * inner + back), t * (pa * inner + back), shade(col, -0.35))
+		quad(t * (pa * r), t * (pb * r), t * (pb * r + back), t * (pa * r + back), shade(col, -0.2))
+		quad(t * (pb * inner), t * (pa * inner), t * (pa * inner + back), t * (pb * inner + back), shade(col, -0.35))
 		_rims_only()
 		if i % 4 == 1:
 			var next := (r if i % 4 == 0 else radius * 0.84)
-			quad(t * (pb * next), t * (pb * radius), t * (pb * radius + back), t * (pb * next + back), hub)
+			quad(t * (pb * radius), t * (pb * next), t * (pb * next + back), t * (pb * radius + back), hub)
 		if i % 4 == 3:
-			quad(t * (pb * radius), t * (pb * radius * 0.84), t * (pb * radius * 0.84 + back), t * (pb * radius + back), hub)
+			quad(t * (pb * radius * 0.84), t * (pb * radius), t * (pb * radius + back), t * (pb * radius * 0.84 + back), hub)
 
 
 ## The town's recurring emblem: a winding key standing on its stem.
 func wind_key(t: Transform3D, size: float, col: Color) -> void:
-	box(t, 0, 0, 0, size * 0.14, size * 0.5, size * 0.14, shade(col, -0.15))
+	box(t, 0, 0, 0, size * 0.14, size * 0.42, size * 0.14, shade(col, -0.15))
 	box(t, 0, size * 0.42, 0, size * 0.3, size * 0.12, size * 0.2, col)
+	var half_d := size * 0.065
+	var inner := size * 0.175
+	var outer := size * 0.305
+	var front := Vector3(0, 0, -half_d)
+	var back := Vector3(0, 0, half_d)
 	for side: float in [-1.0, 1.0]:
 		var c := Vector3(side * size * 0.3, size * 0.72, 0)
 		for i in 16:
-			var a := TAU * (i - 0.12) / 16
-			var b := TAU * (i + 1.12) / 16
-			strut(t * (c + Vector3(cos(a), sin(a), 0) * size * 0.24), t * (c + Vector3(cos(b), sin(b), 0) * size * 0.24),
-				size * 0.13, size * 0.13, col, t.basis.z)
+			var a := TAU * i / 16
+			var b := TAU * (i + 1) / 16
+			var pa := Vector3(cos(a), sin(a), 0)
+			var pb := Vector3(cos(b), sin(b), 0)
+			quad(t * (c + pa * inner + front), t * (c + pb * inner + front), t * (c + pb * outer + front), t * (c + pa * outer + front), col)
+			_rims_only()
+			quad(t * (c + pb * inner + back), t * (c + pa * inner + back), t * (c + pa * outer + back), t * (c + pb * outer + back), col)
+			_rims_only()
+			quad(t * (c + pa * outer + front), t * (c + pb * outer + front), t * (c + pb * outer + back), t * (c + pa * outer + back), shade(col, -0.12))
+			_rims_only()
+			quad(t * (c + pb * inner + front), t * (c + pa * inner + front), t * (c + pa * inner + back), t * (c + pb * inner + back), shade(col, -0.25))
+			_rims_only()
 
 
 ## Bakes a text into the buffer, facing -Z and centred on the origin of `t`.

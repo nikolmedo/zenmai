@@ -132,7 +132,7 @@ static func _dial(k: CityMesh, dials: CityMesh, t: Transform3D, r: float) -> voi
 		var z := Vector3(0, 0, -0.1)
 		dials.tri(t * z, t * (pa * r * 0.92 + z), t * (pb * r * 0.92 + z), Color("fff6dc"))
 		k.strut(t * (pa * r), t * (pb * r), 0.5, 0.7, BRASS, t.basis.z)
-		k.strut(t * (pa * r * 0.87 + z * 1.6), t * (pb * r * 0.87 + z * 1.6), 0.05, 0.12, INDIGO, t.basis.z)
+		k.strut(t * (pa * r * 0.87 + z * 1.7), t * (pb * r * 0.87 + z * 1.7), 0.05, 0.1, INDIGO, t.basis.z)
 	for i in 60:
 		var a := TAU * i / 60
 		var p := Vector3(-sin(a), cos(a), 0)
@@ -608,7 +608,7 @@ static func shrine(k: CityMesh) -> void:
 		var h := y * float(i + 1) / n
 		# A hair of difference in depth and size gives each step its own joints, see STONE in city.gdshader.
 		var odd := i % 7 * 0.004
-		k.box(Transform3D.IDENTITY, CityLayout.STAIR_X, h - 0.35 - odd, z, 6.0, 0.35 + odd, 0.44 + odd, Color("c4beb1") if i % 2 else Color("b8b2a5"))
+		k.box(Transform3D.IDENTITY, CityLayout.STAIR_X, h - 0.35 - odd, z, 6.02 if i % 2 else 6.04, 0.35 + odd, 0.44 + odd, Color("c4beb1") if i % 2 else Color("b8b2a5"))
 	for s: float in [-1.0, 1.0]:
 		var x := CityLayout.STAIR_X + s * 3.4
 		_course(k, Vector3(x, 0.2, CityLayout.STAIR_Z0), Vector3(x, y + 0.2, CityLayout.STAIR_Z1), 0.8, 1.4, Color("bab6b2"))
@@ -680,10 +680,12 @@ static func _hall(k: CityMesh, t: Transform3D) -> void:
 		var side: Transform3D = turn[0]
 		for x: float in turn[2]:
 			k.trim_box(side, x, 0.9, -0.08, 0.26, 4.2, 0.2, frame)
-		k.trim_box(side, 0, 0.92, -0.07, turn[1], 0.2, 0.18, frame)
-		k.trim_box(side, 0, 3.78, -0.07, turn[1], 0.2, 0.18, frame)
+		k.trim_box(side, 0, 0.92, -0.07, turn[1] + 0.02, 0.2, 0.18, frame)
+		k.trim_box(side, 0, 3.78, -0.07, turn[1] + 0.02, 0.2, 0.18, frame)
 		k.trim_box(side, 0, 4.72, -0.09, turn[1] + 0.2, 0.3, 0.24, frame)
 		for n in 3:
+			if turn[1] > 9.0 and n == 1:
+				continue
 			f.trim_box(side, (turn[2][n] + turn[2][n + 1]) / 2, 3.98, -0.05, 0.12, 0.74, 0.1, frame)
 	k.kind = CityMesh.PAINT
 	var wall := t.translated_local(Vector3(0, 0, 1.3))
@@ -693,9 +695,9 @@ static func _hall(k: CityMesh, t: Transform3D) -> void:
 	# Carving over the doors: the waves of the bay on either side of the kokoro of the town.
 	k.trim_box(wall, 0, 3.98, -0.06, 3.2, 0.72, 0.08, TEAL.lerp(INDIGO, 0.4))
 	for s: float in [-1.0, 1.0]:
-		CityArena._crest(f, wall.translated_local(Vector3(s * 1.05, 4.32, -0.112)), 0.3, 1, tip)
-		CityArena._crest(f, wall.translated_local(Vector3(s * 0.52, 4.24, -0.112)), 0.2, 1, Color("9fd3cf"))
-	k.gear(wall.translated_local(Vector3(0, 4.34, -0.18)), 0.3, 8, 0.08, BRASS, VERMILION)
+		CityArena._crest(f, wall.translated_local(Vector3(s * 1.12, 4.32, -0.112)), 0.27, 1, tip)
+		CityArena._crest(f, wall.translated_local(Vector3(s * 0.50, 4.24, -0.112)), 0.19, 1, Color("9fd3cf"))
+	k.gear(wall.translated_local(Vector3(0, 4.34, -0.175)), 0.3, 8, 0.075, BRASS, VERMILION)
 	# Columns with a stone foot, brass collars and brackets stepping out to the beam.
 	for x: float in [-5.6, -2.45, 2.45, 5.6]:
 		k.cylinder(t.translated_local(Vector3(x, 0.9, -0.4)), 0.36, 0.32, 0.16, 8, STONE)
@@ -820,8 +822,8 @@ static func _hall_hangings(k: CityMesh, f: CityMesh, t: Transform3D) -> void:
 	for n in 7:
 		f.box(t, -0.72 + n * 0.24, 1.52, -1.2, 0.09, 0.05, 0.4, Color("a8765a"))
 	for s: float in [-1.0, 1.0]:
-		for y: float in [0.8, 1.27]:
-			f.box(t, s * 0.76, y, -1.2, 0.17, 0.15, 0.43, BRASS)
+		for y: float in [0.805, 1.27]:
+			f.box(t, s * 0.76, y, -1.2, 0.17, 0.145, 0.43, BRASS)
 	f.gear(t.translated_local(Vector3(0, 1.11, -1.43)), 0.2, 8, 0.03, BRASS, VERMILION)
 	for s: float in [-1.0, 1.0]:
 		CityArena._crest(f, t.translated_local(Vector3(s * 0.46, 1.1, -1.41)), 0.13, 1, CREAM)
@@ -1037,9 +1039,9 @@ static func _crane_portal(k: CityMesh, t: Transform3D, tint: Color) -> void:
 			_bar(k, side * Vector3(s * low.x, low.y, -low.z), side * Vector3(-s * high.x, high.y, -high.z), 0.14, CityMesh.shade(tint, 0.12))
 			_bar(k, side * Vector3(s * (low.x + 0.18), low.y - 1.3, -low.z - 0.18), side * Vector3(s * 0.75, low.y - 0.05, -low.z), 0.15, dark)
 		# Gallery round the portal head.
-		k.box(side, 0, 8.02, -1.75, 4.3, 0.08, 0.8, Color("6f7378"))
+		k.box(side, 0, 8.02, -1.75, 4.3 if i % 2 == 0 else 2.7, 0.08, 0.8, Color("6f7378"))
 		if i == 0:
-			k.box(t, 0, 8.02, 0, 2.8, 0.08, 2.8, Color("6f7378"))
+			k.box(t, 0, 8.02, 0, 2.68, 0.08, 2.68, Color("6f7378"))
 		for y: float in [8.55, 9.05]:
 			if i == 0:
 				# Open where the ladder lands.
@@ -1067,10 +1069,10 @@ static func _crane_turret(k: CityMesh, t: Transform3D, tint: Color) -> void:
 	# Upside down: its closed end is the one seen from the quay.
 	k.cylinder(t * Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, 8.24, 0)), 1.3, 1.3, 0.24, 16, BRASS)
 	k.cylinder(t.translated_local(Vector3(0, 8.24, 0)), 1.3, 1.12, 0.2, 14, INK)
-	k.cylinder(t.translated_local(Vector3(0, 8.44, 0)), 1.12, 1.12, top - 8.44, 14, CityMesh.shade(tint, -0.08))
+	k.cylinder(t.translated_local(Vector3(0, 8.44, 0)), 1.12, 1.12, top - 8.44, 14, CityMesh.shade(tint, -0.08), false)
 	k.cylinder(t.translated_local(Vector3(0, top - 0.16, 0)), 1.2, 1.2, 0.16, 14, dark)
 	for n in 14:
-		f.box(t * Transform3D(Basis(Vector3.UP, TAU * n / 14), Vector3.ZERO), 0, 8.02, -1.34, 0.24, 0.2, 0.16, CityMesh.shade(BRASS, -0.2))
+		f.box(t * Transform3D(Basis(Vector3.UP, TAU * n / 14), Vector3.ZERO), 0, 8.025, -1.34, 0.24, 0.19, 0.16, CityMesh.shade(BRASS, -0.2))
 	for n in 7:
 		f.box(t * Transform3D(Basis(Vector3.UP, TAU * (n + 0.5) / 7), Vector3.ZERO), 0, 8.44, -1.15, 0.1, top - 8.6, 0.12, dark)
 	# Rungs from the gallery up to the deck, on the side away from the cab.
@@ -1116,7 +1118,7 @@ static func _crane_house(k: CityMesh, t: Transform3D, tint: Color) -> void:
 	k.box(t, 0, 8.36, 0.75, 2.7, 0.24, 5.3, dark)
 	var house := t.translated_local(Vector3(0, 8.6, 1.35))
 	k.box(house, 0, 0, 0, 2.5, 2.0, 2.5, CREAM)
-	k.box(house, 0, 0, 0, 2.56, 0.32, 2.56, tint)
+	k.box(house, 0, 0.005, 0, 2.56, 0.315, 2.56, tint)
 	k.box(house, 0, 2.0, 0, 2.9, 0.16, 2.9, tint)
 	# Roof fittings keep clear of the stays that cross the roof.
 	k.box(house, 0, 2.16, 0.45, 0.6, 0.34, 0.7, steel)
@@ -1336,8 +1338,10 @@ static func _bull_wheel(k: CityMesh, t: Transform3D, floor_y: float, y: float) -
 	for half: Transform3D in [hub, hub * Transform3D(Basis(Vector3.RIGHT, PI), Vector3.ZERO)]:
 		k.cylinder(half, CABLE_SIDE - 0.08, CABLE_SIDE - 0.08, 0.16, 24, BRASS)
 		for i in 3:
-			k.box(half * Transform3D(Basis(Vector3.UP, i * PI / 3), Vector3.ZERO), 0, 0.15, 0, 4.4, 0.07, 0.26, CityMesh.shade(BRASS, -0.25))
-		k.cylinder(half.translated_local(Vector3(0, 0.15, 0)), 0.62, 0.55, 0.16, 12, CREAM)
+			var spoke := half * Transform3D(Basis(Vector3.UP, i * PI / 3), Vector3.ZERO)
+			for s: float in [-1.0, 1.0]:
+				k.box(spoke, s * 1.38, 0.16, 0, 1.64, 0.06, 0.26, CityMesh.shade(BRASS, -0.25))
+		k.cylinder(half.translated_local(Vector3(0, 0.16, 0)), 0.62, 0.55, 0.15, 12, CREAM)
 
 
 static func _station(k: CityMesh) -> void:
@@ -1592,7 +1596,7 @@ static func _canopy_y(x: float) -> float:
 ## cables instead.
 static func _station_canopy(k: CityMesh, t: Transform3D) -> void:
 	for post: Vector2 in [Vector2(-7.2, 5.2), Vector2(7.2, 5.2), Vector2(7.2, -5.2), Vector2(7.2, -0.8), Vector2(-7.2, -0.8), Vector2(-4.83, -5.2)]:
-		k.box(t, post.x, DECK_Y, post.y, 0.4, _canopy_y(post.x) - DECK_Y, 0.4, INDIGO)
+		k.box(t, post.x, DECK_Y + 0.3, post.y, 0.4, _canopy_y(post.x) - DECK_Y - 0.3, 0.4, INDIGO)
 		k.box(t, post.x, DECK_Y, post.y, 0.6, 0.3, 0.6, INK)
 		k.box(t, post.x, DECK_Y + 2.7, post.y, 0.48, 0.1, 0.48, BRASS)
 		# The cabins brush past the middle post of the west side, so it carries no lamp.
@@ -1721,7 +1725,7 @@ static func _station_saddles(k: CityMesh) -> void:
 ## Cabin of the operator, in the corner of the deck the cabins never sweep.
 static func _station_booth(k: CityMesh, t: Transform3D) -> void:
 	k.box(t, 0, 0, 0, 2.3, 1.0, 3.2, CREAM)
-	k.box(t, 0, 0, 0, 2.36, 0.22, 3.26, TEAL)
+	k.box(t, 0, 0.005, 0, 2.36, 0.215, 3.26, TEAL)
 	k.box(t, 0, 1.0, 0, 2.4, 0.08, 3.3, BRASS)
 	k.box(t, 0, 1.08, 0, 2.1, 1.3, 3.0, INDIGO)
 	for i in 4:
@@ -1809,14 +1813,14 @@ static func _station_stair(k: CityMesh, t: Transform3D) -> void:
 	k.kind = CityMesh.PLASTER
 	k.box(t, mid, 0, end - thick / 2, STAIR_W, DECK_Y + PARAPET, thick, wall)
 	# The stair is built against the hall: masonry fills the hand's breadth between them, under the eave of the deck.
-	k.box(t, (7.5 + x0) / 2, 0, (end - 5.5) / 2, x0 - 7.5, 5.4, end + 5.5, wall)
+	k.box(t, (7.5 + x0) / 2, 0, (end - 5.5) / 2, x0 - 7.5, 5.38, end + 5.5, wall)
 	k.kind = was
 	k.box(t, mid, DECK_Y + PARAPET, end - thick / 2, STAIR_W + 0.1, 0.08, 0.26, INDIGO)
 	k.box(t, x1 + 0.02, 0, (STAIR_FOOT + end) / 2, 0.05, 0.8, end - STAIR_FOOT, TEAL)
 	k.box(t, mid, 0, end + 0.02, STAIR_W + 0.1, 0.8, 0.05, TEAL)
 	k.box(t, (7.5 + x0) / 2, 0, end + 0.02, x0 - 7.5, 0.8, 0.05, TEAL)
-	k.faced_box(t, x1 + 0.03, 0, (STAIR_FOOT + end) / 2, 0.07, DADO_FOOT, end - STAIR_FOOT, STONE, CityMesh.STONE)
-	k.faced_box(t, (7.5 + x1) / 2, 0, end + 0.03, x1 - 7.4, DADO_FOOT, 0.07, STONE, CityMesh.STONE)
+	k.faced_box(t, x1 + 0.035, 0, (STAIR_FOOT + end) / 2, 0.07, DADO_FOOT, end - STAIR_FOOT, STONE, CityMesh.STONE)
+	k.faced_box(t, (7.5 + x1) / 2, 0, end + 0.035, x1 - 7.4, DADO_FOOT, 0.07, STONE, CityMesh.STONE)
 	_station_dado(k, t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, end + 0.045)), -x1 - 0.05, -7.5)
 	for x: float in [x0 + thick / 2, x1 - thick / 2]:
 		k.box(t, x, 0, STAIR_FOOT - 0.06, 0.3, PARAPET + 0.25, 0.3, CREAM)

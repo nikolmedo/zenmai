@@ -167,7 +167,7 @@ static func _drum(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transform3D) 
 			k.box(vent, 0, 0, -0.06, 1.7, 1.5, 0.24, STEEL)
 			k.box(vent, 0, 0.15, -0.2, 1.4, 1.2, 0.1, NAVY)
 			for n in 4:
-				k.box(vent, 0, 0.24 + n * 0.29, -0.27, 1.4, 0.1, 0.1, PALE)
+				k.box(vent, 0, 0.24 + n * 0.29, -0.27, 1.38, 0.1, 0.1, PALE)
 
 
 ## Stepped piers that carry the cornice. They end flat, level with the parapet.
@@ -177,7 +177,7 @@ static func _buttresses(k: CityMesh, teal: CityMesh, t: Transform3D) -> void:
 		k.box(f, 0, 0, 0.1, 3.4, 1.0, 3.6, DARK)
 		k.kind = CityMesh.CLAD
 		k.box(f, 0, 1.0, 0.2, 2.9, 4.0, 3.2, PALE)
-		k.box(f, 0, 5.0, -0.1, 2.4, 6.2, 3.4, WHITE)
+		k.box(f, 0, 5.01, -0.1, 2.4, 6.19, 3.4, WHITE)
 		k.box(f, 0, 11.7, -0.9, 2.2, 4.6, 4.8, WHITE)
 		k.kind = CityMesh.PAINT
 		k.box(f, 0, 11.2, -0.8, 2.7, 0.5, 4.8, DARK)
@@ -372,16 +372,16 @@ static func _bowl(k: CityMesh, t: Transform3D) -> void:
 	_tier(k, t, 18.2, 15.3, 7, 0.557, 0.7)
 	# Walk between the tiers, with the parapet of the upper one and its ribbon screen above.
 	var walk := CityMesh.shade(STEEL, 0.25)
-	_band(k, t, 14.3, 8.2, 13.2, 8.2, walk, walk, false, SIDES, true)
-	_band(k, t, 14.3, 8.2, 14.3, 10.1, STEEL, STEEL, true)
+	_band(k, t, 14.3, 8.215, 13.2, 8.215, walk, walk, false, SIDES, true)
+	_band(k, t, 14.3, 8.215, 14.3, 10.1, STEEL, STEEL, true)
 	_band(k, t, 14.3, 10.1, 14.3, 11.0, NAVY, NAVY, true)
 	_band(k, t, 14.5, 11.0, 14.25, 11.0, WHITE, WHITE, false, SIDES, true)
 	k.kind = CityMesh.NEON
 	_band(k, t, 14.24, 10.3, 14.24, 10.75, Color("5fe0e6"), Color("2fa8c0"), true)
 	k.kind = CityMesh.PAINT
 	# Back wall in front of the feet of the buttresses, glazed under the shell.
-	_band(k, t, 18.6, 15.3, 18.2, 15.3, walk, walk, false, SIDES, true)
-	_band(k, t, 18.6, 15.3, 18.6, 19.9, NAVY, CityMesh.shade(NAVY, 0.05), true)
+	_band(k, t, 18.6, 15.315, 18.2, 15.315, walk, walk, false, SIDES, true)
+	_band(k, t, 18.6, 15.315, 18.6, 19.9, NAVY, CityMesh.shade(NAVY, 0.05), true)
 	k.kind = CityMesh.GLASS
 	_band(k, t, 18.54, 17.2, 18.54, 18.8, Color.WHITE, Color.WHITE, true)
 	k.kind = CityMesh.PAINT
@@ -860,7 +860,7 @@ static func _number(k: CityMesh, f: Transform3D, x: float, y: float, z: float, s
 static func _pier_paint(k: CityMesh, f: Transform3D, i: int) -> void:
 	var trim := k.fine()
 	var tone := TEAL if i < 4 else CORAL
-	k.box(f, 0, 1.0, 0.2, 2.96, 0.42, 3.26, tone)
+	k.box(f, 0, 1.005, 0.2, 2.96, 0.415, 3.26, tone)
 	k.box(f, 0, 1.42, 0.2, 2.94, 0.08, 3.24, WHITE)
 	if i in [3, 4]:
 		for n in 6:
@@ -891,7 +891,7 @@ static func _portal(k: CityMesh, glow: CityMesh, f: Transform3D, w: float, side:
 		k.box(f, 0, 0, 0.35, w, 3.2, 0.72, DARK)
 	k.kind = CityMesh.METAL
 	for s: float in [-1.0, 1.0]:
-		k.box(f, s * w * 0.5, 0, 0.1, 0.36, 3.2, 0.8, PALE)
+		k.box(f, s * w * 0.5, 0, 0.1, 0.36, 2.5, 0.8, PALE)
 	k.kind = CityMesh.PAINT
 	for s: float in [-1.0, 1.0]:
 		k.box(f, s * w * 0.5, 0, 0.1, 0.42, 0.34, 0.86, AMBER if side == 4 else TEAL if side < 4 else CORAL)
@@ -1001,8 +1001,7 @@ static func _poster(k: CityMesh, f: Transform3D, pick: int) -> void:
 			_plain_disc(k, m.translated_local(Vector3(0, 0.12, 0.01)), 0.46, 14, AMBER)
 			_tide(k, m.translated_local(Vector3(0, -0.12, -0.01)), 0.3, WHITE)
 		1:
-			# The face towards the street is the far one of the wheel, so its depth is negative.
-			k.gear(m.translated_local(Vector3(0, 0.2, 0)), 0.42, 8, -0.05, NAVY, NAVY)
+			k.gear(m.translated_local(Vector3(0, 0.2, -0.05)), 0.42, 8, 0.05, NAVY, NAVY)
 			_tide(k, m.translated_local(Vector3(0, -0.47, 0)), 0.14, CORAL)
 		2:
 			for n in 5:
@@ -1014,7 +1013,7 @@ static func _poster(k: CityMesh, f: Transform3D, pick: int) -> void:
 			_plain_disc(k, m.translated_local(Vector3(0, 0.05, 0.01)), 0.52, 14, TEAL)
 			_crest(k, m.translated_local(Vector3(0, 0.05, 0)), 0.38, 3, AMBER)
 	k.kind = CityMesh.PAINT
-	k.box(f, 0, 1.49, -0.1, 1.36, 0.42, 0.08, WHITE if pick != 1 else NAVY)
+	k.box(f, 0, 1.495, -0.1, 1.35, 0.415, 0.08, WHITE if pick != 1 else NAVY)
 	for n in 2:
 		k.fine().trim_box(f, 0.1 * n, 1.74 - n * 0.14, -0.145, 1.0 - n * 0.3, 0.07, 0.02, NAVY if pick != 1 else WHITE)
 
@@ -1151,7 +1150,7 @@ static func _fountain(k: CityMesh, f: Transform3D) -> void:
 	k.box(f, 0, 0, 0.25, 1.1, 1.55, 0.2, TEAL)
 	k.box(f, 0, 1.55, 0.22, 1.24, 0.1, 0.34, WHITE)
 	k.kind = CityMesh.PLAIN
-	k.gear(f.translated_local(Vector3(0, 1.25, 0.12)), 0.22, 6, -0.03, BRASS, BRASS)
+	k.gear(f.translated_local(Vector3(0, 1.25, 0.09)), 0.22, 6, 0.03, BRASS, BRASS)
 	k.kind = CityMesh.PAINT
 	k.cylinder(f.translated_local(Vector3(0, 0, -0.12)), 0.24, 0.16, 0.78, 8, STEEL, false)
 	k.cylinder(f.translated_local(Vector3(0, 0.76, -0.12)), 0.2, 0.42, 0.17, 10, PALE, true)

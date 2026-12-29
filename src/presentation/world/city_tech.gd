@@ -20,7 +20,7 @@ static func charger() -> CityMesh:
 	k.kind = CityMesh.PAINT
 	# Coloured flanks, service hatch, and the bolt mark over it.
 	for s: float in [-1.0, 1.0]:
-		k.box(t, s * 0.225, 0.17, 0.05, 0.045, 1.42, 0.32, teal)
+		k.box(t, s * 0.225, 0.174, 0.05, 0.045, 1.412, 0.32, teal)
 	k.box(t, 0, 0.24, -0.105, 0.34, 0.34, 0.02, Color("cfd6d8"))
 	for i in 3:
 		k.box(t, 0, 0.3 + i * 0.07, -0.12, 0.22, 0.025, 0.015, STEEL)

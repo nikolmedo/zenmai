@@ -392,7 +392,15 @@ func _quay(city: CityBuilder) -> void:
 					k.quad2(_v(p, -2.4 + r * 0.8), _v(q, -2.4 + r * 0.8), _v(q, -1.6 + r * 0.8), _v(p, -1.6 + r * 0.8), c.lerp(Color("4c5a4a"), 0.7 if r < 2 else 0.0), c.lerp(Color("4c5a4a"), 0.7 if r == 0 else 0.0))
 				if is_equal_approx(a.y, CityLayout.QUAY_Z) and is_equal_approx(b.y, CityLayout.QUAY_Z) and absf(p.x) < 117.0:
 					_quay_fittings(k, (p.x + q.x) / 2, s)
-				k.strut(_v(p, 0.15), _v(q, 0.15), 0.7, 0.3, Color("dad9d8") if s % 2 else Color("f2b33d").lerp(Color.WHITE, 0.3))
+				var ka := p
+				var kb := q
+				if absf(a.x - b.x) < 0.01:
+					var dir := (b - a).normalized()
+					if s == 0:
+						ka += dir * 0.35
+					if s == steps - 1:
+						kb -= dir * 0.35
+				k.strut(_v(ka, 0.15), _v(kb, 0.15), 0.7, 0.3, Color("dad9d8") if s % 2 else Color("f2b33d").lerp(Color.WHITE, 0.3))
 				city.water.foam_quad([_v(p, -1.46), _v(p + out * 2.6, -1.46), _v(q + out * 2.6, -1.46), _v(q, -1.46)], [1, 0, 0, 1])
 	# Promontory lawn with a path to the lighthouse door.
 	var r := CityLayout.PROMONTORY
@@ -440,7 +448,7 @@ func _quay_fittings(k: CityMesh, x: float, step: int) -> void:
 	k.trim_box(t, 0, -0.62, -0.1, 2.0, 0.2, 0.2, Color("7a5a44"))
 	if step % 2 == 0:
 		k.trim_box(t, 0, -1.9, -0.26, 0.3, 1.84, 0.24, Color("86624a"))
-		k.trim_box(t, 0, -1.9, -0.27, 0.32, 0.72, 0.26, Color("48503f"))
+		k.trim_box(t, 0, -1.895, -0.27, 0.32, 0.715, 0.26, Color("48503f"))
 		for y: float in [-0.95, -0.25]:
 			f.trim_box(t, 0, y, -0.28, 0.36, 0.07, 0.26, iron)
 	match step % 12:
@@ -502,7 +510,7 @@ func _quay_stair(k: CityMesh, t: Transform3D) -> void:
 	# Parapet on the sea side: a wall stepped up under the coping, which dies into a block at either end.
 	for n in 9:
 		k.box(t, -1.6 + n * 0.42, -2.4, 1.75, 0.42, 2.32 - n * 0.19, 0.3, CityMesh.shade(stone, -0.03 if n % 2 else 0.03).lerp(Color("4c5a4a"), 0.55 if n > 5 else 0.0))
-	k.strut(t * Vector3(-1.9, -0.02, 1.75), t * Vector3(2.2, -1.75, 1.75), 0.3, 0.62, CityMesh.shade(stone, 0.12))
+	k.strut(t * Vector3(-1.9, -0.02, 1.75), t * Vector3(2.2, -1.75, 1.75), 0.34, 0.62, CityMesh.shade(stone, 0.12))
 	k.box(t, -2.05, -0.02, 1.75, 0.4, 0.4, 0.36, CityMesh.shade(stone, 0.16))
 	k.box(t, 2.3, -2.4, 1.75, 0.4, 1.08, 0.36, CityMesh.shade(stone, 0.1).lerp(Color("4c5a4a"), 0.4))
 	k.kind = CityMesh.PAINT

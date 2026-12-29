@@ -1,27 +1,31 @@
 class_name CityMaterials
 extends RefCounted
-## Shared world materials. One painted surface covers nearly all city geometry.
+## Shared world materials. One painted surface covers nearly all city geometry, upgraded for Engine 2.0
+## with a 4-channel seamless procedural noise atlas, soft shadows, crevice AO, and HDRI sky/Mie bounce.
 
 static var _surface: ShaderMaterial
+static var _far_mat: ShaderMaterial
+static var _foliage_mats: Array[ShaderMaterial] = []
 static var _variants := {}
+static var _sun_dir := Toon.DEFAULT_SUN_DIR
 ## Surfaces that each group of meshes never carries, see the NO_* symbols of city.gdshader.
-const WALLS: Array[String] = ["GLASS", "TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WOOD", "CLAD", "METAL"]
-const SHEET: Array[String] = ["TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WOOD", "WALLS"]
-const TRIM: Array[String] = ["GLASS", "TOWER", "GROUND", "GRASS", "WALLS", "CLAD", "METAL"]
+const WALLS: Array[String] = ["GLASS", "TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WOOD", "CLAD", "METAL", "BARK"]
+const SHEET: Array[String] = ["TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WOOD", "WALLS", "BARK"]
+const TRIM: Array[String] = ["GLASS", "TOWER", "GROUND", "GRASS", "WALLS", "CLAD", "METAL", "BARK"]
 const PROPS: Array[String] = ["GLASS", "TOWER", "PAVE", "GROUND", "GRASS", "WALLS", "CLAD"]
-const TRAINS: Array[String] = ["TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WALLS", "CLAD"]
+const TRAINS: Array[String] = ["TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WALLS", "CLAD", "BARK"]
 ## Plain paint, which is most of what a house shows besides its walls and windows.
-const PAINTED: Array[String] = ["GLASS", "TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WOOD", "WALLS", "CLAD", "METAL"]
+const PAINTED: Array[String] = ["GLASS", "TOWER", "PAVE", "GROUND", "GRASS", "STONE", "WOOD", "WALLS", "CLAD", "METAL", "BARK"]
 ## The symbol of city.gdshader that leaves out the paint of each kind.
 const PAINTS := {CityMesh.GLASS: "GLASS", CityMesh.TOWER: "TOWER", CityMesh.PAVE: "PAVE", CityMesh.SLAB: "SLAB", CityMesh.ASPHALT: "ASPHALT",
 	CityMesh.GRASS: "GRASS", CityMesh.STONE: "STONE", CityMesh.WOOD: "WOOD", CityMesh.CLAD: "CLAD", CityMesh.METAL: "METAL",
-	CityMesh.PLASTER: "WALLS", CityMesh.BRICK: "WALLS", CityMesh.PANEL: "WALLS"}
+	CityMesh.BARK: "BARK", CityMesh.PLASTER: "WALLS", CityMesh.BRICK: "WALLS", CityMesh.PANEL: "WALLS"}
 ## The ground again, one list per kind of floor: the card pays for every surface a material can paint, on every pixel.
-const ROADS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "GRASS", "STONE", "WOOD"]
-const PAVED: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "ASPHALT", "GRASS", "STONE", "WOOD"]
-const LAWNS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "ASPHALT", "STONE", "WOOD"]
-const KERBS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "ASPHALT", "GRASS"]
-const FAR: Array[String] = ["PAVE", "GROUND", "CLAD", "METAL"]
+const ROADS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "GRASS", "STONE", "WOOD", "BARK"]
+const PAVED: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "ASPHALT", "GRASS", "STONE", "WOOD", "BARK"]
+const LAWNS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "ASPHALT", "STONE", "WOOD", "BARK"]
+const KERBS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "ASPHALT", "GRASS", "BARK"]
+const FAR: Array[String] = ["PAVE", "GROUND", "CLAD", "METAL", "BARK"]
 ## One air colour for shader haze, fog and backdrop, so ridges melt into the sky.
 const HAZE := Color("b4e0f2")
 
@@ -31,6 +35,30 @@ static var _leaves: ImageTexture
 static var _shade: ShaderMaterial
 
 
+## Updates the shared world sun direction across the base surface, all compiled variants, foliage, and far terrain.
+static func set_sun(dir: Vector3) -> void:
+	_sun_dir = dir.normalized()
+	if _surface != null:
+		_surface.set_shader_parameter("sun_dir", _sun_dir)
+	for m: ShaderMaterial in _variants.values():
+		m.set_shader_parameter("sun_dir", _sun_dir)
+	if _far_mat != null:
+		_far_mat.set_shader_parameter("sun_dir", _sun_dir)
+	for m: ShaderMaterial in _foliage_mats:
+		if is_instance_valid(m):
+			m.set_shader_parameter("sun_dir", _sun_dir)
+
+
+static func track_foliage(mat: ShaderMaterial) -> void:
+	mat.set_shader_parameter("sun_dir", _sun_dir)
+	if mat not in _foliage_mats:
+		_foliage_mats.append(mat)
+
+
+static func sun_dir() -> Vector3:
+	return _sun_dir
+
+
 static func surface() -> ShaderMaterial:
 	if _surface == null:
 		_surface = ShaderMaterial.new()
@@ -38,6 +66,7 @@ static func surface() -> ShaderMaterial:
 		_surface.set_shader_parameter("grain", grain())
 		_surface.set_shader_parameter("street", street())
 		_surface.set_shader_parameter("open_places", _open_places())
+		_surface.set_shader_parameter("sun_dir", _sun_dir)
 	return _surface
 
 
@@ -47,6 +76,7 @@ static func variant(missing: Array[String]) -> ShaderMaterial:
 		var m := surface().duplicate() as ShaderMaterial
 		m.shader = Shader.new()
 		m.shader.code = _without(missing)
+		m.set_shader_parameter("sun_dir", _sun_dir)
 		_variants[missing] = m
 	return _variants[missing]
 
@@ -94,13 +124,15 @@ static func _without(missing: Array[String]) -> String:
 
 ## Same paint for the outer hills, which lie past the shadow distance.
 static func far_surface() -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = _without(FAR).replace("cull_back,", "cull_back, shadows_disabled,")
-	m.set_shader_parameter("grain", grain())
-	m.set_shader_parameter("street", street())
-	m.set_shader_parameter("open_places", _open_places())
-	return m
+	if _far_mat == null:
+		_far_mat = ShaderMaterial.new()
+		_far_mat.shader = Shader.new()
+		_far_mat.shader.code = _without(FAR).replace("cull_back,", "cull_back, shadows_disabled,")
+		_far_mat.set_shader_parameter("grain", grain())
+		_far_mat.set_shader_parameter("street", street())
+		_far_mat.set_shader_parameter("open_places", _open_places())
+		_far_mat.set_shader_parameter("sun_dir", _sun_dir)
+	return _far_mat
 
 
 ## Places wide enough for glass to mirror a horizon, as open_places of city.gdshader.
@@ -176,15 +208,63 @@ static func leaves() -> ImageTexture:
 	return _leaves
 
 
+## 4-channel seamless procedural noise atlas (256x256 RGBA8) with mipmaps:
+## R: macro fBM simplex (weathering washes, damp pools, lawns)
+## G: medium cellular/stone grain (asphalt aggregate, stone pores, concrete)
+## B: fine high-frequency grit (stucco sand, brushed micro-grain, capillary water chop)
+## A: directional streaks (wood fibers, rain runoff, anisotropic metal grain)
 static func grain() -> ImageTexture:
 	if _grain:
 		return _grain
-	var noise := FastNoiseLite.new()
-	noise.seed = CityLayout.SEED
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.frequency = 0.028
-	noise.fractal_octaves = 4
-	var image := noise.get_seamless_image(256, 256)
+	const N := 256
+	var n_macro := FastNoiseLite.new()
+	n_macro.seed = CityLayout.SEED
+	n_macro.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n_macro.frequency = 0.028
+	n_macro.fractal_octaves = 4
+
+	var n_med := FastNoiseLite.new()
+	n_med.seed = CityLayout.SEED + 19
+	n_med.noise_type = FastNoiseLite.TYPE_CELLULAR
+	n_med.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	n_med.frequency = 0.085
+	n_med.fractal_type = FastNoiseLite.FRACTAL_FBM
+	n_med.fractal_octaves = 2
+
+	var n_fine := FastNoiseLite.new()
+	n_fine.seed = CityLayout.SEED + 53
+	n_fine.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n_fine.frequency = 0.19
+	n_fine.fractal_octaves = 3
+
+	var n_streak := FastNoiseLite.new()
+	n_streak.seed = CityLayout.SEED + 97
+	n_streak.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n_streak.frequency = 0.055
+	n_streak.fractal_octaves = 4
+	n_streak.domain_warp_enabled = true
+	n_streak.domain_warp_amplitude = 16.0
+	n_streak.domain_warp_frequency = 0.045
+
+	var r_bytes := n_macro.get_seamless_image(N, N).get_data()
+	var g_bytes := n_med.get_seamless_image(N, N).get_data()
+	var b_bytes := n_fine.get_seamless_image(N, N).get_data()
+	var s_bytes := n_streak.get_seamless_image(N, N).get_data()
+
+	var rgba := PackedByteArray()
+	rgba.resize(N * N * 4)
+	for y in N:
+		var row := y * N
+		var sy := (y >> 1) * N
+		for x in N:
+			var idx := row + x
+			var o := idx * 4
+			rgba[o] = r_bytes[idx]
+			rgba[o + 1] = g_bytes[idx]
+			rgba[o + 2] = b_bytes[idx]
+			# Gentle organic domain-warped fiber flow (2x stretch, zero harsh barcode striping).
+			rgba[o + 3] = s_bytes[sy + ((x * 2) & (N - 1))]
+	var image := Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, rgba)
 	image.generate_mipmaps()
 	_grain = ImageTexture.create_from_image(image)
 	return _grain

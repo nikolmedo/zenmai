@@ -140,9 +140,9 @@ static func room(k: CityMesh, t: Transform3D, inner: float, door: int, word: Str
 				_mark(f, t, x + s * 0.06, FLOOR + 0.5, DEPTH - 0.477, 0.03, 0.12, BRASS)
 	if not hung:
 		for n in bays + 1:
-			k.box(t, -u / 2 + bay * n, ROWS[0], DEPTH - 0.16, 0.05, 1.29, 0.3, timber)
+			k.box(t, -u / 2 + bay * n, ROWS[0], DEPTH - 0.16, 0.05, 1.25, 0.3, timber)
 		for y: float in [ROWS[1] - 0.04, ROWS[2] - 0.04, 2.26]:
-			k.box(t, 0, y, DEPTH - 0.16, u, 0.04, 0.3, CityMesh.shade(timber, 0.1))
+			k.box(t, 0, y, DEPTH - 0.16, u, 0.04, 0.28, CityMesh.shade(timber, 0.1))
 			k.dim(t * Vector3(u / 2, y - 0.22, DEPTH - 0.012), t * Vector3(-u / 2, y - 0.22, DEPTH - 0.012), t * Vector3(-u / 2, y, DEPTH - 0.012), t * Vector3(u / 2, y, DEPTH - 0.012), 0.0, 0.6)
 	else:
 		_bikes(k, t, u, accent, dice, sparse)

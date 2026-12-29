@@ -113,14 +113,17 @@ func build() -> void:
 	var sea := ShaderMaterial.new()
 	sea.shader = preload("res://src/presentation/world/water.gdshader")
 	sea.set_shader_parameter("grain", CityMaterials.grain())
+	sea.set_shader_parameter("sun_dir", CityMaterials.sun_dir())
 	_add_mesh("Water", water, sea, false)
 	props.flush(self, body)
 	var trains := RailTrains.new()
 	_mirror = WaterMirror.new(sea)
 	for node in get_children():
 		var id := String(node.name).get_slice("_", 0)
-		if id in ["Chunk", "Ground", "Viaduct", "Uptown", "Terrain", "Backdrop"] or id in ["tree", "tall", "blossom", "boat"]:
+		if id in ["Chunk", "Ground", "Viaduct", "Uptown", "Outskirts", "Terrain", "Backdrop"] or id in ["tree", "tall", "blossom", "boat"]:
 			_mirror.show_node(node)
+		elif id in ["Dials", "ArenaTeal", "ArenaCoral"]:
+			_mirror.show_node(node, true)
 	for node in trains.get_children():
 		_mirror.show_flat(node)
 	var solid: Array[CityMesh] = [teal, coral]
@@ -140,6 +143,7 @@ func build() -> void:
 	add_child(GondolaLine.new())
 	add_child(trains)
 	add_child(_mirror)
+	add_child(Atmosphere.for_city(CityMaterials.sun_dir()))
 	_add_occluders()
 	_chunks.clear()
 
@@ -512,22 +516,29 @@ func map_shapes() -> Array[Dictionary]:
 	return out
 
 
-## Replaces a flat background with the painted sky and adds light distance haze.
-static func apply_sky(env: Environment) -> void:
+## Replaces a flat background with the HDRI atmospheric sky, sky radiance IBL, and synced distance haze.
+static func apply_sky(env: Environment, sun_dir := Toon.DEFAULT_SUN_DIR) -> void:
+	var sdir := sun_dir.normalized()
+	CityMaterials.set_sun(sdir)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://src/presentation/world/sky/sky.gdshader")
 	mat.set_shader_parameter("clouds", preload("res://src/presentation/world/sky/clouds.png"))
+	mat.set_shader_parameter("sun_dir", sdir)
 	var sky := Sky.new()
 	sky.sky_material = mat
-	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.62
+	env.ambient_light_color = Color("4b6ca8")
+	env.ambient_light_energy = 0.28
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
-	env.fog_light_color = CityMaterials.HAZE
-	env.fog_light_energy = 1.0
-	env.fog_density = 0.00025
+	env.fog_light_color = Color("96cce4")
+	env.fog_light_energy = 0.88
+	env.fog_density = 0.00016
 	env.fog_sky_affect = 0.0
 
 

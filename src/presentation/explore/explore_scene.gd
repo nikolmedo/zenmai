@@ -55,10 +55,11 @@ var _neighbour_looks: Array[Dictionary] = []
 
 func _ready() -> void:
 	add_child(_layer)
-	Toon.add_daylight(self)
+	var sun := Toon.add_daylight(self)
+	var sun_dir := Toon.sun_direction(sun)
 	for child in get_children():
 		if child is WorldEnvironment:
-			city.apply_sky(child.environment)
+			city.apply_sky(child.environment, sun_dir)
 	_rng.seed = 1111
 	for row in Cast.NEIGHBOURS:
 		var look := Cast.random_look(_rng)
