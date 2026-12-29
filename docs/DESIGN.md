@@ -213,8 +213,10 @@ What turns with the tide is saved as `fish`, `photos`, `caches`, `riddle`, `stam
 Sets **how things are drawn**, not what is drawn: robots, characters, city, shops, signs,
 brands and interface belong to Zenmai. No names, silhouettes or logos from other games or series.
 
-- **Rendering:** 3D anime NPR with crisp cel shading. Two or three hard bands: base, mid shadow and a sharp rim light.
-  Light falls in bands, but each surface answers as what it is made of (see Materials). No noisy microtextures.
+- **Rendering:** 3D anime NPR. Base, mid shadow and a sharp rim light still read at a glance, with soft edges between them and
+  wide, soft shadows. Each surface answers as what it is made of (see Materials). Fine grain only close by, and faint.
+- **One sun:** `Toon.sun_direction` gives it and `CityMaterials.set_sun` tells every shader: sky, water, glass, leaves, dust and
+  shafts of light agree. A light that is turned after `apply_sky` has to be told again.
 - **Outlines:** thin, clean and dark, warm charcoal `2b2430`, never pure black. Pronounced on characters and robots;
   in the background they thin out and fade with distance through atmospheric perspective.
 - **Light and color:** sunny midday, vibrant cyan sky and painted clouds. Slightly desaturated surroundings (warm greys, muted
@@ -226,12 +228,15 @@ brands and interface belong to Zenmai. No names, silhouettes or logos from other
   sun, as wide as the surface is rough, serves them all. Robots are lacquer over bare metal: `gloss` in `toon.gdshader` is
   how polished they are, and with `metal` the greys of frames and rods are steel. White armour is lifted
   a fifth in the shader, so that it stays white under the exposure of the grade. People and cloth have no gloss.
-- **Grade:** `Toon.grade` serves the town, the duels and the 3D of the screens. Exposure 0.80 holds back white walls and clouds, and
-  `Toon.film()`, a table of colours made in code, gives the tones: firm middle, highlights that bend before they burn,
-  shade towards the blue of the sky, light towards the sun. Filmic and AgX were tried and washed the paint out.
+- **Grade:** `Toon.grade` serves the town, the duels and the 3D of the screens. ACES at exposure 0.86, then `Toon.film()`, a table of
+  colours made in code for what ACES gives: teal in the shade, warm light, highlights that bend before they burn.
+- **Air:** `Atmosphere` hangs shafts of light over chosen places and keeps dust, petals and sea mist around the camera. The
+  vertex shader moves all of it, so it costs nothing in script, and next to nothing on the card.
+- **What light costs:** reading shadows is the dearest thing in a frame. Blending their splits reads them twice (2 ms on an Adreno
+  X1-85). The clouds move, so the sky's own light is painted again in every frame: at 32 it looks like 128 for 2 ms less.
 - **Reflections:** water reflects the real scene (`WaterMirror`, only near the water and at low resolution). Everything smooth enough
-  within 42 m reflects a fixed panorama (`sky/street.png`, baked without the grade), more at a grazing angle; robots, a sky and a ground
-  painted in their shader: after big changes to the city, bake it again with
+  within 60 m reflects a fixed panorama (`sky/street.png`, baked without the grade) and over it the sky painted by `hdri_sky`, more at
+  a grazing angle; robots, a sky and a ground painted in their shader: after big changes to the city, bake it again with
   `tools/shot.sh res://tools/bake_street.gd -- bake` and an import. Always soft, never a mirror.
 - **World:** a futuristic, everyday Japanese neighborhood: canals, poles with cables, small shops, elevated transport,
   holographic duel rings and discreet cyan/blue neon. Landmarks: lighthouse with the Great Clock, cable car, canal, bridges, shrine.
