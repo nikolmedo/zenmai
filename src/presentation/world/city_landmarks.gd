@@ -853,17 +853,19 @@ static func _gate(k: CityMesh, at: Vector3, half: float, h: float) -> void:
 		k.box(t, x, h * 0.78 - 0.7, 0, 0.3, 0.7, 0.03, CREAM)
 
 
+## Deck, parapets and the arch below them. The deck runs straight along x; the arch, its abutments and the piers
+## at the four corners stand square to the banks, which the canal turns as it winds.
 static func bridge(k: CityMesh, b: CityLayout.Bridge) -> void:
-	var c := Vector3(CityLayout.canal_x(b.z), 0, b.z)
-	var n := 14
+	var n := CityLayout.Bridge.SPANS
 	var steel := b.style == "steel"
-	var deck: Array[Color] = [Color("c2bcae"), Color("b6b0a3")]
+	var planks: Array[Color] = [Color("c2bcae"), Color("b6b0a3")]
 	var rail := Color("f0743f") if steel else Color("bfbdba")
+	var masonry := Color("bab6b2")
 	var points: Array[Vector3] = []
 	for i in n + 1:
-		var s := lerpf(-1, 1, float(i) / n)
-		points.append(c + Vector3(s * b.half_length, b.rise * (1.0 - s * s) + 0.02, 0))
+		points.append(Vector3(b.deck(i).x, b.deck(i).y + 0.02, b.z))
 	var z := Vector3(0, 0, b.width / 2)
+	var top := Vector3(0, 0.95, 0)
 	for i in n:
 		var p := points[i]
 		var q := points[i + 1]
@@ -871,7 +873,10 @@ static func bridge(k: CityMesh, b: CityLayout.Bridge) -> void:
 			for s in 3:
 				var a := p.lerp(q, s / 3.0)
 				var e := p.lerp(q, (s + 0.94) / 3.0)
-				k.quad(a + z, e + z, e - z, a - z, deck[(i * 3 + s) % 2])
+				k.quad(a + z, e + z, e - z, a - z, planks[(i * 3 + s) % 2])
+			# Closes the gaps between the planks.
+			var under := Vector3(0, 0.015, 0)
+			k.quad(p + z - under, q + z - under, q - z - under, p - z - under, Color("2b2f3a"))
 		else:
 			k.kind = CityMesh.PAVE
 			k.quad(p + z, q + z, q - z, p - z, PAVING)
@@ -882,19 +887,6 @@ static func bridge(k: CityMesh, b: CityLayout.Bridge) -> void:
 			var lift := Vector3(0, 0.03, 0)
 			var inner := e * (1.0 - 1.2 / b.width)
 			k.dim(p + e + lift, q + e + lift, q + inner + lift, p + inner + lift, 0.55, 0.0)
-			# Spandrel follows a lower arch so boats could pass.
-			var u0 := lerpf(-1, 1, float(i) / n)
-			var u1 := lerpf(-1, 1, float(i + 1) / n)
-			var l0 := Vector3(p.x, lerpf(p.y - 0.5, -2.0, pow(absf(u0), 2.5)), 0)
-			var l1 := Vector3(q.x, lerpf(q.y - 0.5, -2.0, pow(absf(u1), 2.5)), 0)
-			l0.z = c.z
-			l1.z = c.z
-			var side := CityMesh.shade(rail, -0.12) if not steel else INDIGO
-			if s > 0:
-				k.quad(l0 + e, l1 + e, q + e, p + e, side)
-			else:
-				k.quad(l1 + e, l0 + e, p + e, q + e, side)
-			var top := Vector3(0, 0.95, 0)
 			k.strut(p + e + top, q + e + top, 0.22, 0.16, rail)
 			k.strut(p + e, q + e, 0.34, 0.2, CityMesh.shade(rail, -0.15))
 			if steel:
@@ -902,14 +894,86 @@ static func bridge(k: CityMesh, b: CityLayout.Bridge) -> void:
 				if i % 2 == 0:
 					k.box(Transform3D(Basis(), p + e), 0, 0, 0, 0.16, 1.05, 0.16, rail)
 			else:
-				for m in 3:
-					k.box(Transform3D(Basis(), p.lerp(q, (m + 0.5) / 3.0) + e), 0, 0, 0, 0.16, 0.95, 0.18, CityMesh.shade(rail, 0.15))
-	for sx: float in [0.0, 1.0]:
+				for m in 2:
+					k.box(Transform3D(Basis(), p.lerp(q, (m + 0.5) / 2.0) + e), 0, 0, 0, 0.16, 0.95, 0.18, CityMesh.shade(rail, 0.15))
+	for end in [0, n]:
 		for s: float in [-1.0, 1.0]:
-			var post := Transform3D(Basis(), points[int(sx * n)] + z * s)
+			var post := Transform3D(Basis(), points[end] + z * s)
 			# Sunk deep enough to count as a shadow caster, or the ball alone would drop a round shadow on the paving.
 			k.box(post, 0, -0.45, 0, 0.42, 1.7, 0.42, rail)
-			k.ball(post.translated(Vector3(0, 1.45, 0)), Vector3(0.24, 0.3, 0.24), 16, 10, BRASS)
+			k.ball(post.translated(Vector3(0, 1.45, 0)), Vector3(0.24, 0.3, 0.24), 12, 8, BRASS)
+	if steel:
+		_bridge_arch(k, b, CityMesh.PAINT, INDIGO, [])
+	else:
+		_bridge_arch(k, b, CityMesh.STONE, CityMesh.shade(rail, -0.12), [masonry, CityMesh.shade(masonry, 0.12)])
+	k.kind = CityMesh.STONE
+	var low := Vector3(0, -2.4, 0)
+	var spring := Vector3(0, CityLayout.Bridge.SPRING_Y, 0)
+	var size := CityLayout.Bridge.PIER
+	for side: float in [-1.0, 1.0]:
+		# Abutment: the wall the arch springs from, with its impost.
+		var north := Vector3(b.bank(-1, side * CityLayout.Bridge.SPRING), 0, b.z - z.z)
+		var south := Vector3(b.bank(1, side * CityLayout.Bridge.SPRING), 0, b.z + z.z)
+		if side > 0:
+			k.quad(north + low, south + low, south + spring, north + spring, masonry)
+		else:
+			k.quad(south + low, north + low, north + spring, south + spring, masonry)
+		k.strut(north + spring * 1.1, south + spring * 1.1, 0.3, 0.18, CityMesh.shade(masonry, 0.1))
+		for face: float in [-1.0, 1.0]:
+			var at := b.pier(face, side)
+			var deck := b.floor_y(at.x) + 0.02
+			# A pier closes the bank wall, its kerb and its railing on the bridge.
+			var tall := deck + (0.25 if steel else 1.27)
+			var foot := Transform3D(Basis(), Vector3(at.x, low.y, at.y))
+			k.box(foot, 0, 0, 0, size.x, tall - low.y, size.y, masonry)
+			k.box(foot, 0, tall - low.y, 0, size.x + 0.12, 0.12, size.y + 0.12, CityMesh.shade(masonry, 0.1))
+			if steel:
+				k.kind = CityMesh.PAINT
+				k.box(foot, 0, tall - low.y, 0, 0.28, 1.0, 0.28, rail)
+				k.kind = CityMesh.STONE
+			# Wing wall under the edge of the deck, from the pier to where the deck comes down to the street.
+			var from := at.x + side * size.x * 0.5
+			var edge := Vector3(0, 0, b.z + face * z.z)
+			for i in n:
+				var x0 := maxf(points[i].x, from) if side > 0 else points[i].x
+				var x1 := points[i + 1].x if side > 0 else minf(points[i + 1].x, from)
+				if x1 - x0 < 0.01:
+					continue
+				var a := edge + Vector3(x0, 0, 0)
+				var e := edge + Vector3(x1, 0, 0)
+				var a_top := a + Vector3(0, b.floor_y(x0) + 0.02, 0)
+				var e_top := e + Vector3(0, b.floor_y(x1) + 0.02, 0)
+				if face > 0:
+					k.quad(a, e, e_top, a_top, masonry)
+				else:
+					k.quad(e, a, a_top, e_top, masonry)
+	k.kind = CityMesh.PAINT
+
+
+## The barrel under the deck and the two faces that close it, in the planes of the edges of the deck. A `ring` of
+## two colours is laid as arch stones along the foot of each face.
+static func _bridge_arch(k: CityMesh, b: CityLayout.Bridge, skin: int, col: Color, ring: Array[Color]) -> void:
+	var n := CityLayout.Bridge.SPANS
+	k.kind = skin
+	for i in n:
+		var u0 := lerpf(-1, 1, float(i) / n)
+		var u1 := lerpf(-1, 1, float(i + 1) / n)
+		k.quad(b.soffit(-1, u0), b.soffit(-1, u1), b.soffit(1, u1), b.soffit(1, u0), CityMesh.shade(col, -0.1))
+		for face: float in [-1.0, 1.0]:
+			# West to east on the south face and east to west on the north one: both are seen from outside.
+			var a := b.soffit(face, u0 if face > 0 else u1)
+			var e := b.soffit(face, u1 if face > 0 else u0)
+			var a_top := Vector3(a.x, b.floor_y(a.x) + 0.02, a.z)
+			var e_top := Vector3(e.x, b.floor_y(e.x) + 0.02, e.z)
+			if not ring.is_empty():
+				var a_ring := Vector3(a.x, minf(a.y + 0.32, a_top.y), a.z)
+				var e_ring := Vector3(e.x, minf(e.y + 0.32, e_top.y), e.z)
+				k.quad(a, e, e_ring, a_ring, ring[i % 2])
+				a = a_ring
+				e = e_ring
+			if a_top.y - a.y > 0.01 or e_top.y - e.y > 0.01:
+				k.quad(a, e, e_top, a_top, col)
+	k.kind = CityMesh.PAINT
 
 
 ## Ribs and striped canvas over the shopping street, open strips let light in.

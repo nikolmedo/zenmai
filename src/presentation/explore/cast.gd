@@ -107,7 +107,7 @@ const COMPANY: Array = [
 	# East quay.
 	[Vector3(21.45, 0.0, 81.82), 282, "idle", "cup", true], [Vector3(22.56, 0.0, 81.98), 82, "talk", "", false],
 	# On the bridge at the mouth of the canal, and where the promenade leaves the square.
-	[Vector3(0.0, 1.061, 85.5), 180, "talk", "none", false], [Vector3(0.0, 1.044, 86.62), 0, "idle", "bag", false],
+	[Vector3(0.0, 0.833, 85.5), 180, "talk", "none", false], [Vector3(0.0, 0.833, 86.62), 0, "idle", "bag", false],
 	[Vector3(-7.75, 0.0, 30.5), 180, "idle", "cup", true], [Vector3(-7.75, 0.0, 31.62), 0, "talk", "", false],
 	# On the kerb by the long sides of the stadium, waiting for the gates.
 	[Vector3(107.75, 0.0, -36.5), 0, "talk", "", false], [Vector3(107.75, 0.0, -37.62), 180, "idle", "bag", true],

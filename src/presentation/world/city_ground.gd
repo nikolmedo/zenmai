@@ -305,12 +305,14 @@ func _canal(city: CityBuilder) -> void:
 						k.quad(q[3], q[2], q[1], q[0], c)
 					else:
 						k.quad(q[0], q[1], q[2], q[3], c)
-					if r == 2:
+					# The guide strip stops short of every bridge: its wing walls stand across it.
+					var strip := PackedVector2Array([CityLayout.canal_offset(za, s * 8.6), CityLayout.canal_offset(zb, s * 8.6)])
+					if r == 2 and _clear_of_bridges(strip[0], strip[1], 1.0) == strip:
 						var from := k.sizes.size() - 4
 						for corner in 4:
 							var along: float = [zb, zb, za, za][corner] if s > 0 else [za, za, zb, zb][corner]
 							k.sizes[from + corner] = Vector2(100.0 + [-0.52, 0.52, 0.52, -0.52][corner], 400.0 + along)
-			# Kerb and railing run right up to each parapet and to the quay, and close with a post there.
+			# Kerb and railing run into the pier of each bridge, and close with a post on the quay.
 			var span := _clear_of_bridges(CityLayout.canal_offset(z, s * 6.2), CityLayout.canal_offset(z1, s * 6.2))
 			if span.size() == 2:
 				var a := _v(span[0], 0.0)
@@ -318,8 +320,11 @@ func _canal(city: CityBuilder) -> void:
 				k.kind = CityMesh.STONE
 				k.strut(a + Vector3(0, 0.14, 0), b + Vector3(0, 0.14, 0), 0.5, 0.3, Color("b5b1a9") if i % 2 else Color("bcb8b0"))
 				k.kind = CityMesh.PAINT
-				var posts: Array[Vector3] = [a]
-				if z1 >= CityLayout.QUAY_Z or span[1] != CityLayout.canal_offset(z1, s * 6.2):
+				var posts: Array[Vector3] = []
+				var roomy := _clear_of_bridges(CityLayout.canal_offset(z, s * 6.2), CityLayout.canal_offset(z1, s * 6.2), 0.8)
+				if roomy.size() == 2 and roomy[0] == span[0]:
+					posts.append(a)
+				if z1 >= CityLayout.QUAY_Z:
 					posts.append(b)
 				for post in posts:
 					k.box(Transform3D(Basis(), post), 0, 0.2, 0, 0.12, 0.85, 0.12, Color("3b4448"))
@@ -353,12 +358,12 @@ func _canal(city: CityBuilder) -> void:
 
 
 ## The part of a stretch of bank from `a` to `b` that no bridge stands on: two points, or none.
-func _clear_of_bridges(a: Vector2, b: Vector2) -> PackedVector2Array:
+func _clear_of_bridges(a: Vector2, b: Vector2, apart := 0.15) -> PackedVector2Array:
 	var from := a
 	var to := b
 	for bridge in _layout.bridges:
-		var low := bridge.z - bridge.width * 0.5 - 0.24
-		var high := bridge.z + bridge.width * 0.5 + 0.24
+		var low := bridge.z - bridge.width * 0.5 - apart
+		var high := bridge.z + bridge.width * 0.5 + apart
 		if b.y <= low or a.y >= high:
 			continue
 		if a.y >= low and b.y <= high:
@@ -367,7 +372,7 @@ func _clear_of_bridges(a: Vector2, b: Vector2) -> PackedVector2Array:
 			to = a.lerp(b, (low - a.y) / (b.y - a.y))
 		else:
 			from = a.lerp(b, (high - a.y) / (b.y - a.y))
-	return PackedVector2Array([from, to]) if from.distance_to(to) > 0.25 else PackedVector2Array()
+	return PackedVector2Array([from, to]) if from.distance_to(to) > 0.05 else PackedVector2Array()
 
 
 func _quay(city: CityBuilder) -> void:

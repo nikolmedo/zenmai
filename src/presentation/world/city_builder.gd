@@ -361,7 +361,7 @@ func clear(at: Vector3, girth := 0.3, but := Vector3.INF) -> bool:
 		return false
 	var flat := Vector2(at.x, at.z)
 	# The floor that is felt runs on under the canal: between its rails there is only water, but for the bridges.
-	if at.y < 0.5 and at.z > CityLayout.CANAL_START and at.z < CityLayout.QUAY_Z and _layout.ground_y(flat) < 0.02 \
+	if at.y < 0.5 and at.z > CityLayout.CANAL_START and at.z < CityLayout.QUAY_Z and not _layout.on_bridge(flat) \
 			and absf(CityLayout.canal_distance(flat)) < CityLayout.CANAL_HALF + 0.3 + girth:
 		return false
 	var space := get_world_3d().direct_space_state
@@ -382,7 +382,7 @@ func clear(at: Vector3, girth := 0.3, but := Vector3.INF) -> bool:
 ## steps clear and is, besides, off the roads, off the ways people stroll and away from where somebody stands
 ## or sits. Needs the skyline.
 func open_ground(p: Vector2, reach: float, calm := false) -> bool:
-	if not CityLayout.TOWN.grow(-2.0).has_point(p) or p.y > CityLayout.QUAY_Z - 1.5 or _layout.ground_y(p) > 0.01:
+	if not CityLayout.TOWN.grow(-2.0).has_point(p) or p.y > CityLayout.QUAY_Z - 1.5 or _layout.on_bridge(p):
 		return false
 	if _layout.in_lot(p, reach):
 		return false
@@ -412,7 +412,7 @@ func open_ground(p: Vector2, reach: float, calm := false) -> bool:
 ## somebody stands or sits.
 func sweepable(at: Vector3, girth: float, home: Vector3) -> bool:
 	var p := Vector2(at.x, at.z)
-	if _layout.ground_y(p) > 0.01 or CityLayout.in_road(p, 0.62) or _layout.near_point(p, 2.2) or _layout.near_walk(p, 0.98):
+	if _layout.on_bridge(p) or CityLayout.in_road(p, 0.62) or _layout.near_point(p, 2.2) or _layout.near_walk(p, 0.98):
 		return false
 	for ring in CityLayout.RINGS:
 		if ring.distance_to(p) < 12.3:
@@ -437,6 +437,9 @@ func on_walk(at: Vector3) -> bool:
 ## How far over the floor the ground is drawn under `at`: nothing for whoever is off the floor, on a deck or a stair.
 ## Whoever is not `still` strides over the kerb stones.
 func lift(at: Vector3, still := true) -> float:
+	# A deck leaves the street from under the paving of the bank: the feet stay on whichever is on top.
+	if at.y > -0.03 and at.y < CityLayout.BANK_PAVING_Y + 0.03 and _layout.on_bridge(Vector2(at.x, at.z)):
+		return maxf(_layout.lift(Vector2(at.x, at.z), still) - maxf(at.y, 0.0), 0.0)
 	if absf(at.y) < 0.03:
 		return _layout.lift(Vector2(at.x, at.z), still)
 	if absf(at.y - CityLayout.PLATEAU_Y) < 0.03:

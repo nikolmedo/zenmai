@@ -607,7 +607,13 @@ func _canal_side() -> void:
 				if clear:
 					for step in 2:
 						var q := CityLayout.canal_offset(z + step * 1.7, s * 5.98)
-						_props.put("ivy", Vector3(q.x, 0.02, q.y), atan2(-n.x * s, -n.y * s), _rng.randf_range(1.0, 1.35))
+						var size := _rng.randf_range(1.0, 1.35)
+						# The turn of the bank can carry a patch under a bridge, where the abutment and the pier stand.
+						var open := true
+						for bridge in _layout.bridges:
+							open = open and absf(bridge.z - q.y) > bridge.width * 0.5 + 0.6
+						if open:
+							_props.put("ivy", Vector3(q.x, 0.02, q.y), atan2(-n.x * s, -n.y * s), size)
 		z += 3.4
 		i += 1
 
