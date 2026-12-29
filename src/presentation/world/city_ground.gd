@@ -305,12 +305,14 @@ func _canal(city: CityBuilder) -> void:
 						k.quad(q[3], q[2], q[1], q[0], c)
 					else:
 						k.quad(q[0], q[1], q[2], q[3], c)
-					if r == 2:
+					# The guide strip stops short of every bridge: its wing walls stand across it.
+					var strip := PackedVector2Array([CityLayout.canal_offset(za, s * 8.6), CityLayout.canal_offset(zb, s * 8.6)])
+					if r == 2 and _clear_of_bridges(strip[0], strip[1], 1.0) == strip:
 						var from := k.sizes.size() - 4
 						for corner in 4:
 							var along: float = [zb, zb, za, za][corner] if s > 0 else [za, za, zb, zb][corner]
 							k.sizes[from + corner] = Vector2(100.0 + [-0.52, 0.52, 0.52, -0.52][corner], 400.0 + along)
-			# Kerb and railing run right up to each parapet and to the quay, and close with a post there.
+			# Kerb and railing run into the pier of each bridge, and close with a post on the quay.
 			var span := _clear_of_bridges(CityLayout.canal_offset(z, s * 6.2), CityLayout.canal_offset(z1, s * 6.2))
 			if span.size() == 2:
 				var a := _v(span[0], 0.0)
@@ -318,8 +320,11 @@ func _canal(city: CityBuilder) -> void:
 				k.kind = CityMesh.STONE
 				k.strut(a + Vector3(0, 0.14, 0), b + Vector3(0, 0.14, 0), 0.5, 0.3, Color("b5b1a9") if i % 2 else Color("bcb8b0"))
 				k.kind = CityMesh.PAINT
-				var posts: Array[Vector3] = [a]
-				if z1 >= CityLayout.QUAY_Z or span[1] != CityLayout.canal_offset(z1, s * 6.2):
+				var posts: Array[Vector3] = []
+				var roomy := _clear_of_bridges(CityLayout.canal_offset(z, s * 6.2), CityLayout.canal_offset(z1, s * 6.2), 0.8)
+				if roomy.size() == 2 and roomy[0] == span[0]:
+					posts.append(a)
+				if z1 >= CityLayout.QUAY_Z:
 					posts.append(b)
 				for post in posts:
 					k.box(Transform3D(Basis(), post), 0, 0.2, 0, 0.12, 0.85, 0.12, Color("3b4448"))
@@ -353,12 +358,12 @@ func _canal(city: CityBuilder) -> void:
 
 
 ## The part of a stretch of bank from `a` to `b` that no bridge stands on: two points, or none.
-func _clear_of_bridges(a: Vector2, b: Vector2) -> PackedVector2Array:
+func _clear_of_bridges(a: Vector2, b: Vector2, apart := 0.15) -> PackedVector2Array:
 	var from := a
 	var to := b
 	for bridge in _layout.bridges:
-		var low := bridge.z - bridge.width * 0.5 - 0.24
-		var high := bridge.z + bridge.width * 0.5 + 0.24
+		var low := bridge.z - bridge.width * 0.5 - apart
+		var high := bridge.z + bridge.width * 0.5 + apart
 		if b.y <= low or a.y >= high:
 			continue
 		if a.y >= low and b.y <= high:
@@ -367,7 +372,7 @@ func _clear_of_bridges(a: Vector2, b: Vector2) -> PackedVector2Array:
 			to = a.lerp(b, (low - a.y) / (b.y - a.y))
 		else:
 			from = a.lerp(b, (high - a.y) / (b.y - a.y))
-	return PackedVector2Array([from, to]) if from.distance_to(to) > 0.25 else PackedVector2Array()
+	return PackedVector2Array([from, to]) if from.distance_to(to) > 0.05 else PackedVector2Array()
 
 
 func _quay(city: CityBuilder) -> void:
@@ -392,7 +397,15 @@ func _quay(city: CityBuilder) -> void:
 					k.quad2(_v(p, -2.4 + r * 0.8), _v(q, -2.4 + r * 0.8), _v(q, -1.6 + r * 0.8), _v(p, -1.6 + r * 0.8), c.lerp(Color("4c5a4a"), 0.7 if r < 2 else 0.0), c.lerp(Color("4c5a4a"), 0.7 if r == 0 else 0.0))
 				if is_equal_approx(a.y, CityLayout.QUAY_Z) and is_equal_approx(b.y, CityLayout.QUAY_Z) and absf(p.x) < 117.0:
 					_quay_fittings(k, (p.x + q.x) / 2, s)
-				k.strut(_v(p, 0.15), _v(q, 0.15), 0.7, 0.3, Color("dad9d8") if s % 2 else Color("f2b33d").lerp(Color.WHITE, 0.3))
+				var ka := p
+				var kb := q
+				if absf(a.x - b.x) < 0.01:
+					var dir := (b - a).normalized()
+					if s == 0:
+						ka += dir * 0.35
+					if s == steps - 1:
+						kb -= dir * 0.35
+				k.strut(_v(ka, 0.15), _v(kb, 0.15), 0.7, 0.3, Color("dad9d8") if s % 2 else Color("f2b33d").lerp(Color.WHITE, 0.3))
 				city.water.foam_quad([_v(p, -1.46), _v(p + out * 2.6, -1.46), _v(q + out * 2.6, -1.46), _v(q, -1.46)], [1, 0, 0, 1])
 	# Promontory lawn with a path to the lighthouse door.
 	var r := CityLayout.PROMONTORY
@@ -440,7 +453,7 @@ func _quay_fittings(k: CityMesh, x: float, step: int) -> void:
 	k.trim_box(t, 0, -0.62, -0.1, 2.0, 0.2, 0.2, Color("7a5a44"))
 	if step % 2 == 0:
 		k.trim_box(t, 0, -1.9, -0.26, 0.3, 1.84, 0.24, Color("86624a"))
-		k.trim_box(t, 0, -1.9, -0.27, 0.32, 0.72, 0.26, Color("48503f"))
+		k.trim_box(t, 0, -1.895, -0.27, 0.32, 0.715, 0.26, Color("48503f"))
 		for y: float in [-0.95, -0.25]:
 			f.trim_box(t, 0, y, -0.28, 0.36, 0.07, 0.26, iron)
 	match step % 12:
@@ -502,7 +515,7 @@ func _quay_stair(k: CityMesh, t: Transform3D) -> void:
 	# Parapet on the sea side: a wall stepped up under the coping, which dies into a block at either end.
 	for n in 9:
 		k.box(t, -1.6 + n * 0.42, -2.4, 1.75, 0.42, 2.32 - n * 0.19, 0.3, CityMesh.shade(stone, -0.03 if n % 2 else 0.03).lerp(Color("4c5a4a"), 0.55 if n > 5 else 0.0))
-	k.strut(t * Vector3(-1.9, -0.02, 1.75), t * Vector3(2.2, -1.75, 1.75), 0.3, 0.62, CityMesh.shade(stone, 0.12))
+	k.strut(t * Vector3(-1.9, -0.02, 1.75), t * Vector3(2.2, -1.75, 1.75), 0.34, 0.62, CityMesh.shade(stone, 0.12))
 	k.box(t, -2.05, -0.02, 1.75, 0.4, 0.4, 0.36, CityMesh.shade(stone, 0.16))
 	k.box(t, 2.3, -2.4, 1.75, 0.4, 1.08, 0.36, CityMesh.shade(stone, 0.1).lerp(Color("4c5a4a"), 0.4))
 	k.kind = CityMesh.PAINT

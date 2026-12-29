@@ -113,14 +113,17 @@ func build() -> void:
 	var sea := ShaderMaterial.new()
 	sea.shader = preload("res://src/presentation/world/water.gdshader")
 	sea.set_shader_parameter("grain", CityMaterials.grain())
+	sea.set_shader_parameter("sun_dir", CityMaterials.sun_dir())
 	_add_mesh("Water", water, sea, false)
 	props.flush(self, body)
 	var trains := RailTrains.new()
 	_mirror = WaterMirror.new(sea)
 	for node in get_children():
 		var id := String(node.name).get_slice("_", 0)
-		if id in ["Chunk", "Ground", "Viaduct", "Uptown", "Terrain", "Backdrop"] or id in ["tree", "tall", "blossom", "boat"]:
+		if id in ["Chunk", "Ground", "Viaduct", "Uptown", "Outskirts", "Terrain", "Backdrop"] or id in ["tree", "tall", "blossom", "boat"]:
 			_mirror.show_node(node)
+		elif id in ["Dials", "ArenaTeal", "ArenaCoral"]:
+			_mirror.show_node(node, true)
 	for node in trains.get_children():
 		_mirror.show_flat(node)
 	var solid: Array[CityMesh] = [teal, coral]
@@ -140,6 +143,7 @@ func build() -> void:
 	add_child(GondolaLine.new())
 	add_child(trains)
 	add_child(_mirror)
+	add_child(Atmosphere.for_city(CityMaterials.sun_dir()))
 	_add_occluders()
 	_chunks.clear()
 
@@ -357,7 +361,7 @@ func clear(at: Vector3, girth := 0.3, but := Vector3.INF) -> bool:
 		return false
 	var flat := Vector2(at.x, at.z)
 	# The floor that is felt runs on under the canal: between its rails there is only water, but for the bridges.
-	if at.y < 0.5 and at.z > CityLayout.CANAL_START and at.z < CityLayout.QUAY_Z and _layout.ground_y(flat) < 0.02 \
+	if at.y < 0.5 and at.z > CityLayout.CANAL_START and at.z < CityLayout.QUAY_Z and not _layout.on_bridge(flat) \
 			and absf(CityLayout.canal_distance(flat)) < CityLayout.CANAL_HALF + 0.3 + girth:
 		return false
 	var space := get_world_3d().direct_space_state
@@ -378,7 +382,7 @@ func clear(at: Vector3, girth := 0.3, but := Vector3.INF) -> bool:
 ## steps clear and is, besides, off the roads, off the ways people stroll and away from where somebody stands
 ## or sits. Needs the skyline.
 func open_ground(p: Vector2, reach: float, calm := false) -> bool:
-	if not CityLayout.TOWN.grow(-2.0).has_point(p) or p.y > CityLayout.QUAY_Z - 1.5 or _layout.ground_y(p) > 0.01:
+	if not CityLayout.TOWN.grow(-2.0).has_point(p) or p.y > CityLayout.QUAY_Z - 1.5 or _layout.on_bridge(p):
 		return false
 	if _layout.in_lot(p, reach):
 		return false
@@ -408,7 +412,7 @@ func open_ground(p: Vector2, reach: float, calm := false) -> bool:
 ## somebody stands or sits.
 func sweepable(at: Vector3, girth: float, home: Vector3) -> bool:
 	var p := Vector2(at.x, at.z)
-	if _layout.ground_y(p) > 0.01 or CityLayout.in_road(p, 0.62) or _layout.near_point(p, 2.2) or _layout.near_walk(p, 0.98):
+	if _layout.on_bridge(p) or CityLayout.in_road(p, 0.62) or _layout.near_point(p, 2.2) or _layout.near_walk(p, 0.98):
 		return false
 	for ring in CityLayout.RINGS:
 		if ring.distance_to(p) < 12.3:
@@ -433,6 +437,13 @@ func on_walk(at: Vector3) -> bool:
 ## How far over the floor the ground is drawn under `at`: nothing for whoever is off the floor, on a deck or a stair.
 ## Whoever is not `still` strides over the kerb stones.
 func lift(at: Vector3, still := true) -> float:
+	# A deck leaves the street from under the paving of the bank: the feet stay on whichever is on top. Walkers cross
+	# in straight steps between the points of their walk, a little under the crown and a little over the toes.
+	var flat := Vector2(at.x, at.z)
+	if _layout.on_bridge(flat):
+		var ground := maxf(_layout.ground_y(flat) + 0.02, _layout.lift(flat, still))
+		if at.y > ground - 0.2 and at.y < ground + 0.1:
+			return ground - at.y
 	if absf(at.y) < 0.03:
 		return _layout.lift(Vector2(at.x, at.z), still)
 	if absf(at.y - CityLayout.PLATEAU_Y) < 0.03:
@@ -512,22 +523,30 @@ func map_shapes() -> Array[Dictionary]:
 	return out
 
 
-## Replaces a flat background with the painted sky and adds light distance haze.
-static func apply_sky(env: Environment) -> void:
+## Replaces a flat background with the HDRI atmospheric sky, sky radiance IBL, and synced distance haze.
+static func apply_sky(env: Environment, sun_dir := Toon.DEFAULT_SUN_DIR) -> void:
+	var sdir := sun_dir.normalized()
+	CityMaterials.set_sun(sdir)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://src/presentation/world/sky/sky.gdshader")
 	mat.set_shader_parameter("clouds", preload("res://src/presentation/world/sky/clouds.png"))
+	mat.set_shader_parameter("sun_dir", sdir)
 	var sky := Sky.new()
 	sky.sky_material = mat
+	# The clouds move, so this is painted again in every frame: 128 costs 2 ms more and looks the same.
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.62
+	env.ambient_light_color = Color("4b6ca8")
+	env.ambient_light_energy = 0.28
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
-	env.fog_light_color = CityMaterials.HAZE
-	env.fog_light_energy = 1.0
-	env.fog_density = 0.00025
+	env.fog_light_color = Color("96cce4")
+	env.fog_light_energy = 0.88
+	env.fog_density = 0.00016
 	env.fog_sky_affect = 0.0
 
 

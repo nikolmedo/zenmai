@@ -60,10 +60,12 @@ func _init() -> void:
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-42, 146, 0)
 	key.light_color = Color("fff3dc")
-	key.light_energy = 1.05
+	key.light_energy = 1.16
 	key.shadow_enabled = true
 	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	key.directional_shadow_max_distance = 12.0
+	key.shadow_blur = 2.4
+	key.shadow_normal_bias = 1.4
 	_view.add_child(key)
 	# Cyan strips behind the model draw a cold edge on it.
 	var back := DirectionalLight3D.new()

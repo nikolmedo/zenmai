@@ -18,10 +18,12 @@ var guard := 0.0
 var boost := 0.0
 var focus := 0.0
 var mark := 0.0
+var wound := false ## has wound itself up in this duel: only the first time is helped by `first_wind`
 var vigor := 1.0 ## difficulty knob: scales armor and power
+var thief := 0.0 ## what BattleAI gives, over the blow itself, for each turn of winding it can take from a rival
 
 
-## loadout: {label, parts: {slot: {id, level, damage}}, kokoro: {id, level}, gadget?, vigor?}
+## loadout: {label, parts: {slot: {id, level, damage}}, kokoro: {id, level}, gadget?, vigor?, thief?}
 func _init(catalog: Catalog, loadout: Dictionary, team_index: int) -> void:
 	team = team_index
 	label = loadout.label
@@ -30,6 +32,7 @@ func _init(catalog: Catalog, loadout: Dictionary, team_index: int) -> void:
 	gadget = catalog.gadgets.get(loadout.get("gadget", ""), {})
 	winding = mini(winding + int(modifier("winding")), MAX_WINDING)
 	vigor = loadout.get("vigor", 1.0)
+	thief = loadout.get("thief", 0.0)
 	for slot in Catalog.SLOTS:
 		var item: Dictionary = loadout.parts[slot]
 		var data: Dictionary = catalog.parts[item.id]

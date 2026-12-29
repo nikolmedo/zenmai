@@ -405,10 +405,10 @@ func _climb(k: CityMesh, t: Transform3D, w: float, h: float, lot: CityLayout.Lot
 				# Each pipe enters the wall through a collar, all of them below the eave.
 				var tint: Color = [Color("b9774f"), Color("d0a245"), steel][n]
 				var high := h - 0.4 - n * 0.35
-				k.trim_box(side, x + (n - 1) * 0.12, 0.3, -0.12, 0.08, high - 0.3, 0.09, tint)
-				k.trim_box(side, x + (n - 1) * 0.12, high - 0.1, -0.09, 0.11, 0.12, 0.17, Color("5d5a60"))
+				k.trim_box(side, x + (n - 1) * 0.12, 0.3, -0.075, 0.08, high - 0.3, 0.06, tint)
+				k.trim_box(side, x + (n - 1) * 0.12, high - 0.1, -0.06, 0.11, 0.12, 0.11, Color("5d5a60"))
 			for n in int((h - 1.6) / 1.6):
-				k.trim_box(side, x, 0.9 + n * 1.6, -0.13, 0.42, 0.06, 0.14, Color("5d5a60"))
+				k.trim_box(side, x, 0.9 + n * 1.6, -0.08, 0.42, 0.06, 0.09, Color("5d5a60"))
 		2:
 			# Escape stair. Every landing runs from the window people climb out of to the bay the stair owns,
 			# between that window and the front corner; there the flights climb through a well in the grating.
@@ -461,7 +461,7 @@ func _billboard(k: CityMesh, t: Transform3D, w: float, y: float, dice: RandomNum
 	k.quad(at * Vector3(-wide / 2, 0.15, 0.17), at * Vector3(wide / 2, 0.15, 0.17), at * Vector3(wide / 2, high + 0.15, 0.17), at * Vector3(-wide / 2, high + 0.15, 0.17), Color("8f9496"))
 	k.kind = CityMesh.PAINT
 	for n in 3:
-		k.box(at, 0, 0.3 + n * high * 0.42, 0.22, wide, 0.09, 0.08, Color("5d6266"))
+		k.box(at, 0, 0.3 + n * high * 0.42, 0.27, wide, 0.09, 0.05, Color("5d6266"))
 	var pick := _last_board
 	while pick == _last_board:
 		pick = dice.randi() % BOARDS.size()
@@ -496,18 +496,28 @@ func body(k: CityMesh, t: Transform3D, w: float, d: float, h: float, wall: Color
 	occlude(k, t, w, d, h, gap)
 	for f in range(1, floors):
 		_ring(k, t, w, d, 0.02, GROUND_H + (f - 1) * FLOOR_H - 0.6, GROUND_H + (f - 1) * FLOOR_H - 0.12, 0.0, 0.42)
-	_around(k, t, w + 0.12, d, 0.06, 0.0, 0.55, gap, Color("a6a39f") if style != 0 else Color("807b74"), CityMesh.STONE)
+	var plinth := _ends(1, 0.0)
+	var p0 := -0.01 if plinth.x < 1.0 else 0.06
+	var p1 := -0.01 if plinth.y < 1.0 else 0.06
+	_around(k, t, w + p0 + p1, d, 0.06, 0.0, 0.55, gap, Color("a6a39f") if style != 0 else Color("807b74"), CityMesh.STONE, (p1 - p0) / 2)
 	for f in range(1, floors):
 		var y := GROUND_H + (f - 1) * FLOOR_H - 0.12
-		k.box(t, 0, y, d / 2, w + 0.16, 0.2, d + 0.16, trim if style != 3 else CityMesh.shade(wall, 0.35))
-	for x: float in [-w / 2, w / 2]:
+		var band := _ends(f, 0.0)
+		var b0 := -0.02 if band.x < 1.0 else 0.08
+		var b1 := -0.02 if band.y < 1.0 else 0.08
+		k.box(t, (b1 - b0) / 2, y, d / 2, w + b0 + b1, 0.2, d + 0.16, trim if style != 3 else CityMesh.shade(wall, 0.35))
+	var west := -w / 2 + (0.15 if plinth.x < 1.0 else 0.0)
+	var east := w / 2 - (0.15 if plinth.y < 1.0 else 0.0)
+	for x: float in [west, east]:
 		k.box(t, x, 0, 0.0, 0.24, h, 0.24, trim)
 		k.box(t, x, 0, d, 0.24, h, 0.24, trim)
 	if style == 0:
 		# Modern cladding: a steel wainscot, and a light line down the corner post, where nothing else is hung.
-		_around(k, t, w + 0.08, d, -0.05, 0.5, 1.3, gap, Color("8c8680"), CityMesh.CLAD)
-		k.box(t, -w / 2, 0.6, -0.13, 0.12, h - 1.0, 0.03, Color("8ff0ee"))
-		_neon(k, t, -w / 2, 0.7, -0.165, 0.05, h - 1.2)
+		var c0 := -0.015 if plinth.x < 1.0 else 0.04
+		var c1 := -0.015 if plinth.y < 1.0 else 0.04
+		_around(k, t, w + c0 + c1, d, -0.05, 0.55, 1.25, gap, Color("8c8680"), CityMesh.CLAD, (c1 - c0) / 2)
+		k.box(t, west, 0.6, -0.13, 0.12, h - 1.0, 0.03, Color("8ff0ee"))
+		_neon(k, t, west, 0.7, -0.165, 0.05, h - 1.2)
 
 
 ## The four walls of a house whose front is cut open below the head of a shop. The parts of the front keep the
@@ -532,14 +542,16 @@ func _cut_walls(k: CityMesh, t: Transform3D, w: float, d: float, h: float, gap: 
 
 ## Band of another surface round the foot of a house, `wide` across and `out` past its front and back, from `y`
 ## up by `h`. With `gap` it leaves the room of an open shop free.
-func _around(k: CityMesh, t: Transform3D, wide: float, d: float, out: float, y: float, h: float, gap: float, col: Color, skin: int) -> void:
+func _around(k: CityMesh, t: Transform3D, wide: float, d: float, out: float, y: float, h: float, gap: float, col: Color, skin: int, shift := 0.0) -> void:
 	if gap <= 0.0:
-		k.faced_box(t, 0, y, d / 2, wide, h, d + out * 2, col, skin)
+		k.faced_box(t, shift, y, d / 2, wide, h, d + out * 2, col, skin)
 		return
 	var deep := CityInteriors.DEPTH + 0.05
-	k.faced_box(t, 0, y, (deep + d + out) / 2, wide, h, d + out - deep, col, skin)
-	for s: float in [-1.0, 1.0]:
-		k.faced_box(t, s * (gap + wide / 2) / 2, y, (deep - out) / 2, wide / 2 - gap, h, deep + out, col, skin)
+	k.faced_box(t, shift, y, (deep + d + out) / 2, wide, h, d + out - deep, col, skin)
+	var left := shift - wide / 2
+	var right := shift + wide / 2
+	k.faced_box(t, (left - gap) / 2, y, (deep - out) / 2, -gap - left, h, deep + out, col, skin)
+	k.faced_box(t, (gap + right) / 2, y, (deep - out) / 2, right - gap, h, deep + out, col, skin)
 
 
 ## Painted corner shade: wall foot, under the eave and on the pavement around.
@@ -586,7 +598,7 @@ func _services(k: CityMesh, t: Transform3D, w: float, h: float, floors: int, sho
 	f.box(t, x, 2.0, -0.17, 0.05, h - 2.4, 0.05, dark)
 	f.box(t, x - s * 0.08, 2.4, -0.17, 0.04, h - 3.4, 0.04, steel)
 	for i in int(h / 1.1):
-		f.box(t, x - s * 0.04, 2.2 + i * 1.1, -0.16, 0.2, 0.04, 0.06, dark)
+		f.box(t, x - s * 0.04, 2.2 + i * 1.1, -0.168, 0.2, 0.04, 0.064, dark)
 	for i in range(1, floors):
 		f.box(t, x - s * 0.05, GROUND_H + (i - 1) * FLOOR_H + 0.12, -0.2, 0.26, 0.34, 0.14, steel)
 	# Sagging cables between the junction boxes.
@@ -775,7 +787,10 @@ func _ribbons(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, wall
 			shift = _run_flank * 0.8
 		var parts := 1 if style % 2 == 0 or n > 1 else 2
 		var span := wide / parts
+		var by: CityLayout.Lot = _neighbour(1.0 if n == 2 else -1.0, 1) if n >= 2 else null
 		for level in range(1, floors):
+			if by and level < by.floors:
+				continue
 			var y := GROUND_H + (level - 1) * FLOOR_H + 0.95
 			if n > 0:
 				_sides[[2, 1, 0][n - 1]].mark(f * Vector3(shift, y, 0), wide + 0.3, -0.3, 1.75)
@@ -889,16 +904,16 @@ func _balcony(k: CityMesh, t: Transform3D, w: float, trim: Color, accent: Color,
 		var bx := -w / 2 + 0.12 + (w - 0.24) * i / props
 		k.fine().strut(t * Vector3(bx, -0.55, -0.04), t * Vector3(bx, -0.02, -0.8), 0.06, 0.06, trim)
 	k.box(t, 0, 1.02, -1.05, w, 0.08, 0.1, trim)
-	k.box(t, 0, 0.22, -1.05, w, 0.05, 0.05, trim)
 	var solid := rng.randf() < 0.3
 	if solid:
 		k.box(t, 0, 0.2, -1.05, w, 0.75, 0.05, accent.lerp(Color.WHITE, 0.25))
 	else:
+		k.box(t, 0, 0.22, -1.05, w, 0.05, 0.05, trim)
 		var n := int(w / 0.34)
 		for i in n + 1:
 			k.fine().box(t, -w / 2 + w * i / n, 0.16, -1.05, 0.045, 0.88, 0.045, trim)
 	for x: float in [-w / 2, w / 2]:
-		k.box(t, x, 0.16, -0.55, 0.05, 0.94, 1.0, trim)
+		k.box(t, x, 0.16, -0.52, 0.05, 0.94, 0.96, trim)
 	for i in rng.randi_range(1, 3):
 		_pot(k, t.translated_local(Vector3(rng.randf_range(-w / 2 + 0.3, w / 2 - 0.3), 0.16, -0.8)), 0.8, rng)
 	if rng.randf() < 0.45:
@@ -1650,14 +1665,14 @@ func gable_roof(k: CityMesh, t: Transform3D, w: float, d: float, y: float, rise:
 		for i in 6:
 			var c := CityMesh.shade(col, 0.06 if i % 2 else -0.05)
 			var tilt := frame * Basis(Vector3.RIGHT, 0.045 * signf(frame.z.dot(dir)))
-			k.beam(t * Transform3D(tilt, ridge + Vector3(mid, 0, 0) + dir * (length * (i + 0.5) / 6.0) + n * 0.05), Vector3(wide, 0.13, length / 6.0 + 0.1), c)
+			k.beam(t * Transform3D(tilt, ridge + Vector3(mid, 0, 0) + dir * (length * (i + 0.5) / 6.0) + n * 0.05), Vector3(wide - (0.008 if i % 2 else 0.0), 0.13, length / 6.0 + 0.1), c)
 		var ribs := int((w + over) / 0.75)
 		for i in ribs + 1:
-			var x := lerpf(-w / 2 - minf(over * 0.5, ends.x - 0.07), w / 2 + minf(over * 0.5, ends.y - 0.07), float(i) / ribs)
+			var x := lerpf(-w / 2 - minf(over * 0.45, ends.x - 0.09), w / 2 + minf(over * 0.45, ends.y - 0.09), float(i) / ribs)
 			k.beam(t * Transform3D(frame, ridge + Vector3(x, 0, 0) + dir * length * 0.5 + n * 0.14), Vector3(0.13, 0.1, length + 0.06), CityMesh.shade(col, 0.16))
 		var eave := ridge + dir * length
 		k.box(t, mid, eave.y - 0.16, eave.z - s * 0.06, wide, 0.16, 0.12, trim)
-	k.box(t, mid, y + rise + 0.08, half, wide, 0.26, 0.36, CityMesh.shade(col, -0.18))
+	k.box(t, mid, y + rise + 0.08, half, wide - 0.02, 0.26, 0.36, CityMesh.shade(col, -0.18))
 	for s: float in [-1.0, 1.0]:
 		var end := ends.y if s > 0 else ends.x
 		k.box(t, s * (w / 2 + minf(over * 0.65, end - 0.08)), y + rise + 0.02, half, 0.16, 0.5, 0.5, CityMesh.shade(col, -0.3))
@@ -1701,15 +1716,15 @@ func hip_roof(k: CityMesh, t: Transform3D, w: float, d: float, y: float, rise: f
 ## `ends` is the room the parapet has past the -X and the +X flank: where a house as tall stands against
 ## it, wall and coping keep to their own half of the gap between the two.
 func _flat_roof(k: CityMesh, t: Transform3D, w: float, d: float, y: float, wall: Color, trim: Color, accent: Color, rng: RandomNumberGenerator, ends := Vector2(INF, INF)) -> void:
-	k.box(t, 0, y - 0.05, d / 2, w, 0.1, d, Color("bdbab6"))
+	k.box(t, 0, y - 0.05, d / 2, w - 0.04, 0.1, d - 0.04, Color("bdbab6"))
 	for s: float in [-1.0, 1.0]:
 		var past := Vector2(minf(ends.x, 0.15), minf(ends.y, 0.15))
 		var cope := Vector2(minf(ends.x, 0.21), minf(ends.y, 0.21))
 		var out := minf(ends.x if s < 0.0 else ends.y, 0.18)
-		k.box(t, (past.y - past.x) / 2, y - 0.1, d / 2 + s * d / 2, w + past.x + past.y, 0.75, 0.24, CityMesh.shade(wall, 0.04))
-		k.box(t, s * w / 2, y - 0.1, d / 2, 0.24, 0.75, d + 0.3, CityMesh.shade(wall, 0.04))
-		k.box(t, (cope.y - cope.x) / 2, y + 0.62, d / 2 + s * d / 2, w + cope.x + cope.y, 0.12, 0.36, trim)
-		k.box(t, s * (w / 2 + (out - 0.18) / 2), y + 0.62, d / 2, 0.18 + out, 0.12, d + 0.42, trim)
+		k.box(t, (past.y - past.x) / 2, y, d / 2 + s * d / 2, w + past.x + past.y, 0.65, 0.24, CityMesh.shade(wall, 0.04))
+		k.box(t, s * w / 2, y, d / 2, 0.24, 0.65, d - 0.24, CityMesh.shade(wall, 0.04))
+		k.box(t, (cope.y - cope.x) / 2, y + 0.65, d / 2 + s * d / 2, w + cope.x + cope.y, 0.12, 0.36, trim)
+		k.box(t, s * (w / 2 + (out - 0.18) / 2), y + 0.65, d / 2, 0.18 + out, 0.12, d - 0.36, trim)
 	var side := 1.0 if rng.randf() < 0.5 else -1.0
 	var hut := Vector3(side * w * 0.24, 0, d * 0.7)
 	k.walls(t, hut.x, y, hut.z, 2.4, 2.3, 2.4, CityMesh.shade(wall, -0.2), wall)
@@ -1770,7 +1785,7 @@ func _roof_plant(k: CityMesh, t: Transform3D, w: float, d: float, y: float, side
 		k.box(t, end, y + 0.05, z, 0.72, 0.08, 0.72, ink)
 		k.box(t, (out + end) / 2, y, z, 0.12, 0.42, 0.62, ink)
 		for n in 2:
-			k.box(t, x + (n - 0.5) * 1.3, y, z, 0.14, 0.18, 1.2, ink)
+			k.box(t, x + (n - 0.5) * 1.3, y, z, 0.14, 0.17, 1.16, ink)
 			k.cylinder(t.translated_local(Vector3(x + (n - 0.5) * 0.9, y + 1.07, z)), 0.36, 0.36, 0.13, 10, ink)
 	if pick == 1 or pick == 2:
 		# Dish and whip aerials on the stair head.
@@ -1927,9 +1942,9 @@ func _shed_door(k: CityMesh, t: Transform3D, door: Color, trim: Color, side: flo
 		for n in 5:
 			k.trim_box(leaf, -0.88 + n * 0.44, 0.13, -0.2, 0.44, 3.8, 0.1, CityMesh.shade(door, 0.05 if n % 2 else -0.04))
 		for y: float in [0.13, 2.28, 3.7]:
-			k.trim_box(leaf, 0, y, -0.28, 2.2, 0.22, 0.07, frame)
+			k.trim_box(leaf, 0, y, -0.28, 2.18, 0.22, 0.07, frame)
 		for x: float in [-1.0, 1.0]:
-			k.trim_box(leaf, x, 0.13, -0.275, 0.2, 3.8, 0.07, frame)
+			k.trim_box(leaf, x * 1.005, 0.13, -0.275, 0.21, 3.8, 0.07, frame)
 		if s == side:
 			k.trim_box(leaf, 0, 0.35, -0.28, 1.12, 1.95, 0.06, frame)
 			k.trim_box(leaf, 0, 0.4, -0.31, 0.92, 1.82, 0.06, CityMesh.shade(door, 0.22))
@@ -2170,6 +2185,6 @@ func _window(k: CityMesh, w: float, h: float, cols: int, rows: int, frame: Color
 	_face_dim(k, t, 0, w * 0.96, -0.85, -0.14, -0.02, 0.0, 0.5)
 	k.fine().trim_box(t, 0, h - 0.07, -0.05, w, 0.07, 0.05, Color("4f4252"))
 	for i in range(1, cols):
-		k.fine().trim_box(t, -w / 2 + w * i / cols, 0, -0.07, 0.06, h, 0.06, frame)
+		k.fine().trim_box(t, -w / 2 + w * i / cols, 0, -0.066, 0.06, h - 0.07, 0.052, frame)
 	for i in range(1, rows):
 		k.fine().trim_box(t, 0, h * 0.62, -0.07, w, 0.06, 0.06, frame)

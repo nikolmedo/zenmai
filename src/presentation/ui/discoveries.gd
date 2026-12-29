@@ -1,6 +1,7 @@
 class_name Discoveries
 ## The pages of the notebook for what the town holds besides its stories: this tide's errands, the fish log, the
-## album, the riddles and the tide bell. What has not been found yet is a row of question marks, never its name.
+## album, the riddles, the tide bell and the 11:11 Register. What has not been found yet is a row of question marks,
+## never its name.
 
 const WATERS := {"sea": "Sea", "canal": "Canal"}
 const KINDS := {"sight": "A sight", "life": "Something alive", "moment": "A moment"}
@@ -24,6 +25,9 @@ static func entries(game: GameSession) -> Array:
 	var seen_bell: bool = "bell" in state.notes or state.bell
 	list.append(_entry("bell", "bell", UiTheme.AMBER if state.bell else UiTheme.CYAN, "The tide bell" if seen_bell else "???",
 		UiTheme.t("It rang") if state.bell else UiTheme.t("Four hollows in its frame") if seen_bell else UiTheme.t("Something waits under the clock tower")))
+	var chronicle := game.chronicle
+	list.append(_entry("register", "book", UiTheme.CYAN, "The 11:11 Register" if chronicle.met() else "???",
+		UiTheme.t("%d of %d") % [state.clocks.size(), Chronicle.ENTRIES.size()] if chronicle.met() else UiTheme.t("Somebody winds the street clocks at night")))
 	return list
 
 
@@ -46,6 +50,8 @@ static func show(column: BoxContainer, game: GameSession, key: String) -> void:
 			_riddles(column, game)
 		"bell":
 			_bell(column, game)
+		"register":
+			_register(column, game)
 
 
 static func _title(column: BoxContainer, text: String, lead: String) -> void:
@@ -178,6 +184,38 @@ static func _bell(column: BoxContainer, game: GameSession) -> void:
 		_row(column, "check" if full else "flag", UiTheme.GOOD if full else UiTheme.CYAN, "%s  ·  %d/%d" % [UiTheme.t(SEAL_NAMES[id]), mini(pair[0], pair[1]), pair[1]], 21)
 	if game.life.sealed() and not state.bell:
 		column.add_child(UiTheme.paragraph("The four hollows are filled. Go back to the bell.", 21, UiTheme.AMBER))
+
+
+## Luna's own page, the street clocks as the Register has them, and Knot.
+static func _register(column: BoxContainer, game: GameSession) -> void:
+	var chronicle := game.chronicle
+	if not chronicle.met():
+		_title(column, "???", "The clocks on the street corners show 11:11 every morning. Some nights, people in the west swear they hear them tick.")
+		return
+	_title(column, "The 11:11 Register", "What every street was doing when time stopped, and what changed around its clock once it ran again.")
+	column.add_child(UiTheme.label("Luna, by the canal steps", 21, UiTheme.AMBER, "bold"))
+	column.add_child(UiTheme.paragraph("Winds the street clocks at night and remembers sounds for those who lost theirs. Where the Register asks who keeps it, there is a drawing of a moon.", 18, UiTheme.SOFT))
+	for clock in Chronicle.ENTRIES.size():
+		column.add_child(UiTheme.rule())
+		var entry := chronicle.entry(clock)
+		var wound := clock in game.state.clocks
+		_row(column, "check" if wound else "lock", UiTheme.GOOD if wound else UiTheme.SOFT, entry.name, 21, UiTheme.TEXT if wound else UiTheme.SOFT)
+		column.add_child(UiTheme.paragraph(UiTheme.t("At 11:11: %s") % UiTheme.t(entry.desc), 17, UiTheme.SOFT))
+		if wound:
+			column.add_child(UiTheme.paragraph(UiTheme.t("Since: %s") % UiTheme.t(entry.page), 18, UiTheme.TEXT))
+	if chronicle.knows_knot():
+		column.add_child(UiTheme.rule())
+		column.add_child(UiTheme.label("Knot, on the quay", 21, UiTheme.AMBER, "bold"))
+		column.add_child(UiTheme.paragraph({
+			"hand": "Wound by hand after the first boat, eleven turns. Nobu is late sometimes. Knot waits.",
+			"heart": "Runs on a Perpetua heart. Has not missed a boat. The column for the hum is still open.",
+		}.get(chronicle.choice(), "Came back from the harbor without a voice. Nobody has written down yet what it was busy doing."), 18, UiTheme.TEXT))
+	var told := Chronicle.HINTS.filter(func(row: Dictionary) -> bool: return chronicle.heard(row.id) and chronicle.pending(row.id))
+	if not told.is_empty():
+		column.add_child(UiTheme.rule())
+		column.add_child(UiTheme.label("Luna noticed", 21, UiTheme.AMBER, "bold"))
+		for row: Dictionary in told:
+			column.add_child(UiTheme.paragraph(row.say, 18, UiTheme.TEXT))
 
 
 static func _next_prize(column: BoxContainer, prizes: Dictionary, have: int, text: String) -> void:

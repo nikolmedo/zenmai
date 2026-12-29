@@ -61,6 +61,16 @@ static func paint(ci: CanvasItem, id: String, c: Color, w: float) -> void:
 			ci.draw_line(Vector2(0.5, 0.36), Vector2(0.5, 0.95), c, w * 1.6)
 			for y: float in [0.74, 0.88]:
 				ci.draw_line(Vector2(0.5, y), Vector2(0.72, y), c, w * 1.4)
+		"crescent_key": # a thin moon for a bow, and the shaft of a key under it
+			var moon := PackedVector2Array()
+			for i in 15:
+				moon.append(Vector2(0.44, 0.33) + Vector2.from_angle(lerpf(0.95, TAU - 0.95, i / 14.0)) * 0.27)
+			for i in range(1, 14):
+				moon.append(Vector2(0.545, 0.33) + Vector2.from_angle(lerpf(TAU - 1.25, 1.25, i / 14.0)) * 0.232)
+			UiIcon._loop(ci, moon, c, w)
+			ci.draw_line(Vector2(0.4, 0.6), Vector2(0.4, 0.96), c, w * 1.6)
+			for y: float in [0.78, 0.92]:
+				ci.draw_line(Vector2(0.4, y), Vector2(0.62, y), c, w * 1.4)
 		"sea_glass_eye":
 			ci.draw_polyline(UiIcon._curve([Vector2(0.06, 0.5), Vector2(0.5, 0.2), Vector2(0.94, 0.5), Vector2(0.5, 0.8)]) + PackedVector2Array([Vector2(0.06, 0.5)]), c, w * 1.2, true)
 			ci.draw_arc(Vector2(0.5, 0.5), 0.17, 0, TAU, 20, c, w * 1.2, true)

@@ -283,20 +283,20 @@ func _station(at: Vector3) -> void:
 func _bridges() -> void:
 	for b in _layout.bridges:
 		var c := CityLayout.canal_x(b.z)
-		var n := 8
-		for i in n:
-			var s0 := lerpf(-1, 1, float(i) / n)
-			var s1 := lerpf(-1, 1, float(i + 1) / n)
-			var a := Vector3(c + s0 * b.half_length, b.rise * (1 - s0 * s0), b.z)
-			var e := Vector3(c + s1 * b.half_length, b.rise * (1 - s1 * s1), b.z)
+		for i in CityLayout.Bridge.SPANS:
+			var a := Vector3(b.deck(i).x, b.deck(i).y, b.z)
+			var e := Vector3(b.deck(i + 1).x, b.deck(i + 1).y, b.z)
 			var x := (e - a).normalized()
 			var up := Vector3(-x.y, x.x, 0)
 			_city.solid_box((a + e) / 2 - up * 0.25, Vector3(a.distance_to(e) + 0.05, 0.5, b.width), Basis(x, up, Vector3.BACK))
 		for s: float in [-1.0, 1.0]:
 			_city.solid_box(Vector3(c, 2.5, b.z + s * (b.width / 2 + 0.05)), Vector3(b.half_length * 2, 5, 0.25))
-			# The end posts are stouter than the parapet they close.
 			for end: float in [-1.0, 1.0]:
+				# The end posts are stouter than the parapet they close.
 				_city.solid_box(Vector3(c + end * b.half_length, 0.7, b.z + s * b.width / 2), Vector3(0.46, 1.4, 0.46))
+				var pier := b.pier(s, end)
+				var tall := b.floor_y(pier.x) + 1.3
+				_city.solid_box(Vector3(pier.x, tall / 2, pier.y), Vector3(CityLayout.Bridge.PIER.x, tall, CityLayout.Bridge.PIER.y))
 
 
 func _shrine() -> void:
@@ -351,24 +351,19 @@ func _limits() -> void:
 		_wall(o.end, Vector2(o.end.x, o.position.y))
 		from = o.end.x
 	_wall(Vector2(from, 91.7), Vector2(119, 91.7))
+	# Each bank is walled from one parapet to the next: the wall ends inside the parapet, not on the deck.
 	for s: float in [-1.0, 1.0]:
-		var z := CityLayout.CANAL_START
-		var start := z
-		while z < CityLayout.QUAY_Z:
-			var gap := _on_bridge(CityLayout.canal_offset(z + 0.5, s * 6.3))
-			if gap or z - start >= 4.0 or z + 1.0 >= CityLayout.QUAY_Z:
-				var end := z if gap else z + 1.0
-				if end > start:
-					_wall(CityLayout.canal_offset(start, s * 6.3), CityLayout.canal_offset(end, s * 6.3))
-				start = z + 1.0
-			z += 1.0
-
-
-func _on_bridge(p: Vector2) -> bool:
-	for b in _layout.bridges:
-		if absf(p.y - b.z) < b.width * 0.5 - 0.2:
-			return true
-	return false
+		var open := CityLayout.CANAL_START
+		var stops: Array[Vector2] = []
+		for bridge in _layout.bridges:
+			var edge := bridge.width * 0.5 + 0.125
+			stops.append(Vector2(CityLayout.bank_t(bridge.z - edge, s * 6.3), CityLayout.bank_t(bridge.z + edge, s * 6.3)))
+		stops.append(Vector2(CityLayout.QUAY_Z, CityLayout.QUAY_Z))
+		for stop in stops:
+			var pieces := ceili((stop.x - open) / 4.0)
+			for i in pieces:
+				_wall(CityLayout.canal_offset(lerpf(open, stop.x, float(i) / pieces), s * 6.3), CityLayout.canal_offset(lerpf(open, stop.x, float(i + 1) / pieces), s * 6.3))
+			open = stop.y
 
 
 func _wall(a: Vector2, b: Vector2, height := WALL_H) -> void:

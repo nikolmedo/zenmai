@@ -382,7 +382,7 @@ func _bench() -> CityMesh:
 		k.box(t, s * 0.75, 0, 0.24, 0.07, 0.91, 0.07, INK)
 		k.box(t, s * 0.75, 0.31, 0.03, 0.07, 0.06, 0.46, INK)
 		k.box(t, s * 0.82, 0.59, 0.0, 0.07, 0.05, 0.44, INK)
-		k.box(t, s * 0.82, 0.37, -0.19, 0.05, 0.24, 0.05, INK)
+		k.box(t, s * 0.82, 0.42, -0.19, 0.05, 0.19, 0.05, INK)
 		k.box(t, s * 0.75, 0, 0.04, 0.15, 0.035, 0.6, INK)
 	# Maker's plate on the back rest.
 	k.box(t, 0, 0.85, 0.3, 0.22, 0.06, 0.02, Color("d9a854"))
@@ -471,7 +471,7 @@ func _vending() -> CityMesh:
 			k.quad(at * Vector3(0.04, -0.055, -0.092), at * Vector3(-0.04, -0.055, -0.092), at * Vector3(-0.04, -0.01, -0.092), at * Vector3(0.04, -0.01, -0.092), Color("fff6e2") if i % 3 else Color("ffc94a"))
 	for s: float in [-1.0, 1.0]:
 		k.trim_box(t, -0.085 + s * 0.375, 0.77, -0.385, 0.045, 0.79, 0.03, teal)
-	k.trim_box(t, -0.085, 0.75, -0.39, 0.795, 0.05, 0.04, teal)
+	k.trim_box(t, -0.085, 0.745, -0.39, 0.795, 0.05, 0.04, teal)
 	# Coin column: display, choice buttons, coin slot with its lever, and the cup for the change.
 	k.kind = CityMesh.METAL
 	k.trim_box(t, 0.405, 0.8, -0.385, 0.17, 0.72, 0.025, steel)
@@ -614,7 +614,7 @@ func _crate() -> CityMesh:
 			var col := boards[(side * 2 + i * 3) % 4]
 			k.quad(f * Vector3(0.46, y, -0.48), f * Vector3(-0.46, y, -0.48), f * Vector3(-0.46, y + 0.22, -0.48), f * Vector3(0.46, y + 0.22, -0.48), col)
 			k.quad(f * Vector3(0.46, y + 0.22, -0.48), f * Vector3(-0.46, y + 0.22, -0.48), f * Vector3(-0.46, y + 0.22, -0.44), f * Vector3(0.46, y + 0.22, -0.44), CityMesh.shade(col, 0.15))
-		k.box(f, 0.45, 0.09, -0.45, 0.14, 0.8, 0.14, post)
+		k.box(f, 0.45, 0.09, -0.45, 0.14, 0.79, 0.14, post)
 		if side % 2:
 			k.quad(f * Vector3(0.13, 0.72, -0.485), f * Vector3(-0.13, 0.72, -0.485), f * Vector3(-0.13, 0.81, -0.485), f * Vector3(0.13, 0.81, -0.485), INK)
 		else:
@@ -665,7 +665,7 @@ func _barrel() -> CityMesh:
 	k.trim_box(t, 0, 0.53, -0.386, 0.2, 0.05, 0.008, Color("2f8f98"))
 	k.kind = CityMesh.PLAIN
 	for n in 2:
-		_plate(k, t, -0.02 * n, 0.47 + n * 0.028, -0.381, 0.16 - 0.04 * n, 0.012, Color("4a4d52"))
+		_plate(k, t, -0.02 * n, 0.47 + n * 0.028, -0.383, 0.16 - 0.04 * n, 0.012, Color("4a4d52"))
 	k.kind = CityMesh.PAINT
 	return k
 
@@ -1122,7 +1122,7 @@ func _laundry() -> CityMesh:
 	k.box(t, -0.08, 1.16, 0, 0.4, 0.64, 0.05, Color("e58a72"))
 	for s: float in [-1.0, 1.0]:
 		k.strut(Vector3(-0.08 + s * 0.17, 1.74, 0), Vector3(-0.08 + s * 0.31, 1.45, 0.01), 0.05, 0.15, Color("d97b64"))
-	k.box(t, -0.08, 1.74, -0.005, 0.14, 0.06, 0.055, Color("fff6e2"))
+	k.box(t, -0.08, 1.745, -0.005, 0.14, 0.06, 0.055, Color("fff6e2"))
 	_cloth(k, 0.52, 1.84, 0.42, 0.82, Color("8fc3cb"), Color("f4efe4"), 2.0)
 	for x: float in [0.9, 1.06]:
 		k.box(t, x, 1.52, 0, 0.09, 0.32, 0.03, Color("f0cf78"))
@@ -1164,7 +1164,7 @@ func _bed() -> CityMesh:
 		var tone: Color = [Color("8a6445"), Color("a87d58")][row]
 		for s: float in [-1.0, 1.0]:
 			k.box(t, s * 0.015 * row, 0.01 + row * 0.195, s * 0.52, 1.98, 0.185, 0.06, CityMesh.shade(tone, 0.08 * s))
-			k.box(t, s * 0.965, 0.01 + row * 0.195, 0, 0.06, 0.185, 1.0, CityMesh.shade(tone, -0.06 * s))
+			k.box(t, s * 0.965, 0.01 + row * 0.195, 0, 0.06, 0.185, 0.98, CityMesh.shade(tone, -0.06 * s))
 	for s: float in [-1.0, 1.0]:
 		for x: float in [-0.93, 0.0, 0.93]:
 			k.box(t, x, 0, s * 0.465, 0.09, 0.46 + 0.03 * s * x, 0.08, Color("6f4f38"))
@@ -1227,7 +1227,7 @@ func _tiers() -> CityMesh:
 		# The riser stands back under its tread, which leaves a dark line for the feet.
 		k.kind = CityMesh.STONE
 		_plate(k, t, 0, 0, z - 0.215, 3.0, top - 0.09, CityMesh.shade(stone, -0.12))
-		k.box(t, 0, top - 0.09, z, 3.02, 0.07, 0.55, CityMesh.shade(stone, 0.12))
+		k.box(t, 0, top - 0.09, z, 3.0, 0.07, 0.55, CityMesh.shade(stone, 0.12))
 		k.kind = CityMesh.WOOD
 		for n in 3:
 			var slat: Color = [Color("a57f5c"), Color("b58d67"), Color("9a7452")][(n + i) % 3]
@@ -1238,7 +1238,7 @@ func _tiers() -> CityMesh:
 				k.trim_box(t, 0, top, z - 0.175 + n * 0.165, 3.0, 0.05, 0.145, slat)
 		k.kind = CityMesh.PAINT
 		for x: float in [-1.2, 0.0, 1.2]:
-			k.trim_box(t, x, top - 0.03, z - 0.26, 0.06, 0.06, 0.03, Color("8f98a2"))
+			k.trim_box(t, x, top - 0.03, z - 0.265, 0.06, 0.06, 0.03, Color("8f98a2"))
 		k.kind = CityMesh.NEON
 		for x: float in [-0.6, 0.6]:
 			_plate(k, t, x, top - 0.17, z - 0.225, 0.16, 0.045, Color("ffe2a0"))
@@ -1250,7 +1250,7 @@ func _tiers() -> CityMesh:
 			var z := -0.55 + i * 0.55
 			k.kind = CityMesh.STONE
 			k.box(t, s * 1.55, 0, z, 0.1, 0.3 * (i + 1) + 0.03, 0.55, stone)
-			k.box(t, s * 1.54, 0.3 * (i + 1) + 0.03, z, 0.12, 0.05, 0.57, CityMesh.shade(stone, 0.18))
+			k.box(t, s * 1.55, 0.3 * (i + 1) + 0.03, z, 0.12, 0.05, 0.57, CityMesh.shade(stone, 0.18))
 			k.kind = CityMesh.PAINT
 			_plate(k, t, s * 1.55, 0.3 * (i + 1) - 0.1, z - 0.285, 0.07, 0.07, Color("d9a854"))
 	return k
@@ -1267,7 +1267,7 @@ func _kiosk() -> CityMesh:
 	k.box(t, 0, 0, 0, 2.14, 0.12, 1.34, INK)
 	k.kind = CityMesh.METAL
 	_cut_box(k, t, 0.1, 0.88, Vector2(2.3, 1.5), Vector2(2.3, 1.5), 0.08, slate, false)
-	k.box(t, 0, 1.0, 0.6, 2.3, 1.46, 0.3, Color("4c5a60"))
+	k.box(t, 0, 1.0, 0.61, 2.3, 1.46, 0.3, Color("4c5a60"))
 	# Counter front: three panels between ribs, the house key on the middle one, a rail for tired feet.
 	for i in 3:
 		k.trim_box(t, -0.7 + i * 0.7, 0.24, -0.765, 0.58, 0.62, 0.03, teal if i == 1 else Color("6e8085"))
@@ -1478,7 +1478,7 @@ func _stone_lamp() -> CityMesh:
 	k.box(t, 0, 0, 0, 0.7, 0.2, 0.7, stone)
 	k.cylinder(t.translated(Vector3(0, 0.2, 0)), 0.17, 0.14, 0.8, 8, stone)
 	k.box(t, 0, 1.0, 0, 0.6, 0.12, 0.6, stone)
-	k.box(t, 0, 1.12, 0, 0.42, 0.4, 0.42, Color("ffe6a0"))
+	k.box(t, 0, 1.125, 0, 0.42, 0.39, 0.42, Color("ffe6a0"))
 	for x: float in [-0.2, 0.2]:
 		for z: float in [-0.2, 0.2]:
 			k.box(t, x, 1.12, z, 0.1, 0.4, 0.1, stone)
@@ -1494,7 +1494,7 @@ func _board() -> CityMesh:
 		# Both leaves lean in and meet at the hinge.
 		var t := Transform3D(Basis(Vector3.RIGHT, s * -0.17), Vector3(0, 0, s * 0.2))
 		for x: float in [-0.29, 0.29]:
-			k.box(t, x, 0, 0, 0.06, 0.98, 0.06, Color("b8764c"))
+			k.box(t, x, 0, 0, 0.06, 0.9, 0.06, Color("b8764c"))
 		k.box(t, 0, 0.9, 0, 0.66, 0.08, 0.07, Color("c98a58"))
 		k.box(t, 0, 0.12, 0, 0.6, 0.06, 0.055, Color("b8764c"))
 		k.box(t, 0, 0.17, 0, 0.54, 0.74, 0.035, Color("2f4a4a"))

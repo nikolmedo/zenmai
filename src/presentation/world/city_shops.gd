@@ -239,9 +239,9 @@ func _room(k: CityMesh, t: Transform3D, o: Vector4, depth: float, low: Color, hi
 	var top := CityMesh.shade(high, -0.16)
 	k.kind = CityMesh.NEON
 	_face(k, t, o.x, o.y, o.z, o.w, depth, low, high)
-	k.quad2(t * Vector3(o.x, o.z, depth), t * Vector3(o.x, o.z, 0), t * Vector3(o.x, o.w, 0), t * Vector3(o.x, o.w, depth), foot, top)
-	k.quad2(t * Vector3(o.y, o.z, 0), t * Vector3(o.y, o.z, depth), t * Vector3(o.y, o.w, depth), t * Vector3(o.y, o.w, 0), foot, top)
-	k.quad(t * Vector3(o.x, o.w, depth), t * Vector3(o.x, o.w, 0), t * Vector3(o.y, o.w, 0), t * Vector3(o.y, o.w, depth), CityMesh.shade(low, -0.1))
+	k.quad2(t * Vector3(o.x, o.z, depth), t * Vector3(o.x, o.z, 0.08), t * Vector3(o.x, o.w, 0.08), t * Vector3(o.x, o.w, depth), foot, top)
+	k.quad2(t * Vector3(o.y, o.z, 0.08), t * Vector3(o.y, o.z, depth), t * Vector3(o.y, o.w, depth), t * Vector3(o.y, o.w, 0.08), foot, top)
+	k.quad(t * Vector3(o.x, o.w, depth), t * Vector3(o.x, o.w, 0.08), t * Vector3(o.y, o.w, 0.08), t * Vector3(o.y, o.w, depth), CityMesh.shade(low, -0.1))
 	k.kind = skin
 	k.quad(t * Vector3(o.x, o.z, 0), t * Vector3(o.x, o.z, depth), t * Vector3(o.y, o.z, depth), t * Vector3(o.y, o.z, 0), floor_col)
 	k.kind = CityMesh.PAINT
@@ -456,9 +456,9 @@ func _hung(k: CityMesh, t: Transform3D, family: int, slot: String, s: float, cor
 	k.add(piece, t * Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(-size.get_center().x * s if cord > 0.0 else 0.0, -size.end.y * s - cord + (0.025 if cord > 0.0 else 0.0), 0)))
 
 
-## Gear plate whose front lies on the origin of `t`; the kit's wheel is mirrored so its faces look outwards.
+## Gear plate whose front lies on the origin of `t`, facing -Z.
 func _cog(k: CityMesh, t: Transform3D, r: float, teeth: int, depth: float, col: Color, hub: Color, to := TAU) -> void:
-	k.gear(t * Transform3D(Basis.from_scale(Vector3(1, 1, -1)), Vector3(0, 0, depth)), r, teeth, depth, col, hub, 0.0, to)
+	k.gear(t, r, teeth, depth, col, hub, 0.0, to)
 
 
 ## Tool silhouettes on a board: spanner, hammer, driver, saw, tongs.
@@ -1126,7 +1126,7 @@ func _ramen(k: CityMesh, lot: CityLayout.Lot) -> void:
 		k.quad2(t * p[(i + 1) % 4], t * p[i], t * (p[i] + Vector3(0, h, 0)), t * (p[(i + 1) % 4] + Vector3(0, h, 0)), CityMesh.shade(red, -0.25), red)
 	_face(k, t, -w / 2, w / 2, 3.45, h, 1.2, red, red)
 	k.kind = CityMesh.PAINT
-	k.box(t, 0, 0, d / 2, w + 0.1, 0.25, d, Color("86827d"))
+	k.box(t, 0, 0, d / 2, w + 0.1, 0.25, d + 0.1, Color("86827d"))
 	for x: float in [-w / 2 + 0.15, -1.7, 1.7, w / 2 - 0.15]:
 		k.box(t, x, 0, 0.1, 0.26, h, 0.26, WOOD)
 	_kitchen(k, t, w, red)

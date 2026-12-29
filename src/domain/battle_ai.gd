@@ -53,13 +53,15 @@ static func _offence(battle: Battle, actor: Fighter, foe: Fighter, slot: String,
 	if action.kind == "mark":
 		return 14.0 if foe.mark == 0.0 else 0.0
 	if action.kind == "drain" and not action.has("slot"):
-		return 4.0 + mini(foe.winding, int(action.value)) * 4.0
+		return 4.0 + mini(foe.winding, int(action.value)) * (4.0 + actor.thief)
 	var damage: float = battle.expected_hit(actor, foe, action, slot) * action.get("hits", 1) * battle.hit_chance(actor, foe, action, slot)
 	var hp: float = foe.parts[slot].hp
 	var score := minf(damage, hp) * (1.15 if slot == "torso" else 0.8)
 	if damage >= hp:
 		score += 60.0 if slot == "torso" else 14.0
 	# With the spring fully wound, waiting behind a guard any longer gains nothing.
+	if action.kind == "drain":
+		score += mini(foe.winding, 2) * actor.thief
 	return score - action.cost * 3.0 + (12.0 if actor.winding >= 6 else 0.0)
 
 
@@ -83,8 +85,10 @@ static func _support(battle: Battle, actor: Fighter, action: Dictionary, need: i
 			return 8.0 * (team.size() if action.kind == "haste_team" else 1)
 		"strike_all":
 			return value * 0.9 * foes.size()
-		"mark_all", "drain_all":
+		"mark_all":
 			return 8.0 * foes.size()
+		"drain_all":
+			return foes.reduce(func(sum: float, foe: Fighter) -> float: return sum + 8.0 + mini(foe.winding, int(value)) * actor.thief, 0.0)
 		"wind_team":
 			return 4.0 * team.filter(func(f): return f.winding <= 3).size()
 	return 0.0

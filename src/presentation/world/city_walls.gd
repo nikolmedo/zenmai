@@ -446,7 +446,7 @@ static func notice(design: int) -> CityMesh:
 			k.kind = CityMesh.PLAIN
 			CityArena._disc(k, Transform3D(Basis(), Vector3(0, 0.3, -0.006)), 0.085, 10, Color("fff0c4"))
 			for n in 3:
-				bar.call(0.0, 0.2 - n * 0.032, 0.34, 0.034, [Color("5fb6b8"), Color("2f8f98"), Color("1f5f7d")][n])
+				bar.call(0.0, 0.2 - n * 0.032, 0.34, 0.032, [Color("5fb6b8"), Color("2f8f98"), Color("1f5f7d")][n])
 			CityArena._crest(k, Transform3D(Basis(), Vector3(0, 0.185, -0.012)), 0.07, 1, PAPER)
 			for n in 4:
 				bar.call(-0.03 + 0.02 * (n % 2), 0.1 - n * 0.025, 0.24 - 0.04 * (n % 2), 0.011, Color("7a3a2a"))
@@ -474,7 +474,7 @@ static func notice(design: int) -> CityMesh:
 		4: # Timetable of the boats.
 			bar.call(0.0, 0.36, 0.34, 0.07, TEAL)
 			CityArena._crest(k, Transform3D(Basis(), Vector3(0.11, 0.39, -0.012)), 0.024, 1, PAPER)
-			bar.call(-0.05, 0.387, 0.17, 0.018, PAPER)
+			CityProps._plate(k, t, -0.05, 0.387, -0.012, 0.17, 0.018, PAPER)
 			for n in 8:
 				var y := 0.315 - n * 0.037
 				if n % 2 == 0:
@@ -691,7 +691,7 @@ static func _stamp(id: String) -> CityMesh:
 				CityProps._plate(k, t, 0.14, 0.2 + n * 0.12, -0.448, 0.56, 0.018, body)
 			for n in 3:
 				CityProps._plate(k, t, -0.32, 0.5 - n * 0.07, -0.434, 0.18, 0.03, CityMesh.shade(body, -0.3))
-			k.trim_box(t, -0.42, 0.1, -0.05, 0.06, 0.9, 0.06, Color("f1ede2"))
+			k.trim_box(t, -0.42, 0.1, -0.065, 0.06, 0.9, 0.06, Color("f1ede2"))
 			k.drip(Vector3(-0.1, -1.0, -0.03), Vector3(-0.45, -1.0, -0.03), Vector3(-0.45, 0.02, -0.03), Vector3(-0.1, 0.02, -0.03), 0.7)
 			k.dim(Vector3(0.5, -0.35, -0.025), Vector3(-0.5, -0.35, -0.025), Vector3(-0.5, 0.08, -0.025), Vector3(0.5, 0.08, -0.025), 0.0, 0.7)
 		"balcony":
@@ -771,7 +771,7 @@ static func _stamp(id: String) -> CityMesh:
 					k.box(t, s * 0.62, y, -0.24, 0.035, 0.035, 0.42, INK)
 			for n in 7:
 				k.box(t, -0.6 + n * 0.2, 0.02, -0.44, 0.022, 0.42, 0.022, INK)
-			k.box(t, 0, -0.02, -0.28, 1.2, 0.03, 0.34, CityMesh.shade(STEEL, -0.3))
+			k.box(t, 0, -0.01, -0.28, 1.2, 0.03, 0.34, CityMesh.shade(STEEL, -0.3))
 			for n in 1 + way % 2:
 				var x := 0.3 - n * 0.55
 				k.cylinder(t.translated(Vector3(x, 0.02, -0.3)), 0.09, 0.13, 0.2, 6, [Color("c9694a"), Color("3f7f96"), Color("e8dcc4")][way])

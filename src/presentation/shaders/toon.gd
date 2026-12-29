@@ -56,70 +56,97 @@ static func bare(mat: ShaderMaterial) -> ShaderMaterial:
 	return _bare[mat]
 
 
-## Bright late-afternoon anime sunlight used by every 3D scene.
+const DEFAULT_SUN_DIR := Vector3(0.4155, 0.6691, 0.6161)
+
+
+## World-space direction towards the directional sun light.
+static func sun_direction(sun: DirectionalLight3D) -> Vector3:
+	if sun == null:
+		return DEFAULT_SUN_DIR
+	var b := sun.global_transform.basis if sun.is_inside_tree() else sun.basis
+	return b.z.normalized()
+
+
+## Bright late-afternoon anime sunlight used by every 3D scene, with smooth wide-penumbra soft shadows.
 static func add_daylight(parent: Node3D) -> DirectionalLight3D:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, 34, 0)
-	sun.light_color = Color("ffebcd")
-	sun.light_energy = 1.10
+	sun.light_color = Color("ffe0bc")
+	sun.light_energy = 1.38
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 92.0
-	sun.directional_shadow_split_1 = 0.09
+	sun.directional_shadow_max_distance = 104.0
+	sun.directional_shadow_split_1 = 0.08
 	sun.directional_shadow_split_2 = 0.22
-	sun.directional_shadow_split_3 = 0.5
-	sun.directional_shadow_blend_splits = true
-	sun.shadow_blur = 0.6
-	sun.shadow_normal_bias = 2.2
+	sun.directional_shadow_split_3 = 0.50
+	# Blending the splits reads every shadow twice, 2 ms a frame, and with shadows this soft nobody sees where they meet.
+	sun.directional_shadow_blend_splits = false
+	sun.directional_shadow_fade_start = 0.82
+	sun.shadow_blur = 2.8
+	sun.shadow_bias = 0.035
+	sun.shadow_normal_bias = 1.65
 	parent.add_child(sun)
 	var holder := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("6ec2eb")
+	env.background_color = Color("54a8df")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("9db4da")
-	env.ambient_light_energy = 0.64
+	env.ambient_light_color = Color("5273b0")
+	env.ambient_light_energy = 0.34
 	grade(env)
 	holder.environment = env
 	parent.add_child(holder)
 	return sun
 
 
-## Color finish shared by every 3D scene: light held back so that white walls and clouds keep their drawing, `film()` for
-## the tones, and soft halation on neon, glass and sky highlights.
+## Cinematic ACES color finish shared by every 3D scene: deep velvety shadow toe, rich filmic midtones without
+## bleached highlights, custom 32^3 cinema print LUT, and restrained optical halation bloom.
 static func grade(env: Environment) -> void:
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.tonemap_exposure = 0.80
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.86
+	env.tonemap_white = 4.0
 	env.adjustment_enabled = true
 	env.adjustment_color_correction = film()
 	env.glow_enabled = true
-	env.glow_hdr_threshold = 1.04
-	env.glow_intensity = 0.50
-	env.glow_bloom = 0.08
+	env.glow_normalized = true
+	env.glow_hdr_threshold = 1.12
+	env.glow_hdr_scale = 1.60
+	env.glow_intensity = 0.40
+	env.glow_bloom = 0.075
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.set_glow_level(0, 0.0)
+	env.set_glow_level(1, 0.28)
+	env.set_glow_level(2, 0.72)
+	env.set_glow_level(3, 0.48)
+	env.set_glow_level(4, 0.24)
+	env.set_glow_level(5, 0.09)
 
 
-## The print of the film, a table of colours: firmer middle tones, highlights that bend before they burn, shade that
-## leans to the blue of the sky and light that leans to the sun.
+## The print of the film, a 32^3 cinema table: deep cool teal-indigo shadows, vibrant coastal midtones,
+## and warm golden-hour sunlight rolloff that keeps pavements, walls, and clouds rich instead of chalky white.
 static func film() -> ImageTexture3D:
 	if _film == null:
-		const SIDE := 24
+		const SIDE := 32
 		const LUMA := Vector3(0.299, 0.587, 0.114)
-		const SHADE_CAST := Vector3(-0.012, 0.0, 0.022)
-		const LIGHT_CAST := Vector3(0.010, 0.001, -0.006)
+		const SHADE_CAST := Vector3(-0.016, 0.002, 0.026)
+		const MID_WARM := Vector3(0.008, 0.002, -0.008)
+		const LIGHT_CAST := Vector3(0.020, 0.007, -0.016)
 		var slices: Array[Image] = []
 		for blue in SIDE:
 			var slice := Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RGB8)
 			for green in SIDE:
 				for red in SIDE:
 					var from := Vector3(red, green, blue) / (SIDE - 1.0)
-					# Half on the brightness, which keeps the hue, and half on each channel, which lets light turn white.
 					var bright := maxf(from.dot(LUMA), 0.0001)
 					var to := (from * (_print(bright) / bright) + Vector3(_print(from.x), _print(from.y), _print(from.z))) * 0.5
 					to = to.clampf(0.0, 1.0)
 					var grey := to.dot(LUMA)
-					to = Vector3.ONE * grey + (to - Vector3.ONE * grey) * 1.14
-					to += SHADE_CAST * pow(1.0 - grey, 3.0) + LIGHT_CAST * smoothstep(0.45, 1.0, grey) * (1.0 - grey * 0.6)
+					# Cinema vibrance: lush color depth in shadows & midtones, creamy warm rolloff in highlights.
+					var sat := 1.16 - 0.12 * smoothstep(0.62, 1.0, grey)
+					to = Vector3.ONE * grey + (to - Vector3.ONE * grey) * sat
+					to += SHADE_CAST * pow(1.0 - grey, 2.4)
+					to += MID_WARM * sin(grey * PI) * 0.75
+					to += LIGHT_CAST * smoothstep(0.46, 0.96, grey) * (1.0 - grey * 0.35)
 					to = to.clampf(0.0, 1.0)
 					slice.set_pixel(red, green, Color(to.x, to.y, to.z))
 			slices.append(slice)
@@ -129,4 +156,8 @@ static func film() -> ImageTexture3D:
 
 
 static func _print(tone: float) -> float:
-	return lerpf(tone, tone * tone * (3.0 - 2.0 * tone), 0.30) + 0.33 * tone * tone * (1.0 - tone)
+	# Calibrated for ACES output: keeps shadow richness intact while preventing bleached white highlights.
+	var s := tone * tone * (3.0 - 2.0 * tone)
+	var curved := lerpf(tone, s, 0.16)
+	# Gentle shoulder pull-down on upper values (> 0.65) so sunlit stone, plaster, and clouds retain warm texture.
+	return curved - 0.045 * smoothstep(0.55, 1.0, tone) * (1.0 - 0.35 * tone)

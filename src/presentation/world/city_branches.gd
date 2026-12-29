@@ -1008,7 +1008,7 @@ func _teahouse(k: CityMesh, lot: CityLayout.Lot) -> void:
 		k.trim_box(t, x, foot + 0.09, -0.045, 1.14, 1.18, 0.02, lit if i in [1, 2, 4] else Color("e9e0c8"))
 		k.kind = CityMesh.PAINT
 		for n in 3:
-			k.trim_box(t, x - 0.29 + n * 0.29, foot + 0.09, -0.065, 0.025, 1.18, 0.02, timber)
+			k.trim_box(t, x - 0.29 + n * 0.29, foot + 0.09, -0.061, 0.025, 1.18, 0.016, timber)
 			k.trim_box(t, x, foot + 0.36 + n * 0.29, -0.065, 1.14, 0.025, 0.02, timber)
 	k.box(t, 0, foot + 0.42, -0.3, 7.9, 0.06, 0.07, timber)
 	k.box(t, 0, foot - 0.02, -0.18, 7.9, 0.07, 0.34, timber)

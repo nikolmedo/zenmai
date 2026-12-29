@@ -17,5 +17,6 @@
  {"id": "eel_skin_grip", "name": "Eel-Skin Grip", "mods": {"speed": 0.05, "accuracy": 0.03}, "level": 1, "price": 0, "desc": "Nothing slips out of it, least of all a chance."},
  {"id": "pinhole_shutter", "name": "Pinhole Shutter", "mods": {"accuracy": 0.06, "speed": 0.03}, "level": 1, "price": 0, "desc": "It opens for an instant and misses nothing inside it."},
  {"id": "buried_ratchet", "name": "Buried Ratchet", "mods": {"power": 0.05, "speed": 0.04}, "level": 1, "price": 0, "desc": "It spent years in a tin box and came out impatient."},
- {"id": "tide_bell", "name": "Tide Bell", "mods": {"armor": 0.06, "evasion": 3, "speed": 0.04}, "level": 1, "price": 0, "desc": "A hand bell of the same bronze as the big one. It hums when something is about to turn."}
+ {"id": "tide_bell", "name": "Tide Bell", "mods": {"armor": 0.06, "evasion": 3, "speed": 0.04}, "level": 1, "price": 0, "desc": "A hand bell of the same bronze as the big one. It hums when something is about to turn."},
+ {"id": "crescent_key", "name": "Crescent Key", "mods": {"first_wind": 0.5}, "level": 1, "price": 0, "desc": "Cut like a moon so it can be found in the dark. The first turn is usually the slow one."}
 ]

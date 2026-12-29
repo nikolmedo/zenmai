@@ -364,6 +364,12 @@ func perform(actor: Fighter, action_id: String, target: Fighter = null, slot := 
 				_drain(actor, foe, int(value), events)
 		"wind":
 			_wind(actor, 3, events)
+			var saved := 0.0 if actor.wound else actor.modifier("first_wind")
+			actor.wound = true
+			if saved > 0.0: # part of the turn comes back: at once on the timeline, as tempo in the rounds
+				delay = 1.0 - saved
+				_tempo[actor.id] = _tempo.get(actor.id, 0.0) + saved
+				events.append({"type": "status", "target": actor.id, "status": "haste"})
 		"wind_team":
 			for ally in team:
 				_wind(ally, int(value), events)

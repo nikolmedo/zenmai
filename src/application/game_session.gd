@@ -23,6 +23,7 @@ var catalog: Catalog
 var state: GameState
 var quests: QuestLog
 var life: TownLife ## fishing, errands, the album and the rest of what the town offers
+var chronicle: Chronicle ## what Luna writes down and what she has noticed
 
 
 func _init(content: Catalog, loaded: GameState = null) -> void:
@@ -30,6 +31,7 @@ func _init(content: Catalog, loaded: GameState = null) -> void:
 	state = loaded if loaded else GameState.new()
 	quests = QuestLog.new(catalog, state)
 	life = TownLife.new(self)
+	chronicle = Chronicle.new(self)
 	if loaded:
 		_free_clothes()
 		_owed_gadgets()
@@ -272,6 +274,7 @@ func create_battle(rival_id: String, seed_value: int) -> Battle:
 		var label: String = rival.name if rival.bots.size() == 1 else "%s %d" % [bot_family_name(bot), i + 1]
 		var foe := bot_loadout(bot, label, rival_level(rival_id, bot))
 		foe.vigor = float(rival.get("vigor", 1.0))
+		foe.thief = float(rival.get("thief", 0.0))
 		theirs.append(foe)
 	return Battle.new(catalog, mine, theirs, seed_value)
 
@@ -441,6 +444,21 @@ func advance_quest(id: String) -> Dictionary:
 		result.gains.levels = Progression.gain(state.trainer, "trainer", result.gains.xp)
 		result.gains.arrivals = catalog.arrivals(level, state.trainer.level)
 	return result
+
+
+## Keeps the answer to a question that is not forgotten: {note} on the choice and {key} on the option. The first one
+## stands.
+func remember(asked: Dictionary, option: Dictionary) -> void:
+	if asked.has("note") and option.has("key") and chosen(asked.note) == "":
+		state.notes.append("%s:%s" % [asked.note, option.key])
+
+
+## The key of the option taken in the question kept under that note, or "".
+func chosen(note: String) -> String:
+	for kept: String in state.notes:
+		if kept.begins_with(note + ":"):
+			return kept.trim_prefix(note + ":")
+	return ""
 
 
 ## Hands over everything of a reward but the experience, and writes in the report what was new.

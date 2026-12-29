@@ -1,6 +1,6 @@
 extends SceneTree
 ## Drives the real game scenes and saves screenshots. Parts can run in parallel:
-## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb|pigeons|sweeper|finds|tides|perf|profile [es] [1600x900]
+## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb|pigeons|sweeper|finds|tides|register [heart]|perf|profile [es] [1600x900]
 ## `finds` takes posters, scraps, clocks, gears or posts; `tides` takes fishing (and the first and last post, to do
 ## some of them), board, riddles, album (and the first and last view), subjects, pedlar (and one corner), bell or reach.
 
@@ -1380,6 +1380,115 @@ func _expect(ok: bool, message: String) -> void:
 		print("FAIL ", message)
 
 
+## Luna's tale from its first word to what became of Knot, answered as a player would: thought over once, then settled,
+## with the pages it fills. `register heart` takes the other answer.
+func _register(game: Node, _main: Node, city: Node) -> void:
+	const TALE := "register"
+	var answer := 1 if "heart" in OS.get_cmdline_user_args() else 0
+	var state: GameState = game.session.state
+	state.quests["pier_seven"] = {"step": 0, "done": true}
+	game.session.quests.refresh()
+	await _register_page(city, "before")
+	await _talk_at(city, "luna")
+	await create_timer(1.6).timeout
+	await _shot("register_luna", 8)
+	await _hear_out(city)
+	_expect(state.quests[TALE].step == 1, "she does not explain the Register")
+	await _talk_at(city, "luna") # no clock yet: the tale waits, and there is something she has noticed
+	await create_timer(0.5).timeout
+	await _shot("register_options", 8)
+	var asked: int = city._dialogue._options.get_child_count()
+	var before: int = state.notes.size()
+	await _choose(city, 1) # "Noticed anything lately?"
+	await create_timer(1.6).timeout
+	await _shot("register_hint", 8)
+	await _hear_out(city)
+	_expect(state.notes.size() == before + 1, "the hint is not kept")
+	await _talk_at(city, "luna")
+	await _to_question(city)
+	_expect(city._dialogue._options.get_child_count() == asked - 1, "she can be asked twice in one tide")
+	await _press("ui_cancel")
+	await _hear_out(city)
+	for clock in 3:
+		game.session.wind_clock([0, 3, 7][clock])
+	for point: String in ["luna", "mooring"]:
+		await _talk_at(city, point)
+		await _into_the_tale(city)
+		await create_timer(0.5).timeout
+		await _shot("register_" + point, 8)
+		await _choose(city, 0)
+		await _hear_out(city)
+	await _talk_at(city, "pier")
+	await _hear_out(city)
+	_expect(state.quests[TALE].step == 4, "the tale stands at step %d" % state.quests[TALE].step)
+	await _talk_at(city, "luna")
+	await _into_the_tale(city)
+	await create_timer(0.5).timeout
+	await _shot("register_knot", 8)
+	await _press("ui_cancel")
+	await _hear_out(city)
+	_expect(state.quests[TALE].step == 4 and game.session.chronicle.choice() == "", "thinking it over settles it")
+	await _talk_at(city, "luna")
+	await _into_the_tale(city)
+	await _choose(city, answer)
+	await create_timer(1.0).timeout
+	await _dismiss_to_screen(city)
+	await _shot("register_prize", 8)
+	await _hear_out(city)
+	_expect(game.session.quests.is_done(TALE), "the tale does not end")
+	_expect(game.session.chronicle.choice() == ["hand", "heart"][answer], "the answer is not kept")
+	_expect("crescent_key" in state.gadgets, "no key")
+	city.player.place(_facing(city, "mooring"))
+	city.companion.snap()
+	await create_timer(0.8).timeout
+	await _shot("register_after", 8)
+	await _register_page(city, "after")
+
+
+## Reads a long scene to its end, prize included.
+func _hear_out(city: Node) -> void:
+	for page in 40:
+		if not city._busy and city._screen == null:
+			break
+		await _press("ui_accept")
+		await create_timer(0.05).timeout
+	_expect(not city._busy, "the scene does not end")
+
+
+## Past what she can be asked, and on to the question inside the scene.
+func _into_the_tale(city: Node) -> void:
+	await _to_question(city)
+	await _choose(city, 0)
+	await create_timer(0.3).timeout
+	await _to_question(city)
+
+
+func _facing(city: Node, point: String) -> Transform3D:
+	var spot: Transform3D = city.city.point(point)
+	spot.origin -= spot.basis.z * 1.9
+	spot.basis = spot.basis.rotated(Vector3.UP, PI + 0.2)
+	return spot
+
+
+func _talk_at(city: Node, point: String) -> void:
+	city.player.place(_facing(city, point) if point != "pier" else city.city.point(point))
+	city.companion.snap()
+	await create_timer(0.7).timeout
+	await _press("interact")
+	await create_timer(0.3).timeout
+	_expect(city._busy, "nobody answers at " + point)
+
+
+func _register_page(city: Node, moment: String) -> void:
+	city._open(_screen("journal"))
+	city._screen.tabs.select(2)
+	city._screen.opens_at = "register"
+	city._screen.rebuild()
+	await _shot("register_page_" + moment, 12)
+	await _press("ui_cancel")
+	await create_timer(0.4).timeout
+
+
 ## Loaded at run time: naming UI classes here would compile them before the autoloads exist.
 func _screen(id: String) -> Control:
 	return load("res://src/presentation/ui/%s_screen.gd" % id).new()
@@ -1505,7 +1614,9 @@ func _owed_duel_on_the_map(game: Node, city: Node, id: String) -> void:
 ## Stands in for the street duels and shopping a player does between chapters.
 func _gear_up(game: Node, step: Dictionary) -> void:
 	var level := maxi(int(step.get("min_level", 1)), game.session.state.trainer.level)
-	if level > game.session.state.trainer.level:
+	# Side stories taken as told give levels and no robot to go with them.
+	var behind: bool = step.has("min_level") and game.session.state.equipped_part("torso").level < clampi(level / 2, 1, 8)
+	if level > game.session.state.trainer.level or behind:
 		game.session.state.trainer.level = level
 		game.session.state.kokoro().level = mini(15, level)
 		var family: String = {1: "tsubame", 2: "shirasagi", 3: "kitsune"}[Catalog.shop_tier(level)]

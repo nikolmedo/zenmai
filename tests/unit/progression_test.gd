@@ -31,6 +31,7 @@ func test_every_gadget_changes_the_fighter() -> void:
 				"evasion": check(with.evasion() > plain.evasion(), id)
 				"armor": check(with.parts.torso.max_hp > plain.parts.torso.max_hp, id)
 				"winding": equal(with.winding, plain.winding + 1, id)
+				"first_wind": check(with.modifier(mod) > 0.0 and with.modifier(mod) < 1.0, id) # see chronicle_test
 				_: check(mod in ["power", "accuracy"] and with.modifier(mod) > plain.modifier(mod), id)
 
 

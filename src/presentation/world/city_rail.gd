@@ -48,7 +48,7 @@ static func build(city: CityBuilder, layout: CityLayout, far: CityMesh) -> void:
 			var p := a * Vector3(side, 0, 0)
 			var q := b * Vector3(side, 0, 0)
 			k.kind = CityMesh.STONE
-			k.strut(p - Vector3(0, 0.62, 0), q - Vector3(0, 0.62, 0), 0.85, 1.25, CONCRETE)
+			k.strut(p - Vector3(0, 0.665, 0), q - Vector3(0, 0.665, 0), 0.85, 1.17, CONCRETE)
 			k.kind = CityMesh.PAINT
 			var out := signf(side) * 0.62
 			k.strut(a * Vector3(side + out, -1.02, 0), b * Vector3(side + out, -1.02, 0), 0.34, 0.16, Color("5b5f63"))
@@ -102,7 +102,7 @@ static func _portal(k: CityMesh) -> void:
 	k.kind = CityMesh.STONE
 	for s: float in [-1.0, 1.0]:
 		k.box(t, s * 5.2, 2.0, -6.0, 1.8, 14.2, 14.0, CONCRETE)
-		k.box(t, s * 8.6, 2.0, -7.0, 5.2, 11.6, 9.0, CityMesh.shade(CONCRETE, -0.08))
+		k.box(t, s * 8.6, 2.02, -7.0, 5.2, 11.58, 9.0, CityMesh.shade(CONCRETE, -0.08))
 	k.box(t, 0, 15.6, -7.0, 13.4, 1.6, 16.6, CityMesh.shade(CONCRETE, 0.06))
 	k.kind = CityMesh.PAINT
 	k.box(t, 0, 15.0, 1.4, 12.2, 0.5, 0.3, AMBER)
@@ -150,7 +150,7 @@ static func _pier(city: CityBuilder, layout: CityLayout, far: CityMesh, t: Trans
 	var base := Transform3D(t.basis, Vector3(p.x, ground, p.y))
 	var h := TOP - 2.6 - ground
 	k.kind = CityMesh.STONE
-	k.box(base, 0, 0, 0, 1.5, h, 1.2, CONCRETE)
+	k.box(base, 0, 0.5, 0, 1.5, h - 0.5, 1.2, CONCRETE)
 	k.box(base, 0, 0, 0, 2.1, 0.5, 1.8, CityMesh.shade(CONCRETE, -0.15))
 	# Hammer head: haunches spread from the shaft to a cap that carries a bearing under each beam.
 	var wide := GAUGE + 0.85

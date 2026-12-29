@@ -155,6 +155,7 @@ func _initialize() -> void:
 		a.anim = [["walk", 0.2], ["run", 0.12], ["talk", 0.5], ["wave", 0.4], ["cheer", 0.32], ["run", 0.36]][i]
 		acting.append(a)
 	await _sheet("humans_anims", acting, 130.0, true)
+	await _chronicler()
 	await _legend()
 	await _stray()
 	quit()
@@ -216,6 +217,22 @@ func _stray() -> void:
 
 func people_look() -> Dictionary:
 	return {"look": {"hair": "spiky", "hat": "headband", "top": "haori"}}
+
+
+## Luna from every side, and among the people of the street.
+func _chronicler() -> void:
+	var look: Dictionary = ContentLoader.load_catalog().rivals.luna_true.look
+	var around := []
+	for turn: float in [180.0, 145.0, 90.0, 0.0, 215.0]:
+		around.append({"look": look, "yaw": turn})
+	await _sheet("luna_around", around, 0.0, true)
+	await _sheet("luna_faces", [around[0], around[1], around[4], {"look": look, "yaw": 100.0}], 0.0, true)
+	var lit: Dictionary = look.merged({"hold": "lantern"})
+	await _sheet("luna_moves", [{"look": lit}, {"look": lit, "habit": 3}, {"look": look, "anim": ["talk", 0.5]}, {"look": look, "habit": 5}, {"look": look, "habit": 6}, {"look": look, "anim": ["wave", 0.4]}], 150.0, true)
+	var crowd := []
+	for i in 6:
+		crowd.append({"look": look if i == 3 else HumanModel.townsperson(i + 1)})
+	await _sheet("luna_crowd", crowd, 160.0, true)
 
 
 func _same(family: String, heart: String) -> Dictionary:
@@ -290,8 +307,8 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		actor.snap(move[0], move[1])
 	var mid := 0.82 if tall else 0.68
 	camera.look_at_from_position(Vector3(0, mid + 0.75, 7.6 if not tall else 8.4), Vector3(0, mid, 0))
-	if title == "faces":
-		for i in 4:
+	if title in ["faces", "luna_faces"]:
+		for i in group.size():
 			stage.get_child(i).position.x = (i - 1.5) * 0.46
 		camera.look_at_from_position(Vector3(0, 1.5, 3.6), Vector3(0, 1.38, 0))
 	if title == "ride":

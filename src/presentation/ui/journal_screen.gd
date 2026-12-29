@@ -7,7 +7,8 @@ const PLACES := {"workshop": "Three Chimes", "bazaar": "Gearwork Bazaar", "bouti
 	"stadium": "High Tide Stadium", "pier": "Pier 7", "shrine": "The shrine", "lighthouse": "The lighthouse", "cable_car": "The cable car", "ramen": "Ramen Hamada",
 	"tinker": "Second Wind Spares", "tailor": "Needle & Tide", "drydock": "Slipway Fitters", "pit": "The Pit Stop",
 	"teahouse": "The Stopped Kettle", "salvage": "Lost & Wound", "dyer": "Blue Vat",
-	"printer": "The printer's corner", "warden": "The timekeeper's post", "captain": "Captain Umi's berth", "gardener": "The flower beds", "courtyard": "The yard by the canal", "stagehand": "Behind the stadium"}
+	"printer": "The printer's corner", "warden": "The timekeeper's post", "captain": "Captain Umi's berth", "gardener": "The flower beds", "courtyard": "The yard by the canal", "stagehand": "Behind the stadium",
+	"luna": "The canal steps", "mooring": "Nobu's mooring"}
 
 const FOUND := 2 ## the tab of the discoveries
 

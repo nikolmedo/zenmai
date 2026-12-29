@@ -79,6 +79,7 @@ func build(kind: String) -> void:
 		_props.kinds[id].cells.clear()
 	_add(_houses.holo, CityMaterials.barrier())
 	_add(_houses.light)
+	add_child(Atmosphere.for_arena(kind, CityMaterials.sun_dir()))
 	_body.free()
 
 
@@ -87,15 +88,18 @@ func _daylight(hour: Dictionary) -> void:
 	var sun := Toon.add_daylight(self)
 	sun.rotation_degrees = Vector3(hour.sun.x, hour.sun.y, 0)
 	sun.light_color = hour.light
-	sun.light_energy = hour.power
-	sun.directional_shadow_max_distance = 48.0
+	sun.light_energy = hour.power * 1.08
+	sun.directional_shadow_max_distance = 52.0
+	sun.shadow_blur = 2.5
+	sun.shadow_normal_bias = 1.55
+	var sdir := Toon.sun_direction(sun)
 	_sunward = Vector3.BACK.rotated(Vector3.UP, deg_to_rad(hour.sun.y))
 	for child in get_children():
 		if child is WorldEnvironment:
 			var env: Environment = child.environment
-			CityBuilder.apply_sky(env)
+			CityBuilder.apply_sky(env, sdir)
 			env.ambient_light_color = hour.shade
-			env.ambient_light_energy = hour.fill
+			env.ambient_light_energy = hour.fill * 0.62
 			env.fog_mode = Environment.FOG_MODE_DEPTH
 			env.fog_light_color = hour.air
 			env.fog_density = hour.veil
@@ -505,6 +509,7 @@ func _sea(area: Rect2, y: float) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://src/presentation/world/water.gdshader")
 	mat.set_shader_parameter("grain", CityMaterials.grain())
+	mat.set_shader_parameter("sun_dir", CityMaterials.sun_dir())
 	_add(k, mat)
 
 
