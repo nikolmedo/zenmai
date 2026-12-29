@@ -526,7 +526,8 @@ static func apply_sky(env: Environment, sun_dir := Toon.DEFAULT_SUN_DIR) -> void
 	mat.set_shader_parameter("sun_dir", sdir)
 	var sky := Sky.new()
 	sky.sky_material = mat
-	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	# The clouds move, so this is painted again in every frame: 128 costs 2 ms more and looks the same.
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY

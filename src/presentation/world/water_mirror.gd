@@ -31,7 +31,6 @@ func _init(water: ShaderMaterial) -> void:
 	var holder := WorldEnvironment.new()
 	_env = Environment.new()
 	CityBuilder.apply_sky(_env, CityMaterials.sun_dir())
-	_env.sky.radiance_size = Sky.RADIANCE_SIZE_32
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	_env.fog_enabled = false
 	_env.glow_enabled = false

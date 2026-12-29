@@ -79,7 +79,8 @@ static func add_daylight(parent: Node3D) -> DirectionalLight3D:
 	sun.directional_shadow_split_1 = 0.08
 	sun.directional_shadow_split_2 = 0.22
 	sun.directional_shadow_split_3 = 0.50
-	sun.directional_shadow_blend_splits = true
+	# Blending the splits reads every shadow twice, 2 ms a frame, and with shadows this soft nobody sees where they meet.
+	sun.directional_shadow_blend_splits = false
 	sun.directional_shadow_fade_start = 0.82
 	sun.shadow_blur = 2.8
 	sun.shadow_bias = 0.035
