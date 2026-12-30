@@ -518,6 +518,29 @@ func _windows(k: CityMesh, t: Transform3D, kind: String, xs: Array[float], y: fl
 		k.add(_b._stamp(kind, accent, trim), t.translated_local(Vector3(x, y, 0)))
 
 
+## A cast bell with its mouth at the origin of `t`: a thick lip, the flare, the waist with its band, the shoulder
+## and the crown, in brass that answers to light as metal. The mouth is closed a little way in by its dark hollow,
+## and the clapper hangs out of it on its rod.
+static func _gantry_bell(k: CityMesh, t: Transform3D, s: float) -> void:
+	var was := k.kind
+	k.kind = CityMesh.METAL
+	var cast := Color("cb9434") # a shade deeper than trim brass: in full sun that one bleaches to cream
+	var deep := CityMesh.shade(cast, -0.22)
+	var y := 0.0
+	# Radius below, radius above, height, colour below and above.
+	for ring: Array in [[0.75, 0.73, 0.07, deep, deep], [0.72, 0.57, 0.22, CityMesh.shade(cast, -0.1), cast],
+			[0.57, 0.48, 0.36, cast, cast], [0.48, 0.36, 0.2, cast, CityMesh.shade(cast, 0.12)], [0.36, 0.15, 0.1, CityMesh.shade(cast, 0.12), CityMesh.shade(cast, 0.2)]]:
+		k.cylinder(t.translated_local(Vector3(0, y * s, 0)), ring[0] * s, ring[1] * s, ring[2] * s, 18, ring[3], true, ring[4])
+		y += ring[2]
+	k.cylinder(t.translated_local(Vector3(0, 0.3 * s, 0)), 0.585 * s, 0.57 * s, 0.045 * s, 18, deep, false)
+	# The hollow: a lid turned over, so that its face looks down out of the mouth.
+	var under := t * Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, 0.1 * s, 0))
+	k.cylinder(under, 0.7 * s, 0.7 * s, 0.02 * s, 18, Color("3a2c1c"))
+	k.cylinder(t.translated_local(Vector3(0, -0.1 * s, 0)), 0.035, 0.035, 0.2 * s, 6, INK, false)
+	k.ball(t.translated_local(Vector3(0, -0.13 * s, 0)), Vector3.ONE * 0.16, 14, 9, INK)
+	k.kind = was
+
+
 ## Workshop: white panels, indigo steel, an open work bay and three bells on a gantry.
 func _taller(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var t := lot.transform()
@@ -572,10 +595,8 @@ func _taller(k: CityMesh, lot: CityLayout.Lot) -> void:
 	for i in 3:
 		var s := [0.95, 1.25, 0.95][i] as float
 		var bell := top.translated_local(Vector3(-1.95 + i * 1.95, 2.75 - 1.3 * s, 0))
-		k.cylinder(bell, 0.72 * s, 0.6 * s, 0.3 * s, 14, CityMesh.shade(BRASS, -0.1), false, BRASS)
-		k.cylinder(bell.translated_local(Vector3(0, 0.3 * s, 0)), 0.6 * s, 0.38 * s, 0.75 * s, 14, BRASS, true, CityMesh.shade(BRASS, 0.35))
-		k.box(bell, 0, 1.0 * s, 0, 0.14, 0.35 * s, 0.14, INK)
-		k.ball(bell.translated_local(Vector3(0, -0.04, 0)), Vector3.ONE * 0.17, 14, 9, INK)
+		_gantry_bell(k, bell, s)
+		k.box(bell, 0, 0.98 * s, 0, 0.14, 0.37 * s, 0.14, INK)
 		k.box(bell, 0.85 * s, 0.3, 0, 0.34, 0.24, 0.24, Color("dfe6ee"))
 	CityTech.solar(k, t * Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(-1.6, h + 0.95, 6.3)), 5.0, 3.2, h + 0.3)
 	CityTech.repair_arm(k, t.translated_local(Vector3(3.6, h + 0.3, 3.6)), Vector3(0.4, 1.9, -2.6), Color("f28a3c"), 1.1)

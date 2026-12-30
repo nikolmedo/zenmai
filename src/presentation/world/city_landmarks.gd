@@ -1975,6 +1975,9 @@ static func gondola() -> CityMesh:
 	k.cylinder(t.translated(Vector3(0, -4.2, 0)), 0.9, 1.25, 0.9, 12, CityMesh.shade(VERMILION, -0.15), false, VERMILION)
 	k.cylinder(t.translated(Vector3(0, -3.3, 0)), 1.25, 1.2, 1.1, 12, CityBuildings.GLASS_LOW, false, CityBuildings.GLASS_HIGH)
 	k.cylinder(t.translated(Vector3(0, -4.35, 0)), 0.7, 0.9, 0.15, 12, INK)
+	# The floor seen from the street: a lid turned over. Without it the cabin was a shell open below, and from
+	# under the cable one looked into the back of its own walls.
+	k.cylinder(Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, -4.34, 0)), 0.7, 0.7, 0.01, 12, CityMesh.shade(VERMILION, -0.45))
 	for i in 6:
 		var a := TAU * i / 6
 		k.box(t, cos(a) * 1.22, -3.35, sin(a) * 1.22, 0.14, 1.2, 0.14, CREAM)
