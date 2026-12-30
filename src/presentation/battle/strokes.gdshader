@@ -86,10 +86,20 @@ void fragment() {
 		fill -= smoothstep(0.75, 1.0, t);
 		rim = 0.0;
 	}
-	float w = max(fwidth(r), 0.002);
-	float shape = smoothstep(-w, w, fill);
+	float w = max(fwidth(r), 0.004);
+	float shape = smoothstep(-w * 1.4, w * 1.4, fill);
 	if (shape < 0.01) discard;
-	float line = rim > 0.0 ? smoothstep(rim, rim + w * 1.5, fill) : 1.0;
-	ALBEDO = mix(ink, mix(tint, core, smoothstep(0.0, w * 1.5, heart)), line);
-	ALPHA = shape;
+	if (kind == 4) {
+		// Soft volumetric 3D smoke puffs with sunlit crest and cool shaded base, zero charcoal outline.
+		float lit_amt = smoothstep(-0.08, 0.12, heart);
+		vec3 shadow_puff = tint * vec3(0.74, 0.78, 0.88);
+		ALBEDO = mix(shadow_puff, core, lit_amt);
+		ALPHA = shape * smoothstep(0.0, 0.06, fill);
+	} else {
+		// Clean luminous energy slashes, shockwaves, and impact stars without black cartoon outlines.
+		float hot = smoothstep(-0.015, max(0.04, w * 2.5), heart);
+		float glow_edge = smoothstep(0.0, max(rim * 1.6, 0.03), fill);
+		ALBEDO = mix(tint * 0.92, mix(tint, core, hot), glow_edge);
+		ALPHA = shape;
+	}
 }

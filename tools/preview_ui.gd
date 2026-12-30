@@ -127,6 +127,12 @@ func _shots() -> Array:
 		["results_lost", func() -> Control: return _screen("results_screen")],
 		["title_options", func() -> Control: return _screen("title_screen")],
 		["title_load", func() -> Control: return _screen("title_screen")],
+		["title_update_loading", func() -> Control: return _screen("title_screen")],
+		["title_update_ready", func() -> Control: return _screen("title_screen")],
+		["title_update_later", func() -> Control: return _screen("title_screen")],
+		["title_update_busy", func() -> Control: return _screen("title_screen")],
+		["title_update_by_hand", func() -> Control: return _screen("title_screen")],
+		["title_update_cut", func() -> Control: return _screen("title_screen")],
 		["confirm_sell", func() -> Control: return _shop("bazaar", 7)],
 		["stamp_save", func() -> Control: return _screen("pause_screen")],
 		["confirm_save", func() -> Control: return _screen("pause_screen")],
@@ -279,6 +285,14 @@ func _shoot(title: String, build: Callable) -> void:
 			screen._open("options")
 		"title_load":
 			screen._open("load")
+		"title_update_loading", "title_update_ready", "title_update_later", "title_update_busy", "title_update_by_hand", "title_update_cut":
+			var updates := root.get_node("Updates")
+			updates.installed = "0.4.0"
+			updates.version = "0.5.0"
+			updates.progress = 0.43
+			updates.asked = title.ends_with("later")
+			updates.state = {"loading": 1, "ready": 2, "later": 2, "busy": 3, "by_hand": 4, "cut": 5}[title.trim_prefix("title_update_")]
+			updates.changed.emit()
 		"confirm_sell":
 			await _press("ui_accept")
 		"confirm_save":
@@ -434,15 +448,6 @@ func _title_art() -> void:
 	var eye := Vector3(10.5, 0.62, 83)
 	camera.look_at_from_position(eye, eye + Vector3(0.965, 0.18, 0.235) * 40.0)
 	camera.make_current()
-	var robot: Node3D = load("res://src/presentation/actors/karakuri_model.gd").new()
-	world.add_child(robot)
-	robot.build({"head": "tsubame", "torso": "tsubame", "arm_r": "kamado", "arm_l": "tsubame", "legs": "hanabi"}, Color("ff7a4d"))
-	robot.play("idle")
-	var ahead := -camera.global_basis.z
-	ahead.y = 0
-	ahead = ahead.normalized()
-	robot.position = Vector3(eye.x, 0, eye.z) + ahead * 2.15 + ahead.cross(Vector3.UP) * 0.74
-	robot.look_at(Vector3(eye.x, 0, eye.z) - ahead.cross(Vector3.UP) * 1.2)
 	for i in 40:
 		await process_frame
 	await RenderingServer.frame_post_draw

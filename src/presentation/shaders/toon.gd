@@ -14,6 +14,8 @@ const WOOD := Color("8a5a3c")
 
 const _TOON := preload("res://src/presentation/shaders/toon.gdshader")
 const _OUTLINE := preload("res://src/presentation/shaders/outline.gdshader")
+const _HUMAN := preload("res://src/presentation/shaders/human.gdshader")
+const _KARAKURI := preload("res://src/presentation/shaders/karakuri.gdshader")
 static var _cache := {}
 static var _bare := {}
 static var _film: ImageTexture3D
@@ -40,6 +42,53 @@ static func material(color: Color, options := {}) -> ShaderMaterial:
 		hull.set_shader_parameter("width", width)
 		hull.set_shader_parameter("calm", options.get("calm", 0.0))
 		mat.next_pass = hull
+	_cache[key] = mat
+	return mat
+
+
+## Anime 3D NPR cel-shaded material for people: `kind` 0 = cloth/limbs, 1 = head/skin (+ optional HD UV face_tex), 2 = hair.
+static func human_material(kind: int, options := {}) -> ShaderMaterial:
+	var face_key: String = options.get("face_key", "")
+	var outline: float = options.get("outline", 0.0)
+	var key := "human|%d|%s|%s|%.2f" % [kind, options.get("rim", 0.30), face_key, outline]
+	if _cache.has(key):
+		return _cache[key]
+	var mat := ShaderMaterial.new()
+	mat.shader = _HUMAN
+	mat.set_shader_parameter("surface_kind", kind)
+	mat.set_shader_parameter("rim_strength", options.get("rim", 0.30))
+	mat.set_shader_parameter("weave_strength", options.get("weave", 0.25))
+	mat.set_shader_parameter("hair_sheen", options.get("sheen", 0.65))
+	var face_tex: Texture2D = options.get("face_tex", null)
+	if face_tex != null:
+		mat.set_shader_parameter("has_face_tex", true)
+		mat.set_shader_parameter("face_tex", face_tex)
+	if outline > 0.0:
+		var hull := ShaderMaterial.new()
+		hull.shader = _OUTLINE
+		hull.set_shader_parameter("width", outline)
+		hull.set_shader_parameter("calm", options.get("calm", 0.02))
+		hull.set_shader_parameter("ink", options.get("ink", Color("261f2b")))
+		mat.next_pass = hull
+	_cache[key] = mat
+	return mat
+
+
+## Outline-free machined metal & lacquered armor shader for karakuri robots, mechanical props, and kokoro movements.
+static func robot_material(color: Color, options := {}) -> ShaderMaterial:
+	var key := "robot|%s|%s" % [color.to_html(), options]
+	if _cache.has(key):
+		return _cache[key]
+	var mat := ShaderMaterial.new()
+	mat.shader = _KARAKURI
+	mat.set_shader_parameter("tint", color)
+	mat.set_shader_parameter("gloss", options.get("gloss", 0.55))
+	mat.set_shader_parameter("metal", options.get("metal", 1.0))
+	mat.set_shader_parameter("rim", options.get("rim", 0.16))
+	mat.set_shader_parameter("grain", options.get("grain", 0.60))
+	if options.get("glow", 0.0) > 0.0:
+		mat.set_shader_parameter("emission_color", color)
+		mat.set_shader_parameter("emission_energy", options.glow)
 	_cache[key] = mat
 	return mat
 

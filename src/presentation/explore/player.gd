@@ -66,7 +66,7 @@ func refresh_look() -> void:
 		model.queue_free()
 	model = HumanModel.new()
 	add_child(model)
-	model.build(Game.session.state.look)
+	model.build(Game.session.state.look.merged({"watch": true}, true))
 	model.stairs = CityStairs.at
 	model.paving = lift
 	model.play("move")

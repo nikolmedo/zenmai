@@ -25,7 +25,7 @@ var _clock := 0.0
 
 func setup(found: Array) -> void:
 	var shape := mesh()
-	var gold := Toon.material(Color("ffc23c"), {"glow": 0.25, "gloss": 1.0, "outline": 2.0})
+	var gold := Toon.robot_material(Color("ffc23c"), {"glow": 0.22, "gloss": 0.92, "metal": 1.0, "rim": 0.24, "grain": 0.45})
 	for i in SPOTS.size():
 		if i in found:
 			continue

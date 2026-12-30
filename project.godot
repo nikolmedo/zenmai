@@ -2,6 +2,7 @@ config_version=5
 
 [application]
 config/name="Zenmai: Wind-Up Heart"
+config/version="dev"
 config/icon="res://assets/ui/icon.png"
 config/windows_native_icon="res://assets/ui/icon.ico"
 config/features=PackedStringArray("4.8")
@@ -26,6 +27,7 @@ rendering_device/driver.windows="d3d12"
 [autoload]
 Game="*res://src/presentation/game.gd"
 Audio="*res://src/presentation/audio/audio.gd"
+Updates="*res://src/presentation/updates.gd"
 
 [input]
 move_left={

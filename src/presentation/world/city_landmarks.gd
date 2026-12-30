@@ -33,6 +33,7 @@ static func lighthouse(k: CityMesh, dials: CityMesh) -> void:
 		var c := CREAM if i % 2 == 0 else TEAL
 		k.cylinder(t.translated(Vector3(0, y, 0)), r0, r0 - 0.62, 6.0, 20, CityMesh.shade(c, -0.12), false, c)
 		k.cylinder(t.translated(Vector3(0, y + 5.8, 0)), r0 - 0.4, r0 - 0.4, 0.35, 20, BRASS)
+		k.under(t.translated(Vector3(0, y + 5.8, 0)), r0 - 0.4, BRASS, 20)
 		if i > 0:
 			for q in 4:
 				var a := PI / 4 + q * PI / 2 + i * 0.4
@@ -94,6 +95,7 @@ static func lighthouse(k: CityMesh, dials: CityMesh) -> void:
 		var b := TAU * (i + 1) / 12
 		k.strut(lamp * (p * 4.4 + Vector3(0, 1.5, 0)), lamp * (Vector3(cos(b), 0, sin(b)) * 4.4 + Vector3(0, 1.5, 0)), 0.14, 0.14, BRASS)
 	k.cylinder(lamp.translated(Vector3(0, 4.7, 0)), 4.3, 2.2, 1.9, 16, CityMesh.shade(VERMILION, -0.1), false, VERMILION)
+	k.under(lamp.translated(Vector3(0, 4.7, 0)), 4.3, CityMesh.shade(VERMILION, -0.1), 16)
 	k.cylinder(lamp.translated(Vector3(0, 6.6, 0)), 2.2, 0.3, 2.6, 16, VERMILION, true, Color("f58f6c"))
 	k.wind_key(lamp.translated(Vector3(0, 9.0, 0)) * Transform3D(Basis(Vector3.UP, PI / 4), Vector3.ZERO), 5.6, BRASS)
 
@@ -789,6 +791,7 @@ static func _hall_hangings(k: CityMesh, f: CityMesh, t: Transform3D) -> void:
 			f.box(at, 0, 1.12, 0, 0.03, 0.28, 0.03, INK)
 			for ring: Vector2 in [Vector2(0.0, 0.17), Vector2(1.05, 0.17)]:
 				f.cylinder(at.translated_local(Vector3(0, ring.x, 0)), ring.y, ring.y, 0.09, 10, INK)
+				f.under(at.translated_local(Vector3(0, ring.x, 0)), ring.y, INK, 10)
 			f.kind = CityMesh.NEON
 			for n in 4:
 				var r: Array[float] = [0.2, 0.31, 0.34, 0.31, 0.2]
@@ -812,6 +815,7 @@ static func _hall_hangings(k: CityMesh, f: CityMesh, t: Transform3D) -> void:
 	for n in 9:
 		k.cylinder(t.translated_local(Vector3(0, 2.36 + n * 0.25, -0.9)), 0.07, 0.085, 0.25, 6, VERMILION if n % 2 else CREAM, false)
 	k.cylinder(t.translated_local(Vector3(0, 1.98, -0.9)), 0.15, 0.07, 0.4, 8, VERMILION)
+	k.under(t.translated_local(Vector3(0, 1.98, -0.9)), 0.15, VERMILION, 8)
 	f.cylinder(t.translated_local(Vector3(0, 2.34, -0.9)), 0.1, 0.1, 0.08, 8, BRASS)
 	# Offering box on the top step: a slatted lid in a brass-bound chest.
 	k.kind = CityMesh.WOOD
@@ -843,6 +847,7 @@ static func _gate(k: CityMesh, at: Vector3, half: float, h: float) -> void:
 		k.cylinder(t.translated(Vector3(s * half, 0, 0)), 0.36, 0.28, h, 10, VERMILION)
 		k.cylinder(t.translated(Vector3(s * half, 0, 0)), 0.5, 0.46, 0.7, 10, INK)
 		k.cylinder(t.translated(Vector3(s * half, h * 0.72, 0)), 0.42, 0.42, 0.2, 10, BRASS)
+		k.under(t.translated(Vector3(s * half, h * 0.72, 0)), 0.42, BRASS, 10)
 		k.beam(t * Transform3D(Basis(Vector3.BACK, s * 0.14), Vector3(s * half * 0.75, h + 0.36, 0)), Vector3(half * 0.95, 0.3, 0.8), INK)
 	k.box(t, 0, h * 0.78, 0, half * 2.3, 0.34, 0.34, VERMILION)
 	k.box(t, 0, h - 0.1, 0, half * 2.4, 0.4, 0.55, VERMILION)
@@ -853,100 +858,107 @@ static func _gate(k: CityMesh, at: Vector3, half: float, h: float) -> void:
 		k.box(t, x, h * 0.78 - 0.7, 0, 0.3, 0.7, 0.03, CREAM)
 
 
-## Deck, parapets and the arch below them. The deck runs straight along x; the arch, its abutments and the piers
-## at the four corners stand square to the banks, which the canal turns as it winds.
+## Deck, parapets and the arch below them. The parapets run straight along x; the ends of the deck, its planks, the
+## arch and its abutments run as the banks do, which the canal turns as it winds. Each parapet ends on a pier at
+## its own corner of the bank wall, where the railing of the bank comes to meet it.
 static func bridge(k: CityMesh, b: CityLayout.Bridge) -> void:
 	var n := CityLayout.Bridge.SPANS
 	var steel := b.style == "steel"
 	var planks: Array[Color] = [Color("c2bcae"), Color("b6b0a3")]
 	var rail := Color("f0743f") if steel else Color("bfbdba")
 	var masonry := Color("bab6b2")
-	var points: Array[Vector3] = []
-	for i in n + 1:
-		points.append(Vector3(b.deck(i).x, b.deck(i).y + 0.02, b.z))
-	var z := Vector3(0, 0, b.width / 2)
+	var over := Vector3(0, 0.02, 0)
 	var top := Vector3(0, 0.95, 0)
+	# The parapet of each face runs from the middle of one pier to the middle of the other: the deck goes on a
+	# little further, down under the paving of the bank.
+	var ends: Array[Vector2] = [Vector2(b.pier(-1.0, -1.0).x, b.pier(-1.0, 1.0).x), Vector2(b.pier(1.0, -1.0).x, b.pier(1.0, 1.0).x)]
 	for i in n:
-		var p := points[i]
-		var q := points[i + 1]
+		# North and south ends of the two lines across the deck that bound this span.
+		var p: Array[Vector3] = [b.deck(i, -1.0) + over, b.deck(i, 1.0) + over]
+		var q: Array[Vector3] = [b.deck(i + 1, -1.0) + over, b.deck(i + 1, 1.0) + over]
 		if steel:
 			for s in 3:
-				var a := p.lerp(q, s / 3.0)
-				var e := p.lerp(q, (s + 0.94) / 3.0)
-				k.quad(a + z, e + z, e - z, a - z, planks[(i * 3 + s) % 2])
+				var from := s / 3.0
+				var to := (s + 0.94) / 3.0
+				k.quad(p[1].lerp(q[1], from), p[1].lerp(q[1], to), p[0].lerp(q[0], to), p[0].lerp(q[0], from), planks[(i * 3 + s) % 2])
 			# Closes the gaps between the planks.
 			var under := Vector3(0, 0.015, 0)
-			k.quad(p + z - under, q + z - under, q - z - under, p - z - under, Color("2b2f3a"))
+			k.quad(p[1] - under, q[1] - under, q[0] - under, p[0] - under, Color("2b2f3a"))
 		else:
 			k.kind = CityMesh.PAVE
-			k.quad(p + z, q + z, q - z, p - z, PAVING)
+			k.quad(p[1], q[1], q[0], p[0], PAVING)
 			k.kind = CityMesh.PAINT
-		for s: float in [-1.0, 1.0]:
-			var e := z * s
+		for face in 2:
+			var a := p[face]
+			var e := q[face]
 			# Dust and shade gather against the parapet.
 			var lift := Vector3(0, 0.03, 0)
-			var inner := e * (1.0 - 1.2 / b.width)
-			k.dim(p + e + lift, q + e + lift, q + inner + lift, p + inner + lift, 0.55, 0.0)
-			k.strut(p + e + top, q + e + top, 0.22, 0.16, rail)
-			k.strut(p + e, q + e, 0.34, 0.2, CityMesh.shade(rail, -0.15))
+			var inset := 0.6 / b.width
+			k.dim(a + lift, e + lift, e.lerp(q[1 - face], inset) + lift, a.lerp(p[1 - face], inset) + lift, 0.55, 0.0)
+			if e.x <= ends[face].x or a.x >= ends[face].y:
+				continue
+			var whole := a.x >= ends[face].x
+			var from_a := a
+			a = a.lerp(e, clampf(inverse_lerp(a.x, e.x, ends[face].x), 0.0, 1.0))
+			e = from_a.lerp(e, clampf(inverse_lerp(from_a.x, e.x, ends[face].y), 0.0, 1.0))
+			k.strut(a + top, e + top, 0.22, 0.16, rail)
+			k.strut(a, e, 0.34, 0.2, CityMesh.shade(rail, -0.15))
+			# Rails and posts are too slim for the shadow map as drawn, and the brass on the piers is not: without
+			# these the bridge threw four dots on the paving and nothing else.
+			k.cast_sheet(a + top - Vector3(0, 0.08, 0), e + top - Vector3(0, 0.08, 0), 0.16)
+			k.cast_sheet(a - Vector3(0, 0.1, 0), e - Vector3(0, 0.1, 0), 0.2)
 			if steel:
-				k.strut(p + e + top * 0.5, q + e + top * 0.5, 0.05, 0.05, Color("8ff0ee"))
-				if i % 2 == 0:
-					k.box(Transform3D(Basis(), p + e), 0, 0, 0, 0.16, 1.05, 0.16, rail)
+				k.strut(a + top * 0.5, e + top * 0.5, 0.05, 0.05, Color("8ff0ee"))
+				if i % 2 == 0 and whole and a.x - ends[face].x > 0.5 and ends[face].y - a.x > 0.5:
+					k.box(Transform3D(Basis(), a), 0, 0, 0, 0.16, 1.05, 0.16, rail)
+					k.cast_box(Transform3D(Basis(), a), 0.16, 1.05, 0.16)
 			else:
 				for m in 2:
-					k.box(Transform3D(Basis(), p.lerp(q, (m + 0.5) / 2.0) + e), 0, 0, 0, 0.16, 0.95, 0.18, CityMesh.shade(rail, 0.15))
-	for end in [0, n]:
-		for s: float in [-1.0, 1.0]:
-			var post := Transform3D(Basis(), points[end] + z * s)
-			# Sunk deep enough to count as a shadow caster, or the ball alone would drop a round shadow on the paving.
-			k.box(post, 0, -0.45, 0, 0.42, 1.7, 0.42, rail)
-			k.ball(post.translated(Vector3(0, 1.45, 0)), Vector3(0.24, 0.3, 0.24), 12, 8, BRASS)
+					var at := from_a.lerp(q[face], (m + 0.5) / 2.0)
+					if at.x > ends[face].x + 0.4 and at.x < ends[face].y - 0.4:
+						k.box(Transform3D(Basis(), at), 0, 0, 0, 0.16, 0.95, 0.18, CityMesh.shade(rail, 0.15))
+						k.cast_box(Transform3D(Basis(), at), 0.16, 0.95, 0.18)
 	if steel:
 		_bridge_arch(k, b, CityMesh.PAINT, INDIGO, CityMesh.shade(INDIGO, -0.1), [])
 	else:
 		_bridge_arch(k, b, CityMesh.STONE, CityMesh.shade(rail, -0.12), CityMesh.shade(masonry, 0.2), [masonry, CityMesh.shade(masonry, 0.12)])
 	k.kind = CityMesh.STONE
+	var z := b.width / 2
 	var low := Vector3(0, -2.4, 0)
 	var spring := Vector3(0, CityLayout.Bridge.SPRING_Y, 0)
-	var size := CityLayout.Bridge.PIER
+	# Under a slim post the block is a plinth, no longer than it takes to close the wall and the arch.
+	var size := CityLayout.Bridge.PIER * (Vector2(0.84, 1.0) if steel else Vector2.ONE)
 	for side: float in [-1.0, 1.0]:
 		# Abutment: the wall the arch springs from, with its impost.
-		var north := Vector3(b.bank(-1, side * CityLayout.Bridge.SPRING), 0, b.z - z.z)
-		var south := Vector3(b.bank(1, side * CityLayout.Bridge.SPRING), 0, b.z + z.z)
+		var north := Vector3(b.bank(-1, side * CityLayout.Bridge.SPRING), 0, b.z - z)
+		var south := Vector3(b.bank(1, side * CityLayout.Bridge.SPRING), 0, b.z + z)
 		if side > 0:
 			k.quad(north + low, south + low, south + spring, north + spring, masonry)
 		else:
 			k.quad(south + low, north + low, north + spring, south + spring, masonry)
 		k.strut(north + spring * 1.1, south + spring * 1.1, 0.3, 0.18, CityMesh.shade(masonry, 0.1))
 		for face: float in [-1.0, 1.0]:
+			# A pier closes the bank wall, its kerb and its railing on one side and the parapet on the other: the
+			# deck comes down to the street inside it. It goes down to the bed, and so casts a shadow of its own.
 			var at := b.pier(face, side)
-			var deck := b.floor_y(at.x) + 0.02
-			# A pier closes the bank wall, its kerb and its railing on the bridge.
-			var tall := deck + (0.25 if steel else 1.27)
-			var foot := Transform3D(Basis(), Vector3(at.x, low.y, at.y))
+			var foot := Transform3D(b.pier_basis(face, side), Vector3(at.x, low.y, at.y))
+			var tall := 0.3 if steel else 1.3
 			k.box(foot, 0, 0, 0, size.x, tall - low.y, size.y, masonry)
 			k.box(foot, 0, tall - low.y, 0, size.x + 0.12, 0.12, size.y + 0.12, CityMesh.shade(masonry, 0.1))
+			tall += 0.12
+			# The top of the block and of its cap are just under what `caster` keeps: the shadow of the pier
+			# stopped short in a slant, and that of its brass lay beyond it by itself.
+			k.cast_box(foot, size.x + 0.12, tall - low.y, size.y + 0.12)
+			k.kind = CityMesh.PAINT
+			var head := Transform3D(foot.basis, Vector3(at.x, tall, at.y))
 			if steel:
-				k.kind = CityMesh.PAINT
-				k.box(foot, 0, tall - low.y, 0, 0.28, 1.0, 0.28, rail)
-				k.kind = CityMesh.STONE
-			# Wing wall under the edge of the deck, from the pier to where the deck comes down to the street.
-			var from := at.x + side * size.x * 0.5
-			var edge := Vector3(0, 0, b.z + face * z.z)
-			for i in n:
-				var x0 := maxf(points[i].x, from) if side > 0 else points[i].x
-				var x1 := points[i + 1].x if side > 0 else minf(points[i + 1].x, from)
-				if x1 - x0 < 0.01:
-					continue
-				var a := edge + Vector3(x0, 0, 0)
-				var e := edge + Vector3(x1, 0, 0)
-				var a_top := a + Vector3(0, b.floor_y(x0) + 0.02, 0)
-				var e_top := e + Vector3(0, b.floor_y(x1) + 0.02, 0)
-				if face > 0:
-					k.quad(a, e, e_top, a_top, masonry)
-				else:
-					k.quad(e, a, a_top, e_top, masonry)
+				# The post takes the rails of the bridge and those of the bank in its middle.
+				k.box(head, 0, 0, 0, 0.42, 0.9, 0.42, rail)
+				# Too slim for the shadow map as it is drawn, and its ball is not: the ball's shadow lay alone.
+				k.cast_box(head, 0.42, 0.9, 0.42)
+				head.origin.y += 0.9
+			k.ball(head.translated(Vector3(0, 0.24, 0)), Vector3(0.24, 0.3, 0.24), 12, 8, BRASS)
+			k.kind = CityMesh.STONE
 	k.kind = CityMesh.PAINT
 
 
@@ -964,8 +976,8 @@ static func _bridge_arch(k: CityMesh, b: CityLayout.Bridge, skin: int, col: Colo
 			# West to east on the south face and east to west on the north one: both are seen from outside.
 			var a := b.soffit(face, u0 if face > 0 else u1)
 			var e := b.soffit(face, u1 if face > 0 else u0)
-			var a_top := Vector3(a.x, b.floor_y(a.x) + 0.02, a.z)
-			var e_top := Vector3(e.x, b.floor_y(e.x) + 0.02, e.z)
+			var a_top := Vector3(a.x, b.floor_y(Vector2(a.x, a.z)) + 0.02, a.z)
+			var e_top := Vector3(e.x, b.floor_y(Vector2(e.x, e.z)) + 0.02, e.z)
 			if not ring.is_empty():
 				var a_ring := Vector3(a.x, minf(a.y + 0.32, a_top.y), a.z)
 				var e_ring := Vector3(e.x, minf(e.y + 0.32, e_top.y), e.z)
@@ -1136,6 +1148,7 @@ static func _crane_turret(k: CityMesh, t: Transform3D, tint: Color) -> void:
 	k.cylinder(t.translated_local(Vector3(0, 8.24, 0)), 1.3, 1.12, 0.2, 14, INK)
 	k.cylinder(t.translated_local(Vector3(0, 8.44, 0)), 1.12, 1.12, top - 8.44, 14, CityMesh.shade(tint, -0.08), false)
 	k.cylinder(t.translated_local(Vector3(0, top - 0.16, 0)), 1.2, 1.2, 0.16, 14, dark)
+	k.under(t.translated_local(Vector3(0, top - 0.16, 0)), 1.2, dark, 14)
 	for n in 14:
 		f.box(t * Transform3D(Basis(Vector3.UP, TAU * n / 14), Vector3.ZERO), 0, 8.025, -1.34, 0.24, 0.19, 0.16, CityMesh.shade(BRASS, -0.2))
 	for n in 7:
@@ -1245,6 +1258,7 @@ static func _crane_house(k: CityMesh, t: Transform3D, tint: Color) -> void:
 	k.strut(t * (tie + Vector3(-0.46, 0, 0)), t * (tie + Vector3(0.46, 0, 0)), 0.12, 0.12, tint)
 	k.cylinder(t * Transform3D(Basis(Vector3.BACK, -PI / 2), Vector3(-0.8, 9.0, -0.8)), 0.1, 0.1, 1.6, 8, BRASS)
 	k.cylinder(t * Transform3D(Basis(Vector3.BACK, -PI / 2), apex + Vector3(-0.12, 0, 0)), 0.34, 0.34, 0.24, 12, BRASS)
+	k.under(t * Transform3D(Basis(Vector3.BACK, -PI / 2), apex + Vector3(-0.12, 0, 0)), 0.34, BRASS, 12)
 
 
 ## Square bar whose ends are buried in other steel, a third cheaper than a strut.
@@ -1305,6 +1319,7 @@ static func _crane_jib(k: CityMesh, t: Transform3D, tint: Color) -> void:
 	for n in 4:
 		k.box(block, 0, n * 0.2, 0, 0.62, 0.2, 0.34, INK if n % 2 else Color("f2b33d"))
 	k.cylinder(block * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.5, 0.21)), 0.24, 0.24, 0.42, 10, BRASS)
+	k.under(block * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.5, 0.21)), 0.24, BRASS, 10)
 	var bend: Array[Vector2] = [Vector2(0, 0.02), Vector2(0, -0.3), Vector2(0.24, -0.46), Vector2(0.2, -0.76), Vector2(-0.08, -0.84), Vector2(-0.26, -0.62)]
 	for n in bend.size() - 1:
 		k.strut(block * Vector3(bend[n].x, bend[n].y, 0), block * Vector3(bend[n + 1].x, bend[n + 1].y, 0), 0.12, 0.12, Color("55525a"))
@@ -1736,6 +1751,7 @@ static func _station_truss(k: CityMesh, t: Transform3D, knots: Array[float], wes
 static func _post_lamp(k: CityMesh, t: Transform3D, side: float) -> void:
 	k.strut(t * Vector3(side * 0.18, 0, 0), t * Vector3(side * 0.85, 0.3, 0), 0.07, 0.07, INK)
 	k.cylinder(t.translated_local(Vector3(side * 0.85, 0.06, 0)), 0.27, 0.07, 0.24, 8, TEAL)
+	k.under(t.translated_local(Vector3(side * 0.85, 0.06, 0)), 0.27, TEAL, 8)
 	_glow(k, t, side * 0.85, -0.02, 0, 0.24, 0.24)
 
 
@@ -1758,8 +1774,11 @@ static func _station_drive(k: CityMesh, t: Transform3D, y: float) -> void:
 	k.cylinder(t.translated_local(Vector3(0, DECK_Y, 0)), 0.88, 0.84, 0.38, 12, Color("f2b33d"))
 	k.cylinder(t.translated_local(Vector3(0, DECK_Y + 0.38, 0)), 0.72, 0.66, 2.22, 8, TEAL, false)
 	k.cylinder(t.translated_local(Vector3(0, DECK_Y + 2.6, 0)), 0.76, 0.76, 0.12, 8, BRASS)
+	k.under(t.translated_local(Vector3(0, DECK_Y + 2.6, 0)), 0.76, BRASS, 8)
 	k.cylinder(t.translated_local(Vector3(0, y - 1.35, 0)), 0.38, 1.6, 0.55, 12, INDIGO, false)
+	k.under(t.translated_local(Vector3(0, y - 1.35, 0)), 0.38, INDIGO, 12)
 	k.cylinder(t.translated_local(Vector3(0, y - 0.8, 0)), 1.6, 1.6, 0.34, 12, TEAL)
+	k.under(t.translated_local(Vector3(0, y - 0.8, 0)), 1.6, TEAL, 12)
 	for i in 4:
 		var f := t * Transform3D(Basis(Vector3.UP, PI / 8 + i * PI / 2), Vector3.ZERO)
 		for n in 4:
@@ -1968,11 +1987,15 @@ static func gondola() -> CityMesh:
 	k.cylinder(t.translated(Vector3(0, -4.2, 0)), 0.9, 1.25, 0.9, 12, CityMesh.shade(VERMILION, -0.15), false, VERMILION)
 	k.cylinder(t.translated(Vector3(0, -3.3, 0)), 1.25, 1.2, 1.1, 12, CityBuildings.GLASS_LOW, false, CityBuildings.GLASS_HIGH)
 	k.cylinder(t.translated(Vector3(0, -4.35, 0)), 0.7, 0.9, 0.15, 12, INK)
+	# The floor seen from the street: a lid turned over. Without it the cabin was a shell open below, and from
+	# under the cable one looked into the back of its own walls.
+	k.cylinder(Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, -4.34, 0)), 0.7, 0.7, 0.01, 12, CityMesh.shade(VERMILION, -0.45))
 	for i in 6:
 		var a := TAU * i / 6
 		k.box(t, cos(a) * 1.22, -3.35, sin(a) * 1.22, 0.14, 1.2, 0.14, CREAM)
 	k.cylinder(t.translated(Vector3(0, -3.4, 0)), 1.32, 1.32, 0.14, 12, BRASS)
 	k.cylinder(t.translated(Vector3(0, -2.2, 0)), 1.45, 0.3, 0.6, 12, CREAM, true, Color.WHITE)
+	k.under(t.translated(Vector3(0, -2.2, 0)), 1.45, CityMesh.shade(CREAM, -0.25))
 	return k
 
 

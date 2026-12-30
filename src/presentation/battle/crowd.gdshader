@@ -79,10 +79,16 @@ void vertex() {
 }
 
 void fragment() {
-	float turn = dot(normalize(world_normal), normalize(vec3(0.37, 0.82, 0.44)));
-	vec3 col = paint * mix(shade, vec3(1.0), smoothstep(0.22, 0.27, turn));
-	float edge = dot(NORMAL, VIEW);
-	col = mix(mix(col * 0.3, ink, 0.5), col, smoothstep(0.16, 0.30, edge));
+	vec3 n = normalize(world_normal);
+	float turn = dot(n, normalize(vec3(0.37, 0.82, 0.44)));
+	// Continuous sculptural 3D shading + subtle hemisphere grounding and grazing volume rolloff (zero ink outline).
+	float wrap = clamp((turn + 0.22) / 1.22, 0.0, 1.0);
+	float lit = mix(wrap, smoothstep(0.0, 1.0, wrap), 0.35);
+	float hemi = mix(0.80, 1.0, smoothstep(-0.7, 0.5, n.y));
+	vec3 col = paint * mix(shade * hemi, vec3(1.04, 1.02, 0.99), lit);
+	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float edge_depth = 1.0 - pow(1.0 - ndv, 2.8) * (1.0 - lit * 0.65) * 0.24;
+	col *= edge_depth;
 	// Higher rows sit under the roof and behind more air: less colour and less light, so the fighters own the frame.
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))), 0.10 + 0.14 * depth) * mix(vec3(1.0), vec3(0.76, 0.81, 0.93), depth);
 	ALBEDO = mix(col, haze * 0.92, air * (0.5 + 0.7 * depth));

@@ -1,4 +1,4 @@
-# Zenmai: Wind-Up Heart — design and technical contract
+# Zenmai: Wind-Up Heart, design and technical contract
 
 An original 3D open-world game in third person, with tactical turn-based combat.
 Every name, design, text and sound is our own. References to existing franchises are not accepted.
@@ -264,10 +264,43 @@ Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
 
 `HumanModel` (Node3D, `src/presentation/actors/human_model.gd`)
 - `build(look: Dictionary)`: `skin`, `hair_color`, `top_color`, `bottom_color`, `shoes_color` (hex);
-  `hair` (short, long, ponytail, bun, spiky, buzz, wavy), `top` (haori, jacket, apron, uniform),
-  `hat` (none, cap, straw_hat, headband), `accessory` (none, scarf, backpack, glasses, register). 1.6 m tall.
-  Optional, for somebody in particular: `streak` (hair), `eyes`, `earrings` (hex) and `cuffs` (`rolled`). Faces from
-  `HumanParts.TOWN_FACES` on are never drawn for passers-by.
+  `hair` (the styles in `HumanHair.STYLES`), `top` (haori, jacket, apron, uniform, and for the cast tshirt, blazer,
+  hoodie, vest), `bottom` (trousers, short, skirt), `shoes` (trainers, boots, loafers),
+  `hat` (none, cap, straw_hat, headband), `accessory` (none, scarf, backpack, glasses, register), `body` (m, f). 1.6 m tall.
+  Optional, for somebody in particular: `streak` (hair), `eyes`, `earrings`, `tights`, `trim` (the shoulders of a
+  jacket) (hex), `cuffs` (`rolled`), `hood`, `crop` (a jacket cut at the waist), `cargo` (pockets on the legs)
+  (true), `belt` (`pouch`, `tools`) and `hold` (`tablet`). No shop sells these, and no save needs them: a look
+  without them is drawn as before. Faces from `HumanParts.TOWN_FACES` on are never drawn for passers-by.
+- A body is not turned on a lathe: `HumanBody` holds one table of cross-sections for each trunk (`TRUNK.m`,
+  `TRUNK.f`) and limb, drawn with `MeshKit.form`. What differs between a feminine and a masculine body is in those
+  tables and nowhere else; clothes are the same tables with ease added (`HumanBody.worn`), so a garment fits
+  whoever wears it. The head is such a form too, with the face (`HumanFace`) laid flat on its front, and hair
+  (`HumanHair`) is a cap with flat pointed locks on it (`MeshKit.strand`). Joints and bone lengths are a contract
+  with the animations: change a silhouette in a table, never a joint. The six of the main story are on the sheet
+  `preview_actors.gd -- heroes` (`heroes_back`, `heroes_faces_0`, `heroes_moves`).
+- A face is a picture, so one painted by hand can take the place of a drawn one: a PNG in `assets/faces/` named
+  after one of the six (`HumanFace.PAINTED` by row of `FACES`, and `hero` for the look a new game starts with) is
+  used instead of what `HumanFace` draws, with skin under whatever is clear. `tools/face_templates.gd` writes the
+  drawn faces and a guide to `artifacts/faces/`; the steps are in `assets/faces/README.md`. Everybody else, and a
+  player who changes skin, hair colour or body, keeps the drawn face.
+- Hair hugs the skull: every lock is placed with `HumanHair.on(azimuth, elevation, reach)`, on a volume a
+  centimetre off the head (`REACH`) that goes in under it at the nape, and what hangs beside the face reads the
+  width of the head from `HumanParts.SKULL` (`beside`). A head of hair wider than that makes the head look big
+  before it looks like more hair. A braid is not the head's: it lies on the collar and the shoulder and is
+  drawn with the trunk (`HumanParts._plait`). Hats are fitted with `HAT`, and `_press` puts the hair inside
+  them. All twelve styles from four sides, and under each hat: `preview_actors.gd -- hair_front_0` (`hair_side_0`,
+  `hair_back_1`, `hair_above_0`, `hats_front_0`...; six styles a sheet, so `_0` and `_1`).
+- Folds are of two kinds. Where cloth gathers (above the elbow, over the cuff, over the shoe) the garment has
+  rolls in its sections (`HumanBody.ROLLS`), which show in the outline; where it only pulls, a painted line
+  (`HumanParts._fold`, `_crease`). What has no band at its hem hangs straight from the hips (`HumanBody._hang`).
+- Nothing worn over the clothes is placed by numbers of its own. `HumanBody.top` returns the `Outer` of what is
+  worn, and a strap, a pack, a bag or a belt pouch asks it where the cloth is (`at`, `out`, `over_shoulder`,
+  `hung`) and lies there as a flat `MeshKit.band`; haori and apron give theirs with `HumanBody.turned`. An open
+  coat is a shell whose open edge is given in metres from the middle (`MeshKit.shell`, `LoftSurf.edge`): lapels
+  (`_lapels`) and the collar (`_collar`) start from that edge, so they cannot stand apart from the coat.
+  Seen in `preview_actors.gd -- gear_0_front` (`_left`, `_back`, 0 to 3) and `tops_0_front` (`_side`, `_back`).
+- Hands rest where the body is: `HumanModel._hip_out` and `_back_out` are measured from the trunk and feed the
+  postures (pockets, hand on the hip, hands behind the back). Each posture on ten people: `pose_0_a` to `pose_9_b`.
 - `play(anim)`: idle, walk, run, talk, wave, cheer.
 - `sit` and `perch` rest the hips at the height in `SEATS` and work out the legs from the body. The look carries `seated` so that
   coats and skirts do not go through the seat. Checked by `playthrough -- seated`.
@@ -324,6 +357,21 @@ gamepad), with optional mouse, `ui_cancel` to go back and a `closed` signal. Fol
 Destination: `GameSession.head_for(point)` sets `GameState.goal`; it is cleared on arrival or when a story is followed.
 
 `BattleScene` (Node3D, `src/presentation/battle/battle_scene.gd`): `start(rival_id: String, seed: int)`, signal `finished(report: Dictionary)`.
+
+### Updates
+Autoload `Updates` (`src/presentation/updates.gd`): `state`, `version` on offer, `installed`, `install()`, `open_page()`,
+signal `changed`; `TitleScreen` is the only one that shows it. It only works in exported builds whose
+`application/config/version` is a version: the repository says `dev`, and `release.yml` writes the tag there.
+- `ReleaseFeed` picks the newest final release that already has the package of this build (system and architecture). A
+  release is published some minutes before its files are attached; until then the one before is offered, or none.
+- The package is the same zip that people download, whole. It is kept in `user://updates`, goes on from where it was cut, also after closing the game,
+  and is checked against the SHA-256 that GitHub gives for it, once downloaded and again just before it is used; a damaged one is downloaded again.
+- `UiUpdateNote` is the corner note of the title (download, or why it must be done by hand) and makes the card that asks and
+  the one that waits; `preview_ui.gd -- title_update` pictures them all. No loose text over the picture.
+- `UpdateInstaller` renames the running program to `.old`, puts the new one in its place and the game restarts; the next
+  start removes the `.old`. If the folder cannot be written, or macOS runs the app from a read-only copy because it was
+  never moved out of Downloads, the menu offers the releases page instead.
+- `-- update-from=<zip>` puts a local package in place and restarts. The release workflow tries it so on each system.
 
 ### Languages
 English (source) and Spanish. The English text is the key; the translation lives in `data/i18n/es_<module>.json`

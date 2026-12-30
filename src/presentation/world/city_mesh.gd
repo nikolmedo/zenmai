@@ -27,6 +27,14 @@ var tangents := PackedFloat32Array()
 var kind := PAINT
 ## Companion buffer of multiplied occlusion, created on first use.
 var shadow: CityMesh
+var cast_only := PackedVector3Array()
+## Only for tools/audit_open.gd, and empty in the game: with `probe` on, each end a cylinder leaves open is noted
+## as three points (its middle, a point of its rim, its middle moved a metre outwards) and the line that drew it.
+static var probe := false
+static var probe_sites: Array[String] = []
+static var probe_meshes := {}
+var ends := PackedVector3Array()
+var end_sites := PackedInt32Array()
 ## Small trim that casts no shadow and is hidden far away.
 var fine_mesh: CityMesh
 
@@ -51,6 +59,25 @@ func fine() -> CityMesh:
 	return fine_mesh
 
 
+## Sides and top of a box for the shadow map alone: for what is too slim to pass `caster` and yet carries
+## something that does, whose shadow would lie on the ground by itself. Each face goes in both ways round.
+func cast_box(t: Transform3D, w: float, h: float, d: float) -> void:
+	var c: Array[Vector3] = [Vector3(-w, 0, -d) / 2, Vector3(w, 0, -d) / 2, Vector3(w, 0, d) / 2, Vector3(-w, 0, d) / 2]
+	for i in 4:
+		var a := t * c[i]
+		var b := t * c[(i + 1) % 4]
+		var up := t.basis.y * h
+		cast_only.append_array([a, b, b + up, a + up, b, a, a + up, b + up])
+	var lid := t.basis.y * h
+	cast_only.append_array([t * c[0] + lid, t * c[1] + lid, t * c[2] + lid, t * c[3] + lid, t * c[3] + lid, t * c[2] + lid, t * c[1] + lid, t * c[0] + lid])
+
+
+## Upright sheet between two points, `h` tall, for the shadow map alone: a rail too slim to pass `caster`.
+func cast_sheet(a: Vector3, b: Vector3, h: float) -> void:
+	var up := Vector3(0, h, 0)
+	cast_only.append_array([a, b, b + up, a + up, b, a, a + up, b + up])
+
+
 ## Positions-only copy without trim thinner than a hand: all a shadow map can show.
 func caster() -> ArrayMesh:
 	var keep := PackedVector3Array()
@@ -58,6 +85,7 @@ func caster() -> ArrayMesh:
 		var s := sizes[i]
 		if s == Vector2.ZERO or (minf(s.x, s.y) > 0.22 and s.x * s.y > 0.7) or (s.x == 0.0 and s.y > 0.7) or (s.y == 0.0 and s.x > 0.7):
 			keep.append_array(verts.slice(i, i + 4))
+	keep.append_array(cast_only)
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = keep
@@ -219,6 +247,7 @@ func contact(at: Vector3, r: float, amount := 0.55) -> void:
 
 
 func add(stamp: CityMesh, t: Transform3D) -> void:
+	_carry_ends(stamp, t)
 	verts.append_array(t * stamp.verts)
 	normals.append_array(Transform3D(t.basis.orthonormalized(), Vector3.ZERO) * stamp.normals)
 	colors.append_array(stamp.colors)
@@ -233,6 +262,7 @@ func add(stamp: CityMesh, t: Transform3D) -> void:
 
 
 func add_tinted(stamp: CityMesh, t: Transform3D, col: Color, own_sizes := PackedVector2Array()) -> void:
+	_carry_ends(stamp, t)
 	verts.append_array(t * stamp.verts)
 	normals.append_array(Transform3D(t.basis.orthonormalized(), Vector3.ZERO) * stamp.normals)
 	var fill := PackedColorArray()
@@ -304,8 +334,48 @@ func walls(t: Transform3D, x: float, y: float, z: float, w: float, h: float, d: 
 	kind = was
 
 
-## Tapered cylinder along Y, base at the origin of `t`.
+func _carry_ends(stamp: CityMesh, t: Transform3D) -> void:
+	if not stamp.ends.is_empty():
+		ends.append_array(t * stamp.ends)
+		end_sites.append_array(stamp.end_sites)
+
+
+func _note_ends(t: Transform3D, r0: float, r1: float, h: float, top: bool) -> void:
+	var site := ""
+	for frame: Dictionary in get_stack():
+		if frame.function != "_note_ends" and frame.function != "cylinder":
+			site = "%s:%d %s" % [(frame.source as String).get_file(), frame.line, frame.function]
+			break
+	var id := probe_sites.find(site)
+	if id < 0:
+		id = probe_sites.size()
+		probe_sites.append(site)
+	if r0 > 0.0:
+		ends.append_array([t.origin, t * Vector3(r0, 0, 0), t * Vector3(0, -1, 0)])
+		end_sites.append(id)
+	if r1 > 0.0 and not top:
+		ends.append_array([t * Vector3(0, h, 0), t * Vector3(r1, h, 0), t * Vector3(0, h + 1.0, 0)])
+		end_sites.append(id)
+
+
+## Face that looks down the Y of `t`, at its origin: what closes from below a cylinder that hangs, juts out or
+## stands on legs. `cylinder` draws its side and its top alone, and seen from the street such a shape is a shell
+## one looks into. With `inner` it is the ring under a flange, around the body that carries it.
+func under(t: Transform3D, r: float, col: Color, sides := 12, inner := 0.0) -> void:
+	var n := -t.basis.y.normalized()
+	var down: Array[Vector3] = [n, n, n, n]
+	var paint: Array[Color] = [col, col, col, col]
+	for i in sides:
+		var da := Vector3(cos(TAU * i / sides), 0, sin(TAU * i / sides))
+		var db := Vector3(cos(TAU * (i + 1) / sides), 0, sin(TAU * (i + 1) / sides))
+		quad_n([t * (da * r), t * (db * r), t * (db * inner), t * (da * inner)], down, paint)
+
+
+## Tapered cylinder along Y, base at the origin of `t`: its side and, with `top`, its upper face. Nothing looks down: one that is seen
+## from below takes `under` as well, and tools/audit_open.gd lists those that still lack it.
 func cylinder(t: Transform3D, r0: float, r1: float, h: float, sides: int, col: Color, top := true, high := Color.TRANSPARENT) -> void:
+	if probe:
+		_note_ends(t, r0, r1, h, top)
 	var up_color := col if high.a == 0.0 else high
 	var slope := (r0 - r1) / maxf(h, 0.01)
 	for i in sides:
@@ -381,29 +451,46 @@ func gear(t: Transform3D, radius: float, teeth: int, depth: float, col: Color, h
 			quad(t * (pb * radius * 0.84), t * (pb * radius), t * (pb * radius + back), t * (pb * radius * 0.84 + back), hub)
 
 
-## The town's recurring emblem: a winding key standing on its stem.
+## The town's recurring emblem: a wide-winged clockwork winding key with stepped collar and notched drive barrel.
 func wind_key(t: Transform3D, size: float, col: Color) -> void:
-	box(t, 0, 0, 0, size * 0.14, size * 0.42, size * 0.14, shade(col, -0.15))
-	box(t, 0, size * 0.42, 0, size * 0.3, size * 0.12, size * 0.2, col)
-	var half_d := size * 0.065
-	var inner := size * 0.175
-	var outer := size * 0.305
+	var dark := shade(col, -0.18)
+	var mid := shade(col, -0.09)
+	# Drive barrel and cross-lug foot at the base of the stem.
+	box(t, 0, 0, 0, size * 0.24, size * 0.09, size * 0.20, dark)
+	box(t, 0, size * 0.03, 0, size * 0.34, size * 0.055, size * 0.13, col)
+	# Compact stepped shaft with a turned mid-ring and wide collar below the wings.
+	box(t, 0, size * 0.09, 0, size * 0.13, size * 0.35, size * 0.13, dark)
+	box(t, 0, size * 0.23, 0, size * 0.21, size * 0.055, size * 0.18, mid)
+	box(t, 0, size * 0.42, 0, size * 0.32, size * 0.09, size * 0.21, col)
+	# Central hub uniting the two wide swept butterfly wings.
+	box(t, 0, size * 0.51, 0, size * 0.18, size * 0.26, size * 0.17, mid)
+	box(t, 0, size * 0.77, 0, size * 0.12, size * 0.045, size * 0.14, col)
+	var half_d := size * 0.068
+	var rx_in := size * 0.185
+	var ry_in := size * 0.082
+	var rx_out := size * 0.315
+	var ry_out := size * 0.178
 	var front := Vector3(0, 0, -half_d)
 	var back := Vector3(0, 0, half_d)
 	for side: float in [-1.0, 1.0]:
-		var c := Vector3(side * size * 0.3, size * 0.72, 0)
+		var tilt := Basis(Vector3.BACK, side * 0.19)
+		var center := Vector3(side * size * 0.32, size * 0.69, 0)
 		for i in 16:
 			var a := TAU * i / 16
 			var b := TAU * (i + 1) / 16
-			var pa := Vector3(cos(a), sin(a), 0)
-			var pb := Vector3(cos(b), sin(b), 0)
-			quad(t * (c + pa * inner + front), t * (c + pb * inner + front), t * (c + pb * outer + front), t * (c + pa * outer + front), col)
+			var fa := 1.0 + 0.14 * side * cos(a)
+			var fb := 1.0 + 0.14 * side * cos(b)
+			var p_in_a := tilt * Vector3(cos(a) * rx_in, sin(a) * ry_in * fa, 0)
+			var p_in_b := tilt * Vector3(cos(b) * rx_in, sin(b) * ry_in * fb, 0)
+			var p_out_a := tilt * Vector3(cos(a) * rx_out, sin(a) * ry_out * fa, 0)
+			var p_out_b := tilt * Vector3(cos(b) * rx_out, sin(b) * ry_out * fb, 0)
+			quad(t * (center + p_in_a + front), t * (center + p_in_b + front), t * (center + p_out_b + front), t * (center + p_out_a + front), col)
 			_rims_only()
-			quad(t * (c + pb * inner + back), t * (c + pa * inner + back), t * (c + pa * outer + back), t * (c + pb * outer + back), col)
+			quad(t * (center + p_in_b + back), t * (center + p_in_a + back), t * (center + p_out_a + back), t * (center + p_out_b + back), col)
 			_rims_only()
-			quad(t * (c + pa * outer + front), t * (c + pb * outer + front), t * (c + pb * outer + back), t * (c + pa * outer + back), shade(col, -0.12))
+			quad(t * (center + p_out_a + front), t * (center + p_out_b + front), t * (center + p_out_b + back), t * (center + p_out_a + back), shade(col, -0.12))
 			_rims_only()
-			quad(t * (c + pb * inner + front), t * (c + pa * inner + front), t * (c + pa * inner + back), t * (c + pb * inner + back), shade(col, -0.25))
+			quad(t * (center + p_in_b + front), t * (center + p_in_a + front), t * (center + p_in_a + back), t * (center + p_in_b + back), shade(col, -0.25))
 			_rims_only()
 
 
@@ -512,6 +599,8 @@ func to_mesh(material: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays())
 	mesh.surface_set_material(0, material)
+	if probe:
+		probe_meshes[mesh] = [ends, end_sites]
 	return mesh
 
 
@@ -545,6 +634,8 @@ func to_split_mesh(groups: Array) -> ArrayMesh:
 		if not parts[i].is_empty():
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts[i].arrays())
 			mesh.surface_set_material(mesh.get_surface_count() - 1, groups[i][1])
+	if probe:
+		probe_meshes[mesh] = [ends, end_sites]
 	return mesh
 
 

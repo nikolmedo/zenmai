@@ -255,6 +255,7 @@ func _east_hill(k: CityMesh, props: CityProps) -> void:
 		var a := TAU * (i + 0.5) / 6
 		k.box(t, cos(a) * 2.6, 0.6, sin(a) * 2.6, 0.3, 3.0, 0.3, Color("c2503f"))
 	k.cylinder(t.translated(Vector3(0, 3.5, 0)), 3.7, 0.4, 1.7, 6, Color("2f8086"), true)
+	k.under(t.translated(Vector3(0, 3.5, 0)), 3.7, Color("2f8086"), 6)
 	k.wind_key(t.translated(Vector3(0, 5.1, 0)), 2.6, Color("d9a854"))
 	# Boulders from the town's sea wall round to the far side.
 	var rng := RandomNumberGenerator.new()
@@ -345,6 +346,15 @@ func solid_box(center: Vector3, size: Vector3, basis := Basis()) -> void:
 	var node := CollisionShape3D.new()
 	node.shape = shape
 	node.transform = Transform3D(basis, center)
+	body.add_child(node)
+
+
+## A solid with those corners, for what no box fits.
+func solid_hull(corners: PackedVector3Array) -> void:
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = corners
+	var node := CollisionShape3D.new()
+	node.shape = shape
 	body.add_child(node)
 
 
@@ -508,7 +518,7 @@ func map_shapes() -> Array[Dictionary]:
 	for r in CityLayout.PIERS:
 		out.append({"kind": "road", "rect": r})
 	for b in _layout.bridges:
-		out.append({"kind": "road", "rect": Rect2(CityLayout.canal_x(b.z) - b.half_length, b.z - b.width / 2, b.half_length * 2, b.width)})
+		out.append({"kind": "road", "rect": Rect2(b.mid - b.half, b.z - b.width / 2, b.half * 2, b.width)})
 	for lot in _layout.lots:
 		var c := lot.corners()
 		var box := Rect2(c[0], Vector2.ZERO)

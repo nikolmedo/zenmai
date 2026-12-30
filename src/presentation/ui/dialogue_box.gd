@@ -25,7 +25,10 @@ var _name: Label
 var _text: Label
 var _more: HBoxContainer
 var _portrait: Panel
-var _face: UiShot
+var _face_view: SubViewport
+var _face_cam: Camera3D
+var _face_pivot: Node3D
+var _face_rect: TextureRect
 var _face_look := {}
 var _options: VBoxContainer
 
@@ -221,14 +224,92 @@ func _show_face(speaker: String) -> void:
 	_portrait.visible = not look.is_empty()
 	if look.is_empty() or look == _face_look:
 		return
-	# A new picture each time: a reused one shows the last speaker while the next develops.
-	if _face:
-		_face.free()
 	_face_look = look
-	_face = UiShot.person(look)
-	_face.close = true
-	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
-	_portrait.add_child(_face)
+	_ensure_face_studio()
+	for child in _face_pivot.get_children():
+		child.free()
+	var model: Node3D = load(UiPhotoLab.HUMAN).new()
+	_face_pivot.add_child(model)
+	model.call("build", look.duplicate())
+	model.call("snap", "idle", 0.0)
+	model.process_mode = Node.PROCESS_MODE_DISABLED
+	var joints: Dictionary = model.get("joints")
+	var shown := ["head", "chest", "arm_r", "arm_l"]
+	for side: String in ["r", "l"]:
+		joints["arm_" + side].rotation = Vector3(0, 0, 0.12 if side == "r" else -0.12)
+	for id: String in joints:
+		for child in joints[id].get_children():
+			if child is Node3D and child not in joints.values():
+				child.visible = id in shown
+	_face_pivot.rotation_degrees = Vector3(-6, -24.0, 0)
+	_face_pivot.position = Vector3.ZERO
+	_face_pivot.scale = Vector3.ONE
+	var head := Rect2()
+	var first := true
+	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if not node.is_visible_in_tree() or node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		if not (joints.has("head") and node.get_parent() == joints.head):
+			continue
+		var xf := _rel_xform(node, _face_pivot)
+		for surface in node.mesh.get_surface_count():
+			var points: PackedVector3Array = node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			for i in range(0, points.size(), 4):
+				var at := xf * points[i]
+				var flat := Vector2(-at.x, at.y)
+				head = Rect2(flat, Vector2.ZERO) if first else head.expand(flat)
+				first = false
+	if not first:
+		var aspect := float(_face_view.size.x) / float(_face_view.size.y)
+		var pad_x := head.size.x * 0.20
+		var pad_top := head.size.y * 0.08
+		var pad_bot := head.size.y * 0.30
+		var box := Rect2(head.position - Vector2(pad_x, pad_bot), head.size + Vector2(pad_x * 2.0, pad_top + pad_bot))
+		_face_cam.size = maxf(box.size.y, box.size.x / aspect) * 1.06
+		var mid := box.get_center()
+		_face_cam.position = Vector3(-mid.x, mid.y, -4.0)
+	_face_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+static func _rel_xform(node: Node3D, root_: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var cur: Node = node
+	while cur is Node3D:
+		xf = (cur as Node3D).transform * xf
+		if cur == root_:
+			break
+		cur = cur.get_parent()
+	return xf
+
+
+func _ensure_face_studio() -> void:
+	if _face_view:
+		return
+	_face_view = SubViewport.new()
+	_face_view.name = "DialogueFaceView"
+	_face_view.size = Vector2i(384, 410)
+	_face_view.own_world_3d = true
+	_face_view.transparent_bg = true
+	_face_view.msaa_3d = Viewport.MSAA_4X
+	_face_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	UiPhotoLab.light(_face_view)
+	_face_cam = Camera3D.new()
+	_face_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_face_cam.size = 0.45
+	_face_cam.position = Vector3(0, 1.5, -4.0)
+	_face_cam.rotation.y = PI
+	_face_cam.far = 20.0
+	_face_view.add_child(_face_cam)
+	_face_pivot = Node3D.new()
+	_face_view.add_child(_face_pivot)
+	_portrait.add_child(_face_view)
+	_face_rect = TextureRect.new()
+	_face_rect.texture = _face_view.get_texture()
+	_face_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_face_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_face_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	_portrait.add_child(_face_rect)
 
 
 func _process(delta: float) -> void:

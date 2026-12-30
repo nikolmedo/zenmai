@@ -574,6 +574,7 @@ static func _stamp(id: String) -> CityMesh:
 			k.strut(Vector3(0, 0.36, -0.05), Vector3(0, 0.5, -0.3), 0.045, 0.045, INK)
 			k.strut(Vector3(0, 0.5, -0.3), Vector3(0, 0.4, -0.48), 0.045, 0.045, INK)
 			k.cylinder(t.translated(Vector3(0, 0.22, -0.48)), 0.22, 0.05, 0.18, 8, [TEAL, Color("a8503c"), Color("d9b25a")][way])
+			k.under(t.translated(Vector3(0, 0.22, -0.48)), 0.22, [TEAL, Color("a8503c"), Color("d9b25a")][way], 8)
 			k.kind = CityMesh.NEON
 			k.box(t, 0, 0.17, -0.48, 0.16, 0.07, 0.16, Color("ffe2a0"))
 		"vent":
@@ -733,6 +734,7 @@ static func _stamp(id: String) -> CityMesh:
 			k.trim_box(t, 0, 0.02, -0.02, 0.34, 0.3, 0.04, CityMesh.shade(zinc, -0.3))
 			k.trim_box(t, 0, 0.78, -0.1, 0.24, 0.06, 0.2, INK)
 			k.cylinder(t.translated(Vector3(0, 1.33, -0.2)), 0.18, 0.03, 0.12, 8, INK)
+			k.under(t.translated(Vector3(0, 1.33, -0.2)), 0.18, INK, 8)
 		"tie":
 			# Iron plate that holds the floor beams, and the rust it weeps.
 			CityArena._disc(k, Transform3D(Basis(), Vector3(0, 0.3, -0.05)), 0.21, 8, Color("5f5558"))

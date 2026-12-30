@@ -167,7 +167,7 @@ func _populate() -> void:
 	_freshen_hosts()
 	for rival in Game.catalog.street_rivals():
 		var data: Dictionary = Game.catalog.rivals[rival]
-		var owner_npc := _stand(QuestLog.spot_of(rival), data.name, data.look)
+		var owner_npc := _stand(QuestLog.spot_of(rival), data.name, data.look.merged({"watch": true}, true))
 		owner_npc.rival_id = rival
 		owner_npc.bring(data.bots[0].families, Color(Game.catalog.kokoros[data.bots[0].kokoro].color))
 	for i in Cast.NEIGHBOURS.size():
@@ -482,14 +482,17 @@ func _start_deliveries() -> void:
 		var back := PackedVector3Array()
 		var x := road.x
 		while x <= road.y:
-			# Few corners on the flat, close together where the bridge rises.
-			var arched := plan.ground_y(Vector2(x - 3.0, road.z)) + plan.ground_y(Vector2(x, road.z)) + plan.ground_y(Vector2(x + 3.0, road.z)) > 0.0
+			# Few corners on the flat, close together where the bridge rises. A deck leans with the canal: each lane
+			# meets it at a place of its own, and is read where it runs.
+			var arched := false
+			for lane: float in [road.z + LANE, road.z - LANE]:
+				arched = arched or plan.ground_y(Vector2(x - 3.0, lane)) + plan.ground_y(Vector2(x, lane)) + plan.ground_y(Vector2(x + 3.0, lane)) > 0.0
 			if arched or x == road.x or x == road.y:
-				# Wheels roll on the road; the deck of a bridge is drawn a finger over the ramp that carries them.
-				var y := plan.ground_y(Vector2(x, road.z))
-				y += 0.02 if y > 0.0 else 0.0
-				there.append(Vector3(x, y, road.z + LANE))
-				back.append(Vector3(x, y, road.z - LANE))
+				for lane: float in [road.z + LANE, road.z - LANE]:
+					# Wheels roll on the road; the deck of a bridge is drawn a finger over the ramp that carries them.
+					var y := plan.ground_y(Vector2(x, lane))
+					y += 0.02 if y > 0.0 else 0.0
+					(there if lane > road.z else back).append(Vector3(x, y, lane))
 			x += 2.0
 		back.reverse()
 		there.append_array(back)
@@ -559,6 +562,8 @@ func _make_room(person: Npc) -> void:
 ## Somebody new for the street, as [look, families of their karakuri]. `holds` "" leaves it to chance.
 func _invent(with_robot: bool, pose := "", holds := "") -> Array:
 	var look := Cast.random_look(_rng)
+	if with_robot:
+		look.watch = true
 	if (pose in HumanModel.SEATS or pose == "lean") and look.get("accessory", "") in ["backpack", "satchel"]:
 		look.accessory = "none" # no room for it against a backrest or a wall
 	if pose in HumanModel.SEATS:
@@ -674,12 +679,12 @@ static func _prepare(pair: Array) -> void:
 
 ## Everyone who stands somewhere, as [look, families], to build their meshes while the city goes up.
 func _standing() -> Array:
-	var pairs: Array = [[Game.session.state.look, {}]]
+	var pairs: Array = [[Game.session.state.look.merged({"watch": true}, true), {}]]
 	for id in Cast.HOSTS:
 		pairs.append([Cast.look_for(Cast.HOSTS[id], Game.catalog), {}])
 	for rival in Game.catalog.street_rivals():
 		var data: Dictionary = Game.catalog.rivals[rival]
-		pairs.append([data.look, data.bots[0].families])
+		pairs.append([data.look.merged({"watch": true}, true), data.bots[0].families])
 	for look in _neighbour_looks:
 		pairs.append([look, {}])
 	return pairs

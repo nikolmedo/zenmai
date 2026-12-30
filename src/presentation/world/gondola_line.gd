@@ -19,7 +19,7 @@ func _init() -> void:
 		_total += _spans[i]
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = CityLandmarks.gondola().to_mesh(Toon.material(Color.WHITE, {"outline": 1.5}))
+	multimesh.mesh = CityLandmarks.gondola().to_mesh(CityMaterials.variant(CityMaterials.PAINTED))
 	multimesh.instance_count = COUNT
 	custom_aabb = AABB(Vector3(-80, 0, -120), Vector3(190, 45, 200))
 	_process(0.0)

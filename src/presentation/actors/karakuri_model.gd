@@ -2,16 +2,16 @@ class_name KarakuriModel
 extends ActorRig
 ## Mechanical battle robot assembled from any mix of families, one per slot. Front is -Z.
 
-const PLATE := {"gloss": 0.5, "metal": 1.0, "outline": 2.2, "calm": 0.12, "rim": 0.12}
-## The small key goes without outline to save a draw.
-const BARE := {"gloss": 0.35, "metal": 1.0, "rim": 0.12}
+const PLATE := {"gloss": 0.56, "metal": 1.0, "rim": 0.16, "grain": 0.62}
+## Windup key on the back: brushed machined brass without outline.
+const BARE := {"gloss": 0.46, "metal": 1.0, "rim": 0.14, "grain": 0.70}
 const BROKEN_TINT := Color(0.42, 0.4, 0.48)
 ## Paint is never as white as the sun on it: a plate keeps a little under full white, so a lit one does not burn out.
 const PAINT := Color(0.92, 0.92, 0.93)
 const GLASS := {"glow": 0.5}
 const EYES := {"glow": 0.75}
 ## Shared look of the static figures.
-const FIGURE := {"gloss": 0.5, "metal": 1.0, "rim": 0.12}
+const FIGURE := {"gloss": 0.56, "metal": 1.0, "rim": 0.16, "grain": 0.50}
 const HEAD_SCALE := 1.2
 const THIGH := 0.19
 const SEAT := 0.255 ## hip height when sitting on the floor
@@ -53,7 +53,7 @@ static var _figures := {}
 
 ## One merged mesh of a robot standing still, for shop windows, posters and screens: one draw, no joints, 1,500 triangles
 ## at most. Colours, eyes and kokoro are baked into the vertices, so every figure can share
-## `Toon.material(Color.WHITE, KarakuriModel.FIGURE)`. Origin between the soles, front -Z. Kept after the first call.
+## `Toon.robot_material(Color.WHITE, KarakuriModel.FIGURE)`. Origin between the soles, front -Z. Kept after the first call.
 static func figure(families: Dictionary, kokoro_color: Color) -> ArrayMesh:
 	var id := "%s|%s" % [families, kokoro_color.to_html()]
 	if _figures.has(id):
@@ -153,7 +153,7 @@ func build(families: Dictionary, kokoro_color: Color) -> void:
 		_key = Node3D.new()
 		_key.position = parts.torso.key_at * trunk
 		chest.add_child(_key)
-		_meshes.torso.append(_mesh(_key, KarakuriParts.key(_plain), Toon.material(Color.WHITE, BARE)))
+		_meshes.torso.append(_mesh(_key, KarakuriParts.key(_plain), Toon.robot_material(Color.WHITE, BARE)))
 	_heart_size = parts.torso.kokoro_r
 	_heart_at = parts.torso.kokoro_at * trunk + Vector3(0, 0, -0.008)
 	_heart = _mesh(chest, KarakuriParts.kokoro(_plain), Toon.material(_glow, GLASS), _heart_at, false)
@@ -167,10 +167,10 @@ func set_broken(slot: String, broken: bool) -> void:
 		return
 	_broken[slot] = broken
 	var tint := BROKEN_TINT if broken else PAINT
-	var mat := Toon.material(tint, PLATE)
+	var mat := Toon.robot_material(tint, PLATE)
 	for node: MeshInstance3D in _meshes[slot]:
 		var bare: bool = _key != null and node.get_parent() == _key
-		node.set_surface_override_material(0, Toon.material(tint, BARE) if bare else mat)
+		node.set_surface_override_material(0, Toon.robot_material(tint, BARE) if bare else mat)
 	if slot == "head":
 		_paint_eyes()
 	elif slot == "torso":
@@ -202,7 +202,7 @@ func _spot(joint: String, at: Vector3) -> Vector3:
 
 
 func _add(slot: String, parent: Node3D, mesh: Mesh, size := Vector3.ONE) -> void:
-	var node := _mesh(parent, mesh, Toon.material(PAINT, PLATE))
+	var node := _mesh(parent, mesh, Toon.robot_material(PAINT, PLATE))
 	node.scale = size
 	_meshes[slot].append(node)
 

@@ -71,10 +71,10 @@ func _initialize() -> void:
 	await _sheet("mid_nolod", crowd.slice(0, 4) + [people_look()], 160.0)
 	root.mesh_lod_threshold = 1.0
 	var people := [
-		{"hair": "short", "top": "jacket", "hat": "none", "accessory": "backpack", "hair_color": "4a3328", "top_color": "34508c", "bottom_color": "e9dcc0", "shoes_color": "e2543b"},
-		{"hair": "ponytail", "top": "haori", "hat": "none", "accessory": "creel", "hair_color": "2b2f52", "top_color": "2f9fa8", "bottom_color": "3c4466", "shoes_color": "8a5a3c", "skin": "f6d7b8"},
+		{"hair": "short", "top": "jacket", "hat": "none", "accessory": "backpack", "hair_color": "4a3328", "top_color": "34508c", "bottom_color": "e9dcc0", "shoes_color": "e2543b", "watch": true},
+		{"hair": "ponytail", "top": "haori", "hat": "none", "accessory": "creel", "hair_color": "2b2f52", "top_color": "2f9fa8", "bottom_color": "3c4466", "shoes_color": "8a5a3c", "skin": "f6d7b8", "watch": true},
 		{"hair": "spiky", "top": "apron", "hat": "headband", "accessory": "camera", "hair_color": "c4622d", "top_color": "e2543b", "bottom_color": "4b5570", "shoes_color": "6fae58", "skin": "c98d62"},
-		{"hair": "long", "top": "uniform", "hat": "none", "accessory": "glasses", "hair_color": "e8dcc8", "top_color": "4a5fa8", "bottom_color": "2d3454", "shoes_color": "34508c"},
+		{"hair": "long", "top": "uniform", "hat": "none", "accessory": "glasses", "hair_color": "e8dcc8", "top_color": "4a5fa8", "bottom_color": "2d3454", "shoes_color": "34508c", "watch": true},
 		{"hair": "bun", "top": "haori", "hat": "straw_hat", "accessory": "scarf", "hair_color": "9a93a8", "top_color": "8f6bb0", "bottom_color": "5d6f5a", "shoes_color": "8a5a3c", "skin": "eec29c"},
 		{"hair": "buzz", "top": "jacket", "hat": "cap", "accessory": "none", "hair_color": "2c2424", "top_color": "6fae58", "bottom_color": "4b5570", "shoes_color": "f6ead2", "skin": "8d5a3d"},
 	]
@@ -140,7 +140,7 @@ func _initialize() -> void:
 	for view: Array in [["player_front", 165.0], ["player_back", -15.0], ["player_side", 80.0]]:
 		var still := []
 		for habit: int in [0, 1, 2, 3, 5, 6]:
-			still.append({"look": HumanModel.DEFAULT_LOOK, "habit": habit})
+			still.append({"look": HumanModel.DEFAULT_LOOK.merged({"watch": true}, true), "habit": habit})
 		await _sheet(view[0], still, view[1], true)
 	var riders := []
 	for i in 4:
@@ -155,6 +155,9 @@ func _initialize() -> void:
 		a.anim = [["walk", 0.2], ["run", 0.12], ["talk", 0.5], ["wave", 0.4], ["cheer", 0.32], ["run", 0.36]][i]
 		acting.append(a)
 	await _sheet("humans_anims", acting, 130.0, true)
+	await _heroes()
+	await _hair()
+	await _gear()
 	await _chronicler()
 	await _legend()
 	await _stray()
@@ -219,9 +222,98 @@ func people_look() -> Dictionary:
 	return {"look": {"hair": "spiky", "hat": "headband", "top": "haori"}}
 
 
+## The six of the story, in the order of the reference drawing: Tobi, Sora, Luna, the player, Rin and Pipo.
+func heroes() -> Array:
+	var c := ContentLoader.load_catalog()
+	var out := []
+	for look: Dictionary in [c.allies.tobi.look, c.rivals.cup_3.look, c.rivals.luna_true.look, HumanModel.START_LOOK.merged({"accessory": "backpack"}), c.allies.rin.look, c.rivals.cup_1.look]:
+		out.append({"look": look.merged({"watch": true}, true)})
+	return out
+
+
+func _heroes() -> void:
+	var six := heroes()
+	await _sheet("heroes", six, 160.0, true)
+	await _sheet("heroes_back", six, 335.0, true)
+	await _sheet("heroes_side", six, 90.0, true)
+	await _sheet("heroes_faces_0", six.slice(0, 3), 168.0, true)
+	await _sheet("heroes_faces_1", six.slice(3, 6), 168.0, true)
+	var moving := []
+	for i in 6:
+		moving.append(six[i].merged({"anim": [["wave", 0.5], ["talk", 0.5], ["talk", 0.9], ["walk", 0.2], ["walk", 0.45], ["idle", 0.0]][i], "habit": 1}))
+	await _sheet("heroes_moves", moving, 160.0, true)
+	await _sheet("heroes_play", six, 0.0)
+
+
+## What is worn over the clothes, from close by and on every kind of body: `gear_0_front`... And what the arms do
+## in each posture, for the six of the story and four of the town: `pose_0_a`...
+func _gear() -> void:
+	var six := heroes()
+	var town := func(n: int, extra: Dictionary) -> Dictionary: return {"look": HumanModel.townsperson(n).merged(extra, true)}
+	var packed := [
+		[six[0], six[3], six[1], {"look": {"top": "hoodie", "top_color": "5f9a62", "accessory": "backpack", "body": "m"}}],
+		[{"look": {"top": "tshirt", "body": "f", "hair": "bob", "accessory": "backpack", "bottom": "skirt"}}, town.call(2, {"top": "tshirt", "accessory": "backpack"}), town.call(4, {"top": "haori", "accessory": "backpack"}), town.call(3, {"top": "blazer", "build": "sturdy", "girth": 1.17, "accessory": "satchel"})],
+		[{"look": {"top": "jacket", "body": "f", "hair": "long", "accessory": "satchel", "bottom": "skirt"}}, town.call(9, {"top": "apron", "accessory": "satchel"}), {"look": {"top": "uniform", "accessory": "backpack", "build": "athletic"}}, {"look": {"top": "blazer", "body": "f", "hair": "bun", "accessory": "backpack", "build": "adult"}}],
+		[{"look": {"top": "jacket", "pattern": 2, "hood": true, "accessory": "backpack"}}, town.call(7, {"accessory": "camera"}), town.call(10, {"accessory": "creel"}), town.call(5, {"accessory": "scarf"})],
+	]
+	for i in packed.size():
+		for view: Array in [["front", 150.0], ["left", 262.0], ["back", 22.0]]:
+			await _sheet("gear_%d_%s" % [i, view[0]], packed[i], view[1], true)
+	var who := [six[0], six[3], six[4], six[5], six[2], six[1].merged({"look": six[1].look.merged({"hold": "none"}, true)}, true),
+		town.call(3, {"top": "blazer", "build": "sturdy", "girth": 1.17}), town.call(1, {"top": "tshirt", "bottom": "skirt"}), town.call(4, {}), town.call(8, {"top": "jacket", "build": "athletic"})]
+	var moves := [["idle", 2.0, 1], ["idle", 2.0, 2], ["idle", 2.0, 4], ["idle", 2.0, 5], ["idle", 2.0, 6], ["talk", 0.6, 0], ["talk", 1.8, 0], ["idle", 2.0, 0]]
+	for i in who.size():
+		for half in 2:
+			var row := []
+			for move: Array in moves.slice(half * 4, half * 4 + 4):
+				row.append(who[i].merged({"anim": [move[0], move[1]], "habit": move[2], "yaw": 205.0 if move[2] == 4 else 150.0}))
+			await _sheet("pose_%d_%s" % [i, "ab"[half]], row, 150.0, true)
+	# Crossed arms and the hand to the chin from the side and from the other shoulder, where an arm in the chest shows.
+	for h: int in [2, 6]:
+		var four := []
+		for p: int in [0, 6, 9, 7]:
+			four.append(who[p].merged({"anim": ["idle", 2.0], "habit": h}, true))
+		await _sheet("pose_x%d_side" % h, four, 100.0, true)
+		await _sheet("pose_x%d_mirror" % h, four, 212.0, true)
+	# Collars, lapels and necklines of everything that is worn, from the chest up: `tops_0_front`...
+	var worn := [
+		[town.call(3, {"top": "blazer", "pattern": 0, "body": "m", "build": "adult"}), town.call(1, {"top": "blazer", "pattern": 0, "body": "f", "build": "adult"}), town.call(3, {"top": "blazer", "pattern": 1, "build": "sturdy", "girth": 1.17}), six[2]],
+		[six[3], six[4], town.call(5, {"top": "jacket", "pattern": 2, "body": "f"}), six[5]],
+		[six[0], town.call(4, {"top": "uniform", "body": "m"}), town.call(2, {"top": "haori", "body": "m", "accessory": "satchel"}), town.call(6, {"top": "haori", "body": "f", "accessory": "satchel"})],
+		[town.call(7, {"top": "apron", "accessory": "satchel"}), six[1], town.call(9, {"top": "tshirt", "body": "f"}), town.call(8, {"top": "jacket", "hood": true, "accessory": "backpack"})],
+	]
+	for i in worn.size():
+		for view: Array in [["front", 158.0], ["side", 240.0], ["back", 20.0]]:
+			await _sheet("tops_%d_%s" % [i, view[0]], worn[i], view[1], true)
+
+
+## Every hairstyle from the front, the side and behind, and the ones that go under a hat: `hair_front_0`...
+func _hair() -> void:
+	var tones := ["4a3328", "2b2f52", "c4622d", "e8dcc8", "1c1c26", "f2d26b"]
+	var heads := []
+	for i in HumanHair.STYLES.size():
+		var style := HumanHair.STYLES[i]
+		var fem := style in ["long", "wavy", "ponytail", "bun", "bob", "braid", "twintails"]
+		heads.append({"look": {"hair": style, "hair_color": tones[i % 6], "body": "f" if fem else "m", "top": ["tshirt", "jacket", "uniform"][i % 3], "top_color": ["34508c", "e2543b", "6fae58"][i % 3]}.merged({"streak": "3d8bff"} if style == "wavy" else {})})
+	for half in 2:
+		for view: Array in [["front", 165.0], ["side", 90.0], ["back", 0.0], ["above", 200.0]]:
+			await _sheet("hair_%s_%d" % [view[0], half], heads.slice(half * 6, half * 6 + 6), view[1], true)
+	# A braid is the trunk's and its knot the head's: as far as the animations turn and nod a head.
+	var turned := []
+	for turn: Array in [[Vector3(0, 30, 0), 0.0], [Vector3(0, -30, 0), 0.0], [Vector3(-22, 0, 0), 20.0], [Vector3(13, 26, 0), 110.0], [Vector3(0, -30, 0), 150.0], [Vector3(0, 30, 0), 230.0]]:
+		turned.append({"look": {"hair": "braid", "hair_color": "c4622d", "body": "f", "top": "uniform", "top_color": "6fae58"}, "head": turn[0], "yaw": turn[1]})
+	await _sheet("hair_turn", turned, 0.0, true)
+	var hats := []
+	for pair: Array in [["short", "cap"], ["long", "straw_hat"], ["curls", "cap"], ["braid", "straw_hat"], ["bun", "straw_hat"], ["spiky", "headband"], ["ponytail", "cap"], ["bob", "straw_hat"], ["wavy", "headband"], ["twintails", "cap"], ["parted", "straw_hat"], ["buzz", "headband"]]:
+		hats.append({"look": {"hair": pair[0], "hat": pair[1], "hair_color": tones[hats.size() % 6], "body": "f" if pair[0] in ["long", "braid", "bun", "ponytail", "bob", "wavy", "twintails"] else "m", "top": "jacket", "top_color": "f2c230"}})
+	for half in 2:
+		for view: Array in [["front", 165.0], ["side", 90.0], ["back", 0.0]]:
+			await _sheet("hats_%s_%d" % [view[0], half], hats.slice(half * 6, half * 6 + 6), view[1], true)
+
+
 ## Luna from every side, and among the people of the street.
 func _chronicler() -> void:
-	var look: Dictionary = ContentLoader.load_catalog().rivals.luna_true.look
+	var look: Dictionary = ContentLoader.load_catalog().rivals.luna_true.look.merged({"watch": true}, true)
 	var around := []
 	for turn: float in [180.0, 145.0, 90.0, 0.0, 215.0]:
 		around.append({"look": look, "yaw": turn})
@@ -305,12 +397,39 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		actor.set_process(false)
 		var move: Array = spec.get("anim", ["idle", 0.0])
 		actor.snap(move[0], move[1])
+		if spec.has("head"):
+			actor.joints.head.rotation_degrees = spec.head
 	var mid := 0.82 if tall else 0.68
 	camera.look_at_from_position(Vector3(0, mid + 0.75, 7.6 if not tall else 8.4), Vector3(0, mid, 0))
 	if title in ["faces", "luna_faces"]:
 		for i in group.size():
 			stage.get_child(i).position.x = (i - 1.5) * 0.46
 		camera.look_at_from_position(Vector3(0, 1.5, 3.6), Vector3(0, 1.38, 0))
+	if title.begins_with("heroes_faces"):
+		for i in group.size():
+			var one: ActorRig = stage.get_child(i)
+			one.position.x = (i - 1.0) * 0.52
+			one.position.y = 1.5 - (one._world(one.joints.head) * Vector3(0, 0.12, 0)).y
+		camera.look_at_from_position(Vector3(0, 1.53, 3.3), Vector3(0, 1.47, 0))
+	if title.begins_with("hair_") or title.begins_with("hats_"):
+		for i in group.size():
+			var one: ActorRig = stage.get_child(i)
+			one.position.x = (i - 2.5) * 0.4
+			one.position.y = 1.5 - (one._world(one.joints.head) * Vector3(0, 0.12, 0)).y
+		if title.begins_with("hair_above"):
+			camera.look_at_from_position(Vector3(0, 3.2, 4.6), Vector3(0, 1.56, 0))
+		else:
+			camera.look_at_from_position(Vector3(0, 1.5, 4.95), Vector3(0, 1.45, 0))
+	if title.begins_with("tops_"):
+		for i in group.size():
+			var one: ActorRig = stage.get_child(i)
+			one.position.x = (i - 1.5) * 0.6
+			one.position.y = 1.38 - (one._world(one.joints.head) * Vector3.ZERO).y
+		camera.look_at_from_position(Vector3(0, 1.42, 5.0), Vector3(0, 1.24, 0))
+	if title.begins_with("gear_") or title.begins_with("pose_"):
+		for i in group.size():
+			stage.get_child(i).position.x = (i - 1.5) * 0.62
+		camera.look_at_from_position(Vector3(0, 1.38, 5.3), Vector3(0, 1.06, 0))
 	if title == "ride":
 		camera.look_at_from_position(Vector3(0, 1.5, 11.5), Vector3(0, 0.85, 0))
 	if title == "hands":
@@ -335,7 +454,7 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		camera.look_at_from_position(Vector3(0, 2.2, 12), Vector3(0, 0.7, 0))
 	if title == "far":
 		camera.look_at_from_position(Vector3(0, 6, 26), Vector3(0, 0.6, 0))
-	if title.begins_with("play"):
+	if title.begins_with("play") or title == "heroes_play":
 		camera.fov = 62.0
 		camera.look_at_from_position(Vector3(0, 1.55, 0) + Vector3(0, sin(0.22), cos(0.22)) * 4.6, Vector3(0, 1.55, 0))
 	if title == "silhouettes":
@@ -349,7 +468,7 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var shot := root.get_texture().get_image()
-	if title.begins_with("play"):
+	if title.begins_with("play") or title == "heroes_play":
 		# Middle of the frame at its real size.
 		shot = shot.get_region(Rect2i(400, 380, 800, 340))
 	if title.begins_with("follow"):

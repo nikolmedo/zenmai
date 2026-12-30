@@ -12,6 +12,9 @@ on:
       - export_presets.cfg
       - project.godot
       - tools/export.sh
+      - src/presentation/updates.gd
+      - src/infrastructure/release_feed.gd
+      - src/infrastructure/update_installer.gd
 
 permissions:
   contents: read
@@ -29,6 +32,9 @@ jobs:
         run: |
           [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::The tag must look like v1.2.3 or v1.2.3-beta.1"; exit 1; }
           version="${BASH_REMATCH[1]}"
+          # The game compares this one with the releases on GitHub to know if there is an update.
+          sed -i "s|^config/version=.*|config/version=\"${TAG#v}\"|" project.godot
+          grep -Fx "config/version=\"${TAG#v}\"" project.godot
           sed -i -E \
             -e "s|^(application/(file\|product)_version)=.*|\1=\"$version.0\"|" \
             -e "s|^(application/(short_)?version)=.*|\1=\"$version\"|" export_presets.cfg
@@ -38,6 +44,8 @@ jobs:
           templates: "true"
       - run: tools/test.sh
       - run: tools/export.sh "Windows x64" "Windows ARM64" "macOS"
+      # The game looks for its update by these file names (src/infrastructure/release_feed.gd): older versions already
+      # out there depend on them.
       - name: Package
         run: |
           mkdir dist licenses
@@ -81,7 +89,7 @@ jobs:
           package="Zenmai-${{ matrix.package }}.zip"
           if [ "$RUNNER_OS" = macOS ]; then
             unzip -q "$package" -d game
-            app="$(find game -maxdepth 1 -name '*.app')"; codesign --verify --deep "$app"
+            app="$(find "$PWD/game" -maxdepth 1 -name '*.app')"; codesign --verify --deep "$app"
             bin="$(find "$app/Contents/MacOS" -type f | head -1)"
           else
             7z x -bso0 -ogame "$package"
@@ -91,6 +99,23 @@ jobs:
           cat game.log
           grep -q "Godot Engine" game.log
           ! grep -qE "SCRIPT ERROR|Parse Error|Failed to load" game.log
+      # The package takes the place of the running game, which starts again and removes the previous one.
+      - name: Update the game
+        run: |
+          package="Zenmai-${{ matrix.package }}.zip"
+          if [ "$RUNNER_OS" = macOS ]; then
+            app="$(find "$PWD/game" -maxdepth 1 -name '*.app')"
+            bin="$(find "$app/Contents/MacOS" -type f | head -1)"
+            package="$PWD/$package"; logs="$HOME/Library/Application Support/Godot/app_userdata"
+          else
+            bin=game/Zenmai.exe
+            package="$(cygpath -m "$PWD/$package")"; logs="$(cygpath -u "$APPDATA")/Godot/app_userdata"
+          fi
+          "$bin" --headless -- "update-from=$package"
+          for second in $(seq 60); do grep -rqs "Updated:" "$logs" && break; sleep 1; done
+          ls -la game
+          grep -rhs "Updated:" "$logs" || { cat "$logs"/*/logs/*.log; exit 1; }
+          [ "$RUNNER_OS" != macOS ] || codesign --verify --deep "$app"
 
   publish:
     if: github.event_name == 'release'

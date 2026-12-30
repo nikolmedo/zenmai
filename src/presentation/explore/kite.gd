@@ -23,7 +23,7 @@ func fly(flyer: Npc, degrees: float) -> void:
 	if _shape == null:
 		_shape = _build()
 	mesh = _shape
-	set_surface_override_material(0, Toon.material(Color.WHITE, {"outline": 2.0, "calm": 0.03}))
+	set_surface_override_material(0, Toon.human_material(0, {"rim": 0.32, "weave": 0.60}))
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	top_level = true # the flyer may turn to talk, the wind does not
 	process_priority = 1 # after the body has taken its pose

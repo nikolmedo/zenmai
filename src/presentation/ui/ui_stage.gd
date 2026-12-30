@@ -129,7 +129,7 @@ func show_human(look: Dictionary) -> void:
 	_showing = key
 	_height = 1.62
 	_fallback = "top"
-	_place(HUMAN, [look])
+	_place(HUMAN, [look.merged({"watch": true}, true)])
 
 
 ## Labels tied to each part of the robot. captions: slot -> name of the part; `lit` is the open slot.

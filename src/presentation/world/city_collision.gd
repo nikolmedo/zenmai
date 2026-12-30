@@ -282,21 +282,23 @@ func _station(at: Vector3) -> void:
 
 func _bridges() -> void:
 	for b in _layout.bridges:
-		var c := CityLayout.canal_x(b.z)
+		# A span of the deck leans with the canal: no box fits it, a slab with its four corners does.
+		var thick := Vector3(0, 0.5, 0)
 		for i in CityLayout.Bridge.SPANS:
-			var a := Vector3(b.deck(i).x, b.deck(i).y, b.z)
-			var e := Vector3(b.deck(i + 1).x, b.deck(i + 1).y, b.z)
-			var x := (e - a).normalized()
-			var up := Vector3(-x.y, x.x, 0)
-			_city.solid_box((a + e) / 2 - up * 0.25, Vector3(a.distance_to(e) + 0.05, 0.5, b.width), Basis(x, up, Vector3.BACK))
+			var top: Array[Vector3] = [b.deck(i, -1.0), b.deck(i + 1, -1.0), b.deck(i + 1, 1.0), b.deck(i, 1.0)]
+			var slab := PackedVector3Array(top)
+			for corner in top:
+				slab.append(corner - thick)
+			_city.solid_hull(slab)
 		for s: float in [-1.0, 1.0]:
-			_city.solid_box(Vector3(c, 2.5, b.z + s * (b.width / 2 + 0.05)), Vector3(b.half_length * 2, 5, 0.25))
+			var edge := b.z + s * b.width / 2
+			# The parapet is felt from pier to pier, as it is drawn: past them the way on to the deck is open.
+			var west := b.pier(s, -1.0)
+			var east := b.pier(s, 1.0)
+			_city.solid_box(Vector3((west.x + east.x) / 2, 2.5, edge + s * 0.05), Vector3(east.x - west.x, 5, 0.25))
 			for end: float in [-1.0, 1.0]:
-				# The end posts are stouter than the parapet they close.
-				_city.solid_box(Vector3(c + end * b.half_length, 0.7, b.z + s * b.width / 2), Vector3(0.46, 1.4, 0.46))
 				var pier := b.pier(s, end)
-				var tall := b.floor_y(pier.x) + 1.3
-				_city.solid_box(Vector3(pier.x, tall / 2, pier.y), Vector3(CityLayout.Bridge.PIER.x, tall, CityLayout.Bridge.PIER.y))
+				_city.solid_box(Vector3(pier.x, 0.8, pier.y), Vector3(CityLayout.Bridge.PIER.x, 1.6, CityLayout.Bridge.PIER.y), b.pier_basis(s, end))
 
 
 func _shrine() -> void:

@@ -7,14 +7,14 @@ const STOPS := {"plaza": "The plaza", "cable_car": "The cable car", "stadium": "
 
 
 func _ready() -> void:
-	var dark := Toon.material(Color("33405a"))
-	var teal := Toon.material(Color("1fb6c4"))
+	var dark := Toon.robot_material(Color("33405a"), {"gloss": 0.42, "metal": 0.85, "rim": 0.14, "grain": 0.40})
+	var teal := Toon.robot_material(Color("1fb6c4"), {"gloss": 0.48, "metal": 0.2, "rim": 0.14, "grain": 0.35})
 	_part(_box(Vector3(0.5, 0.1, 0.5)), dark, Vector3(0, 0.05, 0))
 	_part(_box(Vector3(0.1, 1.85, 0.1)), dark, Vector3(0, 0.95, 0))
 	_part(_box(Vector3(0.78, 0.6, 0.08)), teal, Vector3(0, 2.4, 0))
-	_part(_box(Vector3(0.86, 0.07, 0.12)), Toon.material(Color("ffc23c")), Vector3(0, 2.73, 0))
+	_part(_box(Vector3(0.86, 0.07, 0.12)), Toon.robot_material(Color("ffc23c"), {"gloss": 0.52, "metal": 0.9, "rim": 0.14, "grain": 0.40}), Vector3(0, 2.73, 0))
 	# A gear on both faces and the name on a small plate below.
-	var white := Toon.material(Color("fff8e8"))
+	var white := Toon.robot_material(Color("fff8e8"), {"gloss": 0.38, "metal": 0.0, "rim": 0.12, "grain": 0.30})
 	_part(GearHunt.mesh(), white, Vector3(0, 2.4, 0)).scale = Vector3(0.75, 0.75, 1.1)
 	_part(_box(Vector3(0.9, 0.2, 0.09)), white, Vector3(0, 1.98, 0))
 	for side: float in [1.0, -1.0]:

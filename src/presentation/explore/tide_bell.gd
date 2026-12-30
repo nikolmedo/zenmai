@@ -91,6 +91,8 @@ static func bell(clean: bool) -> CityMesh:
 	k.cylinder(t.translated(Vector3(0, -0.3, 0)), 0.2, 0.12, 0.18, 12, bronze)
 	k.cylinder(t.translated(Vector3(0, -0.62, 0)), 0.3, 0.2, 0.32, 12, bronze)
 	k.cylinder(t.translated(Vector3(0, -0.7, 0)), 0.36, 0.3, 0.08, 12, dark)
+	# The hollow of the mouth, for whoever looks up from the steps below.
+	k.under(t.translated(Vector3(0, -0.62, 0)), 0.3, CityMesh.shade(dark, -0.3))
 	k.cylinder(t.translated(Vector3(0, -0.82, 0)), 0.035, 0.035, 0.3, 6, Color("2f3a44"))
 	k.bead(Vector3(0, -0.84, 0), 0.07, Color("2f3a44"))
 	return k
