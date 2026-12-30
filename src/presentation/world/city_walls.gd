@@ -18,7 +18,7 @@ const KIT := {
 	"grate": Vector3(0.9, 0.34, 0.12), "hatch": Vector3(0.76, 0.42, 0.12), "tap": Vector3(0.56, 1.25, 0.1), "bell": Vector3(0.26, 0.5, 1.15),
 	"bills": Vector3(0.9, 0.6, 1.0),
 }
-## What hangs above the ground floor: width, height, and foot above the floor line. The first two give the storey
+## What hangs above the ground floor: width, height, and foot above the floor line. The first two give the story
 ## its weight, the rest fill in.
 const UPPER := {
 	"cooler": Vector3(1.0, 0.84, 0.2), "balcony": Vector3(2.0, 2.56, 0.06), "vent": Vector3(0.8, 0.5, 1.3), "hood": Vector3(0.5, 0.56, 1.2),
@@ -28,7 +28,7 @@ const UPPER := {
 
 
 class Wall:
-	var at: Transform3D ## middle of the foot of the wall, front towards -Z
+	var at: Transform3D ## middle of the foot of the wall, front toward -Z
 	var half: float
 	var top: float
 	var skin: int
@@ -127,10 +127,10 @@ static func fit(city: CityBuilder, layout: CityLayout, props: CityProps) -> void
 			var up := RUN_Y - feed.y
 			if runs.any(func(r: Vector2) -> bool: return feed.x > r.x and feed.x < r.y) and wall.bare(Rect2(feed.x - 0.05, feed.y + 0.02, 0.1, up)):
 				f.trim_box(wall.at, feed.x, feed.y - 0.04, -0.03, 0.05, up + 0.04, 0.05, INK)
-		_storeys(k, wall, clear, seen, dice, house)
+		_stories(k, wall, clear, seen, dice, house)
 
 
-## The wall through `p` that looks towards `out`, or null where the house keeps no note of it.
+## The wall through `p` that looks toward `out`, or null where the house keeps no note of it.
 static func along(p: Vector2, out: Vector2) -> Wall:
 	for wall in all:
 		var from := Vector2(wall.at.origin.x, wall.at.origin.z) - p
@@ -217,9 +217,9 @@ static func shuffle(kit: Array[String], dice: RandomNumberGenerator) -> void:
 		kit[j] = held
 
 
-## Dresses a wall above the ground floor, storey by storey: first its windows, then the wall between them.
+## Dresses a wall above the ground floor, story by story: first its windows, then the wall between them.
 ## `house` holds the taste of the house and its number.
-static func _storeys(k: CityMesh, wall: Wall, clear: Callable, seen: bool, dice: RandomNumberGenerator, house: Vector2i) -> void:
+static func _stories(k: CityMesh, wall: Wall, clear: Callable, seen: bool, dice: RandomNumberGenerator, house: Vector2i) -> void:
 	var f := k.fine()
 	for pane in wall.windows:
 		if pane.y > CityBuildings.GROUND_H and clear.call(pane.x) and dice.randf() < 0.55:
@@ -227,13 +227,13 @@ static func _storeys(k: CityMesh, wall: Wall, clear: Callable, seen: bool, dice:
 	var riser := _riser(f, wall, clear, dice)
 	var kit: Array[String] = []
 	var last := "hood"
-	for storey in range(1, 9):
-		var foot := CityBuildings.GROUND_H + (storey - 1) * CityBuildings.FLOOR_H
+	for story in range(1, 9):
+		var foot := CityBuildings.GROUND_H + (story - 1) * CityBuildings.FLOOR_H
 		if foot + 2.9 > wall.top:
 			break
 		if dice.randf() < 0.35:
 			_cable(f, wall, clear, foot + 2.72)
-		var left := maxi(1, roundi(wall.half * (0.5 if storey < 3 else 0.32))) # high up, less is read
+		var left := maxi(1, roundi(wall.half * (0.5 if story < 3 else 0.32))) # high up, less is read
 		var turns := UPPER.size()
 		var lead := true
 		while left > 0 and turns > 0:
@@ -261,7 +261,7 @@ static func _storeys(k: CityMesh, wall: Wall, clear: Callable, seen: bool, dice:
 			if id == "patch":
 				_patch(k, wall, t, dice)
 				continue
-			hang(k, "%s%d" % [id, (house.y + storey) % 3], t)
+			hang(k, "%s%d" % [id, (house.y + story) % 3], t)
 			if id == "cooler" and not is_nan(riser) and absf(riser - x) < 3.2:
 				# Its line runs along the wall to the riser, where nothing is in between.
 				var from := riser if riser < x else x + 0.45
@@ -282,8 +282,8 @@ static func _riser(f: CityMesh, wall: Wall, clear: Callable, dice: RandomNumberG
 	f.trim_box(wall.at, x + 0.04, RUN_Y, -0.05, 0.05, high, 0.05, INK)
 	f.trim_box(wall.at, x - 0.04, RUN_Y, -0.045, 0.04, high - 0.5, 0.04, STEEL)
 	f.trim_box(wall.at, x, RUN_Y - 0.12, -0.07, 0.2, 0.22, 0.12, STEEL)
-	for storey in range(1, 9):
-		var y := CityBuildings.GROUND_H + (storey - 1) * CityBuildings.FLOOR_H
+	for story in range(1, 9):
+		var y := CityBuildings.GROUND_H + (story - 1) * CityBuildings.FLOOR_H
 		if y + 1.0 > wall.top:
 			break
 		f.trim_box(wall.at, x, y + 0.2, -0.08, 0.24, 0.3, 0.13, STEEL)
@@ -408,7 +408,7 @@ static func _papers(f: CityMesh, t: Transform3D, count: int, dice: RandomNumberG
 		f.add(notice(first + n * (1 + first % 2 * 4)), t * Transform3D(tilt, Vector3((n - (count - 1) * 0.5) * 0.42, dice.randf_range(0.02, 0.1), -0.06)))
 
 
-## Printed sheet 0.34 m wide and 0.46 m high standing on the origin, front towards -Z. Six designs.
+## Printed sheet 0.34 m wide and 0.46 m high standing on the origin, front toward -Z. Six designs.
 static func notice(design: int) -> CityMesh:
 	design = posmod(design, NOTICES)
 	var key := "notice%d" % design
@@ -442,7 +442,7 @@ static func notice(design: int) -> CityMesh:
 			lettering(k, Transform3D(Basis(), Vector3(0, 0.142, -0.012)), "DUEL", 0.06, dark, 0.28, false)
 			for n in 3:
 				bar.call(0.0, 0.068 - n * 0.022, 0.26 - n * 0.05, 0.01, Color("bfe2e0"))
-		1: # Summer fair by the sea: a sun, three waves, the programme.
+		1: # Summer fair by the sea: a sun, three waves, the program.
 			k.kind = CityMesh.PLAIN
 			CityArena._disc(k, Transform3D(Basis(), Vector3(0, 0.3, -0.006)), 0.085, 10, Color("fff0c4"))
 			for n in 3:
@@ -521,7 +521,7 @@ static func lettering(k: CityMesh, t: Transform3D, word: String, height: float, 
 	k.kind = was
 
 
-## Fittings by name, the last letter is the colourway. They stand on their foot, front towards -Z.
+## Fittings by name, the last letter is the colorway. They stand on their foot, front toward -Z.
 static func _stamp(id: String) -> CityMesh:
 	if _stamps.has(id):
 		return _stamps[id]

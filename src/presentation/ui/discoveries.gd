@@ -97,7 +97,7 @@ static func _tide(column: BoxContainer, game: GameSession) -> void:
 		_title(column, "???", "Boards with paper pinned to them stand in the plaza, on the quay, by the park and before the stadium. Somebody keeps them up to date.")
 		return
 	var minutes := ceili(Tides.left(game.state.play_seconds) / 60.0)
-	_title(column, Tides.PHASE_NAMES[Tides.phase(life.tide())], UiTheme.t("The tide turns in %d min. With it the fish change, the boards ask for something else, and the pedlar moves on.") % minutes)
+	_title(column, Tides.PHASE_NAMES[Tides.phase(life.tide())], UiTheme.t("The tide turns in %d min. With it the fish change, the boards ask for something else, and the peddler moves on.") % minutes)
 	if not life.page().read:
 		column.add_child(UiTheme.paragraph("You have not read a board since the tide turned. What it asks for still counts, read or not.", 20, UiTheme.AMBER))
 	else:
@@ -110,16 +110,16 @@ static func _tide(column: BoxContainer, game: GameSession) -> void:
 				"%s  ·  %s" % [text, UiTheme.t("%s ryo and a stamp") % UiTheme.money(errand.ryo)], 21, UiTheme.SOFT if errand.done else UiTheme.TEXT)
 		column.add_child(UiTheme.paragraph("All three in one tide earn a stamp more.", 18, UiTheme.SOFT))
 		column.add_child(UiTheme.rule())
-		column.add_child(UiTheme.paragraph("A pedlar's handcart was seen in town this tide. Nobody agrees where." if life.pedlar_here() else "No word of the pedlar this tide.", 20, UiTheme.TEXT))
+		column.add_child(UiTheme.paragraph("A peddler's handcart was seen in town this tide. Nobody agrees where." if life.peddler_here() else "No word of the peddler this tide.", 20, UiTheme.TEXT))
 	column.add_child(UiTheme.rule())
 	column.add_child(UiTheme.label(UiTheme.t("Board stamps: %d") % game.state.stamps, 21, UiTheme.AMBER, "bold"))
-	column.add_child(UiTheme.paragraph("The pedlar takes stamps, not ryo.", 18, UiTheme.SOFT))
+	column.add_child(UiTheme.paragraph("The peddler takes stamps, not ryo.", 18, UiTheme.SOFT))
 
 
 static func _fish(column: BoxContainer, game: GameSession) -> void:
 	var state := game.state
 	if state.fish.is_empty():
-		_title(column, "???", "Here and there by the water stands a post with a painted fish on it and a hand line wound round. Nobody minds if you borrow it.")
+		_title(column, "???", "Here and there by the water stands a post with a painted fish on it and a hand line wound around it. Nobody minds if you borrow it.")
 		return
 	_title(column, UiTheme.t("Fish log: %d of %d") % [state.fish.size(), Tides.FISH.size()], "What bites depends on the water, the tide and the post. Every post gives three fish a tide.")
 	for row in Tides.FISH:
@@ -138,7 +138,7 @@ static func _fish(column: BoxContainer, game: GameSession) -> void:
 
 static func _album(column: BoxContainer, game: GameSession) -> void:
 	var state := game.state
-	_title(column, UiTheme.t("Album: %d of %d") % [state.photos.size(), TownLife.SUBJECTS.size()], "Raise the camera, frame something worth keeping and press the shutter. Closer and better centred earns more stars; a page can always be taken again.")
+	_title(column, UiTheme.t("Album: %d of %d") % [state.photos.size(), TownLife.SUBJECTS.size()], "Raise the camera, frame something worth keeping and press the shutter. Closer and better centered earns more stars; a page can always be taken again.")
 	var hint := UiTheme.box(false, 10)
 	hint.add_child(UiGlyph.make("camera"))
 	hint.add_child(UiTheme.label("Raise or lower the camera", 19, UiTheme.TEXT, "bold"))

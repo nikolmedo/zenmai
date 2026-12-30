@@ -23,7 +23,7 @@ var _taken: Array[Vector3] = []
 var _doors := {}
 ## Sheds and the like behind the houses: where they stand (x, z) and which of the three each one is.
 var _stores: Array[Vector3] = []
-## How many places of the kerb round the stadium are filled.
+## How many places of the curb round the stadium are filled.
 var _gate_turn := 0
 
 
@@ -167,7 +167,7 @@ func _arena_square() -> void:
 		for band: Array in [[10.0, 10.5, Color("7c8f98")], [10.5, 11.3, Color("d8cdbb") if i % 2 else Color("b98f7c")]]:
 			var p: Array[Vector2] = [ring + Vector2.from_angle(v) * band[0], ring + Vector2.from_angle(u) * band[0], ring + Vector2.from_angle(u) * band[1], ring + Vector2.from_angle(v) * band[1]]
 			_inlay(p, band[2])
-	# Waves of paving roll from the doors to the kerb.
+	# Waves of paving roll from the doors to the curb.
 	for row in 3:
 		var z := -9.5 + row * 0.95
 		for i in 22:
@@ -212,7 +212,7 @@ func _arena_square() -> void:
 	_tree_bed(Vector2(104.8, -18.5), ["blossom"])
 
 
-## Flat piece of coloured paving, corners from the south-west one counter-clockwise seen from above.
+## Flat piece of colored paving, corners from the south-west one counter-clockwise seen from above.
 func _inlay(p: Array[Vector2], col: Color) -> void:
 	var k := _city.at(p[0].x, p[0].y)
 	k.kind = CityMesh.PAVE
@@ -221,7 +221,7 @@ func _inlay(p: Array[Vector2], col: Color) -> void:
 	_layout.inlay(PackedVector2Array(p), 0.066) # whoever stands on it is shown on it, not in it
 
 
-## Sagging cord with small triangles in the colours of the cup.
+## Sagging cord with small triangles in the colors of the cup.
 func _pennants(a: Vector3, b: Vector3) -> void:
 	_wire(a, b, 0.55)
 	var k := _city.at((a.x + b.x) / 2, (a.z + b.z) / 2)
@@ -325,13 +325,13 @@ const LOOSE: Array[String] = ["pots", "bike", "board", "emitter", "bins", "crate
 
 
 ## True when clutter of that kind put there would stand on a doorstep or on the way out of the door.
-## Pots may flank a door; a bike may not lie across it, nor at the kerb right in front of it. `more` widens
+## Pots may flank a door; a bike may not lie across it, nor at the curb right in front of it. `more` widens
 ## the berth for a prop that stands turned, whose corner reaches further along the wall than its length says.
 func _on_doorstep(kind: String, p: Vector2, scale: float, more := 0.0) -> bool:
 	var box := CityProps.footprint(kind)
 	var reach := 0.45 + maxf(box.size.x, box.size.z) * 0.5 * scale + more
-	# A bike across the way out blocks it even from the kerb. Pots keep off the mat and the step beyond it;
-	# a planter or a charger in the kerb row does not block anyone.
+	# A bike across the way out blocks it even from the curb. Pots keep off the mat and the step beyond it;
+	# a planter or a charger in the curb row does not block anyone.
 	return _before_door(p, reach, {"bike": 2.9, "pots": 2.2}.get(kind, 1.7))
 
 
@@ -347,7 +347,7 @@ func _in_stall(kind: String, p: Vector2, scale: float) -> bool:
 	return false
 
 
-## True within `reach` metres to either side of the way out of a street door, up to `deep` metres ahead of it.
+## True within `reach` meters to either side of the way out of a street door, up to `deep` meters ahead of it.
 func _before_door(p: Vector2, reach: float, deep: float) -> bool:
 	var cell := Vector2i(floori(p.x / 8.0), floori(p.y / 8.0))
 	for dx in [-1, 0, 1]:
@@ -407,7 +407,7 @@ func _under_pennants(p: Vector2) -> bool:
 	return false
 
 
-## `yaw` turns the bed with what it stands beside: square to the map, its corner would run into a kerb that is not.
+## `yaw` turns the bed with what it stands beside: square to the map, its corner would run into a curb that is not.
 ## `wide` is its side, 1.7 m unless it has to fit a narrow walk.
 func _tree_bed(p: Vector2, kinds: Array[String], size := 1.0, yaw := 0.0, wide := 1.7) -> void:
 	if _tree(p, kinds, 0.85 * size, 1.25 * size):
@@ -487,11 +487,11 @@ func _hides_sign(p: Vector2) -> bool:
 	return false
 
 
-## Nearest spot along the kerb that leaves the signs free, or INF.
+## Nearest spot along the curb that leaves the signs free, or INF.
 func _beside_sign(p: Vector2, along: Vector2) -> Vector2:
 	for i in 13:
 		var q := p + along * (0.4 * ((i + 1) / 2) * (1 if i % 2 else -1))
-		# Nor does a post, a lamp or a trunk stand at the kerb straight ahead of a door.
+		# Nor does a post, a lamp or a trunk stand at the curb straight ahead of a door.
 		if not _hides_sign(q) and not _before_door(q, 1.3, 3.0):
 			return q
 	return Vector2.INF
@@ -581,7 +581,7 @@ func _canal_side() -> void:
 				continue
 			match (i + int(s)) % 5:
 				# A sapling on the west walk leaves the mountain in sight from the bridge.
-				# Between the kerb, whose edge is at 6.45 m, and the guide strip at 8.4 m: a quarter metre clear of each.
+				# Between the curb, whose edge is at 6.45 m, and the guide strip at 8.4 m: a quarter meter clear of each.
 				0: _tree_bed(p, ["tree_0", "tree_2", "blossom"], 0.5 if s < 0 and absf(z - 16.4) < 1.0 else 1.0, yaw, 1.4)
 				1: _put("lamp", CityLayout.canal_offset(z, s * 6.9), yaw + PI / 2, 0.3)
 				2: _put("bench", CityLayout.canal_offset(z, s * 7.2), yaw + PI, 0.95)
@@ -623,7 +623,7 @@ func _canal_side() -> void:
 
 
 ## Two bikes chained to the canal railing, nose to tail along it. Square to the rail a bike is longer than the
-## strip between the kerb and the walking lane: it stood through the railing.
+## strip between the curb and the walking lane: it stood through the railing.
 func _bikes_on_rail(z: float, s: float, yaw: float) -> void:
 	for i in 2:
 		var p := CityLayout.canal_offset(z + (i - 0.5) * 2.1, s * 6.8)
@@ -680,7 +680,7 @@ func _streets() -> void:
 							_put("planter", p, yaw, 0.8)
 					5:
 						if i % 2:
-							# Its pad lies along the kerb: across the pavement it hung over the gutter or covered the guide strip.
+							# Its pad lies along the curb: across the pavement it hung over the gutter or covered the guide strip.
 							_put("charger", p + (Vector2(0, s) if horizontal else Vector2(s, 0)) * 0.3, PI / 2 if horizontal else 0.0, 0.6)
 						else:
 							_put(["bollard", "post", "bot"][int(i / 2) % 3], p, yaw, 0.45)
@@ -777,7 +777,7 @@ func _park() -> void:
 		if CityGround.surface(p, _layout) == "grass":
 			var turn := _rng.randf() * TAU
 			var size := _rng.randf_range(0.8, 1.4)
-			# Houses back on to the park: against their walls grass grows, not a bush two metres across.
+			# Houses back on to the park: against their walls grass grows, not a bush two meters across.
 			var bush := i % 5 == 0 and not _layout.near_point(p, 2.2) and not _layout.in_lot(p, 0.35 + size * 0.95)
 			_props.put("bush" if bush else "tuft", Vector3(p.x, 0.05, p.y), turn, size)
 	for i in 6:
@@ -792,7 +792,7 @@ func _park() -> void:
 	_city.solid_box(Vector3(c.x, 1, c.y), Vector3(5.6, 2, 5.6))
 
 
-## Stone basin of cut blocks under a bronze bowl. The bowl spills all round; the water below is darker towards the
+## Stone basin of cut blocks under a bronze bowl. The bowl spills all round; the water below is darker toward the
 ## middle, breaks where the threads land and carries rings and glints of sky.
 func _fountain(k: CityMesh, t: Transform3D) -> void:
 	var f := k.fine()
@@ -890,7 +890,7 @@ func _quay() -> void:
 				_props.put("crate", Vector3(p.x + (n % 2) * 0.1, 0.05 + n * 0.97, p.y), _rng.randf() * 0.5, 1.0, [Color.WHITE, Color("c8f0f0"), Color("ffd0b0")][_rng.randi() % 3])
 	for i in 22:
 		var spot := Vector2(_rng.randf_range(-112, 60), _rng.randf_range(78, 90))
-		# Not on the kerb of the canal mouth, which stands a step above the quay.
+		# Not on the curb of the canal mouth, which stands a step above the quay.
 		if absf(spot.x - CityLayout.canal_x(spot.y)) > 8.0:
 			_put("barrel", spot, 0, 0.45, 1.0, [Color.WHITE, Color("ffc0a0"), Color("b0e4ea")][i % 3])
 	var bollards: Array[float] = []
@@ -925,7 +925,7 @@ func _quay() -> void:
 			foot = minf(foot, p.distance_to(pier) - 1.4)
 		if absf(p.x - CityLayout.LIGHTHOUSE.x) > 3.4 and not _layout.near_point(p, 2.2) and foot > 0.3:
 			_props.put("tuft" if i % 4 or foot < 1.3 else "bush", Vector3(p.x, 0.05, p.y), i, 1.1)
-	# Fish crates and nets strung on the piers' heads are kept low and off-centre.
+	# Fish crates and nets strung on the piers' heads are kept low and off-center.
 	for pier in CityLayout.PIERS:
 		for i in 4:
 			_props.put("crate" if i % 2 else "barrel", Vector3(pier.position.x + 1.25, 0.07, pier.position.y + 5 + i * 5), i * 0.4, 0.9) # clear of the pile heads
@@ -970,15 +970,15 @@ func _moor(t: Transform3D, kind: String, bollards: Array[float]) -> void:
 				x = bollard
 		free.erase(x) # a bollard takes one line of a boat
 		_city.fitted.append_array([from, Vector3(x, 0.4, 91.0)])
-		# The line runs over the kerb through an iron fairlead before it reaches the bollard.
-		var kerb := Vector3(lerpf(x, from.x, 0.22), 0.36, 92.0)
+		# The line runs over the curb through an iron fairlead before it reaches the bollard.
+		var curb := Vector3(lerpf(x, from.x, 0.22), 0.36, 92.0)
 		var chunk := _city.at(x, 91)
-		chunk.box(Transform3D(Basis(), kerb), 0, -0.07, 0, 0.42, 0.05, 0.24, CityBoats.INK)
+		chunk.box(Transform3D(Basis(), curb), 0, -0.07, 0, 0.42, 0.05, 0.24, CityBoats.INK)
 		for side: float in [-1.0, 1.0]:
-			chunk.ball(Transform3D(Basis(), kerb + Vector3(side * 0.12, 0.02, 0)), Vector3(0.05, 0.08, 0.08), 6, 4, CityBoats.INK)
+			chunk.ball(Transform3D(Basis(), curb + Vector3(side * 0.12, 0.02, 0)), Vector3(0.05, 0.08, 0.08), 6, 4, CityBoats.INK)
 		var k := chunk.fine()
-		CityBoats.rope(k, from, kerb, 0.2, 6, 0.022, CityBoats.ROPE)
-		CityBoats.rope(k, kerb, Vector3(x, 0.4, 91.0), 0.0, 1, 0.022, CityBoats.ROPE)
+		CityBoats.rope(k, from, curb, 0.2, 6, 0.022, CityBoats.ROPE)
+		CityBoats.rope(k, curb, Vector3(x, 0.4, 91.0), 0.0, 1, 0.022, CityBoats.ROPE)
 
 
 ## Bow and stern lines to two piles of the pier's near side, each with a turn round its pile.
@@ -1040,7 +1040,7 @@ func _hill() -> void:
 		if p.y > -84 and absf(p.x) < 150 and i % 2:
 			continue
 		var y := CityLayout.hill_y(p)
-		# A crown is several metres wide: none under the viaduct, where it would grow through the beams.
+		# A crown is several meters wide: none under the viaduct, where it would grow through the beams.
 		if Rect2(3, -128, 34, 60).has_point(p) or Vector2(-66, -106).distance_to(p) < 9 or y < 0.3 or CityRail.covers(p, 4.0):
 			continue
 		var kinds: Array[String] = ["hill_0", "hill_1", "hill_2"]
@@ -1094,14 +1094,14 @@ func _yards() -> void:
 		if i % 3 == 0:
 			_tree(p, ["tree_0", "tree_1", "tall_0", "tall_1"], 0.9, 1.3, 1.8)
 		elif _claim(p, 0.6):
-			# A bush is close to two metres across: the bigger it is, the further from a wall it grows.
+			# A bush is close to two meters across: the bigger it is, the further from a wall it grows.
 			var size := _rng.randf_range(0.9, 1.6)
 			if not _layout.in_lot(p, 0.35 + size * 0.95):
 				_props.put("bush", Vector3(p.x, 0.05, p.y), i, size)
 
 
 ## Plants a creeper on a side wall near `p`, as tall as wanted or lower, where it covers no window, machine or pipe.
-## Which plant it is and how large come from its place, so neighbours differ. Two may grow into each other, not on
+## Which plant it is and how large come from its place, so neighbors differ. Two may grow into each other, not on
 ## the same root.
 func _creeper(wall: CityWalls.Wall, p: Vector2, out: Vector2, wanted: float, grown: Array[Rect2]) -> void:
 	var near := (wall.at.affine_inverse() * Vector3(p.x, 0, p.y)).x
@@ -1192,7 +1192,7 @@ func _bake(id: String, p: Vector2, yaw: float, size := Vector3.ZERO, y := 0.05) 
 		_city.solid_box(t.origin + Vector3(0, size.y / 2, 0), size, t.basis)
 
 
-## What each named shop keeps on the pavement, away from its windows: [thing, local x, metres out, turn].
+## What each named shop keeps on the pavement, away from its windows: [thing, local x, meters out, turn].
 func _shop_yards() -> void:
 	var yards := {
 		"workshop": [["tools", 0.98, 0.55, 0.0], ["cart", -1.25, 0.6, 0.25]],
@@ -1215,7 +1215,7 @@ func _shop_yards() -> void:
 				_put(item[0], p, yaw, 0.35)
 
 
-## Last touches where they make sense: rails by the crossings, racks with bikes, boxes at the kerb, lids in the
+## Last touches where they make sense: rails by the crossings, racks with bikes, boxes at the curb, lids in the
 ## paving and banners on the lamps. Placed last with its own dice, so nothing else in town moves.
 func _street_kit() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -1251,7 +1251,7 @@ func _street_kit() -> void:
 							_bake("hydrant", p, yaw, Vector3(0.34, 0.75, 0.34))
 					2, 3:
 						if _claim(p, 0.6):
-							_kerb_box(p, yaw + PI)
+							_curb_box(p, yaw + PI)
 					4:
 						if _claim(p, 0.4):
 							_bake("papers", p, yaw + PI, Vector3(0.5, 1.1, 0.4))
@@ -1268,9 +1268,9 @@ func _street_kit() -> void:
 	_banners()
 
 
-## The box at the kerb: a junction box of the mains, except round the stadium, where each place in the row has
+## The box at the curb: a junction box of the mains, except round the stadium, where each place in the row has
 ## a thing of its own and a cabinet comes back only once in seven.
-func _kerb_box(p: Vector2, yaw: float) -> void:
+func _curb_box(p: Vector2, yaw: float) -> void:
 	if p.distance_to(Vector2(CityLayout.STADIUM.x, CityLayout.STADIUM.z)) > CityLayout.STADIUM_R + 16.0:
 		_bake("cabinet", p, yaw, Vector3(0.95, 1.2, 0.4))
 		return

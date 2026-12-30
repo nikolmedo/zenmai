@@ -202,7 +202,7 @@ static func _pier(city: CityBuilder, layout: CityLayout, far: CityMesh, t: Trans
 	return true
 
 
-## Bars of the stencilled figures, one bit each: top, upper right, lower right, foot, lower left, upper left, middle.
+## Bars of the stenciled figures, one bit each: top, upper right, lower right, foot, lower left, upper left, middle.
 const FIGURES: Array[int] = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F]
 
 
@@ -437,7 +437,7 @@ static func _sides(k: CityMesh, nose: bool) -> void:
 		k.box(t, s * 1.305, 0.58, 4.55 - length / 2, 0.02, 0.04, length, TEAL)
 		k.box(t, s * 1.305, 1.99, 4.55 - length / 2, 0.02, 0.07, length, TEAL)
 		if nose:
-			# Three slanted strokes carry the colour of the nose along the first bay, over an amber heel.
+			# Three slanted strokes carry the color of the nose along the first bay, over an amber heel.
 			for n in 3:
 				var back := -2.45 + n * 0.36
 				var w := 0.26 - n * 0.06
@@ -448,7 +448,7 @@ static func _sides(k: CityMesh, nose: bool) -> void:
 				k.quad(v[0], v[1], v[2], v[3], AMBER if n == 2 else TEAL)
 
 
-## Pane with an id of its own in the colour, so its lights do not flicker while it moves.
+## Pane with an id of its own in the color, so its lights do not flicker while it moves.
 static func _pane(k: CityMesh, s: float, x: float, z: float, w: float, low: float, high: float) -> void:
 	k.kind = CityMesh.GLASS
 	var a := Vector3(s * x, low, z + s * w / 2)

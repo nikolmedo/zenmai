@@ -1,6 +1,6 @@
 class_name TeamRing
 extends MeshInstance3D
-## Whose side a robot is on, painted on the floor under it. The shapes differ as well as the colours: the player's
+## Whose side a robot is on, painted on the floor under it. The shapes differ as well as the colors: the player's
 ## team stands in a whole ring with an arrow to the front, the rivals in a double one, cut in four.
 
 const TONES: Array[Color] = [Color("1f9bff"), Color("ff4a36")]

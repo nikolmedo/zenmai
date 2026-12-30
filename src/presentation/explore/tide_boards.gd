@@ -1,6 +1,6 @@
 class_name TideBoards
 extends StreetFinds
-## Notice boards of the harbour office: this tide's errands on paper, and over them a dial whose hand shows how the
+## Notice boards of the harbor office: this tide's errands on paper, and over them a dial whose hand shows how the
 ## water stands. Reading one opens the notebook at the page of the tide.
 
 ## The foot of each board and the way its face looks.

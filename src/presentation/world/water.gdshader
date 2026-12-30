@@ -4,7 +4,7 @@ render_mode cull_disabled, specular_disabled;
 // Multi-octave procedural wave normals, crisp un-posterized planar reflections via WaterMirror,
 // physical Schlick Fresnel, GGX sunlit wave glitter, Beer-Lambert depth absorption, shallow caustics,
 // soft shadow reception, and Mie horizon aerial perspective.
-// Vertex COLOR.r = shore/bank proximity (0..1), COLOR.g = 1 for canal, 0 for bay/harbour.
+// Vertex COLOR.r = shore/bank proximity (0..1), COLOR.g = 1 for canal, 0 for bay/harbor.
 uniform vec3 shallow : source_color = vec3(0.04, 0.34, 0.40);
 uniform vec3 deep : source_color = vec3(0.015, 0.13, 0.29);
 uniform vec3 canal_bed : source_color = vec3(0.02, 0.17, 0.21);
@@ -34,7 +34,7 @@ vec3 hdri_sky(vec3 dir) {
 
 // Multi-octave procedural water height field using our 4-channel seamless noise atlas.
 float wave_height(vec2 p, float t, bool is_canal, float detail_fade) {
-	// Gentle directional flow: canal drifts south (+z), open harbour swells diagonally.
+	// Gentle directional flow: canal drifts south (+z), open harbor swells diagonally.
 	vec2 flow1 = is_canal ? vec2(0.008, -0.028) : vec2(0.018, -0.022);
 	vec2 flow2 = is_canal ? vec2(-0.014, -0.042) : vec2(-0.024, 0.016);
 	float h1 = texture(grain, p * 0.028 + flow1 * t).r;

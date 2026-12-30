@@ -3,7 +3,7 @@ render_mode cull_back, specular_disabled;
 // Engine 2.0 World Surface Shader:
 // Rich procedural multi-channel noise, micro-bump relief, multi-scale ambient occlusion,
 // smooth soft-shadow penumbras with warm scatter, HDRI sky & ground bounce IBL, and Mie aerial perspective.
-// COLOR.a = material id, UV/UV2 = place on the face and its size in metres.
+// COLOR.a = material id, UV/UV2 = place on the face and its size in meters.
 // CityMaterials compiles lighter variants: each NO_* symbol leaves out surfaces a mesh never uses.
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 // Panorama of the street baked by tools/bake_street.gd; every pane reflects it.
@@ -18,14 +18,14 @@ uniform vec4 open_places[5];
 varying vec3 world;
 varying vec3 facing;
 varying flat int kind;
-varying flat float style; // one number for each wall, so neighbours are built from different modules
+varying flat float style; // one number for each wall, so neighbors are built from different modules
 #ifndef NO_GLASS
 varying float walled; // 1 where a pane faces a narrow street
 #endif
 varying float warmth; // share of sunlit bounce in the shade of this spot, painted in fragment()
 varying float rough; // 0 polished, 1 chalk
 varying float occ; // multi-scale surface + contact ambient occlusion (0..1)
-varying vec3 glint; // what the surface reflects head on: 4% of white for stone, twice that for lacquer, its own colour for metal
+varying vec3 glint; // what the surface reflects head on: 4% of white for stone, twice that for lacquer, its own color for metal
 
 const int PLASTER = 1;
 const int BRICK = 2;
@@ -88,12 +88,12 @@ void vertex() {
 #endif
 }
 
-// Coverage of a line of `width` metres at distance d from its centre.
+// Coverage of a line of `width` meters at distance d from its center.
 float line(float d, float width, float px) {
 	return (1.0 - smoothstep(width * 0.5, width * 0.5 + px, d)) * clamp(width / px, 0.0, 1.0);
 }
 
-// Height of a groove `width` metres to each side, at distance d from its middle. It widens and flattens before it
+// Height of a groove `width` meters to each side, at distance d from its middle. It widens and flattens before it
 // gets thinner than a pixel, or its slopes would sparkle.
 float groove(float d, float width, float px) {
 	float wide = width + 2.5 * px;
@@ -104,7 +104,7 @@ vec3 muted(vec3 c, float keep) {
 	return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(1.03, 1.0, 0.95), c, keep);
 }
 
-// Courses of w x h metres, every other row shifted. Returns joint distance and a tile hash.
+// Courses of w x h meters, every other row shifted. Returns joint distance and a tile hash.
 vec2 bond(vec2 p, float w, float h) {
 	vec2 q = p / vec2(w, h);
 	q.x += 0.5 * mod(floor(q.y), 2.0);
@@ -112,7 +112,7 @@ vec2 bond(vec2 p, float w, float h) {
 	return vec2(min(e.x, e.y), hash(floor(q)));
 }
 
-// Upright grid of w x h metres. Returns joint distance and a tile hash.
+// Upright grid of w x h meters. Returns joint distance and a tile hash.
 vec2 grid(vec2 p, float w, float h) {
 	vec2 q = p / vec2(w, h);
 	vec2 e = min(fract(q), 1.0 - fract(q)) * vec2(w, h);
@@ -136,7 +136,7 @@ vec3 street_front(vec3 bounce, vec3 n, float px) {
 	return mix(front, hdri_sky(bounce, 0.12), smoothstep(-soft, soft, q.y - 7.5 - 4.0 * house));
 }
 
-vec3 glass_colour(vec4 tag, vec2 at, vec2 size, vec3 eye, vec3 n, float px) {
+vec3 glass_color(vec4 tag, vec2 at, vec2 size, vec3 eye, vec3 n, float px) {
 	vec3 bounce = reflect(eye, n);
 	vec2 room = at + vec2(dot(eye.xz, vec2(-n.z, n.x)), eye.y) * 0.62;
 	// Moving panes bring their own number instead of one from their place.
@@ -197,14 +197,14 @@ void fragment() {
 	rough = 0.72;
 	occ = 1.0;
 	float metal = 0.0;
-	float relief = 0.0; // metres out of the face
+	float relief = 0.0; // meters out of the face
 
 	if (kind == NEON) {
 		glow = col * 1.65;
 		col *= 0.24;
 #ifndef NO_GLASS
 	} else if (kind == GLASS) {
-		col = glass_colour(COLOR, at, UV2, normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), facing, px);
+		col = glass_color(COLOR, at, UV2, normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), facing, px);
 		rough = 0.08;
 #endif
 #ifndef NO_TOWER
@@ -287,7 +287,7 @@ void fragment() {
 #endif
 #if !defined(NO_GROUND) && !defined(NO_ASPHALT)
 	} else if (kind == ASPHALT) {
-		// Multi-scale procedural asphalt: weathered macro pools, fine non-repeating aggregate, tyre polish & oil sheen.
+		// Multi-scale procedural asphalt: weathered macro pools, fine non-repeating aggregate, tire polish & oil sheen.
 		vec4 g_mac = texture(grain, p * 0.013 + 0.3);
 		float pool = g_mac.r;
 		float soft = 0.015 + px * 0.05;
@@ -314,9 +314,9 @@ void fragment() {
 			float oil = (1.0 - smoothstep(0.1, 0.36, abs(abs(lane.x) - 1.9) + (worn - 0.5) * 0.8)) * far;
 			col *= 1.0 - 0.10 * oil;
 			rough = mix(rough, 0.38, oil * 0.5);
-			// Concrete gutter & kerb contact occlusion.
-			float kerb_ao = smoothstep(3.10, 3.80, abs(lane.x)) * far;
-			occ *= 1.0 - 0.24 * kerb_ao;
+			// Concrete gutter & curb contact occlusion.
+			float curb_ao = smoothstep(3.10, 3.80, abs(lane.x)) * far;
+			occ *= 1.0 - 0.24 * curb_ao;
 			float gutter = smoothstep(3.66 - px, 3.66 + px, abs(lane.x));
 			float cast = abs(fract(lane.y / 2.0) - 0.5) * 2.0;
 			vec3 channel = vec3(0.27, 0.27, 0.265) * (1.0 - 0.38 * line(1.0 - cast, 0.025, px));
@@ -568,7 +568,7 @@ void fragment() {
 	} else if (kind == METAL) {
 		vec2 e2 = min(at, UV2 - at);
 		float rise = at.y / max(UV2.y, 0.001);
-		// Greys are bare steel and the rest is gloss enamel over it.
+		// Grays are bare steel and the rest is gloss enamel over it.
 		float high = max(col.r, max(col.g, col.b));
 		metal = (1.0 - smoothstep(0.16, 0.34, 1.0 - min(col.r, min(col.g, col.b)) / max(high, 0.001))) * smoothstep(0.03, 0.10, high) * (1.0 - smoothstep(0.50, 0.70, high));
 		float brushed = near > 0.0 ? texture(grain, at * vec2(0.45, 0.95) + UV2 * 0.3).b : 0.5;
@@ -599,18 +599,18 @@ void fragment() {
 		vec2 c = UV2.x > UV2.y ? at : at.yx;
 		// Rich organic varnished timber grain + plank seam relief for benches, shutters, crates, and piers.
 		vec4 wg = texture(grain, vec2(c.x * 0.24 + world.y * 0.25, c.y * 1.15 + world.x * 0.18));
-		float fibre = wg.a * 0.50 + wg.r * 0.30 + wg.b * 0.20;
-		col = muted(col, 0.86) * (1.0 + (smoothstep(0.32, 0.68, fibre) - 0.5) * 0.22 * near);
+		float fiber = wg.a * 0.50 + wg.r * 0.30 + wg.b * 0.20;
+		col = muted(col, 0.86) * (1.0 + (smoothstep(0.32, 0.68, fiber) - 0.5) * 0.22 * near);
 		if (min(UV2.x, UV2.y) > 0.22 && dist < 45.0) {
 			float plank = abs(fract(c.y / 0.18) - 0.5) * 0.18;
 			float seam = line(0.09 - plank, 0.008, px) * near;
 			col *= 1.0 - 0.28 * seam;
 			occ *= 1.0 - 0.22 * seam;
-			relief = (0.004 * groove(0.09 - plank, 0.012, px) + (fibre - 0.5) * 0.0065) * near;
+			relief = (0.004 * groove(0.09 - plank, 0.012, px) + (fiber - 0.5) * 0.0065) * near;
 		} else {
-			relief = (fibre - 0.5) * 0.0065 * near;
+			relief = (fiber - 0.5) * 0.0065 * near;
 		}
-		rough = 0.58 - fibre * 0.18;
+		rough = 0.58 - fiber * 0.18;
 #endif
 #ifndef NO_BARK
 	} else if (kind == BARK) {
@@ -654,7 +654,8 @@ void fragment() {
 			relief = (clod - 0.5) * 0.009 * near;
 		} else {
 			// Painted urban furniture, awnings, shop trims, moldings, and signage:
-			// subtle vertical weathering gradient, satin enamel micro-grain, and tactile bevel clarity without outlines.
+			// subtle vertical weathering gradient, satin enamel, and tactile bevel clarity without outlines.
+			// No relief: grain as fine as a pixel leans each one its own way, and a face the sun grazes turns to speckle.
 			if (!floor_like && UV2.y > 0.08) {
 				float rise = clamp(at.y / max(UV2.y, 0.001), 0.0, 1.0);
 				col *= mix(vec3(0.90, 0.92, 0.96), vec3(1.03, 1.02, 0.995), smoothstep(0.0, 0.95, rise));
@@ -662,9 +663,8 @@ void fragment() {
 			if (near > 0.0) {
 				vec4 mg = texture(grain, p * 0.95);
 				float macro = texture(grain, p * 0.14 + vec2(0.31, 0.57)).r;
-				col *= 1.0 + (mg.b - 0.5) * 0.068 * near + (macro - 0.5) * 0.052 * near;
+				col *= 1.0 + (mg.b - 0.5) * 0.030 * near + (macro - 0.5) * 0.052 * near;
 				rough = 0.56 + (mg.b - 0.5) * 0.12 * near + (macro - 0.5) * 0.08 * near;
-				relief = (mg.b - 0.5) * 0.0028 * near;
 			} else {
 				rough = 0.58;
 			}

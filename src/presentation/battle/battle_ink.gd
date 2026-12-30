@@ -32,34 +32,30 @@ static func coils(on: CanvasItem, at: Vector2, tall: float, full: int, total: in
 		coil(on, at + Vector2(i * gap, 0), tall, i < full)
 
 
-## Hexagonal bolt-head stamp with the sign of the element.
-static func element(on: CanvasItem, at: Vector2, r: float, id: String, faded := false) -> void:
-	var tone: Color = UiTheme.ELEMENTS.get(id, UiTheme.CYAN)
+## Icon of an action, the same one the workshop shows for its element.
+static func sign_of(action: Dictionary) -> String:
+	match action.get("id", ""):
+		"ram":
+			return "strike"
+		"wind":
+			return "spare_spring"
+		"surrender":
+			return "flag"
+	return action.element if action.get("element", "") != "" else "key"
+
+
+## Hexagonal bolt-head stamp with the sign of the action.
+static func stamp(on: CanvasItem, at: Vector2, r: float, action: Dictionary, faded := false) -> void:
+	var icon := sign_of(action)
+	var tone: Color = UiTheme.SOFT if icon == "flag" else UiTheme.ELEMENTS.get(icon, UiTheme.CYAN)
 	if faded:
 		tone = Color("5a6b7a")
 	var seal := PackedVector2Array()
 	for p in BattleFx.hexagon(r):
 		seal.append(at + p)
 	on.draw_colored_polygon(seal, tone)
-	var pale := UiTheme.DEEP
-	match id:
-		"strike":
-			for i in 3:
-				var x := (i - 1) * r * 0.36
-				on.draw_line(at + Vector2(x, -r * (0.5 - absf(i - 1) * 0.16)), at + Vector2(x, r * (0.5 - absf(i - 1) * 0.16)), pale, r * 0.2)
-		"slash":
-			on.draw_colored_polygon(PackedVector2Array([at + Vector2(-0.52, 0.5) * r, at + Vector2(0.1, -0.5) * r, at + Vector2(0.56, -0.56) * r, at + Vector2(0.42, -0.1) * r]), pale)
-		"shot":
-			on.draw_arc(at, r * 0.42, 0, TAU, 24, pale, r * 0.13, true)
-			for i in 4:
-				var way := Vector2.from_angle(TAU * i / 4.0)
-				on.draw_line(at + way * r * 0.26, at + way * r * 0.7, pale, r * 0.13)
-		"spark":
-			on.draw_colored_polygon(PackedVector2Array([at + Vector2(0.18, -0.68) * r, at + Vector2(-0.4, 0.12) * r, at + Vector2(-0.04, 0.12) * r,
-				at + Vector2(-0.18, 0.68) * r, at + Vector2(0.4, -0.14) * r, at + Vector2(0.04, -0.14) * r]), pale)
-		_:
-			on.draw_line(at - Vector2(r * 0.45, 0), at + Vector2(r * 0.45, 0), pale, r * 0.2)
-			on.draw_line(at - Vector2(0, r * 0.45), at + Vector2(0, r * 0.45), pale, r * 0.2)
+	var side := Vector2.ONE * r * 1.2
+	UiIcon.paint(on, icon, Rect2(at - side * 0.5, side), UiTheme.DEEP)
 
 
 static func text(on: CanvasItem, at: Vector2, words: String, size: int, tone := UiTheme.TEXT, align := HORIZONTAL_ALIGNMENT_LEFT, font: Font = null, limit := -1.0) -> void:

@@ -2,7 +2,7 @@ class_name CityArena
 extends RefCounted
 ## Tide Cup stadium: a round clad drum with stepped buttresses under a ribbed shell. The shell ends in a cog
 ## around the open middle, where two arches carry the winding key that the whole town can see. A gate tower
-## faces the street. Angle 0 looks south, to the gate; it grows towards the east.
+## faces the street. Angle 0 looks south, to the gate; it grows toward the east.
 
 const WHITE := Color("d8dde2")
 const PALE := Color("bfc7d1")
@@ -18,7 +18,7 @@ const SIDES := 48
 ## Section of the shell, radius and height, from the cornice to the cog.
 const SHELL: Array[Vector2] = [Vector2(24.0, 16.6), Vector2(23.4, 19.0), Vector2(21.4, 21.6), Vector2(18.2, 23.9), Vector2(14.6, 25.4), Vector2(12.6, 25.9)]
 ## What stands on the pavement at the foot of a side: eighth of the turn from the south, then x, z, width, height
-## and depth in the frame of that side, with -Z towards the street. See CityCollision.
+## and depth in the frame of that side, with -Z toward the street. See CityCollision.
 const STREET_SOLIDS: Array[Array] = [
 	[2, 0.0, -0.1, 4.9, 3.3, 0.6], [3, 0.0, -0.1, 4.9, 3.3, 0.6], [4, 0.0, -0.1, 5.1, 3.3, 0.6], [5, 0.0, -0.1, 4.9, 3.3, 0.6], [6, 0.0, -0.1, 3.9, 3.3, 0.6],
 	[3, 0.0, -0.7, 4.0, 1.05, 1.2], [3, 5.2, -1.3, 2.5, 0.75, 0.9], [3, -5.75, -0.6, 4.3, 0.6, 0.72],
@@ -321,7 +321,7 @@ static func _corbel(k: CityMesh, f: Transform3D) -> void:
 	k.quad(near[1], far[1], far[2], near[2], WHITE)
 
 
-## Cord over two bays, hung from the lamps at both ends, with cloths in the colours of the cup.
+## Cord over two bays, hung from the lamps at both ends, with cloths in the colors of the cup.
 static func _pennants(k: CityMesh, t: Transform3D, i: int) -> void:
 	for half in 2:
 		var a := t * _at(TAU * (i + half) / SIDES, 23.1, 8.2 - half * 0.45)
@@ -366,7 +366,7 @@ static func _stall(k: CityMesh, f: Transform3D, pick: int) -> void:
 
 
 ## Two tiers of seats around the court, visible from the cable car. Ink fades out at that distance, so rows,
-## aisles and mouths are told apart by colour alone.
+## aisles and mouths are told apart by color alone.
 static func _bowl(k: CityMesh, t: Transform3D) -> void:
 	_court(k, t)
 	_tier(k, t, 13.2, 8.2, 8, 0.525, 0.525)
@@ -600,7 +600,7 @@ static func _poly(k: CityMesh, t: Transform3D, p: Array, z: float, col: Color, x
 		k.quad(v[1], v[0], v[3], v[2], col)
 
 
-## Screen casing with a lit face of w x h metres; its lower edge rests on the origin.
+## Screen casing with a lit face of w x h meters; its lower edge rests on the origin.
 static func _screen(k: CityMesh, s: Transform3D, w: float, h: float, back: Color) -> void:
 	k.box(s, 0, 0, 0.2, w + 1.0, h + 0.9, 0.9, DARK)
 	k.box(s, 0, 0.2, -0.28, w + 0.5, h + 0.5, 0.16, STEEL)
@@ -680,8 +680,8 @@ static func _oval(k: CityMesh, t: Transform3D, r: Vector2, wide: float, col: Col
 		k.quad(t * Vector3(u.x * inner.x, u.y * inner.y, 0), t * Vector3(v.x * inner.x, v.y * inner.y, 0), t * Vector3(v.x * r.x, v.y * r.y, 0), t * Vector3(u.x * r.x, u.y * r.y, 0), col)
 
 
-## Drawn likeness of a karakuri for screens and posters, one metre tall and almost flat, soles on the origin and
-## front towards -Z. Three hard tones and an ink edge are painted into the vertices, so it glows like the rest of
+## Drawn likeness of a karakuri for screens and posters, one meter tall and almost flat, soles on the origin and
+## front toward -Z. Three hard tones and an ink edge are painted into the vertices, so it glows like the rest of
 ## the picture and costs no draw of its own. Parts below `from` (0-1) are left out, for busts.
 static func portrait(families: Dictionary, kokoro: Color, yaw: float, from := 0.0) -> CityMesh:
 	var id := "%s|%s|%.2f|%.2f" % [families, kokoro.to_html(), yaw, from]
@@ -787,7 +787,7 @@ static func _flanks(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transform3D
 
 
 ## Street level. The octagon has a role for each side: gates for the public on the corners with wide pavement,
-## a closed gate under the viaduct, the yard at the back and the duellists' door in the west.
+## a closed gate under the viaduct, the yard at the back and the duelists' door in the west.
 static func _street(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transform3D) -> void:
 	# Frosted panes up to the height of the eyes, so nobody looks from the street into the halls.
 	for i in range(3, SIDES - 3):
@@ -841,8 +841,8 @@ static func _street(k: CityMesh, teal: CityMesh, coral: CityMesh, t: Transform3D
 				_bins(k, f.translated_local(Vector3(4.2, 0, -0.5)))
 				_fountain(k, f.translated_local(Vector3(-4.6, 0, -0.5)))
 			6:
-				_portal(k, coral, f, 3.4, side, "DUELLISTS")
-				_duellists_door(k, f)
+				_portal(k, coral, f, 3.4, side, "DUELISTS")
+				_duelists_door(k, f)
 				_round_board(k, left)
 				_poster(k, right, 1)
 
@@ -857,7 +857,7 @@ static func _number(k: CityMesh, f: Transform3D, x: float, y: float, z: float, s
 	k.fine().text(f.translated_local(Vector3(x, y + size * 0.5, z - 0.06)), str(n), size * 0.78, DARK)
 
 
-## Foot of a pier: bumper stripes, a band in the colour of its half, and the gates to either side with arrows.
+## Foot of a pier: bumper stripes, a band in the color of its half, and the gates to either side with arrows.
 static func _pier_paint(k: CityMesh, f: Transform3D, i: int) -> void:
 	var trim := k.fine()
 	var tone := TEAL if i < 4 else CORAL
@@ -908,7 +908,7 @@ static func _portal(k: CityMesh, glow: CityMesh, f: Transform3D, w: float, side:
 
 
 ## Lit hall behind a public gate: a flight of steps between two walls that climbs under a rising ceiling to a
-## landing, with the far stand and the evening light at the end. `tone` is the colour of its half.
+## landing, with the far stand and the evening light at the end. `tone` is the color of its half.
 static func _hall(k: CityMesh, f: Transform3D, tone: Color) -> void:
 	var x := HALL_X
 	var steps := 12
@@ -1091,8 +1091,8 @@ static func _yard(k: CityMesh, f: Transform3D, left: Transform3D, right: Transfo
 		k.box(f, at.x, at.y + 0.26, at.z, 0.79, 0.14, 0.73, Color("8a5c3a"))
 
 
-## Door of the fighters: two leaves in the colours of the corners, under their crests.
-static func _duellists_door(k: CityMesh, f: Transform3D) -> void:
+## Door of the fighters: two leaves in the colors of the corners, under their crests.
+static func _duelists_door(k: CityMesh, f: Transform3D) -> void:
 	for s: float in [-1.0, 1.0]:
 		k.kind = CityMesh.METAL
 		k.box(f, s * 0.77, 0.05, -0.06, 1.46, 2.38, 0.12, TEAL if s > 0.0 else CORAL)
@@ -1239,7 +1239,7 @@ static func _ticket_window(k: CityMesh, trim: CityMesh, f: Transform3D, paint: C
 	trim.kind = CityMesh.PAINT
 
 
-## Light racks over the stepped piers: their backs carry the mark of the cup towards the street.
+## Light racks over the stepped piers: their backs carry the mark of the cup toward the street.
 static func _masts(k: CityMesh, teal: CityMesh, t: Transform3D) -> void:
 	for i in range(1, 7):
 		var f := _frame(t, TAU * (i + 0.5) / 8, 20.4, 0.5)

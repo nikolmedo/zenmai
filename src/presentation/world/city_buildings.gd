@@ -1,7 +1,7 @@
 class_name CityBuildings
 extends RefCounted
 ## Generates every ordinary building from its lot. Lot frame: facade at z = 0,
-## street towards -Z, body towards +Z.
+## street toward -Z, body toward +Z.
 
 const GROUND_H := 3.5
 const FLOOR_H := 3.05
@@ -16,10 +16,10 @@ const ROOFS: Array[Color] = [
 	Color("4d5a66"), Color("5a6b74"), Color("96604c"), Color("565f68"), Color("4f6b6b"), Color("7a5146"), Color("66605f")]
 const TRIMS: Array[Color] = [Color("5e4c41"), Color("d3cdc1"), Color("3f474e"), Color("475a55"), Color("48403f")]
 const ACCENTS: Array[Color] = [Color("e2543b"), Color("2f9fa8"), Color("f2b33d"), Color("34508c"), Color("6fae58"), Color("f58f6c"), Color("b8568a")]
-const SIGNS: Array[String] = ["BREAD", "FLOWERS", "BOOKS", "TEA", "PARTS", "ICE", "RADIO", "FABRICS", "SWEETS", "DRONES", "FRUIT",
+const SIGNS: Array[String] = ["BREAD", "FLOWERS", "BOOKS", "TEA", "PARTS", "ICE", "RADIO", "FABRICS", "CANDY", "DRONES", "FRUIT",
 	"CIRCUITS", "PAPER", "OPTICS", "COFFEE", "CLOCKS", "BATTERIES", "BIKES", "MOTORS", "WELDING"]
 ## Who sets produce out on the pavement.
-const FRESH: Array[String] = ["FRUIT", "BREAD", "TEA", "FLOWERS", "SWEETS", "ICE", "COFFEE"]
+const FRESH: Array[String] = ["FRUIT", "BREAD", "TEA", "FLOWERS", "CANDY", "ICE", "COFFEE"]
 const GLASS_LOW := Color("2c6d92")
 const GLASS_HIGH := Color("a8e0ee")
 
@@ -33,7 +33,7 @@ const BOARDS: Array[Array] = [
 ]
 
 ## Way out of every street door: its middle on the ground (world x, z) and the way it faces, so the street
-## dressing keeps doorsteps free. A doorway wider than a leaf is noted every metre or so.
+## dressing keeps doorsteps free. A doorway wider than a leaf is noted every meter or so.
 static var doors: Array[Vector4] = []
 ## Rows of crates that shops set out on the pavement: both ends on the ground (world x, z, x, z).
 static var stalls: Array[Vector4] = []
@@ -102,7 +102,7 @@ func _survey(lot: CityLayout.Lot) -> void:
 			_beside.append(found)
 
 
-## True when no plot stands within `reach` metres of flank `s`, along its whole depth.
+## True when no plot stands within `reach` meters of flank `s`, along its whole depth.
 func _open_flank(lot: CityLayout.Lot, s: float, reach: float) -> bool:
 	var t := lot.transform()
 	for z: float in [0.08, 0.3, 0.5, 0.72, 0.92]:
@@ -116,7 +116,7 @@ func _open_flank(lot: CityLayout.Lot, s: float, reach: float) -> bool:
 
 
 ## Plot against flank `s` at depth 0 front, 1 middle or 2 back, or null.
-func _neighbour(s: float, depth: int) -> CityLayout.Lot:
+func _neighbor(s: float, depth: int) -> CityLayout.Lot:
 	return _beside[(3 if s > 0 else 0) + depth]
 
 
@@ -129,7 +129,7 @@ func _ends(floors: int, reach: float) -> Vector2:
 	return out
 
 
-## Flank window, unless the house next door covers its height. Over a low neighbour it depends on
+## Flank window, unless the house next door covers its height. Over a low neighbor it depends on
 ## the roof there: when that one is still to be built, the window waits for it.
 func _flank_window(k: CityMesh, at: Transform3D, stamp: CityMesh, y: float, by: CityLayout.Lot, wall: CityWalls.Wall) -> void:
 	if by:
@@ -233,7 +233,7 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 	if lot.floors >= 5:
 		_ribbons(k, t, w, d, lot.floors, wall, trim, style, rng, shop)
 	else:
-		# Name boards need the wall over the shop, and canopies the storey above that too.
+		# Name boards need the wall over the shop, and canopies the story above that too.
 		_openings(k, t, w, d, lot.floors, trim, quiet, style, rng, shop, 3 if covered else (2 if shop else 1))
 	if (shop and not covered and rng.randf() < 0.45) or lot.floors >= 6:
 		_holo_sign(k, t, w, h, lot.floors, rng)
@@ -285,7 +285,7 @@ func _foot_fittings(k: CityMesh, t: Transform3D, w: float) -> void:
 		CityWalls.hang(k, "%s%d" % [id, dice.randi() % 3], t.translated_local(Vector3(x, size.z, 0)))
 
 
-## Small things on the wall between the windows of a front, one or two to a storey, and a lamp near the door of a
+## Small things on the wall between the windows of a front, one or two to a story, and a lamp near the door of a
 ## home. They have dice of their own, so the town keeps its plan.
 func _front_fittings(k: CityMesh, t: Transform3D, w: float, floors: int, shop: bool) -> void:
 	var dice := RandomNumberGenerator.new()
@@ -334,7 +334,7 @@ func _stains(k: CityMesh, t: Transform3D, w: float, h: float, lot: CityLayout.Lo
 
 
 ## A duct, a pipe run or an escape stair climbs one of the side walls of a house of three floors or more.
-## The stair stands a metre off the wall: it takes a flank with open air beside it, or gives way to pipes.
+## The stair stands a meter off the wall: it takes a flank with open air beside it, or gives way to pipes.
 func _plan_run(lot: CityLayout.Lot, dice: RandomNumberGenerator) -> void:
 	_run = -1
 	if lot.floors < 3:
@@ -383,7 +383,7 @@ func _climb(k: CityMesh, t: Transform3D, w: float, h: float, lot: CityLayout.Lot
 	elif run < 2:
 		# Windows stand at 0.3, 0.5 and 0.72 of the depth: the bare strip is between the first and the front corner.
 		x = (lot.depth / 2 - (lot.depth * 0.3 - 0.555) / 2) * fwd
-		if run == 0 and _neighbour(_run_flank, 0):
+		if run == 0 and _neighbor(_run_flank, 0):
 			run = 1 # only flat pipes fit in the gap between two houses
 	match run:
 		0:
@@ -471,7 +471,7 @@ func _billboard(k: CityMesh, t: Transform3D, w: float, y: float, dice: RandomNum
 	var a := wide / 2
 	k.kind = CityMesh.NEON
 	k.quad(face * Vector3(a, 0, 0), face * Vector3(-a, 0, 0), face * Vector3(-a, high, 0), face * Vector3(a, high, 0), art[0])
-	# Slanted field and rays in the second colour of the house.
+	# Slanted field and rays in the second color of the house.
 	k.quad(face * Vector3(a * 0.1, 0, -0.01), face * Vector3(-a, 0, -0.01), face * Vector3(-a, high, -0.01), face * Vector3(a * 0.4, high, -0.01), art[1])
 	for n in 3:
 		k.quad(face * Vector3(a * 0.92, high * (0.16 + n * 0.12), -0.02), face * Vector3(a * (0.42 - n * 0.02), high * (0.16 + n * 0.12), -0.02), face * Vector3(a * (0.44 - n * 0.02), high * (0.21 + n * 0.12), -0.02), face * Vector3(a * 0.92, high * (0.21 + n * 0.12), -0.02), art[2])
@@ -592,7 +592,7 @@ func _services(k: CityMesh, t: Transform3D, w: float, h: float, floors: int, sho
 	var steel := Color("a9b4c2")
 	var dark := Color("4d4151")
 	var s := 1.0 if rng.randf() < 0.5 else -1.0
-	# Conduit climbing beside the corner post, with clips and a junction box per storey.
+	# Conduit climbing beside the corner post, with clips and a junction box per story.
 	var x := s * (w / 2 - 0.2)
 	_claim(x - s * 0.05, 2.0, 0.28, h)
 	f.box(t, x, 2.0, -0.17, 0.05, h - 2.4, 0.05, dark)
@@ -735,9 +735,9 @@ func _openings(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, tri
 			var escape := _run == 2 and s == _run_flank and f > 0
 			for z: float in [d * 0.3, d * 0.72]:
 				if rng.randf() < 0.8 and not (escape and z < d * 0.5):
-					_flank_window(k, side.translated_local(Vector3(s * z, 0, 0)), _stamp("small", accent, trim), y, _neighbour(s, 0 if z < d * 0.5 else 2), wall)
+					_flank_window(k, side.translated_local(Vector3(s * z, 0, 0)), _stamp("small", accent, trim), y, _neighbor(s, 0 if z < d * 0.5 else 2), wall)
 			var unit := rng.randf() < 0.35
-			var by := _neighbour(s, 1)
+			var by := _neighbor(s, 1)
 			if escape:
 				_flank_window(k, side.translated_local(Vector3(s * d * 0.5, 0, 0)), _stamp("small", accent, trim), y, by, wall)
 			elif unit:
@@ -787,7 +787,7 @@ func _ribbons(k: CityMesh, t: Transform3D, w: float, d: float, floors: int, wall
 			shift = _run_flank * 0.8
 		var parts := 1 if style % 2 == 0 or n > 1 else 2
 		var span := wide / parts
-		var by: CityLayout.Lot = _neighbour(1.0 if n == 2 else -1.0, 1) if n >= 2 else null
+		var by: CityLayout.Lot = _neighbor(1.0 if n == 2 else -1.0, 1) if n >= 2 else null
 		for level in range(1, floors):
 			if by and level < by.floors:
 				continue
@@ -1060,7 +1060,7 @@ func _board_print(k: CityMesh, t: Transform3D, w: float, word: String, ink: Colo
 
 
 ## Window display on the glass line, matched to the trade on the board. `w` is the clear width.
-## Shapes and colours come from dice of their own, so changing a display leaves the rest of the house as it is.
+## Shapes and colors come from dice of their own, so changing a display leaves the rest of the house as it is.
 func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng: RandomNumberGenerator, open := false) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash([t.origin, word, slot, rng.seed])
@@ -1117,7 +1117,7 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 			else:
 				f.box(t, 0, 1.29, -0.11, w * 0.96, 0.035, 0.035, Color("e3c274"))
 			for n in 4:
-				# Bolts lying on the step, their rolled ends towards the street.
+				# Bolts lying on the step, their rolled ends toward the street.
 				var end := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3((n - 1.5) * w * 0.22, 0.19, 0))
 				f.add(_ware("bolt", tone.call()), t * end)
 		"PAPER", "BOOKS":
@@ -1230,7 +1230,7 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 				var ring := low.translated_local(Vector3((n - 1.5) * w * 0.23, 0.05, 0))
 				f.cylinder(ring, 0.1, 0.075, 0.07, 9, Color("c17f3e"), true, Color("e8b878"))
 				f.bead(ring * Vector3(0, 0.08, 0), 0.035, Color("e8543f") if n % 2 else Color("fff3e2"), true)
-		"SWEETS", "ICE", "COFFEE":
+		"CANDY", "ICE", "COFFEE":
 			for n in 5:
 				var at := high.translated_local(Vector3((n - 2) * w * 0.19, 0, 0))
 				var c: Color = tone.call()
@@ -1271,7 +1271,7 @@ func _goods(k: CityMesh, t: Transform3D, w: float, word: String, slot: int, rng:
 static var _wares := {}
 
 
-## Small goods of a window with their print on, each kind built once for every colour it is sold in. They stand on
+## Small goods of a window with their print on, each kind built once for every color it is sold in. They stand on
 ## their origin and show their front to -Z; bolts and wheels lie along Y and show the end that points up.
 static func _ware(id: String, c: Color) -> CityMesh:
 	var key := id + c.to_html(false)
@@ -1412,7 +1412,7 @@ static func _ware(id: String, c: Color) -> CityMesh:
 	return k
 
 
-## Flat print on a face that looks towards -Z, `z` out from the origin.
+## Flat print on a face that looks toward -Z, `z` out from the origin.
 static func _print(k: CityMesh, r: Rect2, z: float, col: Color) -> void:
 	var was := k.kind
 	k.kind = CityMesh.PLAIN
@@ -1431,7 +1431,7 @@ static func _disc(k: CityMesh, y: float, r: float, col: Color) -> void:
 
 
 ## Woven or printed pattern on hanging cloth `w` wide and `h` high, standing on the origin of `t`: bands, lozenges or
-## a chequer.
+## a checker.
 static func _print_cloth(k: CityMesh, t: Transform3D, w: float, h: float, pattern: int, c: Color) -> void:
 	var was := k.kind
 	k.kind = CityMesh.PLAIN
@@ -1457,7 +1457,7 @@ const CROPS: Array[Color] = [Color("e8543f"), Color("ffab3d"), Color("a7cf4f"), 
 static var _fruits := {}
 
 
-## Fruit one metre in radius, by crop: tomato, orange, lime, plum and yellow apple. `tone` 0 to 2 goes from ripe to
+## Fruit one meter in radius, by crop: tomato, orange, lime, plum and yellow apple. `tone` 0 to 2 goes from ripe to
 ## pale. Painted with a dark belly, a glint, the marks of its kind and the calyx or stalk on top.
 static func _fruit(crop: int, tone: int) -> CityMesh:
 	var key := Vector2i(crop, tone)
@@ -1516,7 +1516,7 @@ func _heap(k: CityMesh, t: Transform3D, r: float, crop: int, dice: RandomNumberG
 		k.add(_fruit(crop % 5, dice.randi() % 3), t * Transform3D(turn.scaled(Vector3.ONE * r * 0.36), Vector3(cos(a) * out, 0.1 if n < 5 else 0.17, sin(a) * out)))
 
 
-## Side view of a small bicycle for a window, `size` metres long.
+## Side view of a small bicycle for a window, `size` meters long.
 static func _cycle(k: CityMesh, t: Transform3D, size: float, col: Color) -> void:
 	var r := size * 0.21
 	var hubs: Array[Vector3] = [Vector3(size * 0.29, r, 0), Vector3(-size * 0.29, r, 0)]
@@ -1592,7 +1592,7 @@ static func _crate_of(size: Vector3, crop: int, pick: int) -> CityMesh:
 	for a: float in [-1.0, 1.0]:
 		for b: float in [-1.0, 1.0]:
 			f.box(t, a * (w / 2 - 0.02), 0, b * (d / 2 - 0.02), 0.06, h + 0.03, 0.06, Color("93633f"))
-	# Paper label: a band in the colour of the crop, the fruit itself and two lines of print.
+	# Paper label: a band in the color of the crop, the fruit itself and two lines of print.
 	var z := -d / 2 - 0.015
 	_print(f, Rect2(-0.13, h * 0.33, 0.26, 0.14), z, Color("fdf6e4"))
 	_print(f, Rect2(-0.13, h * 0.33, 0.26, 0.03), z - 0.002, CityMesh.shade(CROPS[crop], -0.15))
@@ -1651,7 +1651,7 @@ func _blade_sign(k: CityMesh, t: Transform3D, x: float, col: Color, word: String
 func gable_roof(k: CityMesh, t: Transform3D, w: float, d: float, y: float, rise: float, over: float, col: Color, wall: Color, trim: Color, ends := Vector2(INF, INF)) -> void:
 	var half := d / 2
 	var grade := rise / half
-	# `ends` caps how far each part runs past the -X and +X flanks, where a neighbour stands.
+	# `ends` caps how far each part runs past the -X and +X flanks, where a neighbor stands.
 	var low := Vector2(minf(over * 0.6, ends.x), minf(over * 0.6, ends.y))
 	var wide := w + low.x + low.y
 	var mid := (low.y - low.x) / 2
@@ -1815,7 +1815,7 @@ func _roof_plant(k: CityMesh, t: Transform3D, w: float, d: float, y: float, side
 			k.box(t, -w / 2 + 0.1 + n * (w - 0.2) / int(w / 1.5), y + 0.7, 0.12, 0.05, 0.6, 0.05, ink)
 
 
-## Harbour shed. Only the lot collides, so below head height nothing stands more than 0.6 m before the front.
+## Harbor shed. Only the lot collides, so below head height nothing stands more than 0.6 m before the front.
 func _warehouse(k: CityMesh, lot: CityLayout.Lot, rng: RandomNumberGenerator) -> void:
 	var t := lot.transform()
 	var w := lot.width
@@ -1832,7 +1832,7 @@ func _warehouse(k: CityMesh, lot: CityLayout.Lot, rng: RandomNumberGenerator) ->
 	var ends := _ends(0, 0.11)
 	var bay := (w / 2 + 2.6) / 2
 	_shed_walls(k, t, w, d, h, wall, trim, wall if form == 0 else BRICKS[rng.randi() % 4], form, bay, ends)
-	# Straight letters: a stencilled digit costs ten times as many triangles.
+	# Straight letters: a stenciled digit costs ten times as many triangles.
 	_shed_door(k, t, door, trim, side, "AEFHKL"[lot.id % 6])
 	_note_door(t, 0, 4.4)
 	_note_door(t, side * (bay + 0.93), 1.0)
@@ -1846,7 +1846,7 @@ func _warehouse(k: CityMesh, lot: CityLayout.Lot, rng: RandomNumberGenerator) ->
 	for s: float in [-1.0, 1.0]:
 		k.add(_stamp("wide", wall, trim), t.translated_local(Vector3(s * bay, 4.42, -proud)))
 		_shed_lamp(k, t.translated_local(Vector3(s * 0.85, 5.95, 0)))
-		for z: float in [d * 0.27, d * 0.73] if _neighbour(s, 1) == null else []:
+		for z: float in [d * 0.27, d * 0.73] if _neighbor(s, 1) == null else []:
 			k.add(_stamp("wide", wall, trim), t * Transform3D(Basis(Vector3.UP, -s * PI / 2), Vector3(s * (w / 2 + proud), 3.4, z)))
 	gable_roof(k, t, w, d, h, 2.6, 0.6, roof, wall, trim, ends)
 	match form:
@@ -1914,7 +1914,7 @@ func _shed_walls(k: CityMesh, t: Transform3D, w: float, d: float, h: float, wall
 	k.faced_box(t, 0, 0, d / 2, w + 0.14, 0.7, d + 0.14, Color("989490"), CityMesh.STONE)
 	k.box(t, 0, dado - 0.05, d / 2, w + 0.12, 0.16, d + 0.12, trim)
 	var post := CityMesh.shade(wall, -0.14) if form == 0 else trim
-	# Against a neighbour the corner posts step in, base and all, instead of standing inside each other.
+	# Against a neighbor the corner posts step in, base and all, instead of standing inside each other.
 	var west := -w / 2 + (0.18 if ends.x < 1.0 else 0.0)
 	var east := w / 2 - (0.18 if ends.y < 1.0 else 0.0)
 	for x: float in [west, -2.64, 2.64, east]:
@@ -1987,7 +1987,7 @@ func _shed_door(k: CityMesh, t: Transform3D, door: Color, trim: Color, side: flo
 		f.strut(t * Vector3(x, 5.2, -0.2), t * Vector3(x, 4.36, -0.64), 0.04, 0.04, dark)
 
 
-## Clerk's bay: a glazed box half a metre deep with its own door and lead roof.
+## Clerk's bay: a glazed box half a meter deep with its own door and lead roof.
 func _shed_office(k: CityMesh, t: Transform3D, side: float, door: Color, wall: Color, trim: Color) -> void:
 	k.trim_box(t, 0, 0, -0.25, 2.86, 0.5, 0.52, Color("a9a5a0"))
 	k.trim_box(t, 0, 0.5, -0.23, 2.76, 2.2, 0.46, trim)
@@ -2137,7 +2137,7 @@ func _glass(k: CityMesh, t: Transform3D, w: float, h: float) -> void:
 	k.glass(t * Vector3(a, 0, 0), t * Vector3(-a, 0, 0), t * Vector3(-a, h, 0), t * Vector3(a, h, 0))
 
 
-## Openings are baked once per colour pair, then stamped with native transforms.
+## Openings are baked once per color pair, then stamped with native transforms.
 func _stamp(kind: String, accent: Color, trim: Color) -> CityMesh:
 	var key := [kind, accent, trim]
 	if _stamps.has(key):

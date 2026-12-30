@@ -105,7 +105,7 @@ func measure_fronts(drawn: Array) -> void:
 						low = low.min(at)
 						high = high.max(at)
 					var half: float = front.half
-					# Only what grows out of the wall: a rail or a kerb a step away leaves a way through.
+					# Only what grows out of the wall: a rail or a curb a step away leaves a way through.
 					if high.y < 0.3 or low.y > 1.5 or low.z > -0.12 or low.z < -1.3 or high.z < -0.1 or high.x < -half or low.x > half:
 						continue
 					var proud: PackedFloat32Array = front.proud

@@ -1,16 +1,16 @@
 class_name HumanFace
 extends RefCounted
 ## Paints the face of a person as a picture seen from the front: eyes, lashes, brows, nose, mouth and blush on a
-## clear ground. HumanParts lays it flat over the front of the head, so what is drawn here at (x, y) metres from the
+## clear ground. HumanParts lays it flat over the front of the head, so what is drawn here at (x, y) meters from the
 ## top of the neck lands on that very spot of the skin. Cached by what changes a face.
 ## A face painted by hand takes the place of the drawn one: see `painted_name`.
 
 const SIZE := 512
-## Metres the picture covers each way, see MeshKit.form() `face_uv`.
+## Meters the picture covers each way, see MeshKit.form() `face_uv`.
 const SPAN := Vector2(0.25, 0.25)
 const INK := Color("241a22")
 const WHITE := Color("fdfbf7")
-## Where the features sit on the head, in metres: the eyes, half the distance between them, brows, nose and mouth.
+## Where the features sit on the head, in meters: the eyes, half the distance between them, brows, nose and mouth.
 const EYE_Y := 0.100
 const EYE_X := 0.0475
 const NOSE_Y := 0.059
@@ -71,7 +71,7 @@ static func texture(look: Dictionary) -> ImageTexture:
 
 
 ## The file name of the painted face a look may have, or "" when its face is one of the many of the town.
-## The hero's is for the look a new game starts with: another skin, hair colour or body gets the drawn face, whose
+## The hero's is for the look a new game starts with: another skin, hair color or body gets the drawn face, whose
 ## brows, lashes and tones follow what was chosen.
 static func painted_name(look: Dictionary) -> String:
 	var kind: int = look.face
@@ -87,7 +87,7 @@ static func drawn(look: Dictionary) -> Image:
 	return _render(look)
 
 
-## The painted face of a look, or null when it has none. Clear pixels take the colour of the skin, as in a drawn
+## The painted face of a look, or null when it has none. Clear pixels take the color of the skin, as in a drawn
 ## face, so that no dark edge shows where the picture is seen small.
 static func painted(look: Dictionary) -> Image:
 	var name := painted_name(look)
@@ -116,7 +116,7 @@ static func painted(look: Dictionary) -> Image:
 	return img
 
 
-## Pixel of a point of the head given in metres.
+## Pixel of a point of the head given in meters.
 static func px(x: float, y: float) -> Vector2:
 	return Vector2((0.5 + x / SPAN.x) * SIZE, (1.0 - y / SPAN.y) * SIZE)
 
@@ -144,7 +144,7 @@ static func _render(look: Dictionary) -> Image:
 	var line_tone := skin.darkened(0.55) if deep else skin.lerp(Color("8a4236"), 0.5)
 	var brow_col := INK if deep else (hair.darkened(0.55).lerp(INK, 0.25) if hair.get_luminance() > 0.6 else hair.darkened(0.28).lerp(INK, 0.30))
 	var blush_col := skin.lerp(Color("f2705e"), 0.42)
-	var s := SIZE / SPAN.x # pixels in a metre
+	var s := SIZE / SPAN.x # pixels in a meter
 
 	# Blush under the outer half of each eye.
 	for side: float in [-1.0, 1.0]:
@@ -211,13 +211,13 @@ static func _render(look: Dictionary) -> Image:
 			_paint_curve(img, [mouth + Vector2(-wide * 1.12, -5.5), mouth + Vector2(-wide * 0.32, 5.2), mouth + Vector2(wide * 0.32, 5.2), mouth + Vector2(wide * 1.12, -5.5)], 5.2, lip_col, 0.22)
 	if beard == "none" and mouth_kind not in [2, 5, 6, 7, 8, 9]:
 		_paint_curve(img, [mouth + Vector2(-9.0, 15.0), mouth + Vector2(9.0, 15.0)], 3.2, skin.lerp(line_tone, 0.55), 0.2, 0.65)
-		if fem: # a little colour on the lower lip
+		if fem: # a little color on the lower lip
 			_paint_blush(img, mouth.x, mouth.y + 8.0, 15.0, 6.0, skin.lerp(Color("e0605c"), 0.55), 0.52)
 	img.generate_mipmaps()
 	return img
 
 
-## One eye, `side` -1 for the one on the left of the picture: the outer corner is towards `side`.
+## One eye, `side` -1 for the one on the left of the picture: the outer corner is toward `side`.
 static func _paint_eye(img: Image, cx: float, cy: float, side: float, rx: float, ry: float, iris: Color, fem: bool, line_tone: Color, open: float, kind := 0) -> void:
 	var sharp := kind in [6, 10]
 	# The iris nearly fills the height of an open eye; in a narrow one it stays round and the lids hide part of it.

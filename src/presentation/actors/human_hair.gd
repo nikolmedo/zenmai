@@ -47,7 +47,7 @@ static func beside(y: float, z: float) -> float:
 	return wide * pow(maxf(1.0 - pow(minf(absf(dz) / deep, 1.0), n), 0.0), 1.0 / n)
 
 
-## A point `off` metres clear of the side of the head; under the jaw, of the neck.
+## A point `off` meters clear of the side of the head; under the jaw, of the neck.
 static func _by(s: float, y: float, z: float, off: float) -> Vector3:
 	return Vector3(s * (maxf(beside(y, z), 0.05) + off), y, z)
 
@@ -299,7 +299,7 @@ static func _sides(k: MeshKit, color: Color, low: float, wide: float) -> void:
 		_lock(k, [on(s * 146.0, 60), on(s * 134.0, 26, 1.03), _by(s, 0.128, -0.074, 0.004)], [0.014, wide * 0.85, 0.0], color.darkened(0.04), 0.42, Vector3(s * 0.7, 0.3, -0.7))
 
 
-## Short hair behind: a ring of locks from the crown that end at elevation `to` with a flick of `flick` metres
+## Short hair behind: a ring of locks from the crown that end at elevation `to` with a flick of `flick` meters
 ## outwards, and a shorter ring under it that covers the nape and drops `fall` more. Over the ears it is cut
 ## shorter, so the head is no wider there than the hair on top of it.
 static func _layers(k: MeshKit, color: Color, dark: Color, to: float, fall: float, flick: float, count: int) -> void:
@@ -332,25 +332,14 @@ static func _silhouette_spikes(k: MeshKit, color: Color, spikes: Array) -> void:
 		var base_pt := on(az, el, 1.025)
 		var dir := (out + Vector3.UP * rise).normalized()
 		var tip := base_pt + dir * len_m
-		# Orient broad blade towards front/back when on the sides (|sin(az)| large), or radially behind.
+		# Orient broad blade toward front/back when on the sides (|sin(az)| large), or radially behind.
 		var face := Vector3(out.x * 0.25, 0.35, -0.9 if absf(az) > 65.0 else out.z).normalized()
 		_lock(k, [root, base_pt, base_pt.lerp(tip, 0.55) + Vector3(0, 0.004, 0), tip],
 			[hw * 0.55, hw, hw * 0.72, 0.0], color if i % 2 == 0 else color.lightened(0.04), 0.36, face)
 
 
-## Locks that stand off the crown: each [azimuth, how far it sticks out, half width], rooted at elevation `from`.
-static func _tufts(k: MeshKit, color: Color, tufts: Array, from: float, rise := 0.35) -> void:
-	for i in tufts.size():
-		var t: Array = tufts[i]
-		var az: float = t[0]
-		var out := Vector3(sin(deg_to_rad(az)), 0, cos(deg_to_rad(az)))
-		var twist := 16.0 if i % 2 else -12.0
-		var end := on(az + twist, from - 26.0, 1.035)
-		_lock(k, [on(az - twist, from + 22.0, 0.99), on(az, from, 1.04), end, end + (out + Vector3.UP * rise).normalized() * float(t[1])], [0.018, t[2], float(t[2]) * 0.8, 0.0], color if i % 2 else color.darkened(0.04), 0.42)
-
-
-## Hair that hangs all round to the height `low` (metres over the neck), `spread` degrees each side of the nape.
-## Under the ears it comes in as the head does. The ends turn `curl` metres in (or out, when negative); `wave` sways
+## Hair that hangs all round to the height `low` (meters over the neck), `spread` degrees each side of the nape.
+## Under the ears it comes in as the head does. The ends turn `curl` meters in (or out, when negative); `wave` sways
 ## every lock on its way down, and long hair clears the shoulders by `back`.
 static func _curtain(k: MeshKit, color: Color, dark: Color, low: float, curl: float, spread: float, count: int, uneven := 0.0, wave := 0.0, tones: Array = [], back := 0.026, streak := Color.TRANSPARENT) -> void:
 	var long := low < -0.06
@@ -429,12 +418,12 @@ static func _parted_front(k: MeshKit, color: Color, streak: Color) -> void:
 				_lock(k, streak_sweep, [0.005, 0.011, 0.012, 0.009, 0.0], streak.darkened(0.05), 0.44, face)
 
 
-## Hair combed back to where it is tied: flat locks from the hairline to `knot`, all round `towards` degrees.
-static func _gathered(k: MeshKit, color: Color, knot: Vector3, towards := 0.0) -> void:
+## Hair combed back to where it is tied: flat locks from the hairline to `knot`, all round `toward` degrees.
+static func _gathered(k: MeshKit, color: Color, knot: Vector3, toward := 0.0) -> void:
 	for i in 9:
-		var az := towards + 180.0 + (i - 4) * 38.0
-		var from := on(az, 30.0 - 30.0 * absf(cos(deg_to_rad(az - towards))), 1.0)
-		var over := on(lerp_angle(deg_to_rad(az), deg_to_rad(towards), 0.5) * 180.0 / PI, 52, 1.025)
+		var az := toward + 180.0 + (i - 4) * 38.0
+		var from := on(az, 30.0 - 30.0 * absf(cos(deg_to_rad(az - toward))), 1.0)
+		var over := on(lerp_angle(deg_to_rad(az), deg_to_rad(toward), 0.5) * 180.0 / PI, 52, 1.025)
 		_lock(k, [from, over, knot], [0.03, 0.046, 0.02], color if i % 2 == 0 else color.darkened(0.05), 0.22)
 
 

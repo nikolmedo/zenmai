@@ -96,7 +96,7 @@ static func _bastion(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	var knee := s.armor(Vector3(0, -0.012, -0.066), Vector3(0.11, 0.09, 0.05), c[1], {"ch": 0.022, "cap": 0.026, "base": 0.02})
 	s.bolts(knee.front, [Vector2(0, 0)], 0.014)
 	s.seam(calf.front, [Vector2(-0.03, -0.02), Vector2(0.03, -0.02)])
-	# Tracked foot: two belts around road wheels with an armoured deck.
+	# Tracked foot: two belts around road wheels with an armored deck.
 	for x: float in [-0.054, 0.054]:
 		f.slab([Vector2(0.118, -0.05), Vector2(0.094, -0.08), Vector2(-0.094, -0.08), Vector2(-0.112, -0.052), Vector2(-0.092, -0.02), Vector2(0.092, -0.02)], 0.054, DARK, KarakuriHeads.side_xf(Vector3(x, 0, 0)), 0.006)
 		for i in 7:
@@ -159,7 +159,7 @@ static func _specter(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 
 static func _dynamo(t: ArmorKit, s: ArmorKit, f: ArmorKit, c: Array) -> void:
 	_thigh(t, Vector3(0.1, 0.13, 0.112), c[0])
-	# Armour shells above and below an exposed winding.
+	# Armor shells above and below an exposed winding.
 	s.armor(Vector3(0, -0.052, 0.002), Vector3(0.12, 0.07, 0.126), c[0], {"ch": 0.034, "cap": 0.03})
 	s.coil(Vector3(0, -0.088, 0.002), Vector3(0, -0.14, 0.002), 0.054, 3, c[2])
 	s.armor(Vector3(0, -0.168, 0.002), Vector3(0.134, 0.062, 0.14), c[0], {"ch": 0.038, "cap": 0.014, "base": 0.012})

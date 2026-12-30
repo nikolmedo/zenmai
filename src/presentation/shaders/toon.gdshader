@@ -12,7 +12,7 @@ uniform float rim : hint_range(0.0, 1.0) = 0.15;
 
 varying float rough;
 varying float micro_ao;
-varying vec3 glint; // what it reflects head on: white for lacquer, its own colour for metal
+varying vec3 glint; // what it reflects head on: white for lacquer, its own color for metal
 
 // HDRI sky & sunlit town dome for authentic metallic and lacquered armor reflections.
 vec3 surroundings(vec3 to, float blur) {
@@ -33,7 +33,7 @@ float band(float edge, float value, float softness) {
 	return smoothstep(edge - w, edge + w, value);
 }
 
-// Painted panel lines carry alpha 0: far away they sink into the plate, leaving clean colour areas.
+// Painted panel lines carry alpha 0: far away they sink into the plate, leaving clean color areas.
 void vertex() {
 	if (COLOR.a < 0.5 && PROJECTION_MATRIX[3][3] < 0.5) {
 		float reach = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z / PROJECTION_MATRIX[1][1];
@@ -59,8 +59,8 @@ void fragment() {
 
 	if (gloss > 0.0) {
 		float high = max(col.r, max(col.g, col.b));
-		float grey = 1.0 - smoothstep(0.42, 0.60, 1.0 - min(col.r, min(col.g, col.b)) / max(high, 0.001));
-		float steel = metal * grey * max(1.0 - smoothstep(0.26, 0.40, high), smoothstep(0.13, 0.19, 1.0 - col.r / max(high, 0.001)) * (1.0 - smoothstep(0.66, 0.76, high)));
+		float gray = 1.0 - smoothstep(0.42, 0.60, 1.0 - min(col.r, min(col.g, col.b)) / max(high, 0.001));
+		float steel = metal * gray * max(1.0 - smoothstep(0.26, 0.40, high), smoothstep(0.13, 0.19, 1.0 - col.r / max(high, 0.001)) * (1.0 - smoothstep(0.66, 0.76, high)));
 		float white = metal * (1.0 - steel) * smoothstep(0.45, 0.65, high) * smoothstep(0.55, 0.75, min(col.r, min(col.g, col.b)) / max(high, 0.001));
 		col *= 1.0 + 0.18 * white;
 		rough = mix(rough, 0.36, steel);

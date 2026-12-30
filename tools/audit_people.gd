@@ -293,7 +293,7 @@ func _bodies(city: Node, moving: bool) -> Array:
 			elif node.partner:
 				_away += 1
 				print("left out: the karakuri of %s at (%.1f, %.1f)%s" % [who, node.global_position.x, node.global_position.z, " rival" if node.get("rival_id") else ""])
-		elif node is Sparring:
+		elif node.get_script() == load("res://src/presentation/explore/sparring.gd"): # by name it would compile before the `Audio` autoload
 			for child in node.get_children():
 				if child is KarakuriModel:
 					out.append([child, "a karakuri in the ring", 0.3, 0.85, 0.16])

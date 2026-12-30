@@ -2,17 +2,18 @@ class_name Cyclist
 extends Node3D
 ## A person riding a bicycle or a cargo trike along a closed route. Corners are rounded inside the route, never outside it.
 
-const SIGHT := 60.0 ## metres from the camera beyond which it is neither drawn nor moved
+const SIGHT := 60.0 ## meters from the camera beyond which it is neither drawn nor moved
 const WHEEL := 0.31
 const REAR := Vector3(0, WHEEL, 0.5)
 const FRONT := Vector3(0, WHEEL, -0.58)
-const GEAR := 3.4 ## metres per turn of the pedals
-const CORNER := 3.0 ## metres before a corner where the turn begins
-const LOOK := 7.0 ## metres of road ahead that have to be clear to keep the pace
+const GEAR := 3.4 ## meters per turn of the pedals
+const CORNER := 3.0 ## meters before a corner where the turn begins
+const LOOK := 7.0 ## meters of road ahead that have to be clear to keep the pace
 const HALT := 1.8 ## distance kept from whoever stands on it
-const BRAKE := 3.0 ## metres per second squared of an unhurried stop
+const BRAKE := 3.0 ## meters per second squared of an unhurried stop
+const SOUND_REACH := 22.0 ## meters beyond which bicycle rolling sound fades out completely
 const TRIKE_FRONT := Vector3(0.4, WHEEL, -0.8) ## right front wheel of a trike, either side of its box
-const TRIKE_ROOM := 0.7 ## metres a trike reaches further ahead than a bicycle, box and all
+const TRIKE_ROOM := 0.7 ## meters a trike reaches further ahead than a bicycle, box and all
 
 static var _cache := {}
 static var _lock := Mutex.new()
@@ -31,6 +32,10 @@ var _shaded := false
 var _inked := true
 var _cargo := false
 var _body_shape: CollisionShape3D
+var _roll_sfx: AudioStreamPlayer3D
+var _roll_level := 0.0
+var _bell_cooldown := 0.0
+var _was_braking := false
 ## Tells how far over the floor the ground is drawn under a point: `lift.call(point, standing still)`. See CityBuilder.lift().
 var lift := Callable()
 var _raised := 0.0 ## how far it rides over its route, where that crosses paving
@@ -77,10 +82,17 @@ func setup(look: Dictionary, route: PackedVector3Array, color: Color, cargo := f
 	_body_shape.position = Vector3(0, 0.78, -0.25 if cargo else -0.05)
 	body.add_child(_body_shape)
 	add_child(body)
+	_roll_sfx = Audio.make_loop_3d("bike_roll", SOUND_REACH + 2.0, 3.5)
+	_roll_sfx.position = Vector3(0, 0.5, 0)
+	add_child(_roll_sfx)
 	Traffic.ride(self)
 
 
 func _exit_tree() -> void:
+	if _roll_sfx:
+		_roll_sfx.stop()
+		_roll_sfx.volume_db = Audio.SILENCE
+		_roll_level = 0.0
 	Traffic.park(self)
 
 
@@ -90,9 +102,9 @@ func _enter_tree() -> void:
 		Traffic.ride(self)
 
 
-## Starts `metres` along the route, to spread several riders on one.
-func start_at(metres: float) -> void:
-	_along = metres
+## Starts `meters` along the route, to spread several riders on one.
+func start_at(meters: float) -> void:
+	_along = meters
 	_place(0.0)
 
 
@@ -137,7 +149,11 @@ func _process(delta: float) -> void:
 	# Keeps riding while hidden, at no cost, or it would wait out of sight for ever.
 	if near:
 		_place(delta)
+		_update_sound(distance, delta)
 	elif _path.point_count > 0:
+		if _roll_sfx and _roll_sfx.playing:
+			_roll_sfx.stop()
+			_roll_level = 0.0
 		_along += speed * delta
 		position = _path.sample_baked(fposmod(_along, _path.get_baked_length()))
 
@@ -155,9 +171,14 @@ func _place(delta: float) -> void:
 	_pace = lerpf(_pace, speed * clampf(1.0 - bend * 0.55, 0.45, 1.0), 1.0 - exp(-delta * 2.5))
 	# Brakes for whoever is on the road ahead, and waits until they move.
 	var room := _room(length) - (TRIKE_ROOM if _cargo else 0.0)
-	if room < LOOK:
+	var braking := room < LOOK
+	if braking:
+		if not _was_braking and _pace > 1.2 and _bell_cooldown <= 0.0:
+			_bell_cooldown = randf_range(5.0, 9.0)
+			Audio.play_at("bike_bell", global_position + Vector3(0, 1.0, 0), 22.0, 4.0, -4.5)
 		var limit := sqrt(2.0 * BRAKE * maxf(room - HALT, 0.0))
 		_pace = 0.0 if room < HALT - 0.4 else minf(_pace, maxf(limit, _pace - 9.0 * delta))
+	_was_braking = braking
 	var from := _heading
 	_heading = lerp_angle(from, want, 1.0 - exp(-delta * 9.0)) if delta > 0.0 else want
 	var turning := angle_difference(from, _heading) / delta if delta > 0.0 else 0.0
@@ -177,7 +198,30 @@ func _place(delta: float) -> void:
 	_crank.rotation.x = -model.stride
 
 
-## Metres of the route ahead with nobody on them.
+func _update_sound(distance: float, delta: float) -> void:
+	if _bell_cooldown > 0.0:
+		_bell_cooldown -= delta
+	if _roll_sfx == null:
+		return
+	var target := 0.0
+	if distance < SOUND_REACH and _pace > 0.25:
+		var speed_factor := clampf(_pace / maxf(speed, 0.1), 0.0, 1.0)
+		var dist_factor := 1.0 - smoothstep(4.0, SOUND_REACH, distance)
+		target = speed_factor * dist_factor * dist_factor
+	_roll_level = lerpf(_roll_level, target, 1.0 - exp(-delta * 6.0))
+	if target <= 0.001 and _roll_level < 0.005:
+		_roll_level = 0.0
+	if _roll_level <= 0.0:
+		if _roll_sfx.playing:
+			_roll_sfx.stop()
+		return
+	_roll_sfx.pitch_scale = lerpf(0.82, 1.12, clampf(_pace / 4.4, 0.0, 1.0))
+	_roll_sfx.volume_db = -10.5 + linear_to_db(_roll_level)
+	if not _roll_sfx.playing and _roll_sfx.stream != null:
+		_roll_sfx.play(randf() * maxf(_roll_sfx.stream.get_length() - 0.1, 0.0))
+
+
+## Meters of the route ahead with nobody on them.
 func _room(length: float) -> float:
 	if not Traffic.near(position, LOOK + 1.0) and not Traffic.rider_near(self, position, LOOK + 2.5) and not Traffic.walker_near(position, LOOK + 1.0):
 		return INF
@@ -265,7 +309,7 @@ static func _rear_half(k: MeshKit, color: Color) -> void:
 	k.rbox(Vector3(0.05, 0.3, 0.2), Vector3(0.012, 0.075, 0.44), 0.005, Color("f6ead2"))
 
 
-## Mudguard hugging a wheel between two angles, measured from the top backwards.
+## Mudguard hugging a wheel between two angles, measured from the top backward.
 static func _guard(k: MeshKit, hub: Vector3, from: float, to: float, color: Color) -> void:
 	var arc := PackedVector3Array()
 	var size := PackedFloat32Array()

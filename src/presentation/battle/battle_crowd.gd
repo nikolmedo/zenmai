@@ -4,13 +4,13 @@ extends RefCounted
 
 ## What the town wears, see HumanModel.townsperson().
 const SHIRTS: Array[Color] = [Color("d9654a"), Color("f6ead2"), Color("2f8f96"), Color("e0a23c"), Color("34508c"), Color("c9d4dc"), Color("5f9a62"), Color("b8566e"), Color("3f7fb0"), Color("8f6bb0")]
-## Flags and scarves are raised for one corner or the other, in the colours of the ring.
+## Flags and scarves are raised for one corner or the other, in the colors of the ring.
 const TEAMS: Array[Color] = [Color("2f7fd6"), Color("e2543b")]
 
 enum { SHIRT, SKIN, HAIR, INK, TROUSERS, WHITE, SLEEVE, FACE, FRONT, TRIM, YOKE, BAND, CUFF, SHIN, SHOE, IRIS, SHINE, BLUSH }
 
 ## Kinds of spectator, one mesh each. crowd.gdshader dresses them by layer and swings whatever is marked as an
-## arm about a shoulder at (0.19, 0.90); arms left unmarked stay where they are modelled.
+## arm about a shoulder at (0.19, 0.90); arms left unmarked stay where they are modeled.
 enum { SEATED, SEATED_CAP, STANDING, SUNHAT, SCARF, FLAG }
 const KINDS: Array[int] = [SEATED, SEATED_CAP, STANDING, SUNHAT, SCARF, FLAG]
 const SINK := 0.12 ## how far a seated body comes down, so that its shoulders stay where the shader turns them
@@ -31,7 +31,7 @@ static func make(kind: int, seats: Array[Transform3D], rng: RandomNumberGenerato
 	for i in seats.size():
 		multi.set_instance_transform(i, seats[i])
 		var shirt := SHIRTS[rng.randi() % SHIRTS.size()]
-		if kind in [SCARF, FLAG]: # each half of the stands has its favourite, with a few strays
+		if kind in [SCARF, FLAG]: # each half of the stands has its favorite, with a few strays
 			shirt = TEAMS[int((seats[i].origin.x > 0.0) != (absi(hash(seats[i].origin)) % 7 == 0))]
 		multi.set_instance_color(i, shirt.srgb_to_linear())
 		# Who cheers all the time is told by the last number: those on their feet, never those who sit.
@@ -129,7 +129,7 @@ static func _figure(kind: int) -> ArrayMesh:
 	return _figures[kind]
 
 
-## Where a point of the head as it is drawn here ends up once HEAD has shrunk it towards the neck.
+## Where a point of the head as it is drawn here ends up once HEAD has shrunk it toward the neck.
 static func _on_head(at: Vector3) -> Vector3:
 	return Vector3(at.x * HEAD, NECK + (at.y - NECK) * HEAD, at.z * HEAD)
 

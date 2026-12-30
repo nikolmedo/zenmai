@@ -1,7 +1,7 @@
 class_name Hud
 extends Control
 ## Exploration overlay: objective, compass map, purse, karakuri condition, prompt and toasts.
-## Follows Game.changed by itself; the scene forwards notices to toast(). Never takes focus or mouse.
+## Follows Game.changed by itself; the scene forward notices to toast(). Never takes focus or mouse.
 
 const MARGIN := 22.0
 
@@ -200,7 +200,7 @@ func set_markers(markers: Array) -> void:
 	_map.overlay.queue_redraw()
 
 
-## Way to the destination, in metres (x, z).
+## Way to the destination, in meters (x, z).
 func set_route(route: PackedVector2Array) -> void:
 	_map.route = route
 	_map.overlay.queue_redraw()

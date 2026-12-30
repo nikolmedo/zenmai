@@ -8,7 +8,7 @@ const DARK := ArmorKit.PANEL
 const LIGHT := ArmorKit.FRAME_LIGHT
 const STEEL := ArmorKit.STEEL
 const OUT := Vector3.RIGHT
-## Paint of the upper arm: bare metal there breaks the colour blocks from afar.
+## Paint of the upper arm: bare metal there breaks the color blocks from afar.
 const SLEEVE := {"tsubame": 1, "kamado": 1, "hanabi": 2, "shirasagi": 0, "komainu": 1, "kitsune": 1, "namazu": 0, "silent": 0, "zenith": 1, "nora": 2}
 const BULK := {"kamado": 1.25, "komainu": 1.3, "namazu": 1.1, "hanabi": 1.05, "shirasagi": 0.88, "kitsune": 0.88, "silent": 0.92}
 
@@ -55,12 +55,12 @@ static func _hand(f: ArmorKit, y: float, s: float, plate: Color) -> void:
 	for z: float in [-0.02, 0.02]:
 		f.rod(Vector3(-0.017 * s, y + 0.032 * s, z * s), Vector3(-0.018 * s, y - 0.02 * s, z * 1.15 * s), 0.0045 * s, STEEL, 6)
 	f.armor(Vector3(0, y - 0.03 * s, 0), Vector3(0.04, 0.05, 0.072) * s, FRAME, {"ch": 0.008 * s, "top": Vector2(0.86, 0.8)})
-	# Back of the hand in the family colour, with a raised knuckle guard; soft pad on the palm.
+	# Back of the hand in the family color, with a raised knuckle guard; soft pad on the palm.
 	f.armor(Vector3(0.022 * s, y - 0.022 * s, 0), Vector3(0.014, 0.042, 0.066) * s, plate, {"ch": 0.003 * s, "cap": 0.012 * s, "tier": false})
 	f.armor(Vector3(0.025 * s, y - 0.05 * s, 0), Vector3(0.018, 0.017, 0.076) * s, plate, {"ch": 0.004 * s, "tier": false})
 	f.armor(Vector3(-0.021 * s, y - 0.034 * s, 0.006 * s), Vector3(0.008, 0.034, 0.046) * s, ArmorKit.PANEL, {"bevel": 0.002})
 	for i in 4:
-		# Fingers of different length in three joints, curling a little more towards the last one.
+		# Fingers of different length in three joints, curling a little more toward the last one.
 		var z := (i - 1.5) * 0.0186 * s
 		var l: float = [0.92, 1.05, 1.0, 0.84][i] * s
 		var curl := 6.0 + i * 5.0

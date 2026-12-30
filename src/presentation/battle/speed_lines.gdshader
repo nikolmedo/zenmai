@@ -1,6 +1,6 @@
 shader_type canvas_item;
-// Drawn focus lines: needles from the screen edge towards the blow. Pale ones lead, a few are ink so they read over a bright sky.
-uniform vec2 centre = vec2(0.5);
+// Drawn focus lines: needles from the screen edge toward the blow. Pale ones lead, a few are ink so they read over a bright sky.
+uniform vec2 center = vec2(0.5);
 uniform float aspect = 1.78;
 uniform float power = 1.0;
 uniform float roll = 0.0;
@@ -13,7 +13,7 @@ float hash(float n) {
 }
 
 void fragment() {
-	vec2 p = (UV - centre) * vec2(aspect, 1.0);
+	vec2 p = (UV - center) * vec2(aspect, 1.0);
 	float r = length(p);
 	float cell = (atan(p.y, p.x) / TAU + 0.5) * 96.0;
 	float i = mod(floor(cell), 96.0);

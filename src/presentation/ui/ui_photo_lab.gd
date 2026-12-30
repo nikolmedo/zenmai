@@ -162,7 +162,7 @@ func _pose(job: Dictionary, index: int) -> void:
 			var points: PackedVector3Array = node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
 			for i in range(0, points.size(), 5): # a sample is enough to frame it
 				var at := node.global_transform * points[i]
-				var flat := Vector2(-at.x, at.y) # the camera looks towards +Z
+				var flat := Vector2(-at.x, at.y) # the camera looks toward +Z
 				bounds = Rect2(flat, Vector2.ZERO) if first else bounds.expand(flat)
 				first = false
 				if joints.has("head") and node.get_parent() == joints.head:

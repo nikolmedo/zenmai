@@ -23,17 +23,10 @@ func _ready() -> void:
 	theme = UiTheme.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var panel := UiTheme.panel({"pad": Vector2(26, 12), "fill": Color(UiTheme.GLASS, 0.9)})
+	var panel := UiGlyph.prompt("interact", UiTheme.label("Turn the key as the hand crosses the mark", 22, UiTheme.TEXT, "bold"))
 	add_child(panel)
-	var row := UiTheme.box(false, 12)
-	panel.add_child(row)
-	row.add_child(UiGlyph.make("interact"))
-	row.add_child(UiTheme.label("Turn the key as the hand crosses the mark", 22, UiTheme.TEXT, "bold"))
-	panel.anchor_left = 0.5
-	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.offset_top = RADIUS + 52
 	panel.offset_bottom = RADIUS + 52
 

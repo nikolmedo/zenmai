@@ -18,7 +18,7 @@ static func charger() -> CityMesh:
 	k.box(t, 0, 0.17, 0.05, 0.46, 1.42, 0.3, SHELL)
 	k.beam(Transform3D(Basis(Vector3.RIGHT, -0.35), Vector3(0, 1.68, 0.02)), Vector3(0.52, 0.34, 0.28), teal)
 	k.kind = CityMesh.PAINT
-	# Coloured flanks, service hatch, and the bolt mark over it.
+	# Colored flanks, service hatch, and the bolt mark over it.
 	for s: float in [-1.0, 1.0]:
 		k.box(t, s * 0.225, 0.174, 0.05, 0.045, 1.412, 0.32, teal)
 	k.box(t, 0, 0.24, -0.105, 0.34, 0.34, 0.02, Color("cfd6d8"))
@@ -134,17 +134,17 @@ static func bot_body(k: CityMesh) -> void:
 	var orange := Color("f28a3c")
 	var seam := Color("b9c4cc")
 	for s: float in [-1.0, 1.0]:
+		k.kind = CityMesh.PAINT # rubber; the rest of it is painted sheet and steel
 		k.box(t, s * 0.33, 0.04, 0, 0.16, 0.24, 0.8, INK)
+		k.kind = CityMesh.METAL
 		for z: float in [-0.26, 0.0, 0.26]:
-			k.cylinder(Transform3D(Basis(Vector3.BACK, -s * PI / 2), Vector3(s * 0.405, 0.16, z)), 0.085, 0.06, 0.03, 8, STEEL)
+			k.cylinder(Transform3D(Basis(Vector3.BACK, -s * PI / 2), Vector3(s * 0.405, 0.16, z)), 0.085, 0.06, 0.03, 16, STEEL)
 		k.box(t, s * 0.33, 0.27, 0, 0.19, 0.035, 0.84, orange)
-	k.kind = CityMesh.METAL
 	k.box(t, 0, 0.2, 0, 0.56, 0.4, 0.7, SHELL)
-	k.kind = CityMesh.PAINT
 	k.box(t, 0, 0.58, 0, 0.6, 0.035, 0.74, orange)
 	k.kind = CityMesh.NEON
 	k.box(t, 0, 0.5, -0.356, 0.4, 0.03, 0.015, GLOW)
-	k.kind = CityMesh.PAINT
+	k.kind = CityMesh.METAL
 	# Body: hazard stripes low in front, then the service panel on each flank with its latch.
 	k.box(t, 0, 0.3, -0.356, 0.5, 0.13, 0.012, Color("ffc23d"))
 	for n in 5:
@@ -165,14 +165,16 @@ static func bot_body(k: CityMesh) -> void:
 	for s: float in [-1.0, 1.0]:
 		k.kind = CityMesh.NEON
 		k.box(t, s * 0.22, 0.5, 0.354, 0.06, 0.04, 0.012, Color("ff5a48"))
-		k.kind = CityMesh.PAINT
-	k.cylinder(Transform3D(Basis(), Vector3(0, 0.84, 0.18)), 0.1, 0.085, 0.035, 8, INK)
+	k.kind = CityMesh.PAINT
+	k.cylinder(Transform3D(Basis(), Vector3(0, 0.84, 0.18)), 0.1, 0.085, 0.035, 16, INK)
 
 
 ## Slanted face with its dark glass, about BOT_HEAD.
 static func bot_head(k: CityMesh, t: Transform3D) -> void:
 	var brow := t * Transform3D(Basis(Vector3.RIGHT, BOT_TILT), Vector3.ZERO)
+	k.kind = CityMesh.METAL
 	k.beam(brow, Vector3(0.5, 0.16, 0.36), SHELL)
+	k.kind = CityMesh.PAINT
 	k.beam(brow.translated_local(Vector3(0, 0, -0.183)), Vector3(0.42, 0.11, 0.012), INK)
 
 
@@ -192,14 +194,14 @@ static func bot_eyes(k: CityMesh, t: Transform3D, glad := false) -> void:
 ## The amber glass of the beacon, about BOT_BEACON.
 static func bot_beacon(k: CityMesh, t: Transform3D) -> void:
 	k.kind = CityMesh.NEON
-	k.cylinder(t, 0.065, 0.045, 0.065, 8, Color("ffb83d"))
+	k.cylinder(t, 0.065, 0.045, 0.065, 16, Color("ffb83d"))
 	k.kind = CityMesh.PAINT
 
 
 ## Round brush under the nose: a hub with bristles splayed over the ground.
 static func bot_brush(k: CityMesh, t: Transform3D) -> void:
-	k.cylinder(t, 0.15, 0.07, 0.07, 9, Color("e3c274"))
-	k.cylinder(t.translated_local(Vector3(0, 0.07, 0)), 0.05, 0.05, 0.06, 6, INK)
+	k.cylinder(t, 0.15, 0.07, 0.07, 18, Color("e3c274"))
+	k.cylinder(t.translated_local(Vector3(0, 0.07, 0)), 0.05, 0.05, 0.06, 12, INK)
 
 
 ## The brush arm, from its shoulder at BOT_ARM.
@@ -208,8 +210,10 @@ static func bot_arm(k: CityMesh, t: Transform3D) -> void:
 	k.strut(t.origin, t * elbow, 0.08, 0.08, STEEL)
 	k.strut(t * elbow, t * (Vector3(0.44, 0.2, -0.5) - BOT_ARM), 0.07, 0.07, STEEL)
 	var f := t.translated_local(-BOT_ARM)
+	k.kind = CityMesh.METAL
 	k.box(f, 0.48, 0.67, -0.1, 0.11, 0.11, 0.11, Color("f28a3c"))
 	k.box(f, 0.44, 0.12, -0.52, 0.24, 0.08, 0.16, Color("f2b33d"))
+	k.kind = CityMesh.PAINT
 	k.box(f, 0.44, 0.04, -0.52, 0.21, 0.09, 0.13, Color("e3c274"))
 
 
@@ -285,7 +289,7 @@ static func spare(k: CityMesh, t: Transform3D, kind: int, col: Color, s := 1.0) 
 static var _parts := {}
 
 
-## One part of a family as painted sheet, resting on y = 0 with its front towards -Z.
+## One part of a family as painted sheet, resting on y = 0 with its front toward -Z.
 static func part(family: int, slot: String) -> CityMesh:
 	var key := "%d/%s" % [family, slot]
 	if _parts.has(key):

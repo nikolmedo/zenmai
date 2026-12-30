@@ -116,10 +116,10 @@ void fragment() {
 	seam_mask = is_patch * (1.0 - smoothstep(0.045, 0.11, luma));
 
 	// Classify bare machined steel/gunmetal frames vs warm clockwork brass/gold vs painted ceramic-enamel armor.
-	float grey = 1.0 - smoothstep(0.42, 0.60, sat);
+	float gray = 1.0 - smoothstep(0.42, 0.60, sat);
 	float cool_steel = smoothstep(0.13, 0.19, 1.0 - raw.r / max(high, 0.001)) * (1.0 - smoothstep(0.66, 0.76, high));
 	float dark_frame = 1.0 - smoothstep(0.26, 0.40, high);
-	float steel = metal * grey * max(dark_frame, cool_steel) * (1.0 - seam_mask);
+	float steel = metal * gray * max(dark_frame, cool_steel) * (1.0 - seam_mask);
 
 	float warm_gold = smoothstep(0.32, 0.48, raw.r) * smoothstep(0.16, 0.28, raw.g) * (1.0 - smoothstep(0.14, 0.24, raw.b));
 	float gold_ratio = smoothstep(1.12, 1.38, raw.r / max(raw.g, 0.001)) * smoothstep(1.75, 2.50, raw.g / max(raw.b, 0.001));

@@ -53,6 +53,23 @@ static func arrivals_text(items: Array) -> String:
 	return "\n".join(news)
 
 
+## Ends a column of prizes: what is new in the shops, and at the foot the button that carries on.
+static func close_column(column: Control, arrivals: Array, done: Callable) -> UiButton:
+	var text := arrivals_text(arrivals)
+	if text != "":
+		var news := UiTheme.panel()
+		news.add_child(UiTheme.paragraph(text, 20, UiTheme.AMBER))
+		column.add_child(news)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(gap)
+	var next := UiButton.make("Carry on", done, true)
+	next.custom_minimum_size.y = 64
+	next.sound = ""
+	column.add_child(next)
+	return next
+
+
 static func _card(data: Dictionary) -> UiCard:
 	var card := UiCard.create("", data, func() -> void: pass)
 	card.focus_mode = Control.FOCUS_NONE

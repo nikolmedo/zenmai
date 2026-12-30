@@ -57,18 +57,7 @@ func open(report: Dictionary) -> void:
 		hint.add_child(UiTheme.paragraph("Check your parts before the next duel. The clinic makes them good as new." if won
 			else tip_text(report.get("tip", {})), 21, UiTheme.SOFT))
 		right.add_child(hint)
-	var arrivals := Prizes.arrivals_text(report.get("arrivals", []))
-	if arrivals != "":
-		var news := UiTheme.panel()
-		news.add_child(UiTheme.paragraph(arrivals, 20, UiTheme.AMBER))
-		right.add_child(news)
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(gap)
-	_next = UiButton.make("Carry on", close, true)
-	_next.custom_minimum_size.y = 64
-	_next.sound = ""
-	right.add_child(_next)
+	_next = Prizes.close_column(right, report.get("arrivals", []), close)
 	focus_first()
 
 

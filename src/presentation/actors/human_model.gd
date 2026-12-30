@@ -1,6 +1,6 @@
 class_name HumanModel
 extends ActorRig
-## Stylised person, 1.6 m tall, front -Z. Looks are described by the dictionary documented in docs/DESIGN.md.
+## Stylized person, 1.6 m tall, front -Z. Looks are described by the dictionary documented in docs/DESIGN.md.
 
 const CLOTH := {"rim": 0.26, "weave": 0.42, "outline": 0.75, "calm": 0.03, "ink": Color("241d28")}
 const HEAD := {"rim": 0.22, "weave": 0.0, "outline": 0.55, "calm": 0.03, "ink": Color("472d26")}
@@ -28,7 +28,7 @@ const BUILDS := {
 	"sturdy": [1.06, 0.87, 1.09, 1.06, 1.07, 0.0],
 	"elder": [0.93, 0.86, 0.96, 1.03, 0.95, 14.0],
 }
-## Contact points of a bicycle, in metres for a body of scale 1. Cyclist builds the bike around them.
+## Contact points of a bicycle, in meters for a body of scale 1. Cyclist builds the bike around them.
 const SADDLE := Vector3(0, 0.86, 0.2) ## hip joint when seated
 const CRANK := Vector3(0, 0.29, -0.02)
 const CRANK_R := 0.15
@@ -59,12 +59,12 @@ var _full_skirt := false
 var _hold := "none" ## what the hands carry, see HumanParts._held()
 var _mirrored := false ## stands with the weight on the other leg
 var _standing := false ## the pose of this frame has its feet on the floor, see _stand()
-var _hop := 0.0 ## metres that pose is lifted off the floor on purpose
+var _hop := 0.0 ## meters that pose is lifted off the floor on purpose
 var _air := 0.0 ## the same, eased
 var _grip := 0.0 ## how far the body has settled back on the floor after a jump or a seat, 0 to 1
 
 var _shoe := Vector2.ZERO
-## How far the hips stand out to the side and the back stands out behind in what is worn, in the metres of a
+## How far the hips stand out to the side and the back stands out behind in what is worn, in the meters of a
 ## body of scale 1: where a hand may rest without going into either.
 var _hip_out := 0.15
 var _back_out := 0.1
@@ -101,7 +101,7 @@ static func townsperson(person: int) -> Dictionary:
 		"accessory": pick.call(["none", "none", "backpack", "glasses", "scarf"]),
 		"build": age, "body": "f" if fem else "m",
 	}
-	# Drawn after the rest, so whoever a number stood for keeps their clothes and colours.
+	# Drawn after the rest, so whoever a number stood for keeps their clothes and colors.
 	look.face = rng.randi() % HumanParts.TOWN_FACES
 	look.accent = pick.call(["e2543b", "e2543b", "2f7f8c", "e0a23c", "4d6fb0", "5f8f4e", "8a4f7d", "505c44"])
 	look.pattern = rng.randi() % {"tshirt": 4, "jacket": 3, "haori": 3, "blazer": 2}.get(top, 1)
@@ -115,7 +115,7 @@ static func townsperson(person: int) -> Dictionary:
 	if rng.randf() < 0.42:
 		look.hair = pick.call(["bun", "bob", "parted", "braid"] if fem else (["parted", "parted", "curls", "buzz"] if age == "elder" else ["parted", "curls", "short", "spiky"]))
 	if not fem and age in ["adult", "elder"] and look.hair in ["short", "buzz", "parted", "spiky", "curls"] and rng.randf() < 0.45:
-		look.beard = pick.call(["moustache", "full"])
+		look.beard = pick.call(["mustache", "full"])
 	if look.accessory == "none" and age != "child" and rng.randf() < 0.3:
 		look.accessory = "satchel"
 	look.hold = pick.call(["none", "none", "none", "none", "phone", "phone", "bag", "cup"] if age != "child" else ["none"])
@@ -366,7 +366,7 @@ func _pose(name_: String, t: float) -> void:
 	_turn("skirt", maxf(_spin.get("thigh_r", Vector3.ZERO).x, _spin.get("thigh_l", Vector3.ZERO).x) * 180.0 / PI * (0.3 if _full_skirt else 0.9))
 
 
-## This pose stands on its feet, or `air` metres above them.
+## This pose stands on its feet, or `air` meters above them.
 func _stand(air := 0.0) -> void:
 	_standing = true
 	_hop = air
@@ -435,7 +435,7 @@ func _tread(side: String, shin: Transform3D) -> float:
 	return at.origin.y + lowest
 
 
-## Metres covered by one full cycle, both steps: long strides when running.
+## Meters covered by one full cycle, both steps: long strides when running.
 func _cycle(speed: float) -> float:
 	return remap(speed, 1.2, 3.0, 1.35, 1.95) if speed < 3.0 else minf(remap(speed, 3.0, 6.8, 1.95, 3.7), 3.9)
 
@@ -654,7 +654,7 @@ func _lean(life: float) -> void:
 		_turn("fore_l", 50, 0, 76)
 
 
-## Puts the body on a board `high` metres up. The thighs slope to bring the feet to the ground; short legs dangle.
+## Puts the body on a board `high` meters up. The thighs slope to bring the feet to the ground; short legs dangle.
 func _sit(high: float) -> void:
 	var size: float = joints.rig.scale.y
 	var slope := asin(clampf((high + 0.075 * size - 0.42 * size) / (0.36 * size), -0.4, 0.13))
@@ -719,7 +719,7 @@ func _settle(life: float) -> void:
 			_reach(other, lap.call(0.315, 0.035, 0.06), Vector3(-1, -0.4, 0), lean)
 
 
-## Brings a wrist to `to`, measured from the hips with X outwards, with the palm towards `palm`. The elbow gives
+## Brings a wrist to `to`, measured from the hips with X outwards, with the palm toward `palm`. The elbow gives
 ## out and back. `lean` is how far the chest bows.
 func _reach(side: String, to: Vector3, palm: Vector3, lean: float) -> void:
 	const UPPER := 0.215
@@ -739,10 +739,10 @@ func _reach(side: String, to: Vector3, palm: Vector3, lean: float) -> void:
 	_spin["fore_" + side] = (arm.inverse() * fore).get_euler()
 
 
-## Basis that hangs a limb (-Y) along `down` and turns its `axis`, X or -X, as near to `towards` as it can.
-static func _along(down: Vector3, towards: Vector3, axis: Vector3) -> Basis:
+## Basis that hangs a limb (-Y) along `down` and turns its `axis`, X or -X, as near to `toward` as it can.
+static func _along(down: Vector3, toward: Vector3, axis: Vector3) -> Basis:
 	var y := -down.normalized()
-	var x := (towards - y * towards.dot(y)).normalized() * axis.x
+	var x := (toward - y * toward.dot(y)).normalized() * axis.x
 	return Basis(x, y, x.cross(y))
 
 
@@ -797,7 +797,7 @@ func _stride(w: float, leg: float, knee: float, arm: float, lean: float) -> void
 	_turn("rig", -lean)
 	_turn("hips", 0, s * 6.0)
 	_turn("chest", 0, -s * 12.0)
-	# Weight: the pelvis drops towards the swinging leg, the chest gives on each footfall and the head stays level.
+	# Weight: the pelvis drops toward the swinging leg, the chest gives on each footfall and the head stays level.
 	var fall := cos(w * 2.0 - 0.5)
 	_turn("hips", 0, 0, cos(w) * 3.0)
 	_turn("chest", -1.8 * fall, 0, -cos(w) * 4.0)

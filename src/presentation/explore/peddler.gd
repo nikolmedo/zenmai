@@ -1,10 +1,10 @@
-class_name Pedlar
+class_name Peddler
 extends StreetFinds
-## A man with a handcart who takes board stamps and never ryo. `Tides.pedlar` says at which of these corners he
+## A man with a handcart who takes board stamps and never ryo. `Tides.peddler` says at which of these corners he
 ## stands this tide, if he came at all; he packs up and sets up only where nobody is looking.
 
-const NAME := "Pedlar Shio"
-## Where the cart stands and the way it faces, in the order `Tides.pedlar` counts them: only ever add at the end.
+const NAME := "Peddler Shio"
+## Where the cart stands and the way it faces, in the order `Tides.peddler` counts them: only ever add at the end.
 const SPOTS: Array[Array] = [
 	[Vector3(64.0, 0, 83.0), Vector3.FORWARD], [Vector3(-86.0, 0, -50.0), Vector3.BACK],
 	[Vector3(113.2, 0, 109.6), Vector3.LEFT], [Vector3(-84.0, 0, 84.0), Vector3.FORWARD],

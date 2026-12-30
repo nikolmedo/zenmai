@@ -5,8 +5,8 @@ extends SceneTree
 ##   <name>.png        the drawn face on a clear ground: the layer to paint on, saved as assets/faces/<name>.png
 ##   <name>_guide.png  the same on the skin, with the edge of the head and the lines of the eyes, nose and mouth:
 ##                     a layer to look at, never to save into the face
-## The picture is laid flat on the front of the head: SPAN metres each way, the chin at the bottom, and the cheeks
-## turn away towards its edges, so what is painted near the outline is seen stretched.
+## The picture is laid flat on the front of the head: SPAN meters each way, the chin at the bottom, and the cheeks
+## turn away toward its edges, so what is painted near the outline is seen stretched.
 
 const OUT := "res://artifacts/faces"
 const SIDE := 1024

@@ -6,7 +6,7 @@ const PATH := "user://options.cfg"
 const DEFAULTS := {"master": 80, "music": 70, "effects": 80, "fullscreen": false, "sharp": false, "camera_speed": 100, "invert_y": false, "text_speed": 1}
 const BUSES := {"master": ["Master"], "music": ["Music", "Musica", "Music"], "effects": ["Effects", "Effects", "Sfx", "SFX"]}
 
-## Most pixels the 3D world is drawn with when it favours smoothness. Lettering and menus always use every pixel.
+## Most pixels the 3D world is drawn with when it favors smoothness. Lettering and menus always use every pixel.
 const SMOOTH_PIXELS := 1750000.0
 ## Edges are smoothed with four samples up to the first count of drawn pixels, with two up to the second and
 ## not at all past it: the smaller the pixels, the less there is to smooth, and each sample is paid on all of them.

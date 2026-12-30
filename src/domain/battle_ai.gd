@@ -17,7 +17,7 @@ static func choose(battle: Battle, actor: Fighter, rng: RandomNumberGenerator, s
 				for slot in Catalog.SLOTS:
 					if not foe.works(slot):
 						continue
-					var score := _offence(battle, actor, foe, slot, action) + rng.randf() * 18.0 * (1.0 - skill)
+					var score := _offense(battle, actor, foe, slot, action) + rng.randf() * 18.0 * (1.0 - skill)
 					if score > best_score:
 						best_score = score
 						best = {"action": action.id, "target": foe, "slot": slot}
@@ -49,7 +49,7 @@ static func _cheapest_blow(battle: Battle, actor: Fighter) -> int:
 	return need
 
 
-static func _offence(battle: Battle, actor: Fighter, foe: Fighter, slot: String, action: Dictionary) -> float:
+static func _offense(battle: Battle, actor: Fighter, foe: Fighter, slot: String, action: Dictionary) -> float:
 	if action.kind == "mark":
 		return 14.0 if foe.mark == 0.0 else 0.0
 	if action.kind == "drain" and not action.has("slot"):

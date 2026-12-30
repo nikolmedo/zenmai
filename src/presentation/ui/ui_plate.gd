@@ -1,6 +1,6 @@
 class_name UiPlate
 extends Control
-## Dark hex plate with a coloured rim holding an icon.
+## Dark hex plate with a colored rim holding an icon.
 
 var icon := ""
 var tint := UiTheme.CYAN

@@ -8,7 +8,7 @@ const CELL := 1.5
 const AREA := Rect2(-126.0, -80.0, 252.0, 216.0) ## the town, the quay and the promontory
 const TRAIN := 4.6 ## what a train stands over its track
 const NOWHERE := 999.0 ## beyond the survey: nothing flies there
-const LOW := 0.45 ## no higher than a kerb: flown over as if it were not there
+const LOW := 0.45 ## no higher than a curb: flown over as if it were not there
 
 var ready := false
 
@@ -137,12 +137,12 @@ func _mark(x: int, z: int, y: float, spread: int) -> void:
 				_high[i] = y
 
 
-## Whatever stands within `reach` of `centre` is `height` tall: every square that round reaches into.
-func _cover(centre: Vector2, reach: float, height: float) -> void:
-	for z in range(_row(centre.y - reach), _row(centre.y + reach) + 1):
-		for x in range(_column(centre.x - reach), _column(centre.x + reach) + 1):
+## Whatever stands within `reach` of `center` is `height` tall: every square that round reaches into.
+func _cover(center: Vector2, reach: float, height: float) -> void:
+	for z in range(_row(center.y - reach), _row(center.y + reach) + 1):
+		for x in range(_column(center.x - reach), _column(center.x + reach) + 1):
 			var corner := AREA.position + Vector2(x, z) * CELL
-			if centre.distance_to(centre.clamp(corner, corner + Vector2(CELL, CELL))) > reach:
+			if center.distance_to(center.clamp(corner, corner + Vector2(CELL, CELL))) > reach:
 				continue
 			var i := z * _wide + x
 			if height > _high[i]:

@@ -1,8 +1,8 @@
 class_name CityInteriors
 extends RefCounted
-## The room behind a store whose front stands open. Nobody walks in, so it is three metres of floor, walls,
+## The room behind a store whose front stands open. Nobody walks in, so it is three meters of floor, walls,
 ## shelves and a counter, stocked after the trade on the board and seen from the street.
-## Lot frame: the front at z = 0, the room towards +Z.
+## Lot frame: the front at z = 0, the room toward +Z.
 
 const DEPTH := 2.9
 const FLOOR := 0.16
@@ -11,12 +11,12 @@ const CEILING := 2.84
 const HEAD := 2.8
 ## Top of the worktop and of the two shelves over it.
 const ROWS: Array[float] = [1.01, 1.46, 1.88]
-## The centre is the heaviest view of the town: stores there open onto a sparser room.
-const CENTRE := Rect2(13.5, 6.5, 53, 67)
+## The center is the heaviest view of the town: stores there open onto a sparser room.
+const CENTER := Rect2(13.5, 6.5, 53, 67)
 const FAMILY := {
 	"PARTS": "tech", "MOTORS": "tech", "DRONES": "tech", "CIRCUITS": "tech", "WELDING": "tech", "BATTERIES": "tech",
 	"FABRICS": "cloth", "PAPER": "paper", "BOOKS": "paper", "CLOCKS": "clocks", "OPTICS": "optics", "RADIO": "radio",
-	"FLOWERS": "flowers", "TEA": "tea", "FRUIT": "fruit", "BREAD": "bread", "SWEETS": "sweets", "ICE": "ice",
+	"FLOWERS": "flowers", "TEA": "tea", "FRUIT": "fruit", "BREAD": "bread", "CANDY": "sweets", "ICE": "ice",
 	"COFFEE": "coffee", "BIKES": "bikes"}
 ## Wall, dado, floor and joinery of a room, and how the floor is laid: 0 boards, 1 tiles, 2 screed.
 const LOOKS := {
@@ -50,7 +50,7 @@ static func opens(lot: CityLayout.Lot) -> int:
 	dice.seed = hash([CityLayout.SEED + 198, lot.front])
 	if dice.randf() >= 0.36:
 		return 0
-	return 2 if CENTRE.has_point(lot.front) else 1
+	return 2 if CENTER.has_point(lot.front) else 1
 
 
 ## Frame of an open front `inner` wide: posts between the three bays, a head beam with the shutters rolled up
@@ -198,7 +198,7 @@ static func _panel(k: CityMesh, t: Transform3D, a: Vector3, b: Vector3, h: float
 	k.quad2(t * a, t * b, t * (b + up), t * (a + up), low, high)
 
 
-## Flat print towards -Z, standing on `y`; with a negative height it lies on the floor instead and runs back
+## Flat print toward -Z, standing on `y`; with a negative height it lies on the floor instead and runs back
 ## from `z` by that much.
 static func _mark(k: CityMesh, t: Transform3D, x: float, y: float, z: float, w: float, h: float, col: Color) -> void:
 	var was := k.kind
@@ -223,7 +223,7 @@ static func _lamp(k: CityMesh, t: Transform3D, col: Color) -> void:
 	f.kind = CityMesh.PAINT
 
 
-## Counter with a panelled front that carries the mark of the house, a till and something of the trade on top.
+## Counter with a paneled front that carries the mark of the house, a till and something of the trade on top.
 static func _counter(k: CityMesh, t: Transform3D, word: String, accent: Color, timber: Color, family: String, sparse: bool) -> void:
 	var f := k.fine()
 	var quiet := Color.from_hsv(accent.h, accent.s * 0.6, accent.v * 0.8)
@@ -278,7 +278,7 @@ static func _art(k: CityMesh, t: Transform3D, family: String, word: String, acce
 			for n in 3:
 				_dial(f, t.translated_local(Vector3((n - 1) * 0.62, 1.55 + (n % 2) * 0.32, 0)), 0.2 - 0.04 * (n % 2), [Color("b0793f"), Color("2f6d78"), Color("8a3f3a")][n], dice.randi() % 12)
 		"optics":
-			# Test card: rows of marks that shrink towards the foot.
+			# Test card: rows of marks that shrink toward the foot.
 			_mark(f, t, 0, 1.2, 0, 0.62, 0.95, Color("fdfaf0"))
 			_mark(f, t, 0, 1.2, -0.004, 0.62, 0.03, INK)
 			_mark(f, t, 0, 2.12, -0.004, 0.62, 0.03, INK)
@@ -592,7 +592,7 @@ static func _flat_stock(f: CityMesh, t: Transform3D, w: float, family: String, w
 				_mark(f, t, x, tall * 0.3, -0.084, 0.1, tall * 0.36, CREAM)
 
 
-## Lens or knob: a six-sided disc towards -Z with a darker rim behind it.
+## Lens or knob: a six-sided disc toward -Z with a darker rim behind it.
 static func _lens(f: CityMesh, t: Transform3D, r: float, col: Color) -> void:
 	var was := f.kind
 	f.kind = CityMesh.PLAIN
@@ -688,7 +688,7 @@ static func _floor_stock(k: CityMesh, t: Transform3D, a: float, side: float, fam
 					f.ball(tub.translated_local(Vector3(0, 0.24, 0)), Vector3(0.22, 0.26, 0.2), 7, 4, CityMesh.shade(KRAFT, -0.15), KRAFT)
 					f.cylinder(tub.translated_local(Vector3(0, 0.44, 0)), 0.17, 0.19, 0.06, 7, CityMesh.shade(KRAFT, 0.15), true, Color("e8d6ae") if family == "bread" else CityBuildings.CROPS[(n + 1) % 5])
 		"bikes":
-			# Track pump and a stack of tyres.
+			# Track pump and a stack of tires.
 			for n in 4:
 				f.cylinder(at.translated_local(Vector3(0, n * 0.09, 0)), 0.3, 0.3, 0.085, 10, INK, true, Color("4a4d52"))
 			f.cylinder(at.translated_local(Vector3(0, 0, -0.55)), 0.035, 0.035, 0.6, 6, Color("b0473d"))

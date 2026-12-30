@@ -6,7 +6,7 @@ extends RefCounted
 const FAMILIES: PackedStringArray = ["tsubame", "kamado", "hanabi", "shirasagi", "komainu", "kitsune", "namazu", "silent", "zenith", "nora"]
 const SLOTS: PackedStringArray = ["head", "torso", "arm_r", "arm_l", "legs"]
 
-## Main, secondary and accent colour of each family.
+## Main, secondary and accent color of each family.
 const PAINT := {
 	"tsubame": [Color("2b5fd0"), Color("dfe5f1"), Color("7fd0f2")],
 	"kamado": [Color("d43c34"), Color("4a5064"), Color("ddd6ca")],
@@ -20,7 +20,7 @@ const PAINT := {
 	"nora": [Color("ab705a"), Color("6d879c"), Color("cfc5b0")],
 }
 
-## Girth of upper arm, forearm, thigh, shin and foot: limbs swell towards their ends.
+## Girth of upper arm, forearm, thigh, shin and foot: limbs swell toward their ends.
 const HEAVY: Array[float] = [1.0, 1.1, 0.96, 1.1, 1.14]
 const MEDIUM: Array[float] = [1.02, 1.24, 1.0, 1.24, 1.3]
 const LIGHT: Array[float] = [1.08, 1.36, 1.08, 1.4, 1.42]

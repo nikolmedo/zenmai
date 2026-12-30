@@ -191,7 +191,7 @@ static func tuft() -> CityMesh:
 static var _sprigs := {}
 
 
-## Clump of `n` bent leaves one metre in reach, kept so that every pot and window box stamps the same few; `bloom` 0 to 3
+## Clump of `n` bent leaves one meter in reach, kept so that every pot and window box stamps the same few; `bloom` 0 to 3
 ## picks the flowers, more means none.
 static func sprig(n: int, bloom: int) -> CityMesh:
 	var key := Vector2i(n, mini(bloom, 4))
@@ -341,7 +341,7 @@ static func _lay(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Arra
 	k.quad_n(p, n, [low, low, high, high])
 
 
-## Paint of a piece of bark at `s` metres up and `a` round the trunk. Splashes darken the foot to an uneven height,
+## Paint of a piece of bark at `s` meters up and `a` round the trunk. Splashes darken the foot to an uneven height,
 ## moss climbs the side at angle 0, and the side across from it is rubbed pale where shoulders and hands reach.
 static func _weather(tones: Array[Color], tone: int, a: float, s: float, luck: float) -> Color:
 	var c := tones[tone]
@@ -390,38 +390,11 @@ static func _ridges(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32A
 			s = end + dice.randf_range(0.015, 0.05)
 
 
-## Plates of an old pine: broad scales in staggered rows, wide in the middle, redder and paler towards the crown.
-static func _scales(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Array, seed_id: int) -> void:
-	var dice := RandomNumberGenerator.new()
-	dice.seed = seed_id
-	var marks := _marks(line)
-	var columns := 7
-	var pitch := TAU / columns
-	for c in columns:
-		var s := -0.14 * (c % 2) - dice.randf() * 0.08
-		while s < marks[-1] - 0.1:
-			var up := clampf(s / 4.5, 0.0, 1.0)
-			var end := s + dice.randf_range(0.2, 0.32) * lerpf(1.0, 1.9, up)
-			var a := pitch * (c + dice.randf_range(-0.07, 0.07))
-			var half := pitch * dice.randf_range(0.4, 0.46)
-			var from := maxf(s, 0.0)
-			var to := minf(end, marks[-1])
-			var waist := lerpf(from, to, dice.randf_range(0.4, 0.6))
-			var luck := dice.randf()
-			var tone := 1 + dice.randi() % 2
-			var col := _weather(PINE, tone, a, waist, luck).lerp(Color("ae6f5e"), up * 0.55)
-			var foot := half * dice.randf_range(0.45, 0.75)
-			var tip := half * dice.randf_range(0.45, 0.75)
-			_lay(k, line, thick, marks, [Vector3(a + foot, from, 1.01), Vector3(a - foot, from, 1.01), Vector3(a - half, waist, 1.01), Vector3(a + half, waist, 1.01)], CityMesh.shade(col, -0.22), CityMesh.shade(col, -0.1))
-			_lay(k, line, thick, marks, [Vector3(a + half, waist, 1.01), Vector3(a - half, waist, 1.01), Vector3(a - tip, to, 1.01), Vector3(a + tip, to, 1.01)], col, col.lerp(PINE[3], 0.3))
-			s = end + 0.025
-
-
 ## Skin of a cherry: smooth, with a satin side and short level scars, some pale and some dark.
 static func _scars(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Array, dice: RandomNumberGenerator) -> void:
 	var marks := _marks(line)
 	for i in 5:
-		# Long washes that lap over each other towards the worn side.
+		# Long washes that lap over each other toward the worn side.
 		var a := PI + (i - 2) * 0.55
 		var from := 0.35 + 0.2 * absf(i - 2.0)
 		var z := 0.985 + 0.004 * (i % 2)
@@ -437,7 +410,7 @@ static func _scars(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Ar
 		_lay(k, line, thick, marks, [Vector3(a + half, s, 1.01), Vector3(a - half, s + high * 0.3, 1.01), Vector3(a - half * 0.8, s + high, 1.01), Vector3(a + half * 0.7, s + high, 1.01)], col, col)
 
 
-## Scar of a lost branch: a swollen collar round a dark eye, `r` metres across the trunk.
+## Scar of a lost branch: a swollen collar round a dark eye, `r` meters across the trunk.
 static func _knot(k: CityMesh, line: PackedVector3Array, thick: PackedFloat32Array, a: float, s: float, r: float, tones: Array[Color]) -> void:
 	var marks := _marks(line)
 	var girth := thick[clampi(marks.bsearch(s) - 1, 0, thick.size() - 1)]

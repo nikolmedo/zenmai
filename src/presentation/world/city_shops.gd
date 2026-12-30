@@ -19,7 +19,7 @@ var _b: CityBuildings
 var _show: Showcase
 
 
-## Merged triangles with vertex colour.
+## Merged triangles with vertex color.
 class Pile:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
@@ -410,7 +410,7 @@ func _boxed(k: CityMesh, t: Transform3D, w: float, h: float, d: float, col: Colo
 		k.add(piece, t * Transform3D(Basis.from_scale(Vector3(s, s, s * 0.14)), Vector3(-size.get_center().x * s, h * 0.33, f - 0.015 - size.end.z * s * 0.14)))
 
 
-## Flat print on a front that looks towards -Z, from `x0` to `x1` and from `y0` to `y1`.
+## Flat print on a front that looks toward -Z, from `x0` to `x1` and from `y0` to `y1`.
 func _print(k: CityMesh, t: Transform3D, x0: float, x1: float, y0: float, y1: float, col: Color, z := 0.0) -> void:
 	var was := k.kind
 	k.kind = CityMesh.PLAIN
@@ -538,7 +538,7 @@ static func _gantry_bell(k: CityMesh, t: Transform3D, s: float) -> void:
 	var cast := Color("cb9434") # a shade deeper than trim brass: in full sun that one bleaches to cream
 	var deep := CityMesh.shade(cast, -0.22)
 	var y := 0.0
-	# Radius below, radius above, height, colour below and above.
+	# Radius below, radius above, height, color below and above.
 	for ring: Array in [[0.75, 0.73, 0.07, deep, deep], [0.72, 0.57, 0.22, CityMesh.shade(cast, -0.1), cast],
 			[0.57, 0.48, 0.36, cast, cast], [0.48, 0.36, 0.2, cast, CityMesh.shade(cast, 0.12)], [0.36, 0.15, 0.1, CityMesh.shade(cast, 0.12), CityMesh.shade(cast, 0.2)]]:
 		k.cylinder(t.translated_local(Vector3(0, y * s, 0)), ring[0] * s, ring[1] * s, ring[2] * s, 18, ring[3], true, ring[4])
@@ -866,7 +866,7 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 	k.box(t, 0, h - 0.1, d / 2, w + 0.6, 0.35, d + 0.6, CREAM)
 	for i in 14:
 		k.box(t, -w / 2 + 0.35 + i * (w - 0.7) / 13.0, h - 0.4, -0.18, 0.3, 0.3, 0.3, CREAM)
-	# Panelled plum shop front with an arch on each side of the door.
+	# Paneled plum shop front with an arch on each side of the door.
 	for x: float in [-w / 2 + 0.265, -1.3, 1.3, w / 2 - 0.265]:
 		k.box(t, x, 0.6, -0.06, 0.54 if absf(x) > 2.0 else 1.27, 2.95, 0.12, plum)
 		k.box(t, x, 0.75, -0.13, 0.26 if absf(x) > 2.0 else 0.2, 2.6, 0.03, CityMesh.shade(plum, 0.14))
@@ -1311,7 +1311,7 @@ func _kitchen(k: CityMesh, t: Transform3D, w: float, red: Color) -> void:
 		_lamp(k, t, Vector3(lx, 3.45, 1.9), 0.45, red, 0.3)
 
 
-## Downpipe on a wall from the roof edge at `top` to the pavement: a hopper at its head, a clip at every storey
+## Downpipe on a wall from the roof edge at `top` to the pavement: a hopper at its head, a clip at every story
 ## and a shoe at its foot. Under the hopper it stands a hand proud of the wall.
 func _downpipe(k: CityMesh, wall: Transform3D, x: float, top: float, col: Color) -> void:
 	var dark := CityMesh.shade(col, -0.25)

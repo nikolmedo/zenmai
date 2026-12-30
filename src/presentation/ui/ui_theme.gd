@@ -14,7 +14,7 @@ const RAISED := Color(0.13, 0.215, 0.3, 0.86) ## controls lying on glass
 const LINE := Color(0.373, 0.878, 0.902, 0.42)
 const TRACK := Color(1, 1, 1, 0.13) ## empty stretch of a gauge
 const ELEMENTS := {"strike": Color("ff7350"), "shot": Color("ffd24d"), "slash": Color("58b4ff"), "spark": Color("c08bff")}
-## Main colour of each family, lifted where the paint is too dark or too pale to tell on glass.
+## Main color of each family, lifted where the paint is too dark or too pale to tell on glass.
 const FAMILIES := {"tsubame": Color("4b83ff"), "kamado": Color("f0483e"), "hanabi": Color("f79a3c"), "shirasagi": Color("8fd6ff"),
 	"komainu": Color("a9bd5c"), "kitsune": Color("a57bf5"), "namazu": Color("c3ec55"), "silent": Color("c9cede"), "zenith": Color("ffd98a"),
 	"nora": Color("e3a78c")}

@@ -14,7 +14,7 @@ varying float crown_ao;
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	place = w;
-	// Whatever comes within a step or two of the eye draws in towards its own middle, so no leaf fills the view.
+	// Whatever comes within a step or two of the eye draws in toward its own middle, so no leaf fills the view.
 	vec3 inward = TANGENT * UV2.y;
 	vec3 middle = (MODEL_MATRIX * vec4(VERTEX + inward, 1.0)).xyz;
 	float away = distance(middle, INV_VIEW_MATRIX[3].xyz) - (UV2.x > 0.99 ? 0.0 : UV2.y);

@@ -37,7 +37,7 @@ const SHOPS: Array[String] = ["workshop", "bazaar", "boutique", "clinic", "ramen
 const BRANCHES := {"tinker": Vector2(-84.0, 7.0), "drydock": Vector2(-35.2, 73.0), "pit": Vector2(49.0, -25.0), "tailor": Vector2(119.0, 61.1),
 	"teahouse": Vector2(-71.25, -73.0), "salvage": Vector2(99.7, -73.0), "dyer": Vector2(13.25, -29.0)}
 ## How deep behind its front each of them stands open to the street: nothing of the building hides what is in there.
-const KEEPER_IN := 1.25 ## metres behind the front line of a branch where its keeper stands
+const KEEPER_IN := 1.25 ## meters behind the front line of a branch where its keeper stands
 const OPEN_DEPTH := {"tinker": 3.2, "drydock": 5.0, "pit": 4.2, "tailor": 3.2, "teahouse": 3.2, "salvage": 4.2, "dyer": 4.2}
 ## Branches in a house of their own, lower than the block that was laid out there.
 const BRANCH_FLOORS := {"teahouse": 2}
@@ -55,7 +55,7 @@ const SPAWN := Vector2(26, 33) ## where a new game begins
 ## The processional way of long slabs on the shrine's plateau, and how far over the plateau's floor they are drawn.
 const SHRINE_WAY := Rect2(18.3, -110.13, 3.4, 10.16)
 const SHRINE_WAY_Y := 0.035
-const KERB := Vector2(0.12, 0.1) ## kerb stone between a road and what lies beside it: half its width, and its height
+const CURB := Vector2(0.12, 0.1) ## curb stone between a road and what lies beside it: half its width, and its height
 const PIERS: Array[Rect2] = [Rect2(-82, 92, 6, 24), Rect2(-34, 92, 6, 24)]
 const ROADS: Array[Rect2] = [
 	Rect2(-116, -70, 232, 8), Rect2(-116, -4, 232, 8),
@@ -115,14 +115,14 @@ class Bridge:
 	const SPRING_Y := -0.6
 	const RING := 0.5 ## from the deck down to the arch at the crown
 	const PIER := Vector2(1.0, 0.5) ## the block at each corner, where parapet and bank railing meet: across the bank and along it
-	const PIER_AT := 6.2 ## out from the middle of the canal: on the line of the bank railing and its kerb
+	const PIER_AT := 6.2 ## out from the middle of the canal: on the line of the bank railing and its curb
 
 	var z: float
 	var width: float
 	var half_length: float ## the ground kept free of props at each end, from the middle of the canal: longer than the deck
 	var mid: float ## x of the middle of the deck, on its axis
 	var half: float ## from there to either end, along x
-	var skew: float ## how far east the deck stands for every metre south
+	var skew: float ## how far east the deck stands for every meter south
 	var rise: float
 	var style: String
 
@@ -169,7 +169,7 @@ class Bridge:
 	func pier(face: float, side: float) -> Vector2:
 		return Vector2(bank(face, side * PIER_AT), z + face * width * 0.5)
 
-	## The pier stands square to its bank, as the wall, the kerb and the railing that end on it.
+	## The pier stands square to its bank, as the wall, the curb and the railing that end on it.
 	func pier_basis(face: float, side: float) -> Basis:
 		var across := CityLayout.canal_normal(CityLayout.bank_t(z + face * width * 0.5, side * PIER_AT))
 		return Basis(Vector3.UP, -atan2(across.y, across.x))
@@ -178,11 +178,11 @@ var lots: Array[Lot] = []
 var bridges: Array[Bridge] = []
 var points := {}
 var walks: Array[PackedVector3Array] = []
-## Coarse buckets so proximity queries only look at neighbours.
+## Coarse buckets so proximity queries only look at neighbors.
 var _lot_grid := {}
 var _walk_grid := {}
-var _lifts := PackedByteArray() ## one more than the centimetres of drawn ground over the floor in every cell, see lift()
-var _inlays := {} ## height of the coloured paving laid over the ground, by square of INLAY metres
+var _lifts := PackedByteArray() ## one more than the centimeters of drawn ground over the floor in every cell, see lift()
+var _inlays := {} ## height of the colored paving laid over the ground, by square of INLAY meters
 
 
 func _init() -> void:
@@ -241,7 +241,7 @@ static func in_road(p: Vector2, grow := 0.0) -> bool:
 	return false
 
 
-## Zebra crossings: centre, road axis, width along the road, and the sides traffic arrives from.
+## Zebra crossings: center, road axis, width along the road, and the sides traffic arrives from.
 static func crossings() -> Array[Dictionary]:
 	var out: Array[Dictionary] = [{"at": Vector2(GATE_X, 0), "axis": Vector2.RIGHT, "width": 4.0, "from": [1.0, -1.0], "road": 1}]
 	for i in ROADS.size():
@@ -291,7 +291,7 @@ func lay(cell: Vector2i, height: float) -> void:
 	_lifts[(cell.y + HALF_CELLS) * 2 * HALF_CELLS + cell.x + HALF_CELLS] = 1 + roundi(height * 100.0)
 
 
-## One more than the centimetres laid in a cell, so that a road is told from a cell where nothing was laid.
+## One more than the centimeters laid in a cell, so that a road is told from a cell where nothing was laid.
 func _laid(cell: Vector2i) -> int:
 	var at := cell + Vector2i(HALF_CELLS, HALF_CELLS)
 	if _lifts.is_empty() or at.x < 0 or at.y < 0 or at.x >= 2 * HALF_CELLS or at.y >= 2 * HALF_CELLS:
@@ -311,10 +311,10 @@ func inlay(corners: PackedVector2Array, height: float) -> void:
 
 
 ## Height of the drawn ground over the floor that carries everybody. The floor is one slab at the level of the
-## roads, and pavements, yards and lawns are drawn a kerb above it: whoever stands there is shown that much higher,
-## or their soles would be under the paving. Without `kerbs` the stones between road and pavement are left out, for
+## roads, and pavements, yards and lawns are drawn a curb above it: whoever stands there is shown that much higher,
+## or their soles would be under the paving. Without `curbs` the stones between road and pavement are left out, for
 ## whoever walks over them: a stride is longer than a stone, and the whole body would hop.
-func lift(p: Vector2, kerbs := true) -> float:
+func lift(p: Vector2, curbs := true) -> float:
 	if p.y > CANAL_START and p.y < QUAY_Z:
 		var bank := absf(canal_distance(p))
 		if bank < BANK_PAVING.x:
@@ -331,15 +331,15 @@ func lift(p: Vector2, kerbs := true) -> float:
 	var here := _laid(cell)
 	if here == 0:
 		return 0.0
-	if not kerbs:
+	if not curbs:
 		return (here - 1) * 0.01
-	# A kerb stone lies on every edge between a road and a cell that is not one.
+	# A curb stone lies on every edge between a road and a cell that is not one.
 	var within := p / CELL - Vector2(cell)
 	for side: Vector2i in [Vector2i(-1 if within.x < 0.5 else 1, 0), Vector2i(0, -1 if within.y < 0.5 else 1)]:
 		var to_edge := minf(within.x, 1.0 - within.x) if side.x != 0 else minf(within.y, 1.0 - within.y)
 		var there := _laid(cell + side)
-		if to_edge * CELL < KERB.x and there != 0 and (here == 1) != (there == 1):
-			return KERB.y
+		if to_edge * CELL < CURB.x and there != 0 and (here == 1) != (there == 1):
+			return CURB.y
 	return (here - 1) * 0.01
 
 

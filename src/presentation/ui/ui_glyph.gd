@@ -3,8 +3,8 @@ extends Control
 ## Shows the key or gamepad button of an action, following the last device used.
 
 const KEYS := {KEY_ESCAPE: "Esc", KEY_ENTER: "Enter", KEY_SPACE: "Space", KEY_SHIFT: "Shift", KEY_LEFT: "←", KEY_RIGHT: "→", KEY_UP: "↑", KEY_DOWN: "↓"}
-const XBOX := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "View", 6: "Menu", 7: "L3", 9: "LB", 10: "RB", 11: "D-pad ↑"}
-const SONY := {0: "×", 1: "○", 2: "□", 3: "△", 4: "Create", 6: "Options", 7: "L3", 9: "L1", 10: "R1", 11: "D-pad ↑"}
+const XBOX := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "View", 6: "Menu", 7: "L3", 9: "LB", 10: "RB", 11: "D-pad ↑", 12: "D-pad ↓", 13: "←", 14: "→"}
+const SONY := {0: "×", 1: "○", 2: "□", 3: "△", 4: "Create", 6: "Options", 7: "L3", 9: "L1", 10: "R1", 11: "D-pad ↑", 12: "D-pad ↓", 13: "←", 14: "→"}
 
 static var using_pad := false
 static var _sony := false
@@ -22,6 +22,19 @@ static func make(action_name: String) -> UiGlyph:
 	node.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	node._fit()
 	return node
+
+
+## A panel with the key of an action and what it does, centered across the screen; the caller sets its height.
+static func prompt(action_name: String, words: Label) -> PanelContainer:
+	var panel := UiTheme.panel({"pad": Vector2(26, 12), "fill": Color(UiTheme.GLASS, 0.9)})
+	var row := UiTheme.box(false, 12)
+	panel.add_child(row)
+	row.add_child(make(action_name))
+	row.add_child(words)
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	return panel
 
 
 static func make_fixed(action_name: String, pad: bool) -> UiGlyph:

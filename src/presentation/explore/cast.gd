@@ -28,7 +28,7 @@ const HOSTS := {
 	"salvage": {"name": "Bolt Maru", "look": {"skin": "8d5a3b", "hair": "curls", "hair_color": "b0713a", "top_color": "f2a23a", "bottom_color": "3f5a4c", "shoes_color": "2a2a30", "top": "apron", "hat": "headband", "accessory": "backpack", "build": "sturdy"},
 		"lines": ["Forty-one clocks in the back, all stuck at 11:11. I sell them as very punctual, twice a day.", "One person's scrap is another person's left knee!", "Perpetua hearts never need winding, they say. Then why do I always find them next to one that ran flat?"]},
 	"dyer": {"name": "Aoi the Dyer", "look": {"skin": "f0c8a0", "hair": "braid", "hair_color": "2b3a78", "top_color": "2f55a4", "bottom_color": "dfe6ee", "shoes_color": "2b2f52", "top": "tshirt", "hat": "none", "accessory": "none", "build": "adult"},
-		"lines": ["Eleven dips for sky, twelve for the hour before dawn. I always stop at eleven. Habit of the town.", "Don't shake my hand. Well, you can. Blue suits everybody.", "Aya the clockmaker brought me her ribbons once. Blue, she said, is the only colour that keeps time."]},
+		"lines": ["Eleven dips for sky, twelve for the hour before dawn. I always stop at eleven. Habit of the town.", "Don't shake my hand. Well, you can. Blue suits everybody.", "Aya the clockmaker brought me her ribbons once. Blue, she said, is the only color that keeps time."]},
 	"ramen": {"name": "Tobi Hamada", "ally": "tobi", "lines": ["My mom says a rushed broth is just sad water.", "If you're about to fight hungry, tell me. That's an emergency."]},
 	"plaza": {"name": "Rin Kurose", "ally": "rin", "lines": ["I know every shortcut. Some are even legal.", "There are people on the street itching for a duel. Ask them."]},
 	"stadium": {"name": "Announcer Banzo", "look": {"skin": "f0c8a0", "hair": "spiky", "hair_color": "d9a55c", "top_color": "e2543b", "bottom_color": "1f2440", "shoes_color": "f6ead2", "top": "haori", "hat": "headband", "accessory": "none", "build": "sturdy"}, "lines": ["The High Tide Cup! You win it one duel at a time."]},
@@ -69,7 +69,7 @@ static func trade(point: String) -> String:
 	return TRADES.get(point, point)
 
 
-const NEIGHBOURS := [
+const NEIGHBORS := [
 	["npc_13", "Kid with a Kite", "short", "6fae58", ["Have you seen the lighthouse? It's said 11:11 since before I was born."], {"build": "child"}],
 	["npc_14", "Neighbor Tomoe", "bun", "f58f6c", ["Strike breaks shot, shot stops slash, slash splits strike. I know it as a song."], {"build": "sturdy"}],
 	["npc_15", "Retired Mail Carrier", "buzz", "2f9fa8", ["Break a karakuri's legs and it loses half its turns."], {"build": "elder", "hair_color": "a9a6b4", "hold": "none"}],
@@ -109,7 +109,7 @@ const COMPANY: Array = [
 	# On the bridge at the mouth of the canal, and where the promenade leaves the square.
 	[Vector3(0.0, 0.678, 85.5), 180, "talk", "none", false], [Vector3(0.0, 0.759, 86.62), 0, "idle", "bag", false],
 	[Vector3(-7.75, 0.0, 30.5), 180, "idle", "cup", true], [Vector3(-7.75, 0.0, 31.62), 0, "talk", "", false],
-	# On the kerb by the long sides of the stadium, waiting for the gates.
+	# On the curb by the long sides of the stadium, waiting for the gates.
 	[Vector3(107.75, 0.0, -36.5), 0, "talk", "", false], [Vector3(107.75, 0.0, -37.62), 180, "idle", "bag", true],
 	[Vector3(60.25, 0.0, -30.75), 0, "idle", "phone", true], [Vector3(60.25, 0.0, -31.87), 180, "talk", "none", false],
 	# Before the shrine, the lighthouse and the window of the bazaar.
@@ -135,7 +135,7 @@ const COMPANY: Array = [
 	[Vector3(75.5, 0.0, -57.5), 330, "talk", "", true], [Vector3(-117.4, 0.0, -19.0), 270, "idle", "phone", true],
 	[Vector3(-106.2, 0.0, 54.6), 30, "wave", "none", false], [Vector3(104.95, 0.0, -42.5), 300, "talk", "", true],
 	[Vector3(63.0, 0.0, -54.0), 100, "idle", "bag", false], [Vector3(79.6, 0.0, 51.3), 150, "idle", "bag", false],
-	# Both long sides of the stadium, south of the duellists' doors, and the end of the east pier.
+	# Both long sides of the stadium, south of the duelists' doors, and the end of the east pier.
 	[Vector3(61.5, 0.0, -27.2), 192, "talk", "", false], [Vector3(61.7, 0.0, -26.1), 12, "idle", "cup", true],
 	[Vector3(106.5, 0.0, -27.2), 192, "idle", "phone", true], [Vector3(106.3, 0.0, -26.1), 12, "talk", "", false],
 	[Vector3(-29.4, 0.06, 108.0), 270, "idle", "none", true],

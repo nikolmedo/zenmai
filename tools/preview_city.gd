@@ -17,7 +17,7 @@ const VIEWS := {
 	"front_clinic": [Vector3(51.4, 1.65, 36.4), Vector3(58, 1.75, 35)],
 	"front_ramen": [Vector3(52.0, 1.65, 46.6), Vector3(58, 1.75, 49.4)],
 	"shelf": [Vector3(33.4, 1.6, 28.6), Vector3(33.0, 1.15, 26)],
-	"harbour": [Vector3(-22, 7, 112), Vector3(60, 14, 100)],
+	"harbor": [Vector3(-22, 7, 112), Vector3(60, 14, 100)],
 	"docks": [Vector3(-108, 3, 87), Vector3(-50, 5, 80)],
 	"shrine": [Vector3(20, 3.0, -62), Vector3(20, 9, -100)],
 	"shrine_top": [Vector3(26, 14.6, -101.5), Vector3(18, 14.6, -114)],
@@ -36,7 +36,7 @@ const VIEWS := {
 	"props": [Vector3(84.2, 1.8, 24.2), Vector3(78.6, 1.2, 23.6)],
 	"wall_foot": [Vector3(9.5, 1.7, -6.5), Vector3(20, 1.4, -14)],
 	"paving": [Vector3(20, 1.6, 53), Vector3(30, 0.0, 46)],
-	"kerb": [Vector3(-90, 1.7, 5.6), Vector3(-80, 0.0, 2.5)],
+	"curb": [Vector3(-90, 1.7, 5.6), Vector3(-80, 0.0, 2.5)],
 	"vista": [Vector3(-3.0, 3.6, 24), Vector3(-19, 9.0, -20)],
 	"aerial": [Vector3(-105, 78, 150), Vector3(15, 0, 0)],
 }
@@ -275,7 +275,7 @@ func _loose_props(city: CityBuilder) -> void:
 	print("bikes=%d meetings=%d seats=%d rings=%d" % [count, city.meetings.size(), city.seats.size(), city.rings.size()])
 
 
-## The player walks and runs up every outdoor stair without jumping: a lip of a few centimetres where the ramp under
+## The player walks and runs up every outdoor stair without jumping: a lip of a few centimeters where the ramp under
 ## the steps meets the floor above is enough to stop the feet, and no query sees it.
 func _climb(city: CityBuilder) -> void:
 	root.get_node("Game").start_new("Noa", {"hair": "short"}, "ember", "tsubame")
@@ -360,7 +360,7 @@ func _camera_arm(space: PhysicsDirectSpaceState3D, city: CityBuilder, ids: Array
 				inside.transform.origin = eye
 				var hidden := not space.intersect_ray(PhysicsRayQueryParameters3D.create(pivot, eye, 8)).is_empty()
 				if hidden or not space.intersect_shape(inside, 1).is_empty():
-					# Below step height the arm rests on kerbs and slabs that must stay walkable.
+					# Below step height the arm rests on curbs and slabs that must stay walkable.
 					if eye.y < city.point(id).origin.y + 0.35:
 						low += 1
 						continue

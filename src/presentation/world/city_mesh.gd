@@ -4,7 +4,7 @@ extends RefCounted
 ## every mesh, and whole stamps are appended with native array transforms.
 ## Quads are given counter-clockwise as seen from outside.
 
-## Surface ids understood by city.gdshader, stored in the colour alpha.
+## Surface ids understood by city.gdshader, stored in the color alpha.
 enum { PAINT, PLASTER, BRICK, WOOD, ASPHALT, PAVE, STONE, GLASS, PLAIN, GRASS, PANEL, NEON, TOWER, SLAB, METAL, CLAD, BARK }
 
 const FACE: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
@@ -18,7 +18,7 @@ static var _open_box: CityMesh
 var verts := PackedVector3Array()
 var normals := PackedVector3Array()
 var colors := PackedColorArray()
-## Place on the face (0-1) and face size in metres; a zero axis draws no ink.
+## Place on the face (0-1) and face size in meters; a zero axis draws no ink.
 var uvs := PackedVector2Array()
 var sizes := PackedVector2Array()
 ## Four numbers for each corner, only filled by CityFlora: the way to the middle of a leaf card or clump.
@@ -29,7 +29,7 @@ var kind := PAINT
 var shadow: CityMesh
 var cast_only := PackedVector3Array()
 ## Only for tools/audit_open.gd, and empty in the game: with `probe` on, each end a cylinder leaves open is noted
-## as three points (its middle, a point of its rim, its middle moved a metre outwards) and the line that drew it.
+## as three points (its middle, a point of its rim, its middle moved a meter outwards) and the line that drew it.
 static var probe := false
 static var probe_sites: Array[String] = []
 static var probe_meshes := {}
@@ -280,7 +280,7 @@ static func _box_sizes(s: Vector3) -> PackedVector2Array:
 	return PackedVector2Array([a, a, a, a, b, b, b, b, a, a, a, a, b, b, b, b, c, c, c, c, c, c, c, c])
 
 
-## Box resting on y: x and z are its centre in the frame of `t`.
+## Box resting on y: x and z are its center in the frame of `t`.
 func box(t: Transform3D, x: float, y: float, z: float, w: float, h: float, d: float, col: Color) -> void:
 	add_tinted(_unit_box(), t * Transform3D(Basis.from_scale(Vector3(w, h, d)), Vector3(x, y + h * 0.5, z)), col, _box_sizes(Vector3(w, h, d)))
 
@@ -418,7 +418,7 @@ func bead(at: Vector3, r: float, col: Color, small := false) -> void:
 	add_tinted(_balls[small], Transform3D(Basis.from_scale(Vector3.ONE * r), at), col)
 
 
-## Flat toothed wheel in the XY plane with its front towards -Z.
+## Flat toothed wheel in the XY plane with its front toward -Z.
 ## Drops the radial ink of the last face, so a ring of faces reads as one plate.
 func _rims_only() -> void:
 	var n := sizes.size()
@@ -494,7 +494,7 @@ func wind_key(t: Transform3D, size: float, col: Color) -> void:
 			_rims_only()
 
 
-## Bakes a text into the buffer, facing -Z and centred on the origin of `t`.
+## Bakes a text into the buffer, facing -Z and centered on the origin of `t`.
 func text(t: Transform3D, content: String, height: float, col: Color, max_width := 0.0) -> void:
 	var stamp := text_stamp(I18n.text(content))
 	var box := stamp.bounds()

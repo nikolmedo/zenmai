@@ -24,7 +24,7 @@ const POSTS: Array[String] = ["lamp", "pole", "signal", "walk_light", "parasol"]
 var kinds := {}
 var _toon: Material
 var _leaf: Material
-## Where every solid prop stands, by cell of 8 m: [centre, half extents, yaw, bottom, top, is a plant].
+## Where every solid prop stands, by cell of 8 m: [center, half extents, yaw, bottom, top, is a plant].
 var _stood := {}
 ## With `rolling`, service bots are neither drawn nor felt here: they keep their ground and are listed in `sweepers`,
 ## for whoever sends them round it.
@@ -138,12 +138,12 @@ static func stand(kind: String, at: Vector3, yaw: float, scale: float) -> Array:
 	var box := footprint(kind)
 	if box.size == Vector3.ZERO:
 		return []
-	var centre := at + Basis(Vector3.UP, yaw) * (box.get_center() * scale)
-	return [Vector2(centre.x, centre.z), Vector2(box.size.x, box.size.z) * scale * 0.5, yaw, at.y + box.position.y * scale, at.y + box.end.y * scale,
+	var center := at + Basis(Vector3.UP, yaw) * (box.get_center() * scale)
+	return [Vector2(center.x, center.z), Vector2(box.size.x, box.size.z) * scale * 0.5, yaw, at.y + box.position.y * scale, at.y + box.end.y * scale,
 		kind.ends_with("_trunk") or kind == "bush"]
 
 
-## How far two stands reach into each other, in metres; zero when they are apart or one is above the other.
+## How far two stands reach into each other, in meters; zero when they are apart or one is above the other.
 static func overlap(a: Array, b: Array) -> float:
 	var rise := minf(a[4], b[4]) - maxf(a[3], b[3])
 	if rise < 0.12 or (a[5] and b[5]):
@@ -172,20 +172,20 @@ func crowds(kind: String, at: Vector3, yaw := 0.0, scale := 1.0) -> bool:
 
 ## Notes where street kit stands that is no prop of its own: the middle of its box on the ground, half its size,
 ## its heading and the heights it spans.
-func hold(centre: Vector2, half: Vector2, yaw: float, low: float, high: float) -> void:
-	var key := Vector2i(floori(centre.x / 8.0), floori(centre.y / 8.0))
+func hold(center: Vector2, half: Vector2, yaw: float, low: float, high: float) -> void:
+	var key := Vector2i(floori(center.x / 8.0), floori(center.y / 8.0))
 	if not _stood.has(key):
 		_stood[key] = []
-	_stood[key].append([centre, half, yaw, low, high, false])
+	_stood[key].append([center, half, yaw, low, high, false])
 
 
 ## True when a box put there would stand inside a prop, see `hold`.
-func crowds_box(centre: Vector2, half: Vector2, yaw: float, low: float, high: float) -> bool:
-	return _crowded([centre, half, yaw, low, high, false])
+func crowds_box(center: Vector2, half: Vector2, yaw: float, low: float, high: float) -> bool:
+	return _crowded([center, half, yaw, low, high, false])
 
 
 ## True when a round body of that girth, standing at `at`, would touch a prop. Stricter than `crowds_box`, which
-## lets street kit lean a hand into its neighbour: a person may not. The prop that stands at `but` is passed over.
+## lets street kit lean a hand into its neighbor: a person may not. The prop that stands at `but` is passed over.
 func touches(at: Vector3, girth: float, tall := 1.2, but := Vector3.INF) -> bool:
 	var cell := Vector2i(floori(at.x / 8.0), floori(at.z / 8.0))
 	for dx in [-1, 0, 1]:
@@ -423,7 +423,7 @@ func _vending() -> CityMesh:
 	var brow := PackedVector2Array([Vector2(-0.525, 1.55)])
 	brow.append_array(PackedVector2Array(arch))
 	brow.append(Vector2(0.525, 1.55))
-	# This frame lays the outline across the front: its x runs towards -Z.
+	# This frame lays the outline across the front: its x runs toward -Z.
 	var across := _face(PI / 2)
 	k.kind = CityMesh.METAL
 	_extrude(k, across, back, -0.375, 0.2, shell)
@@ -710,9 +710,9 @@ func _mail() -> CityMesh:
 func _pole() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
-	var grey := Color("a19c95")
+	var gray := Color("a19c95")
 	var dark := Color("4b4c50")
-	k.cylinder(t, 0.2, 0.15, 8.8, 8, grey, true, CityMesh.shade(grey, 0.1))
+	k.cylinder(t, 0.2, 0.15, 8.8, 8, gray, true, CityMesh.shade(gray, 0.1))
 	for y: float in [7.62, 6.75]:
 		k.box(t, 0, y, 0, 2.3 if y > 7.0 else 1.6, 0.13, 0.13, dark)
 		k.strut(Vector3(-0.8, y, 0), Vector3(0, y - 0.55, 0), 0.05, 0.05, dark)
@@ -737,15 +737,15 @@ func _pole() -> CityMesh:
 	return k
 
 
-## Mast with a lamp bar over the road (-X), traffic side towards -Z.
+## Mast with a lamp bar over the road (-X), traffic side toward -Z.
 func _signal() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
-	var grey := Color("8f959a")
+	var gray := Color("8f959a")
 	k.cylinder(t, 0.2, 0.18, 0.4, 8, INK)
-	k.cylinder(t, 0.11, 0.09, 5.4, 8, grey)
-	k.strut(Vector3(0, 5.1, 0), Vector3(-2.9, 5.25, 0), 0.1, 0.1, grey)
-	k.strut(Vector3(0, 4.4, 0), Vector3(-1.1, 5.12, 0), 0.06, 0.06, grey)
+	k.cylinder(t, 0.11, 0.09, 5.4, 8, gray)
+	k.strut(Vector3(0, 5.1, 0), Vector3(-2.9, 5.25, 0), 0.1, 0.1, gray)
+	k.strut(Vector3(0, 4.4, 0), Vector3(-1.1, 5.12, 0), 0.06, 0.06, gray)
 	# Housing with cut corners, laid on its back to be drawn, clamped to the arm at both ends.
 	_cut_box(k, t * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(-2.35, 5.11, 0)), 0.0, 0.24, Vector2(1.54, 0.54), Vector2(1.5, 0.5), 0.14, Color("4d5458"), true, true)
 	for s: float in [-1.0, 1.0]:
@@ -753,7 +753,7 @@ func _signal() -> CityMesh:
 	k.cylinder(t.translated(Vector3(0, 4.98, 0)), 0.14, 0.14, 0.2, 8, INK)
 	k.under(t.translated(Vector3(0, 4.98, 0)), 0.14, INK, 8)
 	k.cylinder(t.translated(Vector3(0, 5.4, 0)), 0.12, 0.03, 0.1, 8, INK)
-	k.trim_box(_face(PI), 0, 0.55, -0.1, 0.13, 0.36, 0.04, CityMesh.shade(grey, -0.25))
+	k.trim_box(_face(PI), 0, 0.55, -0.1, 0.13, 0.36, 0.04, CityMesh.shade(gray, -0.25))
 	for i in 3:
 		var x := -1.88 - i * 0.47
 		_hood(k, Vector3(x, 5.11, -0.24), 0.2, 0.22)
@@ -805,7 +805,7 @@ func _walk_head(k: CityMesh) -> void:
 	k.trim_box(t, 0, 1.14, -0.225, 0.08, 0.04, 0.02, Color("e2543b"))
 
 
-## Half-round shade over a signal lens, open towards -Z.
+## Half-round shade over a signal lens, open toward -Z.
 static func _hood(k: CityMesh, at: Vector3, r: float, depth: float) -> void:
 	for i in 5:
 		var a := Vector3(cos(PI * (i * 1.3 - 0.25) / 6), sin(PI * (i * 1.3 - 0.25) / 6), 0) * r
@@ -886,7 +886,7 @@ static func _extrude(k: CityMesh, t: Transform3D, line: PackedVector2Array, x0: 
 		_ink_last(k, 0, 0)
 
 
-## Flat-sided ring standing on the XY plane, `depth` thick towards -Z. `other` paints every second pair of facets.
+## Flat-sided ring standing on the XY plane, `depth` thick toward -Z. `other` paints every second pair of facets.
 static func _ring(k: CityMesh, t: Transform3D, r: float, width: float, depth: float, steps: int, col: Color, other := Color.TRANSPARENT, back := false) -> void:
 	var front := Vector3(0, 0, -depth)
 	for i in steps:
@@ -906,7 +906,7 @@ static func _ring(k: CityMesh, t: Transform3D, r: float, width: float, depth: fl
 			_ink_last(k, 0, 1)
 
 
-## Single face towards -Z for marks and for boards whose other sides never show.
+## Single face toward -Z for marks and for boards whose other sides never show.
 static func _plate(k: CityMesh, t: Transform3D, x: float, y: float, z: float, w: float, h: float, col: Color) -> void:
 	var r := w * 0.5
 	k.quad(t * Vector3(x + r, y, z), t * Vector3(x - r, y, z), t * Vector3(x - r, y + h, z), t * Vector3(x + r, y + h, z), col)
@@ -923,7 +923,7 @@ static func _half_round(k: CityMesh, t: Transform3D, y: float, h: float, r0: flo
 		_ink_last(k, 0, 1)
 
 
-## The winding key as a painted mark, centred on `t` and facing -Z.
+## The winding key as a painted mark, centered on `t` and facing -Z.
 static func _key_mark(k: CityMesh, t: Transform3D, size: float, col: Color) -> void:
 	for s: float in [-1.0, 1.0]:
 		var wing := t * Transform3D(Basis(Vector3.BACK, s * 0.18).scaled(Vector3(1.45, 0.76, 1.0)), Vector3(s * size * 0.27, size * 0.24, 0))
@@ -1101,7 +1101,7 @@ static func _glasshouse(k: CityMesh) -> void:
 	k.strut(Vector3(0.62, 1.62, -0.4), Vector3(0.62, 1.86, -0.56), 0.03, 0.03, INK)
 
 
-## Plant pressed flat behind misted glass: a stem, pairs of leaves that shrink upwards and a fruit or two.
+## Plant pressed flat behind misted glass: a stem, pairs of leaves that shrink upward and a fruit or two.
 static func _seedling(k: CityMesh, t: Transform3D, high: float, n: int) -> void:
 	var green: Color = [Color("6fa868"), Color("86b86e"), Color("569064")][n % 3]
 	_plate(k, t, 0, 0, 0, 0.02, high, CityMesh.shade(green, -0.2))
@@ -1143,7 +1143,7 @@ func _laundry() -> CityMesh:
 	return k
 
 
-## Cloth pegged to the line at `top`: folds deepen towards a hem that hangs in a curve, with a stripe above it.
+## Cloth pegged to the line at `top`: folds deepen toward a hem that hangs in a curve, with a stripe above it.
 func _cloth(k: CityMesh, x: float, top: float, width: float, drop: float, col: Color, stripe: Color, phase: float) -> void:
 	var folds := 8
 	var level: Array[float] = [0.0, 0.78, 0.88, 1.0]
@@ -1204,7 +1204,7 @@ func _hedge_box() -> CityMesh:
 	var k := CityMesh.new()
 	var t := Transform3D.IDENTITY
 	var stone := Color("bdb7ad")
-	# Precast tub: it stands back on its foot, swells upwards and ends in a rolled lip.
+	# Precast tub: it stands back on its foot, swells upward and ends in a rolled lip.
 	k.kind = CityMesh.STONE
 	k.box(t, 0, 0, 0, 2.3, 0.08, 0.76, CityMesh.shade(stone, -0.45))
 	_cut_box(k, t, 0.07, 0.36, Vector2(2.4, 0.84), Vector2(2.5, 0.95), 0.07, stone, false)
@@ -1530,7 +1530,7 @@ func _board() -> CityMesh:
 
 static var _kit := {}
 
-## Street furniture baked into the city's own chunks, so it costs no draw of its own. Front towards -Z.
+## Street furniture baked into the city's own chunks, so it costs no draw of its own. Front toward -Z.
 static func kit(id: String) -> CityMesh:
 	if not _kit.has(id):
 		var k := CityMesh.new()
@@ -1556,7 +1556,7 @@ static func kit(id: String) -> CityMesh:
 	return _kit[id]
 
 
-## Two metres of kerb railing with a wave between its bars.
+## Two meters of curb railing with a wave between its bars.
 static func _guard(k: CityMesh) -> void:
 	var teal := Color("2f8086")
 	var t := Transform3D.IDENTITY
@@ -1712,7 +1712,7 @@ static func _litter(k: CityMesh) -> void:
 		_plate(k, _face(turn), 0, 0.84, -0.292, 0.26, 0.11, INK)
 
 
-## Round concrete tub with a small clipped tree-form of leaves and a band in the colours of the cup.
+## Round concrete tub with a small clipped tree-form of leaves and a band in the colors of the cup.
 static func _tub(k: CityMesh) -> void:
 	var t := Transform3D.IDENTITY
 	k.cylinder(t, 0.34, 0.46, 0.5, 10, Color("a9a39a"), false, Color("cfcac0"))
@@ -1808,7 +1808,7 @@ static func _cart(k: CityMesh) -> void:
 	for s: float in [-1.0, 1.0]:
 		k.beam(lean * Transform3D(Basis(), Vector3(s * 0.21, 0.62, 0.2)), Vector3(0.045, 1.24, 0.045), Color("e2543b"))
 		k.cylinder(t * Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(s * 0.3 + 0.035, 0.13, 0.26)), 0.13, 0.13, 0.07, 12, INK)
-		# The tyre only has one cap, so a second one closes the face it leaves open.
+		# The tire only has one cap, so a second one closes the face it leaves open.
 		k.cylinder(t * Transform3D(Basis(Vector3.BACK, -PI / 2), Vector3(s * 0.3 + 0.03, 0.13, 0.26)), 0.13, 0.13, 0.005, 12, INK)
 		k.cylinder(t * Transform3D(Basis(Vector3.BACK, s * -PI / 2), Vector3(s * 0.335, 0.13, 0.26)), 0.06, 0.06, 0.01, 8, Color("c5ced6"))
 		k.box(t, s * 0.18, 0.11, 0.26, 0.2, 0.04, 0.04, Color("8f98a2"))

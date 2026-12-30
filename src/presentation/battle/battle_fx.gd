@@ -13,7 +13,7 @@ var view: Camera3D
 var _live: Array[Dictionary] = []
 var _domes := {} ## Battler -> MeshInstance3D
 var _quad := QuadMesh.new()
-var _shards: Array[Mesh] = [] ## broken armour, no two outlines alike
+var _shards: Array[Mesh] = [] ## broken armor, no two outlines alike
 var _paper: Mesh
 var _bolt: Mesh
 var _streak: Mesh
@@ -22,7 +22,7 @@ var _sheet := CanvasLayer.new() ## speed lines, under the interface
 var _burst := ColorRect.new()
 var _burst_left := 0.0
 var _burst_life := 1.0
-var _hot := StandardMaterial3D.new() ## glowing metal: flat colour, no shadow
+var _hot := StandardMaterial3D.new() ## glowing metal: flat color, no shadow
 
 
 func _init() -> void:
@@ -119,10 +119,10 @@ func stroke(kind: int, at: Vector3, size: float, color: Color, life: float, flat
 		node.global_transform = Transform3D(basis.scaled(Vector3.ONE * size), at + drift * (1.0 - pow(1.0 - t, 3.0))), delay)
 
 
-## Radial lines that rush towards a point of the scene.
+## Radial lines that rush toward a point of the scene.
 func speed_lines(at: Vector3, power: float, life: float) -> void:
 	var screen := view.get_viewport().get_visible_rect().size
-	_burst.material.set_shader_parameter("centre", view.unproject_position(at) / screen)
+	_burst.material.set_shader_parameter("center", view.unproject_position(at) / screen)
 	_burst.material.set_shader_parameter("aspect", screen.x / screen.y)
 	_burst.material.set_shader_parameter("power", power)
 	_burst.material.set_shader_parameter("roll", randf() * 50.0)
@@ -357,7 +357,7 @@ func seal(who: Battler) -> void:
 	stroke(3, who.spot("head") + Vector3.UP * 0.02, 0.55, Toon.VERMILION, 1.1)
 
 
-## Beads of stolen winding travelling along a loose thread.
+## Beads of stolen winding traveling along a loose thread.
 func siphon(from: Vector3, to: Vector3, life: float) -> void:
 	const BEADS := 12
 	var multi := MultiMesh.new()

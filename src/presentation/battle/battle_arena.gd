@@ -13,16 +13,16 @@ const STEEL := Color("dfe3e8")
 const CONCRETE := Color("c3beb6")
 const BLUE := Color("3f8fd0") ## the player's half of a court
 const RED := Color("e0654c") ## the rival's half
-## Metres from the middle of a stand side to each of its two stairways.
+## Meters from the middle of a stand side to each of its two stairways.
 const AISLE := 4.9
-const TEXT_SCALE := 0.0042 ## metres per font pixel on the score screen
+const TEXT_SCALE := 0.0042 ## meters per font pixel on the score screen
 const BAR := 2.08 ## length of a full bar on it
 ## Top of the duel ring in the kit; the ring sinks this much so fighters stand on it at y = 0.
 const RING_TOP := 0.078
 
 ## Light of each place at its own hour. `sun` is pitch and yaw in degrees: it rakes across the ring, since a sun behind
-## the camera flattens the robots and hides their shadows. Its colour stays near white, because it multiplies the team
-## colours, and the hour shows in `shade`, the ambient colour. `air` is the haze that settles past the barriers, at most
+## the camera flattens the robots and hides their shadows. Its color stays near white, because it multiplies the team
+## colors, and the hour shows in `shade`, the ambient color. `air` is the haze that settles past the barriers, at most
 ## `veil` thick, and `dusk` multiplies the ground far from the ring.
 const HOURS := {
 	"plaza": {"sun": Vector2(-36, 64), "light": Color("ffe8c8"), "power": 1.14, "shade": Color("90a5da"), "fill": 0.60, "air": Color("bfdcea"), "veil": 0.55, "dusk": Color(0.60, 0.66, 0.84)},
@@ -41,7 +41,7 @@ var _rng := RandomNumberGenerator.new()
 var _scars := RandomNumberGenerator.new() ## wear and far roofs, apart so that they never move a tree or a spectator
 var _houses := CityBuildings.new()
 var _hour := {}
-var _sunward := Vector3.BACK ## level direction towards the sun
+var _sunward := Vector3.BACK ## level direction toward the sun
 var _base := CityMesh.new() ## the ring and the ground round it
 var _far := CityMesh.new() ## unlit silhouettes: ridges, the town's roofs and landmarks
 var _towers := CityMesh.new()
@@ -147,7 +147,7 @@ func _lit(col: Color, at: Vector3) -> Color:
 	return Color(col.r * tint.r, col.g * tint.g, col.b * tint.b)
 
 
-## Level ground in cells that shrink towards the ring, where its paint changes fastest.
+## Level ground in cells that shrink toward the ring, where its paint changes fastest.
 func _floor(area: Rect2, y: float, skin: int, col: Color) -> void:
 	const CUTS: Array[float] = [-70.0, -46.0, -32.0, -23.0, -16.5, -12.0, -8.0, -4.0, 0.0, 4.0, 8.0, 12.0, 16.5, 23.0, 32.0, 46.0, 70.0]
 	_base.kind = skin
@@ -197,7 +197,7 @@ func _weather(k: CityMesh) -> void:
 			k.colors[n] = Color(c.r * tone * (1.0 - cool), c.g * tone * (1.0 - cool * 0.85), c.b * tone * (1.0 - cool * 0.5), c.a)
 
 
-## A duel's own centre over the town's ring: slate disc, team arcs and the crest.
+## A duel's own center over the town's ring: slate disc, team arcs and the crest.
 func _ring_mark() -> CityMesh:
 	var k := CityMesh.new()
 	k.kind = CityMesh.PAVE
@@ -313,7 +313,7 @@ func _wear(k: CityMesh, scratched: Color) -> void:
 		_crack(k, _around(_scars.randf() * TAU, _scars.randf_range(1.8, 5.0), Y), _scars.randf() * TAU, _scars.randf_range(0.5, 1.3))
 
 
-## Skirt of shade round something that stands on the ground on a `w` by `d` metre base.
+## Skirt of shade round something that stands on the ground on a `w` by `d` meter base.
 func _foot(k: CityMesh, t: Transform3D, w: float, d: float, spread: float, amount: float) -> void:
 	var inner: Array[Vector3] = []
 	var outer: Array[Vector3] = []
@@ -333,7 +333,7 @@ func _building(k: CityMesh, kind: String, x: float, z: float, facing: Vector2, w
 	lot.depth = depth
 	lot.floors = floors
 	lot.kind = kind
-	lot.id = absi(int(x * 7.0 + z * 13.0)) # seeds colours and details
+	lot.id = absi(int(x * 7.0 + z * 13.0)) # seeds colors and details
 	if kind in ["workshop", "bazaar", "boutique", "clinic", "ramen"]:
 		CityShops.new(_houses).build(k, lot)
 	else:
@@ -632,14 +632,14 @@ func _plaza() -> void:
 ## Elevated line with a train that comes by now and then.
 func _viaduct(z: float, y: float) -> void:
 	var k := CityMesh.new()
-	var grey := Color("bdb8b0")
+	var gray := Color("bdb8b0")
 	for i in 9:
 		var x := -80.0 + i * 20.0
 		k.kind = CityMesh.STONE
-		k.box(Transform3D.IDENTITY, x, 0, z, 1.6, y - 1.0, 1.6, grey)
+		k.box(Transform3D.IDENTITY, x, 0, z, 1.6, y - 1.0, 1.6, gray)
 		k.kind = CityMesh.PAINT
-		k.box(Transform3D.IDENTITY, x, y - 1.6, z, 2.2, 0.9, 4.4, CityMesh.shade(grey, -0.12))
-	k.box(Transform3D.IDENTITY, 0, y - 0.8, z, 190, 0.9, 3.6, grey)
+		k.box(Transform3D.IDENTITY, x, y - 1.6, z, 2.2, 0.9, 4.4, CityMesh.shade(gray, -0.12))
+	k.box(Transform3D.IDENTITY, 0, y - 0.8, z, 190, 0.9, 3.6, gray)
 	k.box(Transform3D.IDENTITY, 0, y + 0.1, z + 1.7, 190, 0.5, 0.2, STEEL)
 	k.kind = CityMesh.NEON
 	k.box(Transform3D.IDENTITY, 0, y - 0.35, z + 1.83, 190, 0.08, 0.04, CYAN)
@@ -772,7 +772,7 @@ func _shrine() -> void:
 	for x: float in [-13.4, 13.4]:
 		CityLandmarks._gate(k, Vector3(x, -RING_TOP, -13.4), 2.0, 4.2)
 	k.kind = CityMesh.GRASS
-	# Hillside around the court, rising towards the back and falling away towards the town.
+	# Hillside around the court, rising toward the back and falling away toward the town.
 	for i in 40:
 		for ring in 5:
 			var p: Array[Vector3] = []
@@ -971,7 +971,7 @@ func _gear(at: Vector3, radius: float, teeth: int, speed: float, color: Color) -
 
 ## The Great Clock seen from inside, stopped at 11:11.
 func _clock_face() -> void:
-	var centre := Vector3(0, 5.3, -11.7)
+	var center := Vector3(0, 5.3, -11.7)
 	var dial := CityMesh.new()
 	var k := CityMesh.new()
 	for i in 40:
@@ -979,22 +979,22 @@ func _clock_face() -> void:
 		var b := TAU * (i + 1) / 40.0
 		var p := Vector3(cos(a), sin(a), 0)
 		var q := Vector3(cos(b), sin(b), 0)
-		dial.quad(centre, centre + p * 3.1, centre + q * 3.1, centre, Color.WHITE)
-		k.quad(centre + p * 3.05 + Vector3(0, 0, 0.35), centre + p * 3.5 + Vector3(0, 0, 0.35), centre + q * 3.5 + Vector3(0, 0, 0.35), centre + q * 3.05 + Vector3(0, 0, 0.35), BRASS)
-		k.quad(centre + p * 3.05, centre + p * 3.05 + Vector3(0, 0, 0.35), centre + q * 3.05 + Vector3(0, 0, 0.35), centre + q * 3.05, CityMesh.shade(BRASS, -0.3))
+		dial.quad(center, center + p * 3.1, center + q * 3.1, center, Color.WHITE)
+		k.quad(center + p * 3.05 + Vector3(0, 0, 0.35), center + p * 3.5 + Vector3(0, 0, 0.35), center + q * 3.5 + Vector3(0, 0, 0.35), center + q * 3.05 + Vector3(0, 0, 0.35), BRASS)
+		k.quad(center + p * 3.05, center + p * 3.05 + Vector3(0, 0, 0.35), center + q * 3.05 + Vector3(0, 0, 0.35), center + q * 3.05, CityMesh.shade(BRASS, -0.3))
 	_add(dial, Toon.material(Color("fff1cf"), {"glow": 0.3, "rim": 0.0}))
 	for i in 12:
 		var a := TAU * i / 12.0
-		k.box(Transform3D(Basis(Vector3.BACK, -a), centre + Vector3(sin(a), cos(a), 0) * 2.35 + Vector3(0, 0, 0.12)), 0, 0, 0, 0.14, 0.5, 0.06, INK)
+		k.box(Transform3D(Basis(Vector3.BACK, -a), center + Vector3(sin(a), cos(a), 0) * 2.35 + Vector3(0, 0, 0.12)), 0, 0, 0, 0.14, 0.5, 0.06, INK)
 	for hand: Array in [[(11.0 + 11.0 / 60.0) / 12.0, 1.5, 0.22], [11.0 / 60.0, 2.3, 0.13]]:
-		k.box(Transform3D(Basis(Vector3.BACK, -TAU * hand[0]), centre + Vector3(0, 0, 0.2)), 0, -0.3, 0, hand[2], hand[1] + 0.3, 0.07, INK)
-	k.bead(centre + Vector3(0, 0, 0.25), 0.22, VERMILION)
+		k.box(Transform3D(Basis(Vector3.BACK, -TAU * hand[0]), center + Vector3(0, 0, 0.2)), 0, -0.3, 0, hand[2], hand[1] + 0.3, 0.07, INK)
+	k.bead(center + Vector3(0, 0, 0.25), 0.22, VERMILION)
 	_add(k)
 
 
 # --- Stadium ---
 
-## Strip of the hexagon between two apothems and heights; walking outwards or upwards it faces the ring.
+## Strip of the hexagon between two apothems and heights; walking outwards or upward it faces the ring.
 func _hex(k: CityMesh, r0: float, y0: float, r1: float, y1: float, panels: int, a: Color, b: Color, gap := 0.0) -> void:
 	for i in 6:
 		for n in panels:
@@ -1093,8 +1093,8 @@ func _roof_shadow(k: CityMesh) -> void:
 			k.dim(p[0], p[1], p[2], p[2], 0.76, 0.76)
 
 
-## Light painted into walls that cast no shadow: whatever stands farther than `from` metres from the middle turns cool
-## on the side the sun comes over, stays warm across from it and darkens towards its foot.
+## Light painted into walls that cast no shadow: whatever stands farther than `from` meters from the middle turns cool
+## on the side the sun comes over, stays warm across from it and darkens toward its foot.
 func _bake(k: CityMesh, from: float) -> void:
 	var cool := Color(0.64, 0.70, 0.90)
 	var warm := Color(1.03, 0.99, 0.92)
@@ -1120,24 +1120,24 @@ func _plate(k: CityMesh, side: int, u0: float, u1: float, r0: float, r1: float, 
 
 
 ## Flat arc on the ground; angles as in `_around`.
-func _arc(k: CityMesh, centre: Vector3, r0: float, r1: float, from: float, to: float, steps: int, col: Color) -> void:
+func _arc(k: CityMesh, center: Vector3, r0: float, r1: float, from: float, to: float, steps: int, col: Color) -> void:
 	for i in steps:
 		var a := lerpf(from, to, float(i) / steps)
 		var b := lerpf(from, to, float(i + 1) / steps)
-		k.quad(centre + _around(b, r0), centre + _around(b, r1), centre + _around(a, r1), centre + _around(a, r0), col)
+		k.quad(center + _around(b, r0), center + _around(b, r1), center + _around(a, r1), center + _around(a, r0), col)
 
 
-## Cogwheel and winding key inlaid flat: the mark at the centre of every court.
+## Cogwheel and winding key inlaid flat: the mark at the center of every court.
 func _crest(k: CityMesh, y: float, r: float, col: Color) -> void:
-	var centre := Vector3(0, y, 0)
-	_arc(k, centre, r * 0.78, r * 0.9, 0.0, TAU, 32, col)
+	var center := Vector3(0, y, 0)
+	_arc(k, center, r * 0.78, r * 0.9, 0.0, TAU, 32, col)
 	for i in 16:
 		var a := TAU * i / 16.0
-		_arc(k, centre, r * 0.9, r, a, a + TAU / 32.0, 1, col)
-	_mark(k, Transform3D(Basis(Vector3.RIGHT, -PI / 2), centre), 3, r * 0.56, col, 0.008)
+		_arc(k, center, r * 0.9, r, a, a + TAU / 32.0, 1, col)
+	_mark(k, Transform3D(Basis(Vector3.RIGHT, -PI / 2), center), 3, r * 0.56, col, 0.008)
 
 
-## The cup court: panelled rings, one half per duellist and the walkway around it.
+## The cup court: paneled rings, one half per duelist and the walkway around it.
 func _court(k: CityMesh, low: float) -> void:
 	var joint := Color("333b46")
 	_hex(k, 0.0, -0.015, 6.5, -0.015, 1, joint, joint)
@@ -1147,13 +1147,13 @@ func _court(k: CityMesh, low: float) -> void:
 	for side in 6:
 		var team := RED if side == 0 else BLUE
 		var own := side % 3 == 0
-		# Inner ring: pale tiles with a raised centre plate.
+		# Inner ring: pale tiles with a raised center plate.
 		for n in 3:
 			var u := -1.0 + n * 2.0 / 3.0
 			var pale := CityMesh.shade(Color("a7aeb8") if (side + n) % 2 else Color("b3b9c1"), _scars.randf_range(-0.2, 0.02))
 			_plate(k, side, u + 0.012, u + 0.655, 1.64, 3.28, 0, pale)
 			_plate(k, side, u + 0.11, u + 0.557, 1.94, 2.98, 0.002, CityMesh.shade(pale, 0.05))
-		# Middle ring: each duellist's side wears its colour.
+		# Middle ring: each duelist's side wears its color.
 		for n in 4:
 			var u := -1.0 + n * 0.5
 			var paint := CityMesh.shade(Color("9c9fa6") if (side + n) % 2 else Color("a6a9ae"), _scars.randf_range(-0.2, 0.0))

@@ -9,15 +9,15 @@ extends Node3D
 ## view: a flock of the air comes in from beside it, one on the ground turns up to one side of where they look.
 ## Every bird is an instance in three meshes: standing, the body in flight, and wings.
 
-const CRUISE := 9.0 ## metres a second
-const STEEP := 1.6 ## metres up or down for each metre on, at most
+const CRUISE := 9.0 ## meters a second
+const STEEP := 1.6 ## meters up or down for each meter on, at most
 const OVER := 1.3 ## what a flight keeps over whatever stands under it
 const HALF := 1.0 ## half the width of the way that has to be free
 const HIGHEST := 30.0
 const ORBIT := 3.0 ## radius of the turn a flock makes when it finds no way on
 const ROOM := 7.0 ## how far about the end of a flight in the air nothing may stand as high: room for that turn
 const OUT := 20.0 ## how far straight on a flock climbs out of a street that has no such room
-const CLIMB := 0.96 ## metres up for each metre on, as it does
+const CLIMB := 0.96 ## meters up for each meter on, as it does
 const SIZE := 1.15
 const SMALL: Array[int] = [4, 3, 5, 3, 2, 4, 3, 2, 3] ## the flocks on the ground, beside the eight of the plaza
 const SKY: Array[int] = [5, 5, 4] ## and the flocks of the air
@@ -25,7 +25,7 @@ const AHEAD := 34.0 ## how far before the player's view those in the air keep to
 const WING_AT := Vector3(0.046, 0.028, -0.025) ## the right shoulder, in the frame of the flying body
 const AWAY := Transform3D(Vector3(0.001, 0, 0), Vector3(0, 0.001, 0), Vector3(0, 0, 0.001), Vector3(0, -40, 0)) ## an instance not shown
 const TINTS: Array[Color] = [Color.WHITE, Color(0.8, 0.82, 0.88), Color(0.98, 0.88, 0.8), Color(0.72, 0.74, 0.8), Color.WHITE, Color(0.86, 0.9, 0.96)]
-const GREY := Color("98a4b8")
+const GRAY := Color("98a4b8")
 const SLATE := Color("76829a")
 const DARK := Color("4a5266")
 const NECK := Color("4f8086")
@@ -35,7 +35,7 @@ const PECK := 1
 const TURN := 2
 const WALK := 3
 
-## A stretch of flight, laid out and checked: points a step apart, the first one `from` metres into the route.
+## A stretch of flight, laid out and checked: points a step apart, the first one `from` meters into the route.
 class Leg:
 	var pts := PackedVector3Array()
 	var step := 1.0
@@ -106,7 +106,7 @@ class Bird:
 	var leg: Leg
 	var dist := 0.0
 	var speed := 0.0
-	var lag := 0.0 ## metres behind the front of its flock
+	var lag := 0.0 ## meters behind the front of its flock
 	var side := 0.0
 	var up := 0.0
 	var own := Vector3.ZERO ## lag, side and up among its own flock, kept while it is down alone
@@ -147,9 +147,10 @@ var _taken := {}
 var _scouted := 0
 var _open := false ## the skyline is known
 var _stood := Vector3.INF ## where the player was a frame ago
-var _drift := Vector2.ZERO ## how the player moves over the ground, in metres a second, evened out
+var _drift := Vector2.ZERO ## how the player moves over the ground, in meters a second, evened out
 var settled := false ## every flock has its place
 var clock := 0.0
+var _coo_wait := 4.0
 
 
 func setup(town: CityBuilder, walker: Player, robot: Node3D, free: Callable) -> void:
@@ -231,6 +232,10 @@ func _process(delta: float) -> void:
 			_lead(flock, delta)
 	var eye := get_viewport().get_camera_3d()
 	var seen_from: Vector3 = eye.global_position if eye else player.global_position
+	_coo_wait -= delta
+	if _coo_wait <= 0.0:
+		_coo_wait = _rng.randf_range(4.5, 9.5)
+		_coo_nearby(seen_from)
 	for bird in birds:
 		if bird.flying or bird.bound:
 			_fly(bird, delta)
@@ -241,14 +246,14 @@ func _process(delta: float) -> void:
 
 # --- flocks ---
 
-## A flock of `count` standing about `centre`, or in the air when `sky`.
-func _gather(centre: Vector3, count: int, reach: float, sky: bool) -> Flock:
+## A flock of `count` standing about `center`, or in the air when `sky`.
+func _gather(center: Vector3, count: int, reach: float, sky: bool) -> Flock:
 	var flock := Flock.new()
-	flock.spot = centre
+	flock.spot = center
 	flock.reach = reach
 	flock.sky = sky
 	flock.looked = _rng.randf() * 0.12
-	var slots := _slots(centre, count, reach)
+	var slots := _slots(center, count, reach)
 	for i in count:
 		var bird := Bird.new()
 		bird.flock = flock
@@ -268,18 +273,18 @@ func _gather(centre: Vector3, count: int, reach: float, sky: bool) -> Flock:
 	return flock
 
 
-## Places for `count` birds about `centre`, a little apart and clear of what stands there.
-func _slots(centre: Vector3, count: int, reach: float) -> Array[Vector3]:
+## Places for `count` birds about `center`, a little apart and clear of what stands there.
+func _slots(center: Vector3, count: int, reach: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var tries := 0
 	if reach <= 0.0:
 		out.resize(count)
-		out.fill(centre)
+		out.fill(center)
 	while out.size() < count:
 		tries += 1
-		var p := centre + Vector3(_rng.randf_range(-reach, reach), 0.0, _rng.randf_range(-reach, reach))
+		var p := center + Vector3(_rng.randf_range(-reach, reach), 0.0, _rng.randf_range(-reach, reach))
 		if tries < 200:
-			if Vector2(p.x - centre.x, p.z - centre.z).length() > reach or city.touches(Vector3(p.x, 0.0, p.z), 0.2):
+			if Vector2(p.x - center.x, p.z - center.z).length() > reach or city.touches(Vector3(p.x, 0.0, p.z), 0.2):
 				continue
 			var crowded := false
 			for other in out:
@@ -353,6 +358,18 @@ func _lead(flock: Flock, delta: float) -> void:
 			flock.from = scare
 			flock.tries = 0
 			_flee(flock)
+
+
+## Occasional soft coo from a grounded flock near the camera.
+func _coo_nearby(seen_from: Vector3) -> void:
+	var near_flocks: Array[Flock] = []
+	for flock in flocks:
+		if not flock.flying and not flock.sky and not flock.birds.is_empty() and flock.spot.distance_squared_to(seen_from) < 324.0:
+			near_flocks.append(flock)
+	if near_flocks.is_empty():
+		return
+	var chosen: Flock = near_flocks[_rng.randi() % near_flocks.size()]
+	Audio.play_at("pigeon_coo", chosen.spot + Vector3(0, 0.3, 0), 18.0, 3.5, -9.0)
 
 
 ## Where somebody is who has come too near the flock, or null.
@@ -445,6 +462,8 @@ func _flee(flock: Flock) -> void:
 
 func _launch(flock: Flock, leg: Leg, to: Vector3, place: int) -> void:
 	tally.up += 1
+	var size_db := lerpf(-8.0, -3.5, clampf(float(flock.birds.size()) / 8.0, 0.0, 1.0))
+	Audio.play_at("pigeon_flap", flock.spot + Vector3(0, 0.6, 0), 26.0, 4.5, size_db)
 	_taken.erase(flock.place)
 	flock.place = place
 	if place >= 0:
@@ -563,23 +582,23 @@ func _sight(wait: float) -> Vector3:
 	return to
 
 
-## A wide banked turn to face `towards`, for a flock whose flight leads away from where it means to go: an
+## A wide banked turn to face `toward`, for a flock whose flight leads away from where it means to go: an
 ## arc at the height it flies at, when nothing stands in it and the flock can go on from where it ends.
-func _bank(flock: Flock, towards: Vector2) -> bool:
+func _bank(flock: Flock, toward: Vector2) -> bool:
 	var last := flock.last
 	var from := last.pts[last.pts.size() - 1]
 	var ahead := last.way(last.end() - 0.01)
 	var heading := Vector2(ahead.x, ahead.z)
 	var start := Vector2(from.x, from.z)
-	var side := 1.0 if heading.angle_to(towards - start) >= 0.0 else -1.0
+	var side := 1.0 if heading.angle_to(toward - start) >= 0.0 else -1.0
 	var radius := _rng.randf_range(7.0, 11.0)
-	var centre := start + heading.rotated(side * PI * 0.5) * radius
+	var center := start + heading.rotated(side * PI * 0.5) * radius
 	# As far round as faces it from where the turn ends.
 	var angle := 0.0
 	while angle < 5.0:
 		angle += 0.1
-		var p := centre + (start - centre).rotated(side * angle)
-		if heading.rotated(side * angle).dot((towards - p).normalized()) > 0.95:
+		var p := center + (start - center).rotated(side * angle)
+		if heading.rotated(side * angle).dot((toward - p).normalized()) > 0.95:
 			break
 	if angle >= 5.0:
 		return false
@@ -590,7 +609,7 @@ func _bank(flock: Flock, towards: Vector2) -> bool:
 	# Over the roofs it turns above, rising to them in good time and no more steeply than it can.
 	var high := PackedFloat32Array()
 	for i in steps + 1:
-		var flat := centre + (start - centre).rotated(side * angle * i / steps)
+		var flat := center + (start - center).rotated(side * angle * i / steps)
 		leg.pts.append(Vector3(flat.x, 0.0, flat.y))
 		high.append(maxf(from.y, city.skyline.top_near(flat, HALF + 0.5) + OVER))
 	for i in range(steps - 1, -1, -1):
@@ -612,7 +631,7 @@ func _bank(flock: Flock, towards: Vector2) -> bool:
 	return true
 
 
-## Where a flight to over `flat` ends: down between the houses when `low`, a few metres over open ground, or
+## Where a flight to over `flat` ends: down between the houses when `low`, a few meters over open ground, or
 ## else over all that stands within `ROOM` of it. Nothing when it is no place for that.
 func _over(flat: Vector2, low: bool) -> Vector3:
 	var top := city.skyline.top_near(flat, 2.0 if low else ROOM)
@@ -623,7 +642,7 @@ func _over(flat: Vector2, low: bool) -> Vector3:
 	return Vector3(flat.x, clampf(top + _rng.randf_range(3.0, 6.0), 6.5, 27.0), flat.y)
 
 
-## What a flock flies when it finds no way on from where its flight ends: a turn on the spot towards where it
+## What a flock flies when it finds no way on from where its flight ends: a turn on the spot toward where it
 ## keeps to, climbing a little, and further round the same circle if there is still none. A flight over the
 ## roofs ends with `ROOM` about it, which is room for that circle; one that ends down in a street has none,
 ## and from there the flock climbs straight on and out, which `_runway` saw to before the flight was taken.
@@ -646,10 +665,10 @@ func _orbit(flock: Flock) -> void:
 	var heading := Vector2(ahead.x, ahead.z)
 	var turn := heading.angle_to(_focus() - start)
 	var side := last.turns
-	var centre := last.round
+	var center := last.round
 	if side == 0.0:
 		side = signf(turn) if absf(turn) > 0.3 else (1.0 if _rng.randf() < 0.5 else -1.0)
-		centre = start + heading.rotated(side * PI * 0.5) * ORBIT
+		center = start + heading.rotated(side * PI * 0.5) * ORBIT
 	# As far round as faces where it keeps to; facing that already, a good way further.
 	var angle := fposmod(turn * side, TAU)
 	if angle < 0.9 or angle > TAU - 0.3:
@@ -658,10 +677,10 @@ func _orbit(flock: Flock) -> void:
 	var steps := maxi(ceili(angle * ORBIT), 3)
 	leg.step = angle * ORBIT / steps
 	leg.from = last.end()
-	leg.round = centre
+	leg.round = center
 	leg.turns = side
 	for i in steps + 1:
-		var flat := centre + (start - centre).rotated(side * angle * i / steps)
+		var flat := center + (start - center).rotated(side * angle * i / steps)
 		leg.pts.append(Vector3(flat.x, minf(from.y + 0.12 * i * leg.step, maxf(from.y, HIGHEST - 2.0)), flat.y))
 	last.next = leg
 	flock.last = leg
@@ -682,7 +701,7 @@ func _runway(leg: Leg) -> bool:
 	return city.skyline.top_near(Vector2(end.x + ahead.x * OUT, end.z + ahead.z * OUT), ROOM) + 3.0 <= _out(end.y, OUT)
 
 
-## How high a flock that climbs straight on from `from` is after `far` metres.
+## How high a flock that climbs straight on from `from` is after `far` meters.
 func _out(from: float, far: float) -> float:
 	return minf(from + CLIMB * far, maxf(from, HIGHEST - 2.0))
 
@@ -774,7 +793,7 @@ func _hidden_round(at: Vector3, reach: float) -> bool:
 	return true
 
 
-## True when the player's view shows what is there, or would within `margin` metres of its edge, no further
+## True when the player's view shows what is there, or would within `margin` meters of its edge, no further
 ## off than `within`.
 func _in_view(at: Vector3, within: float, margin := 0.0) -> bool:
 	var eye := get_viewport().get_camera_3d()
@@ -809,7 +828,7 @@ func _way_in() -> Leg:
 			continue
 		aim = Vector2(to.x, to.z)
 		var leg := _plan(a, (aim - start).normalized(), to, Vector2.ZERO)
-		# All of the flock begins on its first metres, and none of those may be in sight.
+		# All of the flock begins on its first meters, and none of those may be in sight.
 		if leg == null or _in_view(leg.at(0.0), 1000.0, 4.0) or _in_view(leg.at(4.0), 1000.0, 4.0) or _in_view(leg.at(8.0), 1000.0, 4.0):
 			continue
 		leg.roomy = not low
@@ -999,7 +1018,7 @@ func _plan(a: Vector3, way: Vector2, b: Vector3, into: Vector2, steep := STEEP, 
 		if top >= HIGHEST:
 			return null
 		over.append(top + OVER if top > 0.45 else 0.0)
-	# Between two points the flight is over ground neither of them looked at: each answers for its neighbours.
+	# Between two points the flight is over ground neither of them looked at: each answers for its neighbors.
 	var need := PackedFloat32Array()
 	var high := PackedFloat32Array()
 	for i in steps + 1:
@@ -1266,7 +1285,7 @@ static func _head(kit: MeshKit, at: Vector3) -> void:
 ## A pigeon on its feet, which are at the origin; it looks to -Z.
 static func _model_standing() -> ArrayMesh:
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0, 0.118, 0.012), Vector3(0.062, 0.06, 0.115), GREY, Vector3(20, 0, 0), 8)
+	kit.ball(Vector3(0, 0.118, 0.012), Vector3(0.062, 0.06, 0.115), GRAY, Vector3(20, 0, 0), 8)
 	kit.ball(Vector3(0, 0.168, -0.072), Vector3(0.043, 0.052, 0.046), NECK, Vector3(-10, 0, 0), 8)
 	_head(kit, Vector3(0, 0.218, -0.09))
 	for side: float in [-1.0, 1.0]:
@@ -1281,7 +1300,7 @@ static func _model_standing() -> ArrayMesh:
 ## Its body in flight, with the middle of it at the origin.
 static func _model_body() -> ArrayMesh:
 	var kit := MeshKit.new()
-	kit.ball(Vector3.ZERO, Vector3(0.058, 0.052, 0.125), GREY, Vector3.ZERO, 8)
+	kit.ball(Vector3.ZERO, Vector3(0.058, 0.052, 0.125), GRAY, Vector3.ZERO, 8)
 	kit.ball(Vector3(0, 0.012, -0.118), Vector3(0.038, 0.038, 0.05), NECK, Vector3.ZERO, 8)
 	_head(kit, Vector3(0, 0.02, -0.16))
 	kit.plate(PackedVector2Array([Vector2(-0.026, 0), Vector2(0.026, 0), Vector2(0.075, 0.13), Vector2(0, 0.155), Vector2(-0.075, 0.13)]), 0.012, DARK, _flat(Vector3(0, 0.004, 0.095)), 2, 0.003)

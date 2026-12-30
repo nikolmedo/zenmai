@@ -183,7 +183,7 @@ void light() {
 	DIFFUSE_LIGHT += (cel_diffuse + rim_col * rim_amt + vec3(cloth_sheen)) * LIGHT_COLOR;
 
 	// Stylized Anime Hair Halo ("Angel Ring"): narrow crisp jagged horizontal ribbon around the upper-mid hair,
-	// deeply pigment-tinted so dark hair gleams rich cobalt/chestnut instead of bleaching grey-white.
+	// deeply pigment-tinted so dark hair gleams rich cobalt/chestnut instead of bleaching gray-white.
 	if (surface_kind == 2 && open > 0.08 && hair_sheen > 0.01) {
 		float angle = atan(obj_pos.x, obj_pos.z);
 		// Organic anime sawtooth/strand-break modulation along the horizontal halo band.
@@ -191,7 +191,7 @@ void light() {
 		// Tilt the band subtly toward the incoming view/light direction so it shifts alive as the camera moves.
 		float band_y = 0.252 + jag - 0.016 * clamp(obj_norm.y, -0.5, 0.5);
 		float dist = abs(obj_pos.y - band_y);
-		// Strictly exclude the top crown pole (where normal points straight up) so no grey bald spot ever forms.
+		// Strictly exclude the top crown pole (where normal points straight up) so no gray bald spot ever forms.
 		float side_mask = smoothstep(0.86, 0.45, abs(obj_norm.y)) * smoothstep(-0.10, 0.24, ndl);
 		float halo_sharp = (1.0 - smoothstep(0.008, 0.014, dist)) * side_mask;
 		float halo_soft = (1.0 - smoothstep(0.014, 0.028, dist)) * side_mask * 0.32;

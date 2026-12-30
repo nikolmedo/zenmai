@@ -1,6 +1,6 @@
 class_name UiBlueprint
 extends Control
-## Technical sheet of the player's karakuri: a colour plate with callouts, three line elevations drawn from the
+## Technical sheet of the player's karakuri: a color plate with callouts, three line elevations drawn from the
 ## real model, the kokoro and one card per part. Left and right walk the parts; the opening key closes it.
 
 signal closed
@@ -10,13 +10,14 @@ const INK := Color("d6f1ff")
 const FAINT := Color(0.84, 0.95, 1.0, 0.45)
 const SHEET := Vector2(1540, 844)
 const VIEWS := [["Front", 0.0], ["Side", 90.0], ["Rear", 180.0]]
-const SPREAD := 1.12 ## metres between elevations
-const TALL := 1.36 ## metres seen by both cameras
+const SPREAD := 1.12 ## meters between elevations
+const TALL := 1.36 ## meters the color plate shows, more for a robot that would not fit
+const EYE := 0.56 / TALL ## height of the lens as a share of what it shows, so the feet always stand on the turntable
 const HERO := Rect2(34, 118, 470, 700)
 const PLANS := Rect2(524, 118, 700, 392)
 const SIDE := Rect2(1244, 118, 262, 392)
 const CARDS := Rect2(524, 552, 982, 266)
-## Label of each part around the colour plate, in 0-1 of it, and the side its line leaves from.
+## Label of each part around the color plate, in 0-1 of it, and the side its line leaves from.
 const LABELS := {"head": [Vector2(1.0, 0.04), -1], "torso": [Vector2(0.0, 0.16), 1], "arm_r": [Vector2(0.0, 0.80), 1],
 	"arm_l": [Vector2(1.0, 0.70), -1], "legs": [Vector2(1.0, 0.92), -1]}
 
@@ -48,7 +49,7 @@ var _robot: Node3D
 var _plans: SubViewport
 var _cards := {}
 var _lit := "head"
-var _width := 0.0 ## metres, measured on the model
+var _width := 0.0 ## meters, measured on the model
 var _depth := 0.0
 var _height := 0.0
 
@@ -83,7 +84,7 @@ func _assemble() -> void:
 	_plans = _viewport(PLANS.size * 2.0)
 	for i in VIEWS.size():
 		var model := _model()
-		model.position.x = (1 - i) * SPREAD # the camera looks towards +Z, so X runs to the left
+		model.position.x = (1 - i) * SPREAD # the camera looks toward +Z, so X runs to the left
 		model.rotation_degrees.y = VIEWS[i][1]
 		_plans.add_child(model)
 		_flatten(model)
@@ -206,6 +207,9 @@ func _measure() -> void:
 	_width = box.size.x
 	_depth = box.size.z
 	_height = box.end.y
+	var tall := maxf(TALL, (_height + 0.03) / (0.5 + EYE))
+	_camera.size = tall
+	_camera.position.y = EYE * tall
 
 
 # --- Panels ---
@@ -349,8 +353,8 @@ func _draw_page() -> void:
 	_text(CARDS.position + Vector2(0, -14), UiTheme.t("Parts breakdown").to_upper(), 16, UiTheme.CYAN)
 	_text(PLANS.position + Vector2(14, 24), UiTheme.t("Views").to_upper(), 16, UiTheme.CYAN)
 	_text(SIDE.position + Vector2(14, 24), UiTheme.t("Core").to_upper(), 16, UiTheme.CYAN)
-	# Turntable under the colour plate.
-	var foot := HERO.position + Vector2(HERO.size.x * 0.5, HERO.size.y * (0.5 + 0.56 / TALL) - 2.0)
+	# Turntable under the color plate.
+	var foot := HERO.position + Vector2(HERO.size.x * 0.5, HERO.size.y * (0.5 + EYE) - 2.0)
 	for ring: Array in [[205.0, 0.5], [160.0, 0.25]]:
 		_page.draw_set_transform(foot, 0.0, Vector2(1.0, 0.16))
 		_page.draw_arc(Vector2.ZERO, ring[0], 0, TAU, 60, Color(INK, ring[1]), 2.0, true)
@@ -372,7 +376,7 @@ func _draw_marks(on: Control) -> void:
 			_measure_line(on, Vector2(x - half, ground + 16), Vector2(x + half, ground + 16), "%d cm" % roundi((_depth if i == 1 else _width) * 100.0))
 	var left := PLANS.position.x + PLANS.size.x / 3.0 - 4.0
 	_measure_line(on, Vector2(left, ground - _height * scale), Vector2(left, ground), "%d cm" % roundi(_height * 100.0))
-	# Callouts of the colour plate.
+	# Callouts of the color plate.
 	for slot: String in LABELS:
 		var lit := slot == _lit
 		var tone := UiTheme.AMBER if lit else INK

@@ -1,6 +1,6 @@
 class_name HumanParts
 extends RefCounted
-## Meshes for people, cached by the options and colours that shape each part.
+## Meshes for people, cached by the options and colors that shape each part.
 
 const INK := Color("2b2430")
 const CREAM := Color("f8edd6")
@@ -30,7 +30,7 @@ static func meshes(look: Dictionary) -> Dictionary:
 	var tails := coat_tails(look)
 	var worn := "%s|%s|%s|%s|%s|%s" % [tails, top, accent, style, look.build, size] if tails != "" else ""
 	var creases := _folds_of(bottom, skin)
-	# What few people have, and nobody drawn by chance: eyes of a chosen colour, earrings, a dyed streak, rolled sleeves.
+	# What few people have, and nobody drawn by chance: eyes of a chosen color, earrings, a dyed streak, rolled sleeves.
 	var eyes: String = look.get("eyes", "")
 	var rings: String = look.get("earrings", "")
 	var streak := Color(look.get("streak", look.hair_color))
@@ -96,7 +96,7 @@ static func meshes(look: Dictionary) -> Dictionary:
 	return out
 
 
-## Whether the cloth over the lap is modelled bent for good.
+## Whether the cloth over the lap is modeled bent for good.
 static func sits(look: Dictionary) -> bool:
 	return look.get("seated", false) and look.bottom != "skirt"
 
@@ -247,7 +247,7 @@ static func _face(k: MeshKit, skin: Color, hair: Color, glasses: bool, kind := 0
 		var bridge := face.point(Vector2(0, HumanFace.EYE_Y + 0.004), -1.0).z - 0.015
 		k.tube([Vector3(-0.0135, HumanFace.EYE_Y + 0.003, bridge + 0.003), Vector3(0, HumanFace.EYE_Y + 0.007, bridge), Vector3(0.0135, HumanFace.EYE_Y + 0.003, bridge + 0.003)], [0.0019, 0.0019, 0.0019], INK, 1.0, Vector3.UP, 6)
 	if beard == "full":
-		# Sculpted chin & lower-jaw beard strictly below the mouth (MOUTH_Y=0.0395); moustache is painted on HumanFace.
+		# Sculpted chin & lower-jaw beard strictly below the mouth (MOUTH_Y=0.0395); mustache is painted on HumanFace.
 		var rows: Array = []
 		for i in range(1, 4):
 			var row: Array = skull[i].duplicate()
@@ -260,7 +260,7 @@ static func _face(k: MeshKit, skin: Color, hair: Color, glasses: bool, kind := 0
 
 # --- hair: see HumanHair ---
 
-## Braid over the left shoulder. It is measured on the trunk and lies on what is worn there, `ease` metres of cloth,
+## Braid over the left shoulder. It is measured on the trunk and lies on what is worn there, `ease` meters of cloth,
 ## so it stays where it is when the head turns and ends above crossed arms. Two strands wound round each other.
 static func _plait(k: MeshKit, color: Color, accent: Color, body: String, build: String, ease: float) -> void:
 	const THICK := 0.013
@@ -365,7 +365,7 @@ static func _sculpt_trunk(k: MeshKit, from := 0, body := "m", build := "young") 
 
 
 ## Folds of a garment seen from behind: pulls from the armpits and shoulder blades, and cloth gathering at the waist.
-## `top`: where a yoke of another colour begins, which the folds of this one stop under.
+## `top`: where a yoke of another color begins, which the folds of this one stop under.
 static func _back(k: MeshKit, surf: MeshKit.Surf, color: Color, lift := 0.0025, way := 0, top := 9.0) -> void:
 	var m := 1.0 if way == 1 else -1.0 # nobody's coat hangs the same on both sides
 	if top < 9.0:
@@ -709,9 +709,9 @@ static func _lap(k: MeshKit, color: Color, trim: Color) -> void:
 	_shell(k, trim, [Vector2(0.0825, -0.232), Vector2(0.0835, -0.205)], 1.0, 1.06, 63.0, 63.0, true, 136.0, 10)
 
 
-## Curved sheet with thickness. It covers `spread` degrees each side of its centre:
-## the back for coats, the front for aprons, or `centre` degrees round from the back. Details painted on what it returns need a lift over 6 mm. Spread goes from `low` at the hem to `high` at the top.
-static func _shell(k: MeshKit, color: Color, profile: PackedVector2Array, sx: float, sz: float, low: float, high: float, back := false, centre := 0.0, segs := 20) -> MeshKit.Surf:
+## Curved sheet with thickness. It covers `spread` degrees each side of its center:
+## the back for coats, the front for aprons, or `center` degrees round from the back. Details painted on what it returns need a lift over 6 mm. Spread goes from `low` at the hem to `high` at the top.
+static func _shell(k: MeshKit, color: Color, profile: PackedVector2Array, sx: float, sz: float, low: float, high: float, back := false, center := 0.0, segs := 20) -> MeshKit.Surf:
 	var ring := PackedVector2Array()
 	var last := profile.size() - 1
 	for i in last:
@@ -734,7 +734,7 @@ static func _shell(k: MeshKit, color: Color, profile: PackedVector2Array, sx: fl
 			if j == 2 * segs + 2:
 				u = 0.0
 				outer = true
-			var a := lerpf(-spread, spread, clampf(u, 0.0, 1.0)) + deg_to_rad(centre if back else 180.0)
+			var a := lerpf(-spread, spread, clampf(u, 0.0, 1.0)) + deg_to_rad(center if back else 180.0)
 			var out := Vector3(sin(a) / sx * t.y, -t.x, cos(a) / sz * t.y).normalized()
 			var side := 1.0 if outer else -1.0
 			var p := Vector3(sin(a) * ring[q].x * sx, ring[q].y, cos(a) * ring[q].x * sz)
@@ -897,7 +897,7 @@ static func _crease(k: MeshKit, surf: MeshKit.Surf, line: PackedVector2Array, co
 	k.stroke(surf, line, width * 0.85, color.darkened(lerpf(0.20, 0.34, deep)).lerp(INK, 0.18 * deep), 0.0022, 0.0, side)
 
 
-## Graceful anime hand, palm towards the body: slender palm, clearly articulated tapered fingers, natural thumb curve.
+## Graceful anime hand, palm toward the body: slender palm, clearly articulated tapered fingers, natural thumb curve.
 static func _hand(k: MeshKit, skin: Color, fem := false) -> void:
 	var tuck := skin.lerp(Color("7d3a32"), 0.38)
 	var nail := skin.lerp(Color("fff0ea"), 0.42)
@@ -1012,7 +1012,7 @@ static func _held(k: MeshKit, kind: String, accent: Color) -> void:
 				k.ball(Vector3(0.004 + i * 0.012, -0.095 + 0.01 * (i % 2), 0.025 + i * 0.018), Vector3(0.018, 0.034, 0.018), Color("5f9a4e") if i % 2 else Color("7fb562"), Vector3(-12 - i * 8, 0, i * 9), 8)
 
 
-## Outline of a right foot, `wide` metres from its middle to the ball: round heel, narrow waist, toes towards the
+## Outline of a right foot, `wide` meters from its middle to the ball: round heel, narrow waist, toes toward the
 ## big one. The heel stands on a lift of its own.
 static func _sole(k: MeshKit, wide: float, thick: float, color: Color, heel: Color) -> void:
 	var foot := PackedVector2Array()

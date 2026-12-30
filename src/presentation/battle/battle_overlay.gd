@@ -4,7 +4,7 @@ extends Control
 
 var view: Camera3D
 var aim := Callable() ## returns the global point being targeted; invalid hides the callipers
-var cast: Array[Battler] = [] ## robots that carry their name in the colour of their team
+var cast: Array[Battler] = [] ## robots that carry their name in the color of their team
 var _notes: Array[Dictionary] = []
 var _clock := 0.0
 
@@ -15,7 +15,7 @@ func _init() -> void:
 
 
 func say(at: Vector3, words: String, font_size: int, tone: Color, life := 1.0, delay := 0.0) -> void:
-	# Notices born together on the same spot stack upwards.
+	# Notices born together on the same spot stack upward.
 	var row := _notes.filter(func(n: Dictionary) -> bool: return n.age < 0.6 and n.at.distance_to(at) < 0.7).size()
 	if words == I18n.text("Miss"):
 		font_size = 48

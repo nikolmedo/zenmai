@@ -8,11 +8,11 @@ const FRAME := Color("504c5a")
 const FRAME_LIGHT := Color("6d758c")
 const STEEL := Color("c3ccdb")
 const BRASS := Color("d9a650")
-## Painted light: every plate darkens and cools towards its lower edge.
+## Painted light: every plate darkens and cools toward its lower edge.
 const SHADE_LOW := Color(0.88, 0.87, 0.94)
 const SHADE_HIGH := Color(1.05, 1.04, 1.02)
 
-## Solids smaller than this (diagonal, metres) are left out of plain kits.
+## Solids smaller than this (diagonal, meters) are left out of plain kits.
 const PLAIN_LEAST := 0.115
 
 ## Bare blocks without bevels, seams or small parts, for display figures that stand far away.
@@ -20,7 +20,7 @@ var plain := false
 var least := PLAIN_LEAST
 
 
-## Flat area of a solid: details are placed in metres from its centre, x right, y up, z outwards.
+## Flat area of a solid: details are placed in meters from its center, x right, y up, z outwards.
 class Face:
 	var xf: Transform3D
 	var w := 0.0
@@ -115,7 +115,7 @@ func solid(points: PackedVector3Array, faces: Array[PackedInt32Array], color: Co
 		var a2: int = next_of[back]
 		var b1: int = next_of[go]
 		var first := verts.size()
-		# Only edges that catch the sky are bright; the rest stay close to the plate colour.
+		# Only edges that catch the sky are bright; the rest stay close to the plate color.
 		var sky: float = (corner_n[go].y + corner_n[back].y) * 0.5
 		var edge := color.lightened(shine * 1.7 * clampf(sky, 0.0, 0.6)) if sky > 0.0 else color.darkened(minf(-sky, 0.6) * 0.5)
 		for key: int in [go, b1, back, a2]:
@@ -213,7 +213,7 @@ func loft(outline: PackedVector2Array, sections: Array, color: Color, xf := Tran
 	return solid(points, faces, color, xf, bevel)
 
 
-## Armour block. Options: ch (vertical edge chamfer), cap / base (upper / lower chamfer height),
+## Armor block. Options: ch (vertical edge chamfer), cap / base (upper / lower chamfer height),
 ## top / low (upper and lower scale), tier (false for a single layer), shift (upper offset x, z), deg (rotation), bevel.
 ## Returns the faces front, right, back, left and top.
 func armor(center: Vector3, size: Vector3, color: Color, o := {}) -> Dictionary:
@@ -266,7 +266,7 @@ func armor(center: Vector3, size: Vector3, color: Color, o := {}) -> Dictionary:
 	return out
 
 
-## Second armour layer on a face: raised plate with two cut corners, an ink seam around it and a painted glint.
+## Second armor layer on a face: raised plate with two cut corners, an ink seam around it and a painted glint.
 ## Returns the new outer face, so details land on top.
 func tier(face: Face, color: Color) -> Face:
 	if plain:
@@ -387,7 +387,7 @@ func rbox(center: Vector3, size: Vector3, radius: float, color: Color, degrees :
 	loft(line, [[-size.y * 0.5, 0.94, 0.94, 0, 0], [size.y * 0.5 - c * 0.7, lerpf(1.0, top.x, 0.7), lerpf(1.0, top.y, 0.7), 0, 0], [size.y * 0.5, top.x * 0.7, top.y * 0.7, 0, 0]], color, MeshKit.at(center, degrees))
 
 
-## Removes the empty triangles a cap leaves around its centre.
+## Removes the empty triangles a cap leaves around its center.
 func _drop_flat(first: int) -> void:
 	var kept := idx.slice(0, first)
 	for i in range(first, idx.size(), 3):
@@ -436,7 +436,7 @@ func disc(center: Vector3, axis: Vector3, r: float, h: float, color: Color, hub 
 			color, along(center, center + axis) * Transform3D.IDENTITY, segs, [color, color, color, hub, hub])
 
 
-## Thruster bell opening towards `axis`.
+## Thruster bell opening toward `axis`.
 func nozzle(from: Vector3, axis: Vector3, r: float, l: float, color := FRAME_LIGHT, heat := Color("f7a35c")) -> void:
 	turn([Vector2(0, 0), Vector2(r * 0.62, 0), Vector2(r * 0.7, l * 0.35), Vector2(r, l), Vector2(r * 0.8, l), Vector2(r * 0.5, l * 0.6), Vector2(0, l * 0.6)],
 			color, along(from, from + axis), 12, [color, color, color, color, PANEL, heat])

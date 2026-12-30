@@ -1,7 +1,7 @@
 class_name UiBay
 extends RefCounted
 ## Clockmaker's robot workshop behind the models: five wall panels around a great dial, with benches and spare parts.
-## Everything is one unlit mesh with the shading baked in its vertex colours, plus one mesh for the lights.
+## Everything is one unlit mesh with the shading baked in its vertex colors, plus one mesh for the lights.
 
 const APOTHEM := 3.6
 const SIDE := 2.98 ## width of each wall panel
@@ -66,7 +66,7 @@ static func _halo(at: Vector3, area: Vector2, strength: float, color := UiTheme.
 	var node := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = area
-	quad.flip_faces = add # vertical halos face the camera, which looks towards +Z
+	quad.flip_faces = add # vertical halos face the camera, which looks toward +Z
 	node.mesh = quad
 	node.position = at
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -117,7 +117,7 @@ func _quad(tool: SurfaceTool, corners: Array, color: Color) -> void:
 		tool.add_vertex(world[i])
 
 
-## Baked light: tops are bright, center warms towards the hatch and corners fall into deep slate shadow.
+## Baked light: tops are bright, center warms toward the hatch and corners fall into deep slate shadow.
 func _shade(color: Color, at: Vector3, normal: Vector3) -> Color:
 	var level := 0.70 + 0.28 * absf(normal.y) - 0.22 * absf(normal.x)
 	var near := clampf(1.0 - at.distance_to(Vector3(0, 1.0, 2.6)) / 3.8, 0.0, 1.0)
@@ -211,7 +211,7 @@ func _build_platform() -> void:
 
 
 func _build_room() -> void:
-	# Floor: slabs in rings, darker towards the walls, with a lit track around the turntable.
+	# Floor: slabs in rings, darker toward the walls, with a lit track around the turntable.
 	for ring: Array in [[0.9, 1.5, "66808f"], [1.5, 1.57, "2f4252"], [1.57, 2.55, "566e80"], [2.55, 2.66, "2f4252"], [2.66, 3.3, "455b6c"], [3.3, 6.5, "33485a"]]:
 		_band(Vector3(0, FLOOR, 0), ring[0], ring[1], 0, TAU, Color(ring[2]), true)
 	_band(Vector3(0, FLOOR + 0.003, 0), 1.525, 1.545, 0, TAU, Color("4fc3d0"), true, _lights)
@@ -233,7 +233,7 @@ func _build_room() -> void:
 		_box(Vector3(x + 0.09, TOP - 0.92, 1.6), Vector3(0.05, 0.22, 0.08), STEEL)
 
 
-## Flat panel facing the room, shaded from one colour at the bottom to another at the top.
+## Flat panel facing the room, shaded from one color at the bottom to another at the top.
 func _face(x: float, width: float, low: float, high: float, z: float, bottom: Color, top: Color) -> void:
 	var half := width * 0.5
 	var corners := [Vector3(x - half, low, z), Vector3(x + half, low, z), Vector3(x + half, high, z), Vector3(x - half, high, z)]

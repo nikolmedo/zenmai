@@ -1,7 +1,7 @@
 class_name CityBoats
 extends RefCounted
-## Small craft and the loose gear of a working harbour. Every boat floats with its waterline
-## on y = 0 and its bow towards -Z, so it can be scaled without sinking or flying.
+## Small craft and the loose gear of a working harbor. Every boat floats with its waterline
+## on y = 0 and its bow toward -Z, so it can be scaled without sinking or flying.
 ## Builders called `*_rig` hold what is thinner than a hand and share the transform of their boat.
 
 const INK := Color("3b313d")
@@ -30,12 +30,12 @@ class Hull:
 	var taper: float
 	var stations := PackedFloat32Array()
 
-	func _init(long: float, wide: float, freeboard: float, bow_rise: float, draught: float, stem_rake: float, stern_taper: float, count: int) -> void:
+	func _init(long: float, wide: float, freeboard: float, bow_rise: float, draft: float, stem_rake: float, stern_taper: float, count: int) -> void:
 		length = long
 		beam = wide
 		side = freeboard
 		bow = bow_rise
-		keel = -draught
+		keel = -draft
 		rake = stem_rake
 		taper = stern_taper
 		for i in count + 1:
@@ -644,7 +644,7 @@ static func _smooth(k: CityMesh, p: Array[Vector3], n: Array[Vector3], low: Colo
 
 
 ## Planked shell closed on every side: outer strakes, bottom, inner lining, sole and transom.
-## `rows` are heights from the gunwale down, as a share of the sheer plus metres.
+## `rows` are heights from the gunwale down, as a share of the sheer plus meters.
 static func _hull(k: CityMesh, h: Hull, sole: float, rows: Array[Vector2], bands: Array[Color], lining: Color, deck: Color) -> void:
 	var last := rows.size() - 1
 	for i in h.stations.size() - 1:
@@ -785,7 +785,7 @@ static func _fender(k: CityMesh, h: Hull, u: float, s: float) -> void:
 	k.cylinder(_at(at.x, at.y + 0.35, at.z), 0.09, 0.03, 0.08, 6, NAVY)
 
 
-## Window facing -Z: raised frame, reveal and a pane that is lighter towards the sky.
+## Window facing -Z: raised frame, reveal and a pane that is lighter toward the sky.
 static func _window(k: CityMesh, t: Transform3D, w: float, h: float, frame: Color) -> void:
 	var rim := 0.05
 	var out := -0.045

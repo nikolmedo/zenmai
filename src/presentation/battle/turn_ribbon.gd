@@ -49,7 +49,7 @@ func _draw() -> void:
 			break
 		var tone := BattleInk.TEAM[who.team]
 		draw_style_box(UiNotch.make({"fill": UiTheme.AMBER if first else UiTheme.GLASS, "line": UiTheme.TEXT if first else Color(tone, 0.8), "notch": 8.0}), box)
-		# Family colour behind the head of the robot.
+		# Family color behind the head of the robot.
 		var plate := Rect2(box.position, Vector2(box.size.y, box.size.y))
 		if not first:
 			plate = plate.grow(-3.0)
@@ -61,7 +61,7 @@ func _draw() -> void:
 			var room := box.size.x - plate.size.x - 16
 			BattleInk.text(self, Vector2(plate.end.x + 8, box.get_center().y), BattleInk.short_name(who.label, room, 17), 17, UiTheme.DEEP, HORIZONTAL_ALIGNMENT_LEFT, null, room)
 		else:
-			# A bar in the team's colour tells friend from rival at a glance.
+			# A bar in the team's color tells friend from rival at a glance.
 			draw_rect(Rect2(box.position.x, box.end.y - 4, box.size.x - 8, 4), tone)
 			var room := box.size.x - plate.size.x - 14
 			if room > 20:
