@@ -5,7 +5,7 @@ extends SubViewport
 
 signal developed(key: String)
 
-const CELL := Vector2(256, 200)
+const CELL := Vector2(384, 300)
 const GRID := Vector2i(8, 11)
 ## First and last cell of each kind. Parts never repeat; the others take turns when their row is full.
 const SHELVES := {"part": [0, 39], "portrait": [40, 63], "item": [64, 87]}
@@ -39,7 +39,7 @@ func _init() -> void:
 	size = Vector2i(CELL) * GRID
 	own_world_3d = true
 	transparent_bg = true
-	msaa_3d = Viewport.MSAA_2X
+	msaa_3d = Viewport.MSAA_4X
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	light(self)
 	var camera := Camera3D.new()

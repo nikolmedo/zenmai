@@ -29,6 +29,21 @@ class Surf:
 ## A lofted surface, see form(): what is painted on it follows cross-sections that need not be round.
 class LoftSurf extends Surf:
 	var rows: Array[PackedFloat32Array] = []
+	## How far round it goes, when shell() made it: see MeshKit.reach_of().
+	var spread: Variant = Vector2(180.0, 180.0)
+
+	## How far from the middle of the front its open edge lies at a height. What is laid on the fronts of a coat
+	## starts there, and what stands on its collar ends there.
+	func edge(y: float) -> float:
+		var last := rows.size() - 1
+		var along := 1.0
+		for i in range(1, rows.size()):
+			if y <= rows[i][0]:
+				var span := rows[i][0] - rows[i - 1][0]
+				along = (i - 1 + (clampf((y - rows[i - 1][0]) / span, 0.0, 1.0) if span > 1e-6 else 1.0)) / last
+				break
+		var row := row_at(y)
+		return MeshKit.loft_point(row, MeshKit.reach_of(row, spread, along)).x
 
 	func row_at(y: float) -> PackedFloat32Array:
 		var last := rows.size() - 1
@@ -391,9 +406,10 @@ func form(sections: Array, color: Color, xf := Transform3D.IDENTITY, div := 3, b
 
 
 ## Part of a loft with thickness: cloth that does not go all the way round. It covers `spread` degrees each side of
-## `centre` (0 is the back, 180 the front), from `spread.x` at the first section to `spread.y` at the last.
+## `centre` (0 is the back, 180 the front), from `spread.x` at the first section to `spread.y` at the last; or, with
+## [height, metres] pairs for `spread`, as far as leaves its open edge that far from the middle of the front.
 ## What is painted on the surface it returns needs a lift of more than half of `thick`.
-func shell(sections: Array, color: Color, centre: float, spread: Vector2, thick := 0.012, div := 3, bands: Array = [],
+func shell(sections: Array, color: Color, centre: float, spread: Variant, thick := 0.012, div := 3, bands: Array = [],
 		segs := 20, warp := Callable(), xf := Transform3D.IDENTITY) -> LoftSurf:
 	var segment_of := PackedInt32Array()
 	var rows := loft_rows(sections, div, segment_of)
@@ -401,7 +417,7 @@ func shell(sections: Array, color: Color, centre: float, spread: Vector2, thick 
 	var across := segs + 1
 	var mid := PackedVector3Array()
 	for i in count:
-		var reach := deg_to_rad(lerpf(spread.x, spread.y, float(i) / (count - 1)))
+		var reach := reach_of(rows[i], spread, float(i) / (count - 1))
 		for j in across:
 			var p := loft_point(rows[i], deg_to_rad(centre) + lerpf(-reach, reach, float(j) / segs))
 			mid.append(warp.call(p) if warp.is_valid() else p)
@@ -437,11 +453,26 @@ func shell(sections: Array, color: Color, centre: float, spread: Vector2, thick 
 		start = stop
 	var surf := LoftSurf.new()
 	surf.rows = rows
+	surf.spread = spread
 	surf.xf = xf
 	surf.warp = warp
 	surf.sx = 1.0
 	surf.sz = 1.0
 	return surf
+
+
+## How far round a row a shell goes each side of the back, in radians: see shell() for `spread`. `along` is how
+## far up the shell the row is, 0 to 1.
+static func reach_of(row: PackedFloat32Array, spread: Variant, along: float) -> float:
+	if spread is Vector2:
+		return deg_to_rad(lerpf(spread.x, spread.y, along))
+	var cut: Array = spread
+	var x: float = cut[cut.size() - 1][1]
+	for i in cut.size():
+		if row[0] <= cut[i][0]:
+			x = cut[i][1] if i == 0 else lerpf(cut[i - 1][1], cut[i][1], inverse_lerp(cut[i - 1][0], cut[i][0], row[0]))
+			break
+	return PI - asin(pow(clampf(x / maxf(row[1], 1e-5), 0.0, 1.0), row[4] * 0.5))
 
 
 ## Normals of a sheet of `rows` x `columns` points from its own slopes, pointing away from the middle of each row.
@@ -531,6 +562,40 @@ func strand(points: PackedVector3Array, halves: PackedFloat32Array, color: Color
 			nrm.append((own * (1.0 - eff_lean) + (p - heart).normalized() * eff_lean).normalized())
 			tones.append(dark if o.y < 0.0 else color)
 	grid(pts, nrm, c.size(), RING.size(), color, Transform3D.IDENTITY, tones)
+
+
+## Strap lying on something: a flat ribbon through `points` with its broad side turned the way of `faces`, one for
+## each point, `half` wide each way and `thick` deep. Unlike tube(), which carries one direction along, it stays
+## flat on a surface that turns under it.
+func band(points: PackedVector3Array, faces: PackedVector3Array, half: float, thick: float, color: Color, div := 3) -> void:
+	const RING: Array[Vector2] = [Vector2(1, 0), Vector2(0.93, 0.72), Vector2(0.62, 1), Vector2(-0.62, 1), Vector2(-0.93, 0.72),
+		Vector2(-1, 0), Vector2(-0.93, -0.72), Vector2(-0.62, -1), Vector2(0.62, -1), Vector2(0.93, -0.72), Vector2(1, 0)]
+	const TURN: Array[Vector2] = [Vector2(1, 0), Vector2(0.7, 0.7), Vector2(0, 1), Vector2(0, 1), Vector2(-0.7, 0.7),
+		Vector2(-1, 0), Vector2(-0.7, -0.7), Vector2(0, -1), Vector2(0, -1), Vector2(0.7, -0.7), Vector2(1, 0)]
+	var c := PackedVector3Array()
+	var f := PackedVector3Array()
+	var last := points.size() - 1
+	for i in last * div + 1:
+		var a := mini(i / div, last - 1)
+		var t := float(i - a * div) / div
+		c.append(points[a].cubic_interpolate(points[a + 1], points[maxi(a - 1, 0)], points[mini(a + 2, last)], t))
+		f.append(faces[a].lerp(faces[a + 1], t))
+	var pts := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var n := c.size()
+	for q in range(-1, n + 1): # one row more at each end closes it
+		var i := clampi(q, 0, n - 1)
+		var dir := (c[mini(i + 1, n - 1)] - c[maxi(i - 1, 0)]).normalized()
+		var up := (f[i] - dir * f[i].dot(dir)).normalized()
+		var side := dir.cross(up)
+		for j in RING.size():
+			if q != i:
+				pts.append(c[i])
+				nrm.append(-dir if q < 0 else dir)
+			else:
+				pts.append(c[i] + side * RING[j].x * half + up * RING[j].y * thick * 0.5)
+				nrm.append((side * TURN[j].x + up * TURN[j].y).normalized())
+	grid(pts, nrm, n + 2, RING.size(), color, Transform3D.IDENTITY)
 
 
 ## Ring around the local Y axis.

@@ -87,11 +87,11 @@ static func build(k: MeshKit, style: String, hat: String, color: Color, cloth: C
 	var dark := color.darkened(0.16)
 	match style:
 		"buzz":
-			# Clean natural crew cut: smooth rounded hairline (no sawtooth zig-zag), neat temple taper, soft low crown texture.
-			_cap(k, color.darkened(0.04), 0.982, 0.24, -0.76)
-			_cap(k, color, 0.992, 0.34, -0.55)
+			# A crew cut: close to the skull, or it reads as a helmet, with a high rounded hairline and shorter sides.
+			_cap(k, color.lightened(0.06), 0.950, 0.38, -0.70)
+			_cap(k, color, 0.960, 0.50, -0.50)
 			for s: float in [-1.0, 1.0]:
-				_lock(k, [on(s * 124.0, 38, 0.985), on(s * 112.0, 16, 0.992), _by(s, 0.110, -0.024, 0.0035)], [0.015, 0.015, 0.0], color.darkened(0.04), 0.32, Vector3(s, 0.1, -0.35))
+				_lock(k, [on(s * 124.0, 38, 0.952), on(s * 112.0, 16, 0.958), _by(s, 0.110, -0.024, 0.0025)], [0.013, 0.013, 0.0], color.lightened(0.06), 0.3, Vector3(s, 0.1, -0.35))
 		"curls":
 			_curls(k, color, covered)
 		"short":
@@ -142,23 +142,23 @@ static func build(k: MeshKit, style: String, hat: String, color: Color, cloth: C
 						arc.append(on(rad_to_deg(atan2(d.x, d.z)), rad_to_deg(asin(d.y)), g[1]))
 					_lock(k, arc, [0.016, 0.036, 0.038, 0.0], color if i % 2 == 0 else color.lightened(0.04), 0.3, Vector3(-0.2, 1, 0))
 		"bob":
-			# Soft rounded anime chin-length bob framing the cheeks and jaw, layered neatly above the collar behind.
-			_cap(k, dark, 0.978)
-			_fringe(k, color, 0.132, 9, 0.007)
+			# Soft rounded anime chin-length bob framing the cheeks and jaw, smooth crown without center notch.
+			_cap(k, color, 0.992)
+			_fringe(k, color, 0.134, 9, 0.006)
 			for s: float in [-1.0, 1.0]: # soft inward-curving cheek locks framing the face
-				_lock(k, [on(s * 136.0, 58), on(s * 124.0, 22, 1.04), _by(s, 0.072, -0.056, 0.011), _by(s, 0.014, -0.048, 0.004)], [0.016, 0.028, 0.025, 0.0], color, 0.42, Vector3(s * 0.78, 0.2, -0.6))
-			_curtain(k, color, dark, 0.016, 0.018, 122.0, 15, 0.008)
+				_lock(k, [on(s * 136.0, 56), on(s * 124.0, 20, 1.022), _by(s, 0.072, -0.054, 0.008), _by(s, 0.014, -0.048, 0.003)], [0.014, 0.025, 0.022, 0.0], color, 0.38, Vector3(s * 0.78, 0.2, -0.6))
+			_curtain(k, color, dark, 0.016, 0.022, 118.0, 15, 0.007)
 		"long":
 			_cap(k, dark, 0.97)
 			_fringe(k, color, 0.138, 7, 0.01)
 			_sides(k, color, -0.02, 0.022)
-			_curtain(k, color, dark, -0.2, 0.004, 108.0, 11, 0.02, 0.03)
+			_curtain(k, color, dark, -0.2, 0.004, 108.0, 11, 0.02, 0.03, [], 0.035)
 		"wavy":
 			# Layered wavy hair with side-swept blue-streaked bangs in front and vibrant blue-tipped waves behind.
 			k.sheen = Color("7d74ff")
-			_cap(k, dark, 0.98, 0.40)
+			_cap(k, color.darkened(0.06), 0.990, 0.42)
 			_parted_front(k, color, streak)
-			_curtain(k, color, dark, -0.24, 0.008, 114.0, 13, 0.022, 0.034, [], 0.028, streak)
+			_curtain(k, color, dark, -0.24, 0.008, 114.0, 13, 0.022, 0.034, [], 0.036, streak)
 		"ponytail":
 			_cap(k, color.darkened(0.07), 0.975)
 			_bangs(k, color, [[-0.082, 0.13, 0.027], [-0.046, 0.146, 0.031], [-0.006, 0.136, 0.031], [0.04, 0.15, 0.031], [0.082, 0.132, 0.027]], 0.006, covered)
@@ -288,7 +288,7 @@ static func _fringe(k: MeshKit, color: Color, height: float, count: int, uneven 
 		var az := 180.0 - rad_to_deg(asin(clampf(x / (REACH.x * 1.08), -0.95, 0.95)))
 		var tip := Vector3(x, height - 0.014 * u * u - uneven * (i % 2), _brow(x) - 0.012)
 		var over := on(az, 34.0, 1.04)
-		_lock(k, [on(lerpf(180.0, az, 0.6), 66.0, 1.0), over, tip.lerp(over, 0.4) + Vector3(0, 0, -0.006), tip], [0.016, 0.025, 0.024, 0.011], color if i % 2 == 0 else color.darkened(0.04), 0.34, Vector3(x * 2.0, 0.4, -1.0))
+		_lock(k, [on(lerpf(180.0, az, 0.6), 68.0, 0.995), over, tip.lerp(over, 0.4) + Vector3(0, 0, -0.006), tip], [0.014, 0.024, 0.022, 0.005], color if i % 2 == 0 else color.darkened(0.04), 0.32, Vector3(x * 2.0, 0.4, -1.0))
 
 
 ## The lock in front of each ear, down to `low` along the cheek, and the one between it and the fringe.
@@ -405,11 +405,11 @@ static func _curtain(k: MeshKit, color: Color, dark: Color, low: float, curl: fl
 ## Side-swept layered front waves framing the forehead, cheeks, and collarbones, with dyed inner & sweeping highlights.
 static func _parted_front(k: MeshKit, color: Color, streak: Color) -> void:
 	# Seamless side-parted forehead drape closing any gap against the hairline cap while framing the right brow.
-	var part := on(172.0, 66.0, 1.004)
+	var part := on(172.0, 62.0, 0.996)
 	for j in 3:
-		var y_off := j * 0.013
-		_lock(k, [part + Vector3(-0.006 * j, 0.003 * j, 0), on(176.0 - j * 10.0, 44.0 + j * 4.0, 1.026), Vector3(0.024 + j * 0.014, 0.156 + y_off, _brow(0.024 + j * 0.014) - 0.009), _by(1.0, 0.122 + y_off * 0.5, -0.070, 0.009), _by(1.0, 0.060, -0.050, 0.008)],
-			[0.026, 0.042, 0.036, 0.024, 0.0], color if j % 2 == 0 else color.darkened(0.04), 0.36, Vector3(0.35, 0.36, -0.86))
+		var y_off := j * 0.012
+		_lock(k, [part + Vector3(-0.005 * j, 0.001 * j, 0), on(176.0 - j * 10.0, 42.0 + j * 3.0, 1.018), Vector3(0.024 + j * 0.014, 0.156 + y_off, _brow(0.024 + j * 0.014) - 0.009), _by(1.0, 0.122 + y_off * 0.5, -0.070, 0.008), _by(1.0, 0.060, -0.050, 0.007)],
+			[0.018, 0.032, 0.030, 0.021, 0.0], color if j % 2 == 0 else color.darkened(0.04), 0.32, Vector3(0.35, 0.36, -0.86))
 	if streak != color:
 		_lock(k, [part + Vector3(0.002, -0.002, -0.002), on(184.0, 42.0, 1.030), Vector3(0.030, 0.152, _brow(0.030) - 0.012), _by(1.0, 0.114, -0.072, 0.012), _by(1.0, 0.048, -0.050, 0.010)],
 			[0.005, 0.012, 0.012, 0.009, 0.0], streak, 0.42, Vector3(0.32, 0.36, -0.88))

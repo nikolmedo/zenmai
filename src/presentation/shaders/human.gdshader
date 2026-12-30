@@ -80,16 +80,27 @@ void fragment() {
 	float curv = clamp(dot(dnx, dnx) + dot(dny, dny), 0.0, 1.0);
 	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float hemi = mix(0.80, 1.0, smoothstep(-0.75, 0.35, world_n.y));
-	float curv_w = surface_kind == 1 ? 0.04 : (surface_kind == 2 ? 0.34 : 0.30);
-	micro_ao = clamp(hemi * (1.0 - curv_w * smoothstep(0.022, 0.25, curv)), 0.56, 1.0);
+	float curv_w = surface_kind == 1 ? 0.04 : (surface_kind == 2 ? 0.34 : 0.38);
+	micro_ao = clamp(hemi * (1.0 - curv_w * smoothstep(0.018, 0.24, curv)), 0.52, 1.0);
 
-	// Ultra-subtle anime cloth texture (clean cel feel, zero dirty noise).
+	// Crisp woven fabric texture (twill + warp/weft + subtle cotton/linen fiber variation) with distance fade.
 	if (surface_kind == 0 && skin_mask < 0.5 && weave_strength > 0.01) {
 		float px = max(length(dFdx(obj_pos)), length(dFdy(obj_pos)));
-		float fade = 1.0 - smoothstep(0.004, 0.018, px);
-		if (fade > 0.001) {
-			float grain = (noise3(obj_pos * 72.0) - 0.5) * fade * weave_strength * (1.0 - skin_mask);
-			col *= 1.0 + grain * 0.028;
+		float fade_fine = 1.0 - smoothstep(0.0025, 0.011, px);
+		float fade_med = 1.0 - smoothstep(0.005, 0.022, px);
+		float cloth_w = weave_strength * (1.0 - skin_mask);
+		if (fade_med > 0.001) {
+			float ang = atan(obj_pos.x, obj_pos.z);
+			float u = ang * 0.14;
+			float v = obj_pos.y;
+			// Fine cross-weave + subtle diagonal twill (reads as cotton/denim/canvas up close).
+			float warp = sin(u * 260.0) * 0.5 + 0.5;
+			float weft = sin(v * 260.0) * 0.5 + 0.5;
+			float twill = sin((u + v) * 195.0) * 0.5 + 0.5;
+			float weave = (mix(warp * weft, twill, 0.55) - 0.42) * fade_fine;
+			// Macro fabric slub / subtle dye variation so large panels never look like flat plastic.
+			float slub = (noise3(obj_pos * 46.0) - 0.5) * 0.7 + (noise3(obj_pos * 18.0) - 0.5) * 0.3;
+			col *= 1.0 + (weave * 0.16 + slub * 0.14 * fade_med) * cloth_w;
 		}
 	} else if (surface_kind == 2) {
 		float px = max(length(dFdx(obj_pos)), length(dFdy(obj_pos)));
@@ -158,7 +169,18 @@ void light() {
 		: mix(vec3(0.92, 0.95, 1.0), vec3(1.0, 0.90, 0.80), skin_mask);
 	float rim_amt = rim_mask * rim_strength * (1.0 - feature_mask * 0.92);
 
-	DIFFUSE_LIGHT += (cel_diffuse + rim_col * rim_amt) * LIGHT_COLOR;
+	// Subtle fabric sheen on cloth (soft cotton/velvet grazing lift + crisp satin highlight on dark jackets/leather).
+	float cloth_sheen = 0.0;
+	if (surface_kind == 0 && skin_mask < 0.4) {
+		float cloth_luma = dot(ALBEDO, vec3(0.299, 0.587, 0.114));
+		float dark_fabric = 1.0 - smoothstep(0.08, 0.32, cloth_luma);
+		float grazing = pow(fresnel, 2.6) * smoothstep(-0.15, 0.35, ndl) * open;
+		vec3 half_v = normalize(LIGHT + VIEW);
+		float spec_band = smoothstep(0.86, 0.94, max(dot(NORMAL, half_v), 0.0)) * open * dark_fabric;
+		cloth_sheen = (grazing * 0.055 + spec_band * 0.055) * (1.0 - skin_mask);
+	}
+
+	DIFFUSE_LIGHT += (cel_diffuse + rim_col * rim_amt + vec3(cloth_sheen)) * LIGHT_COLOR;
 
 	// Stylized Anime Hair Halo ("Angel Ring"): narrow crisp jagged horizontal ribbon around the upper-mid hair,
 	// deeply pigment-tinted so dark hair gleams rich cobalt/chestnut instead of bleaching grey-white.

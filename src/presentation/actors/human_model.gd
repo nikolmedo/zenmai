@@ -2,7 +2,7 @@ class_name HumanModel
 extends ActorRig
 ## Stylised person, 1.6 m tall, front -Z. Looks are described by the dictionary documented in docs/DESIGN.md.
 
-const CLOTH := {"rim": 0.26, "weave": 0.16, "outline": 0.75, "calm": 0.03, "ink": Color("241d28")}
+const CLOTH := {"rim": 0.26, "weave": 0.42, "outline": 0.75, "calm": 0.03, "ink": Color("241d28")}
 const HEAD := {"rim": 0.22, "weave": 0.0, "outline": 0.55, "calm": 0.03, "ink": Color("472d26")}
 const HAIR := {"rim": 0.28, "sheen": 0.72, "outline": 0.70, "calm": 0.03, "ink": Color("1e1824")}
 const WATCH_GLOW := {"glow": 1.65, "rim": 0.45}
@@ -22,11 +22,11 @@ const START_LOOK := {"skin": "f0c8a0", "body": "m", "hair": "short", "hair_color
 ## The shape of the trunk is HumanParts._figure().
 const BUILDS := {
 	"child": [0.80, 0.96, 0.94, 0.95, 0.95, 0.0],
-	"young": [1.04, 0.86, 1.03, 0.98, 0.98, 0.0],
-	"adult": [1.10, 0.83, 1.07, 1.00, 1.02, 0.0],
-	"athletic": [1.08, 0.82, 1.15, 1.07, 1.24, 0.0],
-	"sturdy": [1.08, 0.86, 1.14, 1.10, 1.12, 0.0],
-	"elder": [0.93, 0.84, 0.96, 1.04, 0.95, 14.0],
+	"young": [1.03, 0.88, 1.01, 0.98, 0.97, 0.0],
+	"adult": [1.08, 0.86, 1.04, 1.00, 1.01, 0.0],
+	"athletic": [1.06, 0.87, 1.08, 1.03, 1.10, 0.0],
+	"sturdy": [1.06, 0.87, 1.09, 1.06, 1.07, 0.0],
+	"elder": [0.93, 0.86, 0.96, 1.03, 0.95, 14.0],
 }
 ## Contact points of a bicycle, in metres for a body of scale 1. Cyclist builds the bike around them.
 const SADDLE := Vector3(0, 0.86, 0.2) ## hip joint when seated
@@ -64,6 +64,10 @@ var _air := 0.0 ## the same, eased
 var _grip := 0.0 ## how far the body has settled back on the floor after a jump or a seat, 0 to 1
 
 var _shoe := Vector2.ZERO
+## How far the hips stand out to the side and the back stands out behind in what is worn, in the metres of a
+## body of scale 1: where a hand may rest without going into either.
+var _hip_out := 0.15
+var _back_out := 0.1
 
 static var _treads := {} ## outline of every kind of shoe, and the lowest point of it for each way it is tilted
 
@@ -75,23 +79,37 @@ static func townsperson(person: int) -> Dictionary:
 	var pick := func(options: Array) -> Variant: return options[rng.randi() % options.size()]
 	var age: String = ["young", "adult", "child", "adult", "elder", "young"][absi(person) % 6]
 	var fem := (absi(person) % 2) == 1
-	var hues: Array = pick.call([["3f7fb0", "3c4466", "e2543b"], ["d9654a", "46506a", "f6ead2"], ["5f9a62", "7a6a58", "8a5a3c"], ["8f6bb0", "2d3454", "f6ead2"], ["e0a23c", "3f5668", "3a3a48"], ["c9d4dc", "34508c", "e2543b"], ["2f8f96", "c9b391", "8a5a3c"], ["b8566e", "4a4038", "f6ead2"]])
-	var top: String = pick.call({"child": ["tshirt", "tshirt", "jacket"], "young": ["tshirt", "jacket", "uniform", "haori"], "adult": ["blazer", "blazer", "tshirt", "haori", "apron"], "elder": ["haori", "haori", "apron", "blazer"]}[age])
+	var hues: Array = pick.call([
+		["3f7fb0", "3c4466", "e2543b"], ["d9654a", "46506a", "f6ead2"], ["5f9a62", "7a6a58", "8a5a3c"],
+		["8f6bb0", "2d3454", "f6ead2"], ["e0a23c", "3f5668", "3a3a48"], ["c9d4dc", "34508c", "e2543b"],
+		["2f8f96", "c9b391", "8a5a3c"], ["b8566e", "4a4038", "f6ead2"], ["5b6e58", "383c48", "c8a87a"],
+		["c97848", "35445c", "f4f5f8"], ["49587a", "7a6a56", "3b2f2a"], ["d8a88c", "3d465a", "e8dfd0"],
+	])
+	var top: String = pick.call({
+		"child": ["tshirt", "hoodie", "jacket", "tshirt"],
+		"young": ["tshirt", "jacket", "hoodie", "uniform", "haori", "vest"],
+		"adult": ["blazer", "blazer", "jacket", "hoodie", "vest", "tshirt", "haori", "apron"],
+		"elder": ["haori", "haori", "apron", "blazer", "vest"],
+	}[age])
 	var look := {
 		"skin": pick.call(["f6d7b8", "f0c8a0", "d9a377", "b57b50", "8c5a3a"]),
 		"hair": pick.call(["long", "ponytail", "bun", "bob", "braid", "short"] if fem else ["short", "spiky", "buzz", "parted", "curls", "short"]),
 		"hair_color": pick.call(["d8d5da", "a9a6b4", "8d8a99"] if age == "elder" else ["2b2a3a", "4a3328", "6b4028", "2b2f52", "b0713a", "1f2430"]),
 		"top": top, "top_color": hues[0], "bottom_color": hues[1], "shoes_color": hues[2],
-		"bottom": pick.call({"child": ["short", "short", "skirt"], "young": ["trousers", "short", "skirt"] if fem else ["trousers", "trousers", "short"], "adult": ["trousers", "trousers", "skirt"] if fem else ["trousers"], "elder": ["trousers"]}[age]) if top in ["tshirt", "jacket", "uniform"] else "trousers",
+		"bottom": pick.call({"child": ["short", "short", "skirt"], "young": ["trousers", "short", "skirt"] if fem else ["trousers", "trousers", "short"], "adult": ["trousers", "trousers", "skirt"] if fem else ["trousers"], "elder": ["trousers"]}[age]) if top in ["tshirt", "jacket", "hoodie", "vest", "uniform"] else "trousers",
 		"hat": pick.call(["none", "none", "none", "none", "cap", "straw_hat"]),
 		"accessory": pick.call(["none", "none", "backpack", "glasses", "scarf"]),
 		"build": age, "body": "f" if fem else "m",
 	}
 	# Drawn after the rest, so whoever a number stood for keeps their clothes and colours.
 	look.face = rng.randi() % HumanParts.TOWN_FACES
-	look.accent = pick.call(["e2543b", "e2543b", "2f7f8c", "e0a23c", "4d6fb0", "5f8f4e", "8a4f7d"])
+	look.accent = pick.call(["e2543b", "e2543b", "2f7f8c", "e0a23c", "4d6fb0", "5f8f4e", "8a4f7d", "505c44"])
 	look.pattern = rng.randi() % {"tshirt": 4, "jacket": 3, "haori": 3, "blazer": 2}.get(top, 1)
-	look.shoes = pick.call({"child": ["trainers"], "young": ["trainers", "trainers", "boots"], "adult": ["loafers", "boots", "trainers"], "elder": ["loafers", "loafers", "trainers"]}[age])
+	look.shoes = pick.call({"child": ["trainers"], "young": ["trainers", "hightops", "boots"], "adult": ["loafers", "boots", "trainers"], "elder": ["loafers", "loafers", "trainers"]}[age])
+	if age in ["young", "adult"] and look.bottom in ["trousers", "short"] and rng.randf() < 0.25:
+		look.cargo = true
+	if age == "young" and top in ["jacket", "hoodie", "tshirt"] and rng.randf() < 0.22:
+		look.belt = "pouch"
 	look.height = rng.randf_range(0.95, 1.05)
 	look.girth = {"child": rng.randf_range(0.95, 1.07), "young": rng.randf_range(0.92, 1.05), "adult": rng.randf_range(0.93, 1.17), "elder": rng.randf_range(0.93, 1.16)}[age]
 	if rng.randf() < 0.42:
@@ -140,14 +158,14 @@ static func proportions(look: Dictionary) -> Dictionary:
 	var girth: float = look.girth
 	var wide: float = float(frame[2]) * (girth if String(look.build) not in ["sturdy", "athletic"] else lerpf(1.0, girth, 0.4))
 	var deep: float = lerpf(1.0, girth, 0.8)
-	var thick: float = lerpf(1.0, girth, 0.6) * lerpf(1.0, float(frame[4]), 0.8)
+	var thick: float = lerpf(1.0, girth, 0.85) * lerpf(1.0, float(frame[4]), 0.8) # legs as broad as the hips they leave
 	var pelv_x: float = deep * float(frame[3])
 	var pelv_z: float = deep * lerpf(1.0, float(frame[3]), 0.55)
 	return {
 		"trunk": Vector3(wide, 1.0, deep * lerpf(1.0, float(frame[3]), 0.45)),
 		"pelvis": Vector3(pelv_x, 1.0, pelv_z),
 		"leg": Vector3(thick, 1.0, thick),
-		"hip": 0.077 * float(frame[3]) * (1.02 if fem else 1.0),
+		"hip": 0.066 * float(frame[3]) * (1.0 if fem else 1.0),
 	}
 
 
@@ -178,6 +196,8 @@ func build(look: Dictionary) -> void:
 	match full.build:
 		"elder": # hands behind the back more often than not, and nobody else: on the young it looks like waiting to be told off
 			_habits.assign([4, 4, 0, 3, 5] if full.top != "haori" else [4, 4, 0, 3])
+			if full.accessory == "backpack": # no room for the hands behind a pack
+				_habits.assign([0, 3, 5] if full.top != "haori" else [0, 3])
 		"sturdy":
 			_habits.erase(1)
 		"child":
@@ -190,12 +210,15 @@ func build(look: Dictionary) -> void:
 	_mirrored = _hold == "none" and full.hair != "braid" and _seed > PI
 	var hips := _joint("hips", rig, Vector3(0, HIPS_Y, 0))
 	var chest := _joint("chest", hips, Vector3(0, 0.03, 0))
-	var head := _joint("head", chest, Vector3(0, 0.448, -0.0016 * _stoop))
+	var head := _joint("head", chest, Vector3(0, 0.432, -0.0016 * _stoop))
 	head.scale = Vector3.ONE * frame[1]
 	var size := proportions(full)
 	var arm_scale: float = float(frame[4])
 	var limb := Vector3(arm_scale, 1.0, arm_scale)
 	var leg: Vector3 = size.leg
+	var trunk := HumanBody.trunk(body_of(full), full.build)
+	_hip_out = maxf(size.hip + 0.073 * leg.x, (HumanBody.row(trunk, -0.04)[1] + 0.02) * size.trunk.x)
+	_back_out = (HumanBody.row(trunk, 0.02)[3] + (0.034 if full.top in ["haori", "hoodie"] else 0.022)) * size.trunk.z * (1.12 if full.build in ["sturdy", "elder"] else 1.0)
 	_mesh(hips, m.pelvis, cloth).scale = size.pelvis
 	_mesh(chest, m.torso, cloth).scale = size.trunk
 	# Head and hair cast through a small hidden ball, so no stray shadow ever falls on the face.
@@ -208,8 +231,8 @@ func build(look: Dictionary) -> void:
 		var shin := _joint("shin_" + side, thigh, Vector3(0, -0.36, 0))
 		_mesh(thigh, m["thigh_" + side], cloth).scale = leg
 		_mesh(shin, m["shin_" + side], cloth).scale = Vector3(lerpf(1.0, leg.x, 0.82), 1.0, lerpf(1.0, leg.z, 0.82))
-		var sh_base := 0.125 if fem else 0.145 # where HumanBody.TRUNK ends its shoulders
-		var arm := _joint("arm_" + side, chest, Vector3(sh_base * s * lerpf(frame[2], size.trunk.x, 0.85), 0.342, 0))
+		var sh_base := 0.114 if fem else 0.132 # where HumanBody.TRUNK slopes into the shoulders
+		var arm := _joint("arm_" + side, chest, Vector3(sh_base * s * lerpf(frame[2], size.trunk.x, 0.85), 0.332, 0.002))
 		var fore := _joint("fore_" + side, arm, Vector3(0, -0.215, 0))
 		_mesh(arm, m["upper_" + side], cloth).scale = limb
 		_mesh(fore, m["fore_" + side], cloth).scale = limb
@@ -568,8 +591,8 @@ func _posture(which: int, life: float) -> void:
 		which = 1
 	match which:
 		1: # Relaxed hands at the side pockets, natural anime stance without winged elbows.
-			_reach("r", Vector3(0.162, -0.024, -0.022), Vector3(-1, 0, 0), 0.0)
-			_reach("l", Vector3(0.158, -0.024, -0.028), Vector3(-1, 0, 0), 0.0)
+			_reach("r", Vector3(_hip_out + 0.02, -0.024, -0.022), Vector3(-1, 0, 0), 0.0)
+			_reach("l", Vector3(_hip_out + 0.016, -0.024, -0.028), Vector3(-1, 0, 0), 0.0)
 			_turn("head", 2.5)
 		2: # Arms crossed, right one on top.
 			_turn("chest", 3)
@@ -586,12 +609,11 @@ func _posture(which: int, life: float) -> void:
 			_turn("fore_l", 22.0, 0, 8)
 		4: # Hands held behind the back.
 			_turn("chest", 4)
-			_reach("r", Vector3(0.03, 0.05, 0.145), Vector3(0, 0, 1), -4.0)
-			_reach("l", Vector3(0.01, 0.02, 0.165), Vector3(0, 0, 1), -4.0)
+			_reach("r", Vector3(0.03, 0.05, _back_out + 0.043), Vector3(0, 0, 1), -4.0)
+			_reach("l", Vector3(0.01, 0.02, _back_out + 0.063), Vector3(0, 0, 1), -4.0)
 			_turn("head", 2)
-		5: # One hand on the hip.
-			_turn("arm_l", -12, 0, -40)
-			_turn("fore_l", 6, 0, 92)
+		5: # One hand on the hip: the wrist stops short of it, for the hand goes on the way the forearm points.
+			_reach("l", Vector3(_hip_out + 0.058, 0.082, 0.028), Vector3(-0.9, 0, 0.3), 0.0)
 			_turn("head", 1, 0, 2)
 		6: # Hand to the chin, the other arm under the elbow.
 			_turn("arm_r", 46, 0, -8)

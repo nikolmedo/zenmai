@@ -52,7 +52,7 @@
    "level": 1
   },
   "look": {
-   "skin": "e4b188",
+   "skin": "d9a273",
    "hair": "buzz",
    "hair_color": "3b2a20",
    "eyes": "4f331e",
@@ -73,8 +73,8 @@
    "watch_style": "dark",
    "body": "m",
    "build": "athletic",
-   "height": 1.06,
-   "girth": 1.12
+   "height": 1.03,
+   "girth": 1.04
   }
  }
 }

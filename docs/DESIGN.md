@@ -278,6 +278,11 @@ Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
   (`HumanHair`) is a cap with flat pointed locks on it (`MeshKit.strand`). Joints and bone lengths are a contract
   with the animations: change a silhouette in a table, never a joint. The six of the main story are on the sheet
   `preview_actors.gd -- heroes` (`heroes_back`, `heroes_faces_0`, `heroes_moves`).
+- A face is a picture, so one painted by hand can take the place of a drawn one: a PNG in `assets/faces/` named
+  after one of the six (`HumanFace.PAINTED` by row of `FACES`, and `hero` for the look a new game starts with) is
+  used instead of what `HumanFace` draws, with skin under whatever is clear. `tools/face_templates.gd` writes the
+  drawn faces and a guide to `artifacts/faces/`; the steps are in `assets/faces/README.md`. Everybody else, and a
+  player who changes skin, hair colour or body, keeps the drawn face.
 - Hair hugs the skull: every lock is placed with `HumanHair.on(azimuth, elevation, reach)`, on a volume a
   centimetre off the head (`REACH`) that goes in under it at the nape, and what hangs beside the face reads the
   width of the head from `HumanParts.SKULL` (`beside`). A head of hair wider than that makes the head look big
@@ -288,6 +293,14 @@ Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
 - Folds are of two kinds. Where cloth gathers (above the elbow, over the cuff, over the shoe) the garment has
   rolls in its sections (`HumanBody.ROLLS`), which show in the outline; where it only pulls, a painted line
   (`HumanParts._fold`, `_crease`). What has no band at its hem hangs straight from the hips (`HumanBody._hang`).
+- Nothing worn over the clothes is placed by numbers of its own. `HumanBody.top` returns the `Outer` of what is
+  worn, and a strap, a pack, a bag or a belt pouch asks it where the cloth is (`at`, `out`, `over_shoulder`,
+  `hung`) and lies there as a flat `MeshKit.band`; haori and apron give theirs with `HumanBody.turned`. An open
+  coat is a shell whose open edge is given in metres from the middle (`MeshKit.shell`, `LoftSurf.edge`): lapels
+  (`_lapels`) and the collar (`_collar`) start from that edge, so they cannot stand apart from the coat.
+  Seen in `preview_actors.gd -- gear_0_front` (`_left`, `_back`, 0 to 3) and `tops_0_front` (`_side`, `_back`).
+- Hands rest where the body is: `HumanModel._hip_out` and `_back_out` are measured from the trunk and feed the
+  postures (pockets, hand on the hip, hands behind the back). Each posture on ten people: `pose_0_a` to `pose_9_b`.
 - `play(anim)`: idle, walk, run, talk, wave, cheer.
 - `sit` and `perch` rest the hips at the height in `SEATS` and work out the legs from the body. The look carries `seated` so that
   coats and skirts do not go through the seat. Checked by `playthrough -- seated`.

@@ -92,7 +92,7 @@ static func meshes(look: Dictionary) -> Dictionary:
 				_lap(k, top, accent if style == 1 else top.lerp(CREAM, 0.75))
 			elif tails == "apron":
 				_apron_half(k, top, size), left)
-		out["shin_" + side] = _once("shin|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [side, bottom, shoes, leg_skin, look.bottom == "trousers", look.shoes, fem, tights, socks_hex + stockings_hex, cargo_straps], func(k: MeshKit) -> void: HumanBody.shin(k, bottom, shoes, leg_skin, look.bottom == "trousers", look.shoes, fem, tights == "" and stockings_hex == "", sock_col, cargo_straps, stockings_hex != ""), left)
+		out["shin_" + side] = _once("shin|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [side, bottom, shoes, leg_skin, look.bottom == "trousers", look.shoes, fem, tights, socks_hex + stockings_hex, cargo_straps, look.build in ["athletic", "sturdy"]], func(k: MeshKit) -> void: HumanBody.shin(k, bottom, shoes, leg_skin, look.bottom == "trousers", look.shoes, fem, tights == "" and stockings_hex == "", sock_col, cargo_straps, stockings_hex != "", look.build in ["athletic", "sturdy"]), left)
 	return out
 
 
@@ -157,21 +157,21 @@ static func _once(key: String, make: Callable, left := false) -> ArrayMesh:
 
 # --- head (origin: top of the neck) ---
 
-## The head as cross-sections from under the chin to the crown, see MeshKit.section(): a round skull over cheeks that
-## run in a soft line to a small chin. Its front is nearly flat, which is where HumanFace is laid.
+## The head as cross-sections from under the chin to the crown, see MeshKit.section(): a crisp anime jawline tapering
+## forward to a clean chin (never receding in 3/4 view), with a smooth front plane for HumanFace.
 const SKULL: Array = [
-	[0.000, 0.000, 0.000, 0.000, 2.0, 0.0, -0.066],
-	[0.004, 0.017, 0.013, 0.020, 2.0, 0.0, -0.070],
-	[0.013, 0.035, 0.024, 0.044, 2.0, 0.0, -0.069],
-	[0.030, 0.057, 0.038, 0.068, 2.05, 0.0, -0.062],
-	[0.052, 0.077, 0.060, 0.080, 2.15, 0.0, -0.041],
-	[0.078, 0.093, 0.086, 0.092, 2.25, 0.0, -0.016],
-	[0.107, 0.102, 0.102, 0.104, 2.3, 0.0, 0.000],
-	[0.140, 0.107, 0.108, 0.112, 2.3, 0.0, 0.004],
-	[0.175, 0.110, 0.110, 0.117, 2.25, 0.0, 0.006],
-	[0.210, 0.105, 0.104, 0.112, 2.15, 0.0, 0.008],
-	[0.240, 0.090, 0.088, 0.095, 2.05, 0.0, 0.008],
-	[0.262, 0.064, 0.062, 0.068, 2.0, 0.0, 0.008],
+	[0.000, 0.000, 0.000, 0.000, 2.0, 0.0, -0.056],
+	[0.004, 0.015, 0.018, 0.018, 2.0, 0.0, -0.062],
+	[0.014, 0.034, 0.034, 0.038, 2.05, 0.0, -0.052],
+	[0.032, 0.058, 0.050, 0.058, 2.12, 0.0, -0.040],
+	[0.054, 0.079, 0.069, 0.075, 2.18, 0.0, -0.025],
+	[0.078, 0.095, 0.087, 0.091, 2.25, 0.0, -0.013],
+	[0.107, 0.101, 0.102, 0.104, 2.3, 0.0, 0.000],
+	[0.140, 0.106, 0.108, 0.112, 2.3, 0.0, 0.004],
+	[0.175, 0.109, 0.110, 0.117, 2.25, 0.0, 0.006],
+	[0.210, 0.104, 0.104, 0.112, 2.15, 0.0, 0.008],
+	[0.240, 0.089, 0.088, 0.095, 2.05, 0.0, 0.008],
+	[0.262, 0.063, 0.062, 0.068, 2.0, 0.0, 0.008],
 	[0.274, 0.033, 0.032, 0.035, 2.0, 0.0, 0.008],
 	[0.279, 0.000, 0.000, 0.000, 2.0, 0.0, 0.008],
 ]
@@ -182,7 +182,7 @@ static func _features(p: Vector3) -> Vector3:
 	if p.z >= 0.0:
 		return p
 	var across := exp(-pow(p.x / 0.0105, 2.0))
-	var nose := across * exp(-pow((p.y - 0.068) / (0.016 if p.y > 0.068 else 0.0075), 2.0))
+	var nose := across * exp(-pow((p.y - 0.063) / (0.016 if p.y > 0.063 else 0.0075), 2.0))
 	var lips := exp(-pow(p.x / 0.02, 2.0)) * exp(-pow((p.y - 0.037) / 0.011, 2.0))
 	return Vector3(p.x, p.y, p.z - 0.0125 * nose - 0.0022 * lips)
 
@@ -191,17 +191,17 @@ static func _features(p: Vector3) -> Vector3:
 ## The first TOWN_FACES are dealt out by chance; the ones after them belong to one person each.
 const TOWN_FACES := 6
 const FACES: Array = [
-	[0.90, 0.001, -0.002, 0.98],
-	[0.84, -0.003, -0.004, 1.06],
-	[1.00, 0.003, 0.003, 0.96],
-	[0.76, 0.0, 0.004, 1.02],
-	[0.90, -0.005, -0.007, 1.09],
-	[0.96, 0.004, 0.0, 0.94],
-	[0.88, 0.003, -0.0015, 0.95], # 6: Luna
-	[0.78, 0.002, 0.001, 1.14],   # 7: Tobi
-	[1.02, 0.004, 0.003, 0.96],   # 8: Sora
-	[0.98, 0.004, 0.002, 0.95],   # 9: Rin
-	[0.74, -0.0035, -0.0055, 0.97], # 10: Pipo
+	[0.96, 0.001, -0.002, 0.96],
+	[0.86, -0.003, -0.004, 1.05],
+	[0.98, 0.003, 0.003, 0.95],
+	[0.76, 0.0, 0.004, 1.01],
+	[0.84, -0.005, -0.007, 1.07],
+	[0.94, 0.004, 0.0, 0.93],
+	[0.76, 0.003, -0.0015, 0.93], # 6: Luna
+	[0.66, 0.001, 0.002, 1.10],   # 7: Tobi (friendly masculine curved eyes, broad jaw)
+	[1.00, 0.004, 0.003, 0.94],   # 8: Sora
+	[1.00, 0.004, 0.002, 0.93],   # 9: Rin
+	[0.60, -0.0035, -0.0055, 0.95], # 10: Pipo
 ]
 
 
@@ -210,26 +210,27 @@ static func _face(k: MeshKit, skin: Color, hair: Color, glasses: bool, kind := 0
 	var grown := build in ["adult", "sturdy", "athletic", "elder"]
 	var skull: Array = []
 	# The jaw is where faces differ: narrow and short on the young, broader and longer with the years.
-	var jaw: float = FACES[kind][3] * (0.95 if fem else 1.0) * (1.05 if grown and not fem else 1.0)
+	var jaw: float = FACES[kind][3] * (0.94 if fem else 1.0) * (1.04 if grown and not fem else 1.0)
 	for given: Array in SKULL:
 		var row := given.duplicate()
-		var low := 1.0 - smoothstep(0.02, 0.1, float(row[0]))
-		row[1] *= lerpf(1.0, jaw, low) * (0.975 if fem else 1.0)
+		var low := 1.0 - smoothstep(0.02, 0.10, float(row[0]))
+		row[1] *= lerpf(1.0, jaw, low) * (0.965 if fem else 1.0)
 		skull.append(row)
 	var deep := skin.get_luminance() < 0.45
 	var line_tone := skin.darkened(0.54) if deep else skin.lerp(Color("944c3d"), 0.42)
 	var under := skin.darkened(0.18).lerp(Color("7a4448"), 0.12)
-	# Seamless single-surface neck (no mid-throat band split!) smoothly shaded into the jaw shadow.
-	var nr := 0.0305 if fem else (0.043 if build in ["sturdy", "athletic"] else (0.0385 if grown else 0.035))
+	# The neck, in the measure of the head (HumanModel scales both): a good third of the width of the face, more on
+	# the broad, and hardly narrower under the jaw than at the collar. Thinner, and the head looks stuck on a stalk.
+	var nr := 0.037 if fem else (0.049 if build in ["sturdy", "athletic"] else (0.045 if grown else 0.042))
 	var neck_from := k.verts.size()
-	k.form([[-0.086, 0.0, 0.0, 0.0, 2.0, 0.0, 0.012], [-0.082, nr * 1.32, nr * 1.28, nr * 1.30, 2.0, 0.0, 0.010],
-		[-0.048, nr * 1.12, nr * 1.10, nr * 1.14, 2.0, 0.0, 0.010], [-0.012, nr, nr * 0.98, nr * 1.04, 2.0, 0.0, 0.010],
-		[0.026, nr * 0.96, nr * 0.94, nr * 1.02, 2.0, 0.0, 0.008], [0.058, nr * 0.86, nr * 0.84, nr * 0.94, 2.0, 0.0, 0.008],
-		[0.062, 0.0, 0.0, 0.0, 2.0, 0.0, 0.008]], skin, Transform3D.IDENTITY, 3, [], 22)
+	k.form([[-0.068, 0.0, 0.0, 0.0, 2.0, 0.0, 0.010], [-0.064, nr * 1.28, nr * 1.22, nr * 1.26, 2.0, 0.0, 0.009],
+		[-0.034, nr * 1.08, nr * 1.04, nr * 1.10, 2.0, 0.0, 0.009], [-0.006, nr, nr * 0.96, nr * 1.02, 2.0, 0.0, 0.008],
+		[0.024, nr * 0.96, nr * 0.93, nr * 0.99, 2.0, 0.0, 0.006], [0.052, nr * 0.90, nr * 0.86, nr * 0.94, 2.0, 0.0, 0.006],
+		[0.056, 0.0, 0.0, 0.0, 2.0, 0.0, 0.006]], skin, Transform3D.IDENTITY, 3, [], 22)
 	var under_lin := under.srgb_to_linear()
 	var skin_lin := skin.srgb_to_linear()
 	for vi in range(neck_from, k.cols.size()):
-		k.cols[vi] = skin_lin.lerp(under_lin, smoothstep(0.006, 0.048, k.verts[vi].y))
+		k.cols[vi] = skin_lin.lerp(under_lin, smoothstep(0.004, 0.042, k.verts[vi].y))
 	var first := k.verts.size()
 	var face := k.form(skull, skin, Transform3D.IDENTITY, 4, [], 40, _features, HumanFace.SPAN)
 	k.anime_face_normals(first, k.verts.size())
@@ -246,14 +247,15 @@ static func _face(k: MeshKit, skin: Color, hair: Color, glasses: bool, kind := 0
 		var bridge := face.point(Vector2(0, HumanFace.EYE_Y + 0.004), -1.0).z - 0.015
 		k.tube([Vector3(-0.0135, HumanFace.EYE_Y + 0.003, bridge + 0.003), Vector3(0, HumanFace.EYE_Y + 0.007, bridge), Vector3(0.0135, HumanFace.EYE_Y + 0.003, bridge + 0.003)], [0.0019, 0.0019, 0.0019], INK, 1.0, Vector3.UP, 6)
 	if beard == "full":
+		# Sculpted chin & lower-jaw beard strictly below the mouth (MOUTH_Y=0.0395); moustache is painted on HumanFace.
 		var rows: Array = []
-		for i in range(1, 7):
+		for i in range(1, 4):
 			var row: Array = skull[i].duplicate()
 			row[1] = float(row[1]) + 0.004
 			row[2] = float(row[2]) + 0.005
 			rows.append(row)
-		rows[0][0] = -0.004
-		k.shell(rows, hair.darkened(0.06), 180.0, Vector2(150.0, 96.0), 0.008, 3, [], 22)
+		rows[0][0] = -0.006
+		k.shell(rows, hair.darkened(0.06), 180.0, Vector2(128.0, 92.0), 0.007, 3, [], 22)
 
 
 # --- hair: see HumanHair ---
@@ -265,7 +267,7 @@ static func _plait(k: MeshKit, color: Color, accent: Color, body: String, build:
 	var t := HumanBody.trunk(body, build)
 	# It starts behind the neck under the knot of the head (HumanHair, "braid"), with a root broad enough for the
 	# knot to stay on when the head turns thirty degrees either way.
-	var knot := HumanHair.nape() + Vector3(0, 0.448, 0)
+	var knot := HumanHair.nape() + Vector3(0, 0.424, 0)
 	var root := Vector3(knot.x * 0.7, knot.y - 0.03, knot.z + 0.004)
 	k.ball(root + Vector3(-0.006, -0.004, 0), Vector3(0.03, 0.022, 0.019), color.darkened(0.07), Vector3(0, 0, 0), 10)
 	# Out over the collar, then down the chest: [degrees round the trunk from the back, height].
@@ -418,40 +420,49 @@ static func _torso(k: MeshKit, top: String, accessory: String, color: Color, ski
 	var light := color.lerp(CREAM, 0.75)
 	var trunk := PackedVector2Array(_TRUNK)
 	var garment_start := k.verts.size()
+	var outer: HumanBody.Outer = null
 	match top:
 		"haori":
-			var shirt := k.lathe(trunk, CREAM, Transform3D.IDENTITY, 1.0, 0.65, 4, [bottom, bottom], 24)
+			var shirt := k.lathe(trunk, CREAM, Transform3D.IDENTITY, 1.0, 0.74, 4, [bottom, bottom], 24)
 			k.decal(shirt, [Vector2(-0.034, 0.425), Vector2(0.034, 0.425), Vector2(0.0, 0.325)], skin, 0.002)
 			k.stroke(shirt, [Vector2(-0.046, 0.42), Vector2(-0.02, 0.36), Vector2(0.03, 0.27)], 0.012, bottom.lightened(0.15), 0.004, 1.0)
 			k.stroke(shirt, [Vector2(0.046, 0.42), Vector2(0.02, 0.36), Vector2(0.0, 0.32)], 0.012, bottom.lightened(0.15), 0.004, 1.0)
-			k.lathe([Vector2(0.1, 0.0), Vector2(0.116, 0.005), Vector2(0.117, 0.07), Vector2(0.105, 0.075)], dark, Transform3D.IDENTITY, 1, 0.71, 2, [], 24)
+			k.lathe([Vector2(0.1, 0.0), Vector2(0.116, 0.005), Vector2(0.117, 0.07), Vector2(0.105, 0.075)], dark, Transform3D.IDENTITY, 1, 0.78, 2, [], 24)
 			_coat(k, color, light, accent if pattern == 1 else light, pattern, folds, "short" if tucked else "seat" if seated else "tails")
 			# Braided tie: a cord from each lapel into a bow with two tassels.
 			for s: float in [-1.0, 1.0]:
-				k.tube([Vector3(s * 0.062, 0.232, -0.109), Vector3(s * 0.034, 0.214, -0.12), Vector3(0, 0.208, -0.123)], [0.0065, 0.0065, 0.0065], accent, 1.0, Vector3.UP, 7)
-				k.tube([Vector3(0, 0.208, -0.125), Vector3(s * 0.026, 0.226, -0.134), Vector3(s * 0.04, 0.208, -0.133), Vector3(s * 0.022, 0.196, -0.131), Vector3(0, 0.206, -0.127)], [0.006, 0.008, 0.008, 0.007, 0.006], accent, 0.8, Vector3.BACK, 7)
-				k.tube([Vector3(0, 0.204, -0.125), Vector3(s * 0.012, 0.17, -0.128), Vector3(s * 0.016, 0.125, -0.123)], [0.006, 0.006, 0.012], accent, 0.8, Vector3.BACK, 7)
-			k.ball(Vector3(0, 0.207, -0.129), Vector3(0.013, 0.012, 0.01), accent.darkened(0.12), V, 10)
+				k.tube([Vector3(s * 0.062, 0.232, -0.124), Vector3(s * 0.034, 0.214, -0.135), Vector3(0, 0.208, -0.138)], [0.0065, 0.0065, 0.0065], accent, 1.0, Vector3.UP, 7)
+				k.tube([Vector3(0, 0.208, -0.140), Vector3(s * 0.026, 0.226, -0.149), Vector3(s * 0.04, 0.208, -0.148), Vector3(s * 0.022, 0.196, -0.146), Vector3(0, 0.206, -0.142)], [0.006, 0.008, 0.008, 0.007, 0.006], accent, 0.8, Vector3.BACK, 7)
+				k.tube([Vector3(0, 0.204, -0.140), Vector3(s * 0.012, 0.17, -0.143), Vector3(s * 0.016, 0.125, -0.138)], [0.006, 0.006, 0.012], accent, 0.8, Vector3.BACK, 7)
+			k.ball(Vector3(0, 0.207, -0.144), Vector3(0.013, 0.012, 0.01), accent.darkened(0.12), V, 10)
 		"apron":
-			var shirt := k.lathe(trunk, CREAM, Transform3D.IDENTITY, 1.0, 0.67, 4, [bottom, bottom], 24) # tucked in
+			var shirt := k.lathe(trunk, CREAM, Transform3D.IDENTITY, 1.0, 0.74, 4, [bottom, bottom], 24) # tucked in
 			k.decal(shirt, [Vector2(-0.032, 0.414), Vector2(0, 0.418), Vector2(0.032, 0.414), Vector2(0.018, 0.382), Vector2(0.0, 0.358), Vector2(-0.018, 0.382)], skin, 0.0048)
 			k.stroke(shirt, [Vector2(-0.034, 0.414), Vector2(-0.018, 0.38), Vector2(0.0, 0.356), Vector2(0.018, 0.38), Vector2(0.034, 0.414)], 0.006, CREAM.darkened(0.22), 0.0055, 1.0)
 			# Cross-back apron straps routed cleanly outside the sculpted shirt back and into the waist tie.
 			for s: float in [-1.0, 1.0]:
-				k.tube([Vector3(s * 0.074, 0.26, -0.102), Vector3(s * 0.082, 0.345, -0.096), Vector3(s * 0.084, 0.396, -0.044), Vector3(s * 0.082, 0.410, 0.01), Vector3(s * 0.074, 0.38, 0.076), Vector3(s * 0.03, 0.25, 0.112), Vector3(-s * 0.045, 0.12, 0.095), Vector3(-s * 0.072, 0.034, 0.088)], [0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013], color, 0.48, Vector3.BACK, 8)
+				k.tube([Vector3(s * 0.074, 0.26, -0.114), Vector3(s * 0.082, 0.345, -0.104), Vector3(s * 0.084, 0.396, -0.048), Vector3(s * 0.082, 0.410, 0.01), Vector3(s * 0.074, 0.38, 0.084), Vector3(s * 0.03, 0.25, 0.122), Vector3(-s * 0.045, 0.12, 0.104), Vector3(-s * 0.072, 0.034, 0.098)], [0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013], color, 0.48, Vector3.BACK, 8)
 			_back(k, shirt, CREAM, 0.0025, folds)
 			for s: float in [-1.0, 1.0]:
 				_fold(k, shirt, [Vector2(s * 0.132, 0.25), Vector2(s * 0.106, 0.2), Vector2(s * 0.1, 0.13)], CREAM, -1.0)
 			# Bib and skirt of the apron as shells over the shirt.
-			var bib := _shell(k, color, [Vector2(0.115, 0.02), Vector2(0.124, 0.12), Vector2(0.144, 0.27)], 1.05, 0.73, 50.0, 38.0)
+			var bib := _shell(k, color, [Vector2(0.118, 0.02), Vector2(0.128, 0.12), Vector2(0.148, 0.27)], 1.05, 0.80, 50.0, 38.0)
 			k.stroke(bib, [Vector2(-0.036, 0.185), Vector2(-0.034, 0.128), Vector2(0.034, 0.128), Vector2(0.036, 0.185)], 0.0055, dark, 0.009, 0.8)
 			_seam(k, bib, [Vector2(-0.07, 0.252), Vector2(0, 0.252), Vector2(0.07, 0.252)], color, -1.0, 0.009)
 			_fold(k, bib, [Vector2(-0.082, 0.1), Vector2(-0.048, 0.082), Vector2(-0.012, 0.088)], color, -1.0, 0.009, 0.011)
-			k.lathe([Vector2(0.105, 0.0), Vector2(0.124, 0.005), Vector2(0.124, 0.045), Vector2(0.11, 0.05)], dark, Transform3D.IDENTITY, 1, 0.75, 2, [], 24)
+			k.lathe([Vector2(0.105, 0.0), Vector2(0.126, 0.005), Vector2(0.126, 0.045), Vector2(0.11, 0.05)], dark, Transform3D.IDENTITY, 1, 0.82, 2, [], 24)
 			for s: float in [-1.0, 1.0]:
-				k.tube([Vector3(0, 0.025, 0.092), Vector3(s * 0.05, 0.045, 0.118), Vector3(s * 0.07, 0.02, 0.112)], [0.01, 0.024, 0.016], dark, 0.5, Vector3.BACK, 8)
+				k.tube([Vector3(0, 0.025, 0.102), Vector3(s * 0.05, 0.045, 0.128), Vector3(s * 0.07, 0.02, 0.122)], [0.01, 0.024, 0.016], dark, 0.5, Vector3.BACK, 8)
 		_:
-			HumanBody.top(k, top, color, skin, accent, pattern, tucked, folds, frame_body, build, options.merged({"accessory": accessory}))
+			outer = HumanBody.top(k, top, color, skin, accent, pattern, tucked, folds, frame_body, build, options.merged({"accessory": accessory}))
+	if outer == null:
+		# Neither was cut from the tables of HumanBody: their cloth is where their own outline says.
+		var slim := 0.9 if frame_body == "f" and build != "child" else 1.0
+		if top == "haori":
+			outer = HumanBody.turned(HumanBody.trunk(frame_body, build), [Vector2(0.156, -0.06), Vector2(0.144, 0.05), Vector2(0.148, 0.18),
+				Vector2(0.152, 0.30), Vector2(0.146, 0.354), Vector2(0.096, 0.398), Vector2(0.074, 0.426)], 0.86, slim, 0.016)
+		else:
+			outer = HumanBody.turned(HumanBody.trunk(frame_body, build), _TRUNK.slice(1, _TRUNK.size() - 1), 0.84, slim, 0.024) # the bib stands out of the shirt
 	if top in ["haori", "apron"]:
 		_sculpt_trunk(k, garment_start, frame_body, build)
 		if frame_body == "f" and build != "child": # that shaping was made for a trunk drawn narrower
@@ -459,161 +470,202 @@ static func _torso(k: MeshKit, top: String, accessory: String, color: Color, ski
 				var p := k.verts[i]
 				p.x *= 0.9
 				k.verts[i] = p
-	var layered := top in ["jacket", "blazer", "haori"]
-	var fem := frame_body == "f" and build != "child"
-	var bz := (0.016 if layered else 0.004) + (0.014 if fem else 0.0) + (0.016 if top in ["vest", "hoodie"] else 0.0)
-	var by := 0.008 if layered else 0.002
 	match accessory:
-		"scarf":
-			k.torus(MeshKit.at(Vector3(0, 0.432, 0.0), Vector3(6, 0, 0)), 0.078, 0.034, accent, 1.1, 1.0, 26, 0.12, 5)
-			k.tube([Vector3(-0.05, 0.42, 0.082 + bz * 0.5), Vector3(-0.075, 0.3, 0.155 + bz), Vector3(-0.06, 0.14, 0.178 + bz), Vector3(-0.09, 0.02, 0.192 + bz)], [0.024, 0.036, 0.04, 0.044], accent, 0.3, Vector3.BACK, 10)
-			k.tube([Vector3(-0.071, 0.09, 0.182 + bz), Vector3(-0.08, 0.055, 0.188 + bz)], [0.045, 0.046], CREAM, 0.33, Vector3.BACK, 10, 2)
-			k.tube([Vector3(0.045, 0.425, -0.078 - bz * 0.5), Vector3(0.062, 0.34, -0.13 - bz), Vector3(0.056, 0.23, -0.144 - bz)], [0.024, 0.034, 0.038], accent, 0.32, Vector3.BACK, 10)
+		"scarf": # wound round the neck, one end down the back and one down the chest, both lying on the cloth
+			k.torus(MeshKit.at(Vector3(0, 0.414, 0.0), Vector3(6, 0, 0)), 0.076, 0.032, accent, 1.1, 1.0, 26, 0.12, 5)
+			var tail := PackedVector3Array([Vector3(-0.05, 0.40, 0.072)])
+			for at: Array in [[-0.072, 0.30], [-0.062, 0.15], [-0.084, 0.03]]:
+				tail.append(outer.at(outer.angle(at[0], at[1], false), at[1], 0.013))
+			k.tube(tail, [0.022, 0.034, 0.038, 0.042], accent, 0.3, Vector3.BACK, 10)
+			k.tube([tail[2].lerp(tail[3], 0.5) + Vector3(0, 0, 0.002), tail[3].lerp(tail[2], 0.2) + Vector3(0, 0, 0.002)], [0.043, 0.044], CREAM, 0.33, Vector3.BACK, 10, 2)
+			var end := PackedVector3Array([Vector3(0.045, 0.405, -0.07)])
+			for at: Array in [[0.062, 0.33], [0.056, 0.22]]:
+				end.append(outer.at(outer.angle(at[0], at[1], true), at[1], 0.013))
+			k.tube(end, [0.022, 0.032, 0.036], accent, 0.32, Vector3.BACK, 10)
 		"backpack":
-			var bp_t := HumanBody.trunk(frame_body, build)
-			var bp_ease := 0.026 if options.get("pack", "") == "field" else 0.020
-			if options.get("pack", "") == "field":
-				# Outdoor olive-khaki & orange field rucksack (Tobi): buckled top flap, orange lower & side pockets, snug straps.
+			# It rests on the back of whatever is worn, and its straps lie on that cloth: see HumanBody.Outer.
+			if options.get("pack", "") == "field": # an olive and orange rucksack for the field (Tobi)
 				var khaki := Color("848255")
 				var orange_p := Color("e87e28")
 				var strap_dark := Color("3b392e")
-				var pz := HumanBody.row(bp_t, 0.22)[3] + bp_ease + 0.058
-				k.rbox(Vector3(0, 0.205, pz), Vector3(0.222, 0.292, 0.110), 0.038, khaki, V, Vector2(0.90, 0.88))
-				k.rbox(Vector3(0, 0.312, pz + 0.006), Vector3(0.226, 0.086, 0.116), 0.032, khaki.lightened(0.06))
-				k.rbox(Vector3(0, 0.132, pz + 0.054), Vector3(0.176, 0.124, 0.038), 0.018, orange_p)
-				k.rbox(Vector3(0, 0.178, pz + 0.069), Vector3(0.160, 0.012, 0.012), 0.004, strap_dark)
+				var depth := 0.106
+				var pz := outer.back(0.08, 0.33) + depth * 0.5 + 0.001
+				k.rbox(Vector3(0, 0.205, pz), Vector3(0.218, 0.286, depth), 0.036, khaki, V, Vector2(0.90, 0.88))
+				k.rbox(Vector3(0, 0.310, pz + 0.005), Vector3(0.222, 0.084, depth + 0.006), 0.030, khaki.lightened(0.06))
+				k.rbox(Vector3(0, 0.132, pz + depth * 0.5 + 0.016), Vector3(0.174, 0.122, 0.036), 0.016, orange_p)
+				k.rbox(Vector3(0, 0.176, pz + depth * 0.5 + 0.031), Vector3(0.158, 0.012, 0.010), 0.004, strap_dark)
 				for s: float in [-1.0, 1.0]:
-					k.rbox(Vector3(s * 0.116, 0.145, pz + 0.002), Vector3(0.036, 0.116, 0.076), 0.014, orange_p)
-					k.rbox(Vector3(s * 0.054, 0.278, pz + 0.060), Vector3(0.018, 0.076, 0.010), 0.003, strap_dark)
-					k.rbox(Vector3(s * 0.054, 0.252, pz + 0.064), Vector3(0.022, 0.016, 0.010), 0.003, Color("242420"))
-					_backpack_strap(k, bp_t, s, pz, bp_ease, by, strap_dark, 0.0155)
-				k.torus(MeshKit.at(Vector3(0, 0.362, pz - 0.028), Vector3(72, 0, 0)), 0.024, 0.006, strap_dark, 1.0, 1.0, 12)
-			else:
-				# Sleek charcoal-black urban daypack (Player & townspeople): clean rounded dome, front zip pocket, snug straps.
+					k.rbox(Vector3(s * 0.115, 0.145, pz + 0.002), Vector3(0.034, 0.114, 0.074), 0.014, orange_p)
+					k.rbox(Vector3(s * 0.054, 0.276, pz + depth * 0.5 + 0.006), Vector3(0.018, 0.074, 0.010), 0.003, strap_dark)
+					k.rbox(Vector3(s * 0.054, 0.250, pz + depth * 0.5 + 0.010), Vector3(0.022, 0.016, 0.010), 0.003, Color("242420"))
+					_pack_strap(k, outer, s, pz - depth * 0.5, strap_dark, 0.014)
+				k.torus(MeshKit.at(Vector3(0, 0.358, pz - depth * 0.5 + 0.024), Vector3(72, 0, 0)), 0.022, 0.0055, strap_dark, 1.0, 1.0, 12)
+			else: # a charcoal daypack
 				var pack := Color("30343c")
 				var trim_dark := Color("20232a")
-				var pz := HumanBody.row(bp_t, 0.22)[3] + bp_ease + 0.054
-				k.rbox(Vector3(0, 0.205, pz), Vector3(0.200, 0.272, 0.098), 0.048, pack, V, Vector2(0.84, 0.84))
-				k.rbox(Vector3(0, 0.138, pz + 0.046), Vector3(0.162, 0.116, 0.034), 0.018, pack.lightened(0.05))
-				k.rbox(Vector3(0, 0.184, pz + 0.056), Vector3(0.152, 0.012, 0.012), 0.005, trim_dark)
-				k.rbox(Vector3(0, 0.262, pz + 0.047), Vector3(0.056, 0.014, 0.010), 0.004, trim_dark)
-				k.torus(MeshKit.at(Vector3(0, 0.350, pz - 0.026), Vector3(72, 0, 0)), 0.022, 0.0055, trim_dark, 1.0, 1.0, 12)
+				var depth := 0.096
+				var pz := outer.back(0.08, 0.33) + depth * 0.5 + 0.001
+				k.rbox(Vector3(0, 0.205, pz), Vector3(0.198, 0.268, depth), 0.046, pack, V, Vector2(0.84, 0.84))
+				k.rbox(Vector3(0, 0.138, pz + depth * 0.5 + 0.014), Vector3(0.160, 0.114, 0.032), 0.016, pack.lightened(0.05))
+				k.rbox(Vector3(0, 0.182, pz + depth * 0.5 + 0.025), Vector3(0.150, 0.012, 0.010), 0.004, trim_dark)
+				k.rbox(Vector3(0, 0.260, pz + depth * 0.5 + 0.003), Vector3(0.054, 0.013, 0.009), 0.004, trim_dark)
+				k.torus(MeshKit.at(Vector3(0, 0.348, pz - depth * 0.5 + 0.022), Vector3(72, 0, 0)), 0.021, 0.0055, trim_dark, 1.0, 1.0, 12)
 				for s: float in [-1.0, 1.0]:
-					_backpack_strap(k, bp_t, s, pz, bp_ease, by, trim_dark, 0.0145)
+					_pack_strap(k, outer, s, pz - depth * 0.5, trim_dark, 0.013)
 		"satchel":
-			_crossbody_satchel(k, frame_body, build, by, bz)
+			_crossbody_satchel(k, outer)
 		"creel":
-			# A fisher's basket: strap over the left shoulder, wicker resting outside the right hip.
+			# A fisher's basket: its strap over the left shoulder, the wicker resting behind the right hip.
 			var wicker := Color("c9a25e")
-			k.tube([Vector3(-0.084, 0.396 + by, 0.068 + bz), Vector3(-0.104, 0.412 + by, 0.006), Vector3(-0.084, 0.365, -0.106 - bz), Vector3(0.018, 0.22, -0.126 - bz), Vector3(0.126, 0.07, -0.095 - bz), Vector3(0.172, -0.01, 0.024)], [0.012, 0.012, 0.012, 0.012, 0.012, 0.012], wicker.darkened(0.45), 0.4, Vector3.BACK, 8, 3)
-			k.tube([Vector3(-0.104, 0.412 + by, 0.006), Vector3(-0.072, 0.355, 0.114 + bz), Vector3(0.028, 0.2, 0.132 + bz), Vector3(0.118, 0.06, 0.128 + bz)], [0.012, 0.012, 0.012, 0.012], wicker.darkened(0.45), 0.4, Vector3.BACK, 8, 3)
-			k.rbox(Vector3(0.108, -0.04, 0.16 + bz), Vector3(0.2, 0.17, 0.1), 0.03, wicker, Vector3(0, 18, 0))
-			for band: float in [-0.085, -0.04, 0.005]:
-				k.rbox(Vector3(0.108, band, 0.162 + bz), Vector3(0.206, 0.012, 0.106), 0.005, wicker.darkened(0.2), Vector3(0, 18, 0))
-			k.rbox(Vector3(0.108, 0.052, 0.16 + bz), Vector3(0.21, 0.028, 0.11), 0.012, wicker.darkened(0.3), Vector3(0, 18, 0))
-			k.rbox(Vector3(0.123, 0.03, 0.215 + bz), Vector3(0.03, 0.05, 0.012), 0.004, Color("8a5a3c"), Vector3(0, 18, 0))
+			var behind := deg_to_rad(36.0)
+			var hung := 0.03
+			var pts := PackedVector3Array()
+			var faces := PackedVector3Array()
+			for t: float in [0.0, 0.5]:
+				var a := lerpf(behind, PI * 0.5, t)
+				pts.append(outer.at(a, lerpf(hung, 0.06, t), 0.004))
+				faces.append(outer.out(a, lerpf(hung, 0.06, t)))
+			var laid: Array = HumanBody.over_shoulder(outer, Vector2(outer.ring(0.07)[1] * 0.998, 0.07), -outer.strap_x(0.011),
+				Vector2(MeshKit.loft_point(outer.ring(hung), behind).x, hung), 0.004, 7)
+			pts.append_array(laid[0])
+			faces.append_array(laid[1])
+			k.band(pts, faces, 0.011, 0.006, wicker.darkened(0.45))
+			var held := k.base
+			k.base = held * HumanBody.hung(outer, behind, -0.04, 0.001)
+			k.rbox(Vector3(0, 0, 0.05), Vector3(0.2, 0.17, 0.1), 0.03, wicker)
+			for band: float in [-0.045, 0.0, 0.045]:
+				k.rbox(Vector3(0, band, 0.052), Vector3(0.206, 0.012, 0.106), 0.005, wicker.darkened(0.2))
+			k.rbox(Vector3(0, 0.092, 0.05), Vector3(0.21, 0.028, 0.11), 0.012, wicker.darkened(0.3))
+			k.rbox(Vector3(0.015, 0.07, 0.105), Vector3(0.03, 0.05, 0.012), 0.004, Color("8a5a3c"))
+			k.base = held
 		"camera":
-			# A box camera on a continuous leather neck strap routed cleanly over the chest and shoulders.
+			# A box camera on a strap round the neck: it rests on the chest, and the strap lies on the cloth from one
+			# side of it, behind the neck and down to the other.
 			var box := Color("3a2e2a")
-			for s: float in [-1.0, 1.0]:
-				k.tube([Vector3(s * 0.048, 0.422 + by, 0.056), Vector3(s * 0.068, 0.412 + by, -0.018), Vector3(s * 0.064, 0.34, -0.116 - bz), Vector3(s * 0.058, 0.255, -0.142 - bz), Vector3(s * 0.052, 0.192, -0.162 - bz)], [0.0085, 0.0085, 0.0085, 0.0085, 0.0085], Color("8a5a3c"), 0.42, Vector3.BACK, 8, 3)
-			k.rbox(Vector3(0, 0.15, -0.164 - bz), Vector3(0.14, 0.1, 0.075), 0.012, box)
-			k.rbox(Vector3(0, 0.15, -0.206 - bz), Vector3(0.066, 0.066, 0.02), 0.01, BRASS)
-			k.rbox(Vector3(0, 0.15, -0.22 - bz), Vector3(0.04, 0.04, 0.012), 0.008, Color("1d2a33"))
-			k.rbox(Vector3(0.042, 0.208, -0.164 - bz), Vector3(0.03, 0.02, 0.03), 0.006, BRASS)
+			var cz: float = outer.at(PI, 0.15).z - 0.04
+			var x_top := outer.collar + 0.009
+			var pts := PackedVector3Array([Vector3(-0.056, 0.196, cz)])
+			var faces := PackedVector3Array([Vector3.FORWARD])
+			var left: Array = HumanBody.over_shoulder(outer, Vector2(-0.052, 0.232), -x_top, Vector2(-0.024, 0.356), 0.004)
+			var right: Array = HumanBody.over_shoulder(outer, Vector2(0.052, 0.232), x_top, Vector2(0.024, 0.356), 0.004)
+			var back_pts: PackedVector3Array = right[0]
+			var back_faces: PackedVector3Array = right[1]
+			back_pts.reverse()
+			back_faces.reverse()
+			pts.append_array(left[0])
+			faces.append_array(left[1])
+			pts.append_array(back_pts)
+			faces.append_array(back_faces)
+			pts.append(Vector3(0.056, 0.196, cz))
+			faces.append(Vector3.FORWARD)
+			k.band(pts, faces, 0.0085, 0.005, Color("8a5a3c"))
+			k.rbox(Vector3(0, 0.15, cz), Vector3(0.14, 0.1, 0.075), 0.012, box)
+			k.rbox(Vector3(0, 0.15, cz - 0.042), Vector3(0.066, 0.066, 0.02), 0.01, BRASS)
+			k.rbox(Vector3(0, 0.15, cz - 0.056), Vector3(0.04, 0.04, 0.012), 0.008, Color("1d2a33"))
+			k.rbox(Vector3(0.042, 0.208, cz), Vector3(0.03, 0.02, 0.03), 0.006, BRASS)
 		"register":
 			_register(k, frame_body, build)
 	if options.get("bag", "") == "satchel" and accessory != "satchel":
-		_crossbody_satchel(k, frame_body, build, by, bz + 0.012)
+		_crossbody_satchel(k, outer)
 
 
-## Contoured backpack shoulder strap sampled directly on the lofted trunk so it hugs the chest & shoulders from every side.
-static func _backpack_strap(k: MeshKit, t: Array, s: float, pz: float, ease: float, by: float, tone: Color, rad: float) -> void:
-	var pts := PackedVector3Array([
-		Vector3(s * 0.078, 0.336, pz - 0.036),
-		Vector3(s * 0.094, 0.392 + by, 0.008),
-	])
-	for step: Array in [[138.0, 0.332], [134.0, 0.250], [116.0, 0.175], [82.0, 0.125]]:
-		var a := deg_to_rad(s * float(step[0]))
-		var r := HumanBody.row(t, float(step[1]))
-		var p := MeshKit.loft_point(r, a)
-		pts.append(p + Vector3(sin(a), 0, cos(a)) * (ease + 0.006))
-	pts.append(Vector3(s * 0.086, 0.112, pz - 0.034))
-	k.tube(pts, [rad, rad * 1.05, rad, rad * 0.96, rad * 0.90, rad * 0.85, rad * 0.82], tone, 0.42, Vector3.BACK, 8, 2)
+## A shoulder strap of a pack whose front stands `face` behind the middle of the body: from the top of the pack
+## over the shoulder, down the chest outside the collar and inside the sleeve, round under the arm and back to the
+## lower corner of the pack. It lies on the cloth all the way.
+static func _pack_strap(k: MeshKit, o: HumanBody.Outer, s: float, face: float, tone: Color, half: float) -> void:
+	const THICK := 0.007
+	var off := THICK * 0.5 + 0.001
+	var x_top := o.strap_x(half)
+	var chest := Vector2(s * (x_top + 0.014), 0.225)
+	var pts := PackedVector3Array([Vector3(s * 0.084, 0.112, face + 0.012)])
+	var faces := PackedVector3Array([Vector3(s * 0.7, 0, 0.7)])
+	var front := o.angle(chest.x, chest.y, true)
+	var behind := o.angle(s * 0.088, 0.124, false)
+	for t: float in [1.0, 0.74, 0.48, 0.22]:
+		var a := lerpf(front, behind, t)
+		var y := lerpf(chest.y, 0.124, t)
+		pts.append(o.at(a, y, off))
+		faces.append(o.out(a, y))
+	var laid: Array = HumanBody.over_shoulder(o, chest, s * x_top, Vector2(s * (x_top - 0.010), 0.335), off)
+	pts.append_array(laid[0])
+	faces.append_array(laid[1])
+	pts.append(Vector3(s * (x_top - 0.014), 0.322, face + 0.014))
+	faces.append(Vector3(0, 0.5, 1).normalized())
+	k.band(pts, faces, half, THICK, tone)
 
 
-## Crossbody leather messenger tool satchel: diagonal strap from right shoulder across chest & back to left outer hip.
-static func _crossbody_satchel(k: MeshKit, body: String, build: String, by: float, bz: float) -> void:
+## A leather satchel on a strap across the body: from the right shoulder down the chest and down the back to the
+## bag, which rests behind the left hip, clear of the hand that hangs beside it. The strap lies on the cloth.
+static func _crossbody_satchel(k: MeshKit, o: HumanBody.Outer) -> void:
+	const HALF := 0.0105
+	const THICK := 0.006
 	var hide := Color("7d5135")
 	var strap := hide.darkened(0.24)
-	var t := HumanBody.trunk(body, build)
-	var ease := 0.034 + bz * 0.45
-	# Sample diagonal path directly outside the actual lofted trunk so the strap never sinks into a hoodie or bust.
-	var front_pts := PackedVector3Array([Vector3(0.094, 0.408 + by, 0.004)])
-	for step: Array in [[152.0, 0.345], [174.0, 0.235], [-164.0, 0.118], [-124.0, 0.012], [-96.0, -0.024]]:
-		var a := deg_to_rad(float(step[0]))
-		var r := HumanBody.row(t, float(step[1]))
-		var p := MeshKit.loft_point(r, a)
-		front_pts.append(p + Vector3(sin(a), 0, cos(a)) * ease)
-	var back_pts := PackedVector3Array([Vector3(0.094, 0.408 + by, 0.004)])
-	for step: Array in [[32.0, 0.340], [6.0, 0.228], [-22.0, 0.115], [-58.0, 0.012], [-88.0, -0.024]]:
-		var a := deg_to_rad(float(step[0]))
-		var r := HumanBody.row(t, float(step[1]))
-		var p := MeshKit.loft_point(r, a)
-		back_pts.append(p + Vector3(sin(a), 0, cos(a)) * (ease + (0.014 if step[1] > 0.25 else 0.004)))
-	k.tube(front_pts, [0.011, 0.012, 0.012, 0.012, 0.012, 0.011], strap, 0.38, Vector3.BACK, 8, 3)
-	k.tube(back_pts, [0.011, 0.012, 0.012, 0.012, 0.012, 0.011], strap, 0.38, Vector3.BACK, 8, 3)
-	# Multi-pocket leather satchel seated cleanly at the left outer hip (visible from both front and behind).
-	var hip_w: float = HumanBody.row(t, -0.02)[1] + ease
-	var bx := -hip_w - 0.022
-	var bz_bag := 0.018
-	k.rbox(Vector3(bx, -0.048, bz_bag), Vector3(0.070, 0.132, 0.148), 0.018, hide, Vector3(0, -10, -5))
-	k.rbox(Vector3(bx - 0.004, -0.002, bz_bag), Vector3(0.076, 0.056, 0.154), 0.014, hide.lightened(0.10), Vector3(0, -10, -5))
-	for z_off: float in [-0.036, 0.036]:
-		k.rbox(Vector3(bx - 0.032, -0.056, bz_bag + z_off), Vector3(0.018, 0.074, 0.054), 0.008, hide.darkened(0.10), Vector3(0, -10, -5))
-		k.rbox(Vector3(bx - 0.040, -0.032, bz_bag + z_off), Vector3(0.008, 0.018, 0.014), 0.003, BRASS, Vector3(0, -10, -5))
+	var off := THICK * 0.5 + 0.001
+	var at_bag := deg_to_rad(-46.0)
+	var hang := -0.004
+	var pts := PackedVector3Array()
+	var faces := PackedVector3Array()
+	for t: float in [0.0, 0.5]: # from the bag round the side of the hip
+		var a := lerpf(at_bag, -PI * 0.5, t)
+		var y := lerpf(hang, 0.045, t)
+		pts.append(o.at(a, y, off))
+		faces.append(o.out(a, y))
+	var side := Vector2(-o.ring(0.05)[1] * 0.998, 0.05)
+	var laid: Array = HumanBody.over_shoulder(o, side, o.strap_x(HALF), Vector2(MeshKit.loft_point(o.ring(hang), at_bag).x, hang), off, 7)
+	pts.append_array(laid[0])
+	faces.append_array(laid[1])
+	k.band(pts, faces, HALF, THICK, strap)
+	# The bag, flat against the hip.
+	var held := k.base
+	k.base = held * HumanBody.hung(o, at_bag, hang - 0.04, 0.001)
+	k.rbox(Vector3(0, -0.012, 0.031), Vector3(0.140, 0.124, 0.060), 0.018, hide)
+	k.rbox(Vector3(0, 0.032, 0.034), Vector3(0.146, 0.052, 0.066), 0.014, hide.lightened(0.10))
+	for along: float in [-0.034, 0.034]:
+		k.rbox(Vector3(along, -0.022, 0.062), Vector3(0.050, 0.070, 0.016), 0.008, hide.darkened(0.10))
+		k.rbox(Vector3(along, 0.002, 0.070), Vector3(0.014, 0.018, 0.008), 0.003, BRASS)
+	k.base = held
 
 
-## Sleek high-waisted brown leather belt with brass front buckle and compact rear-hip Register leather pouch (Luna).
+## Sleek high-waisted brown leather belt seated strictly below Luna's cropped jacket (hem 0.028) and outside jeans/tee.
 static func _register(k: MeshKit, body := "f", build := "adult") -> void:
 	var hide := Color("6a442b")
 	var t := HumanBody.trunk(body, build)
-	var ring := HumanBody.closed(HumanBody.worn(t, -0.012, 0.014, 0.009))
+	var ring := HumanBody.closed(HumanBody.worn(t, -0.006, 0.020, 0.013))
 	k.form(ring, hide, Transform3D.IDENTITY, 1, [], 26)
-	var mid := HumanBody.row(t, 0.001)
-	var front := mid[2] + 0.010
-	var back := mid[3] + 0.010
-	k.rbox(Vector3(0, 0.001, -front - 0.002), Vector3(0.032, 0.028, 0.010), 0.004, BRASS)
-	k.rbox(Vector3(0, 0.001, -front - 0.006), Vector3(0.018, 0.015, 0.005), 0.002, hide.darkened(0.32))
-	# Compact brown leather pouch seated cleanly on the back-right of the belt (matching Image B Back).
-	var px := (mid[1] + 0.010) * 0.48
-	var pz := back * 0.90
-	k.rbox(Vector3(px, -0.010, pz + 0.010), Vector3(0.068, 0.048, 0.028), 0.009, hide.lightened(0.06), Vector3(0, -22, 0))
-	k.rbox(Vector3(px, 0.004, pz + 0.012), Vector3(0.070, 0.020, 0.031), 0.007, hide.darkened(0.14), Vector3(0, -22, 0))
-	k.rbox(Vector3(px + 0.005, -0.004, pz + 0.025), Vector3(0.014, 0.012, 0.006), 0.002, BRASS, Vector3(0, -22, 0))
+	var mid := HumanBody.row(t, 0.007)
+	var front := mid[2] + 0.014
+	var back := mid[3] + 0.014
+	k.rbox(Vector3(0, 0.007, -front - 0.003), Vector3(0.032, 0.028, 0.010), 0.004, BRASS)
+	k.rbox(Vector3(0, 0.007, -front - 0.007), Vector3(0.018, 0.015, 0.005), 0.002, hide.darkened(0.32))
+	var px := (mid[1] + 0.014) * 0.48
+	var pz := back * 0.94
+	k.rbox(Vector3(px, -0.004, pz + 0.012), Vector3(0.066, 0.046, 0.028), 0.009, hide.lightened(0.06), Vector3(0, -22, 0))
+	k.rbox(Vector3(px, 0.010, pz + 0.014), Vector3(0.068, 0.019, 0.031), 0.007, hide.darkened(0.14), Vector3(0, -22, 0))
+	k.rbox(Vector3(px + 0.005, 0.002, pz + 0.027), Vector3(0.014, 0.012, 0.006), 0.002, BRASS, Vector3(0, -22, 0))
 
 
 ## Open coat: a shell with a gap at the front and a contrasting lapel. It ends in a flared hem at the seat, or at
 ## the waist over a skirt; with "tails" its edge turns in under the panels that hang from the thighs, see _tail().
 static func _coat(k: MeshKit, color: Color, trim: Color, band: Color, pattern: int, folds: int, end: String) -> void:
 	var hem: float = {"short": -0.075, "seat": -0.11, "tails": -0.086}[end]
-	var profile: PackedVector2Array = [Vector2(0.165, hem), Vector2(0.15, hem * 0.45)]
+	var profile: PackedVector2Array = [Vector2(0.172, hem), Vector2(0.158, hem * 0.45)]
 	if end == "tails":
-		profile = [Vector2(0.112, hem), Vector2(0.137, -0.068), Vector2(0.144, -0.035)]
-	profile.append_array([Vector2(0.135, 0.05), Vector2(0.144, 0.18), Vector2(0.152, 0.30), Vector2(0.146, 0.354), Vector2(0.096, 0.398), Vector2(0.074, 0.426)])
-	var cloth := _shell(k, color, profile, 1.0, 0.73, 152.0, 158.0, true)
+		profile = [Vector2(0.152, hem), Vector2(0.156, -0.068), Vector2(0.154, -0.035)]
+	profile.append_array([Vector2(0.144, 0.05), Vector2(0.148, 0.18), Vector2(0.152, 0.30), Vector2(0.146, 0.354), Vector2(0.096, 0.398), Vector2(0.074, 0.426)])
+	var cloth := _shell(k, color, profile, 1.0, 0.86, 152.0, 158.0, true)
 	_back(k, cloth, color, 0.009, folds)
 	_seam(k, cloth, [Vector2(0, 0.41), Vector2(0.002, 0.15), Vector2(0, -0.03)], color, 1.0, 0.009)
 	if pattern > 0 and end != "tails": # a band woven round the hem
-		_shell(k, band, [Vector2(0.167, hem + 0.028), Vector2(0.163, hem + 0.056)], 1.0, 0.8, 152.0, 152.0, true)
+		_shell(k, band, [Vector2(0.174, hem + 0.028), Vector2(0.170, hem + 0.056)], 1.0, 0.89, 152.0, 152.0, true)
 	if pattern == 2: # a round mark between the shoulders
 		k.decal(cloth, MeshKit.oval(Vector2(0, 0.31), 0.034, 0.034), trim, 0.0095, Color.TRANSPARENT, 1.0)
 		k.decal(cloth, MeshKit.oval(Vector2(0, 0.31), 0.021, 0.021, 0, 5), color.darkened(0.2), 0.0115, Color.TRANSPARENT, 1.0)
 	for s: float in [-1.0, 1.0]:
 		var line := PackedVector3Array()
-		for p: Array in [[profile[0].x, hem + 0.004, 28.0], [profile[1].x, profile[1].y, 27.5], [0.133, 0.05, 26.5], [0.142, 0.18, 25.0], [0.158, 0.3, 23.5], [0.135, 0.385, 24.0], [0.075, 0.44, 48.0], [0.069, 0.446, 115.0], [0.074, 0.447, 178.0]]:
+		for p: Array in [[profile[0].x, hem + 0.004, 28.0], [profile[1].x, profile[1].y, 27.5], [0.142, 0.05, 26.5], [0.146, 0.18, 25.0], [0.158, 0.3, 23.5], [0.135, 0.385, 24.0], [0.075, 0.44, 48.0], [0.069, 0.446, 115.0], [0.074, 0.447, 178.0]]:
 			var a := deg_to_rad(p[2])
-			line.append(Vector3(s * sin(a) * p[0], p[1], -cos(a) * p[0] * 0.73 - 0.002))
+			line.append(Vector3(s * sin(a) * p[0], p[1], -cos(a) * p[0] * 0.86 - 0.002))
 		k.tube(line, [0.016, 0.016, 0.016, 0.016, 0.017, 0.017, 0.016, 0.015, 0.015], trim, 0.55, Vector3(s * 0.4, 0, -1).normalized(), 8, 3)
 
 
@@ -628,21 +680,21 @@ static func _tail(k: MeshKit, color: Color, accent: Color, pattern: int, build: 
 	var first := k.verts.size()
 	var half := (FRONT - BACK) * 0.5
 	var middle := (FRONT + BACK) * 0.5
-	var cloth := _shell(k, color, [Vector2(0.185, HEM), Vector2(0.165, -0.13), Vector2(0.147, -0.05), Vector2(0.11, 0.03), Vector2(0.02, 0.068)], 1.0, 0.73, half, half, true, middle, 11)
+	var cloth := _shell(k, color, [Vector2(0.192, HEM), Vector2(0.174, -0.13), Vector2(0.158, -0.05), Vector2(0.140, 0.03), Vector2(0.06, 0.068)], 1.0, 0.86, half, half, true, middle, 11)
 	for fold: Array in [[0.045, -0.06, 0.8], [0.1, -0.04, 1.0]]:
 		_fold(k, cloth, [Vector2(fold[0] * 0.8, fold[1]), Vector2(fold[0] * 0.95, HEM * 0.55), Vector2(fold[0] * 1.15, HEM + 0.012)], color, 1.0, 0.009, 0.017 * fold[2])
 	if pattern > 0:
-		_shell(k, accent if pattern == 1 else trim, [Vector2(0.187, HEM + 0.028), Vector2(0.185, HEM + 0.056)], 1.0, 0.73, half, half, true, middle, 11)
+		_shell(k, accent if pattern == 1 else trim, [Vector2(0.194, HEM + 0.028), Vector2(0.192, HEM + 0.056)], 1.0, 0.86, half, half, true, middle, 11)
 	for turn: float in [82.0, 126.0]: # soft pleats
 		var a := deg_to_rad(turn)
 		var drop := PackedVector3Array()
-		for q: Array in [[0.146, -0.06], [0.164, -0.13], [0.183, HEM + 0.02]]:
-			drop.append(Vector3(sin(a) * q[0], q[1], -cos(a) * q[0] * 0.73))
+		for q: Array in [[0.157, -0.06], [0.173, -0.13], [0.190, HEM + 0.02]]:
+			drop.append(Vector3(sin(a) * q[0], q[1], -cos(a) * q[0] * 0.86))
 		k.tube(drop, [0.002, 0.01, 0.013], color.darkened(0.22), 0.75, Vector3(sin(a), 0, -cos(a)), 6, 3)
 	var edge := PackedVector3Array()
-	for p: Array in [[0.185, HEM + 0.004], [0.165, -0.13], [0.147, -0.05], [0.125, 0.0]]:
+	for p: Array in [[0.192, HEM + 0.004], [0.174, -0.13], [0.158, -0.05], [0.140, 0.0]]:
 		var a := deg_to_rad(28.0)
-		edge.append(Vector3(sin(a) * p[0], p[1], -cos(a) * p[0] * 0.73 - 0.002))
+		edge.append(Vector3(sin(a) * p[0], p[1], -cos(a) * p[0] * 0.86 - 0.002))
 	k.tube(edge, [0.016, 0.016, 0.016, 0.012], trim, 0.55, Vector3(0.4, 0, -1).normalized(), 8, 3)
 	_figure(k, build, first)
 	var side := signf(k.base.basis.x.x)
@@ -700,20 +752,20 @@ static func _shell(k: MeshKit, color: Color, profile: PackedVector2Array, sx: fl
 ## Apron skirt on its own joint so it rides the leading leg.
 static func _skirt(k: MeshKit, top: String, color: Color, kind: String, bottom: Color, lap := {}) -> void:
 	if kind == "skirt":
-		# High-waisted anime box-pleated mini-skirt closing cleanly around the hips with a crisp white hem stripe.
-		var cloth := k.lathe([Vector2(0.158, -0.170), Vector2(0.184, -0.174), Vector2(0.182, -0.158), Vector2(0.180, -0.148), Vector2(0.177, -0.138), Vector2(0.156, -0.072), Vector2(0.136, -0.014), Vector2(0.128, 0.028), Vector2(0, 0.028)], bottom, Transform3D.IDENTITY, 1.0, 0.85, 2, [bottom, bottom, WHITE, bottom], 26)
+		# High-waisted anime box-pleated mini-skirt proportioned to the slimmed feminine waist/hip with crisp white hem stripe.
+		var cloth := k.lathe([Vector2(0.160, -0.172), Vector2(0.182, -0.176), Vector2(0.180, -0.160), Vector2(0.178, -0.150), Vector2(0.175, -0.140), Vector2(0.154, -0.072), Vector2(0.134, -0.014), Vector2(0.122, 0.026), Vector2(0, 0.026)], bottom, Transform3D.IDENTITY, 1.0, 0.92, 2, [bottom, bottom, WHITE, bottom], 26)
 		for side: float in [-1.0, 1.0]:
 			for i in 7:
-				var x := (i - 3) * 0.034
-				k.stroke(cloth, [Vector2(x * 0.76, -0.016), Vector2(x * 1.02, -0.082), Vector2(x * 1.24, -0.148)], 0.0075, bottom.darkened(0.30), 0.0028, 0.25, side)
+				var x := (i - 3) * 0.033
+				k.stroke(cloth, [Vector2(x * 0.74, -0.016), Vector2(x * 1.00, -0.082), Vector2(x * 1.22, -0.148)], 0.0072, bottom.darkened(0.30), 0.0028, 0.25, side)
 	if top != "apron":
 		return
 	if not lap.is_empty():
 		_apron_lap(k, color, lap)
 		return
 	var dark := color.darkened(0.22)
-	_shell(k, color, [Vector2(0.19, -0.31), Vector2(0.165, -0.15), Vector2(0.12, 0.02)], 1.02, 0.86, 72.0, 80.0)
-	k.plate([Vector2(-0.05, 0.03), Vector2(0.05, 0.03), Vector2(0.044, -0.035), Vector2(-0.044, -0.035)], 0.012, dark, MeshKit.at(Vector3(0, -0.09, -0.143), Vector3(-12, 0, 0)), 3, 0.004)
+	_shell(k, color, [Vector2(0.198, -0.31), Vector2(0.174, -0.15), Vector2(0.132, 0.02)], 1.05, 0.96, 72.0, 80.0)
+	k.plate([Vector2(-0.05, 0.03), Vector2(0.05, 0.03), Vector2(0.044, -0.035), Vector2(-0.044, -0.035)], 0.012, dark, MeshKit.at(Vector3(0, -0.09, -0.162), Vector3(-12, 0, 0)), 3, 0.004)
 
 
 ## Right half of an apron split for walking, on its thigh like a coat tail, see _tail(). The halves lap over each
