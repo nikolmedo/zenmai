@@ -645,6 +645,7 @@ func _pier(k: CityMesh, pier: Rect2) -> void:
 		k.box(lamp, 0, 0.5, 0, 0.3, 0.05, 0.3, iron)
 		k.box(lamp, 0, 0.55, 0, 0.22, 0.26, 0.22, Color("ffe9b0"))
 		k.cylinder(lamp.translated(Vector3(0, 0.81, 0)), 0.24, 0.05, 0.16, 6, Color("2f8086"))
+		k.under(lamp.translated(Vector3(0, 0.81, 0)), 0.24, Color("2f8086"), 6)
 	_quay_ladder(k, t * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, long)), 0.75)
 
 

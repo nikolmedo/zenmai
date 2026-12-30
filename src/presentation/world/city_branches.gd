@@ -92,7 +92,9 @@ func _roof_kit(k: CityMesh, t: Transform3D, w: float, d: float, h: float, accent
 	for i in 4:
 		k.box(tank, [-0.55, 0.55, 0.55, -0.55][i], 0, [-0.55, -0.55, 0.55, 0.55][i], 0.1, 0.8, 0.1, INK)
 	k.cylinder(tank.translated_local(Vector3(0, 0.8, 0)), 0.85, 0.85, 1.3, 12, accent, false, CityMesh.shade(accent, 0.2))
+	k.under(tank.translated_local(Vector3(0, 0.8, 0)), 0.85, accent, 12)
 	k.cylinder(tank.translated_local(Vector3(0, 2.1, 0)), 0.9, 0.2, 0.35, 12, CityMesh.shade(accent, -0.25))
+	k.under(tank.translated_local(Vector3(0, 2.1, 0)), 0.9, CityMesh.shade(accent, -0.25), 12)
 
 
 ## Moulding under the roof edge of a front, with a row of blocks under it and the gutter along the roof.
@@ -213,6 +215,7 @@ func _tailor_counter(k: CityMesh, t: Transform3D, indigo: Color, coral: Color) -
 	for i in 3:
 		var at := Vector3(-1.15, top + (0.245 if i == 2 else 0.09), -0.03 if i == 2 else -0.13 + i * 0.2)
 		k.cylinder(t * Transform3D(Basis(Vector3.BACK, PI / 2), at), 0.09, 0.09, 0.85 - i * 0.06, 8, CLOTH[[0, 3, 1][i]])
+		k.under(t * Transform3D(Basis(Vector3.BACK, PI / 2), at), 0.09, CLOTH[[0, 3, 1][i]], 8)
 		k.cylinder(t * Transform3D(Basis(Vector3.BACK, PI / 2), at + Vector3(0.012, 0, 0)), 0.03, 0.03, 0.01, 6, OAK)
 	for a: float in [-0.22, 0.22]:
 		k.beam(t * Transform3D(Basis(Vector3.UP, a), Vector3(1.05, top + 0.012, -0.08)), Vector3(0.5, 0.014, 0.035), STEEL)
@@ -514,6 +517,7 @@ func _drydock(k: CityMesh, lot: CityLayout.Lot) -> void:
 	for x: float in [-3.4, 3.4]:
 		k.strut(t * Vector3(x, 5.76, -0.3), t * Vector3(x, 5.9, -0.95), 0.04, 0.04, INK)
 		k.cylinder(t.translated_local(Vector3(x, 5.72, -0.95)), 0.2, 0.06, 0.16, 8, navy)
+		k.under(t.translated_local(Vector3(x, 5.72, -0.95)), 0.2, navy, 8)
 	_drydock_desk(k, t, navy, amber)
 	_drydock_bays(k, t, navy, amber)
 	_drydock_back(k, t, deep, navy, amber)
@@ -595,6 +599,7 @@ func _drydock_bays(k: CityMesh, t: Transform3D, navy: Color, amber: Color) -> vo
 		k.cylinder(reel, 0.26, 0.26, 0.05, 10, INK)
 		k.cylinder(reel.translated_local(Vector3(0, 0.05, 0)), 0.2, 0.2, 0.4, 10, [amber, Color("2f8f98"), Color("d8452f")][row], false)
 		k.cylinder(reel.translated_local(Vector3(0, 0.45, 0)), 0.26, 0.26, 0.05, 10, INK)
+		k.under(reel.translated_local(Vector3(0, 0.45, 0)), 0.26, INK, 10)
 	_s._lamp(k, t, Vector3(-2.8, 4.2, 1.6), 0.5, navy, 0.36)
 	_s._lamp(k, t, Vector3(0, 4.2, 3.3), 0.5, navy, 0.36)
 	_s._lamp(k, t, Vector3(4.4, 4.2, 3.9), 0.5, navy, 0.36)
@@ -965,6 +970,7 @@ func _stopped_clock(k: CityMesh, t: Transform3D, at: Vector3, r: float, rim: Col
 ## Iron kettle standing on the origin of `t`, its spout to +X.
 func _kettle(k: CityMesh, t: Transform3D, s: float, iron: Color) -> void:
 	k.cylinder(t, 0.15 * s, 0.21 * s, 0.09 * s, 12, iron, false)
+	k.under(t, 0.15 * s, iron, 12)
 	k.cylinder(t.translated_local(Vector3(0, 0.09 * s, 0)), 0.21 * s, 0.2 * s, 0.07 * s, 12, CityMesh.shade(iron, 0.08), false)
 	k.cylinder(t.translated_local(Vector3(0, 0.16 * s, 0)), 0.2 * s, 0.1 * s, 0.07 * s, 12, CityMesh.shade(iron, 0.14))
 	k.cylinder(t.translated_local(Vector3(0, 0.23 * s, 0)), 0.1 * s, 0.085 * s, 0.025 * s, 10, CityMesh.shade(iron, -0.2))
@@ -1344,6 +1350,7 @@ func _salvage_room(k: CityMesh, t: Transform3D, deep: float, iron: Color, amber:
 	var magnet := t.translated_local(Vector3(2.95, 2.02, 2.0))
 	k.cylinder(magnet, 0.34, 0.3, 0.2, 14, Color("c8553d"))
 	k.cylinder(magnet.translated_local(Vector3(0, -0.05, 0)), 0.35, 0.35, 0.05, 14, STEEL)
+	k.under(magnet.translated_local(Vector3(0, -0.05, 0)), 0.35, STEEL, 14)
 	for i in 6:
 		var a := i * 1.05
 		_s._cog(k, magnet * Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.25 * (i % 3)), Vector3(cos(a) * 0.17, -0.15 - 0.05 * (i % 2), sin(a) * 0.17)), 0.12, 8, 0.03, [BRASS, STEEL][i % 2], INK)

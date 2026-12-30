@@ -839,8 +839,10 @@ func _fountain(k: CityMesh, t: Transform3D) -> void:
 	k.cylinder(t.translated(Vector3(0, 0.65, 0)), 0.34, 0.26, 1.35, 10, Color("d2d0ce"))
 	for y: float in [0.65, 1.3, 1.92]:
 		k.cylinder(t.translated(Vector3(0, y, 0)), 0.4, 0.4, 0.09, 10, Color("b98a45"))
+		k.under(t.translated(Vector3(0, y, 0)), 0.4, Color("b98a45"), 10)
 	k.cylinder(t.translated(Vector3(0, 2.05, 0)), 0.3, 1.22, 0.38, 14, Color("d9a854"))
 	k.cylinder(t.translated(Vector3(0, 2.43, 0)), 1.32, 1.32, 0.08, 14, Color("e8c071"))
+	k.under(t.translated(Vector3(0, 2.43, 0)), 1.32, Color("e8c071"), 14)
 	f.kind = CityMesh.PLAIN
 	f.cylinder(t.translated(Vector3(0, 2.44, 0)), 1.16, 1.16, 0.078, 14, Color("7fd3d8"))
 	f.cylinder(t.translated(Vector3(0, 2.45, 0)), 0.52, 0.52, 0.074, 10, Color("c9f2f1"))

@@ -255,6 +255,7 @@ func _east_hill(k: CityMesh, props: CityProps) -> void:
 		var a := TAU * (i + 0.5) / 6
 		k.box(t, cos(a) * 2.6, 0.6, sin(a) * 2.6, 0.3, 3.0, 0.3, Color("c2503f"))
 	k.cylinder(t.translated(Vector3(0, 3.5, 0)), 3.7, 0.4, 1.7, 6, Color("2f8086"), true)
+	k.under(t.translated(Vector3(0, 3.5, 0)), 3.7, Color("2f8086"), 6)
 	k.wind_key(t.translated(Vector3(0, 5.1, 0)), 2.6, Color("d9a854"))
 	# Boulders from the town's sea wall round to the far side.
 	var rng := RandomNumberGenerator.new()

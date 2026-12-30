@@ -1736,6 +1736,7 @@ func _flat_roof(k: CityMesh, t: Transform3D, w: float, d: float, y: float, wall:
 		k.box(t, tx + (0.65 if a % 2 else -0.65), y, d * 0.65 + (0.65 if a < 2 else -0.65), 0.12, 1.3, 0.12, Color("534556"))
 	var tank := Color("d9e3e4") if rng.randf() < 0.5 else accent.lerp(Color.WHITE, 0.3)
 	k.cylinder(t.translated_local(Vector3(tx, y + 1.3, d * 0.65)), 1.0, 1.0, 1.7, 10, tank)
+	k.under(t.translated_local(Vector3(tx, y + 1.3, d * 0.65)), 1.0, tank, 10)
 	k.cylinder(t.translated_local(Vector3(tx, y + 3.0, d * 0.65)), 1.08, 0.15, 0.5, 10, CityMesh.shade(tank, -0.2))
 	k.cylinder(t.translated_local(Vector3(tx, y + 1.9, d * 0.65)), 1.04, 1.04, 0.12, 10, CityMesh.shade(tank, -0.3), false)
 	# From the front parapet back: a strip of green, the panels (behind the struts of a hoarding), then hut and tank.
@@ -2041,6 +2042,7 @@ func _shed_lamp(k: CityMesh, t: Transform3D) -> void:
 	f.strut(t * Vector3(0, -0.12, -0.02), t * Vector3(0, 0.1, -0.3), 0.045, 0.045, dark)
 	f.strut(t * Vector3(0, 0.1, -0.3), t * Vector3(0, 0.0, -0.52), 0.045, 0.045, dark)
 	f.cylinder(t.translated_local(Vector3(0, -0.16, -0.52)), 0.2, 0.05, 0.17, 8, Color("2f8086"))
+	f.under(t.translated_local(Vector3(0, -0.16, -0.52)), 0.2, Color("2f8086"), 8)
 	f.box(t, 0, -0.2, -0.52, 0.14, 0.08, 0.14, Color("ffe9b0"))
 
 
@@ -2053,6 +2055,7 @@ func _shed_hoist(k: CityMesh, t: Transform3D, fall := 0.6) -> void:
 	for x: float in [-0.08, 0.08]:
 		f.box(t, x, -0.24, -0.7, 0.03, 0.3, 0.2, dark)
 	f.cylinder(t * Transform3D(Basis(Vector3.BACK, -PI / 2), Vector3(-0.05, -0.14, -0.7)), 0.15, 0.15, 0.1, 10, Color("d9a854"))
+	f.under(t * Transform3D(Basis(Vector3.BACK, -PI / 2), Vector3(-0.05, -0.14, -0.7)), 0.15, Color("d9a854"), 10)
 	f.box(t, 0, -0.12 - fall, -0.58, 0.035, fall, 0.035, Color("cdb488"))
 	t = t.translated_local(Vector3(0, -0.12 - fall, 0))
 	f.box(t, 0, -0.18, -0.58, 0.14, 0.2, 0.12, Color("f2b33d"))
@@ -2114,7 +2117,9 @@ func _shed_cowl(k: CityMesh, t: Transform3D) -> void:
 	k.box(t, 0, -0.1, 0, 0.8, 0.3, 0.8, CityMesh.shade(zinc, -0.25))
 	k.cylinder(t.translated_local(Vector3(0, 0.2, 0)), 0.26, 0.26, 0.5, 9, zinc, false)
 	k.cylinder(t.translated_local(Vector3(0, 0.62, 0)), 0.46, 0.3, 0.34, 9, CityMesh.shade(zinc, 0.1), false)
+	k.under(t.translated_local(Vector3(0, 0.62, 0)), 0.46, CityMesh.shade(zinc, 0.1), 9)
 	k.cylinder(t.translated_local(Vector3(0, 0.96, 0)), 0.3, 0.05, 0.18, 9, zinc)
+	k.under(t.translated_local(Vector3(0, 0.96, 0)), 0.3, zinc, 9)
 
 
 ## Rooflight lying on the front slope of the gable roof.

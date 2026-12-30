@@ -431,14 +431,25 @@ func _jar(k: CityMesh, t: Transform3D, s: float, glow: Color) -> void:
 	k.cylinder(t.translated_local(Vector3(0, 0.29 * s, 0)), 0.115 * s, 0.05 * s, 0.05 * s, 8, BRASS)
 
 
-func _spool(k: CityMesh, t: Transform3D, r: float, h: float, thread: Color) -> void:
-	k.cylinder(t, r, r, h * 0.12, 10, Color("d9a06a"))
-	k.cylinder(t.translated_local(Vector3(0, h * 0.12, 0)), r * 0.74, r * 0.74, h * 0.76, 10, thread, false, CityMesh.shade(thread, 0.25))
-	# Turns of thread, and the strip of paper that holds the loose end.
-	for i in 4:
-		k.cylinder(t.translated_local(Vector3(0, h * (0.2 + i * 0.17), 0)), r * 0.765, r * 0.765, h * 0.035, 10, CityMesh.shade(thread, -0.28), false)
-	k.cylinder(t.translated_local(Vector3(0, h * 0.42, 0)), r * 0.775, r * 0.775, h * 0.1, 10, CREAM, false)
-	k.cylinder(t.translated_local(Vector3(0, h * 0.88, 0)), r, r, h * 0.12, 10, Color("e3b07a"))
+## A spool of thread standing on `t`. Its flanges are closed from below as well: it hangs from a bracket and stands
+## on a roof, and is seen from the street in both places.
+func _spool(k: CityMesh, t: Transform3D, r: float, h: float, thread: Color, sides := 10, turns := 4, label := true) -> void:
+	var wood := Color("d9a06a")
+	var body := r * 0.74
+	k.cylinder(t, r, r, h * 0.12, sides, wood)
+	k.under(t, r, CityMesh.shade(wood, -0.2), sides)
+	k.cylinder(t.translated_local(Vector3(0, h * 0.12, 0)), body, body, h * 0.76, sides, thread, false, CityMesh.shade(thread, 0.25))
+	# Turns of thread that swell out of the winding and sink back into it: a band standing proud of it would be a
+	# ring open above and below.
+	var pitch := h * 0.68 / turns
+	for i in turns:
+		var y := h * 0.18 + i * pitch
+		k.cylinder(t.translated_local(Vector3(0, y, 0)), body, body * 1.07, pitch * 0.2, sides, CityMesh.shade(thread, -0.1), false, CityMesh.shade(thread, 0.3))
+		k.cylinder(t.translated_local(Vector3(0, y + pitch * 0.2, 0)), body * 1.07, body, pitch * 0.2, sides, CityMesh.shade(thread, 0.3), false, CityMesh.shade(thread, -0.1))
+	if label: # the strip of paper that holds the loose end
+		k.cylinder(t.translated_local(Vector3(0, h * 0.42, 0)), body * 1.075, body * 1.075, h * 0.1, sides, CREAM, false)
+	k.cylinder(t.translated_local(Vector3(0, h * 0.88, 0)), r, r, h * 0.12, sides, Color("e3b07a"))
+	k.under(t.translated_local(Vector3(0, h * 0.88, 0)), r, CityMesh.shade(wood, -0.2), sides)
 
 
 ## Arm or leg hanging from a hook, seen from the front. With `cord` it hangs that far under the rail on a line and
@@ -866,6 +877,7 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 		k.box(t, s * 1.15, 2.62, -0.35, 0.04, 0.04, 0.55, INK)
 		k.box(t, s * 1.15, 2.2, -0.52, 0.015, 0.44, 0.015, INK)
 		k.cylinder(t.translated_local(Vector3(s * 1.15, 1.98, -0.52)), 0.1, 0.22, 0.22, 9, Color("8a5a3c"))
+		k.under(t.translated_local(Vector3(s * 1.15, 1.98, -0.52)), 0.1, Color("8a5a3c"), 9)
 		CityProps.greens(k.fine(), t.translated_local(Vector3(s * 1.15, 2.17, -0.52)), 0.3, 14, 3 if s > 0 else 0)
 	k.add(_b._stamp("door", plum, CREAM), t.translated_local(Vector3(0, 0.02, -0.06)))
 	CityBuildings._note_door(t, 0)
@@ -877,11 +889,7 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 	_windows(k, t, "tall", [-3.0, 0.0, 3.0], 4.75, plum, CREAM)
 	# Rooftop spool, needle and the thread that ties them together.
 	var s := t.translated_local(Vector3(-1.6, h + 0.25, 1.6))
-	k.cylinder(s, 1.35, 1.35, 0.3, 14, Color("d9a06a"))
-	k.cylinder(s.translated_local(Vector3(0, 0.3, 0)), 1.0, 1.0, 1.9, 14, Color("2f9fa8"))
-	for i in 6:
-		k.cylinder(s.translated_local(Vector3(0, 0.42 + i * 0.3, 0)), 1.07, 1.07, 0.12, 14, Color("7fd0cf"), false)
-	k.cylinder(s.translated_local(Vector3(0, 2.2, 0)), 1.35, 1.35, 0.3, 14, Color("e3b07a"))
+	_spool(k, s, 1.35, 2.5, Color("2f9fa8"), 18, 6, false)
 	var a := t * Vector3(0.2, h + 0.3, 1.2)
 	var b := t * Vector3(3.6, h + 4.4, 1.2)
 	k.strut(a, a.lerp(b, 0.86), 0.2, 0.2, Color("dfe6ee"), t.basis.z)
@@ -889,10 +897,11 @@ func _boutique(k: CityMesh, lot: CityLayout.Lot) -> void:
 	for q: float in [-1.0, 1.0]:
 		k.strut(a.lerp(b, 0.84) + side * q, b + side * q, 0.12, 0.12, Color("dfe6ee"), t.basis.z)
 	k.strut(b - side * 1.6, b + side * 1.6, 0.14, 0.14, Color("dfe6ee"), t.basis.z)
-	var last := t * Vector3(-0.6, h + 1.6, 1.0)
+	var loose := t * Vector3(-0.62, h + 1.6, 1.38) # on the winding, where it faces the needle
+	var last := loose
 	for i in range(1, 11):
 		var u := i / 10.0
-		var p := (t * Vector3(-0.6, h + 1.6, 1.0)).lerp(a.lerp(b, 0.93), u) - Vector3.UP * sin(u * PI) * 0.9
+		var p := loose.lerp(a.lerp(b, 0.93), u) - Vector3.UP * sin(u * PI) * 0.9
 		k.strut(last, p, 0.09, 0.09, Color("2f9fa8"))
 		last = p
 	# Steam stack.
@@ -1037,6 +1046,7 @@ func _clinic(k: CityMesh, lot: CityLayout.Lot) -> void:
 	# Round emblem breaking the roof line.
 	var c := t.translated_local(Vector3(0, h + 0.75, -0.1)) * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO)
 	k.cylinder(c, 1.95, 1.95, 0.4, 20, mint)
+	k.under(c, 1.95, mint, 20)
 	k.cylinder(c.translated_local(Vector3(0, 0.1, 0)), 1.65, 1.65, 0.4, 20, Color("fffdf2"))
 	k.wind_key(t.translated_local(Vector3(0, h - 0.45, -0.68)), 2.3, Color("e2543b"))
 	_ward(k, t, ward, mint)
@@ -1213,7 +1223,9 @@ func _ramen(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var bowl := t.translated_local(Vector3(0, 5.3, 2.6))
 	k.cylinder(bowl, 0.9, 0.9, 0.35, 16, CREAM)
 	k.cylinder(bowl.translated_local(Vector3(0, 0.35, 0)), 1.0, 2.5, 1.5, 16, Color("e2543b"), false, Color("f58f6c"))
+	k.under(bowl.translated_local(Vector3(0, 0.35, 0)), 1.0, Color("e2543b"), 16)
 	k.cylinder(bowl.translated_local(Vector3(0, 1.85, 0)), 2.6, 2.6, 0.22, 16, CREAM)
+	k.under(bowl.translated_local(Vector3(0, 1.85, 0)), 2.6, CREAM, 16)
 	k.cylinder(bowl.translated_local(Vector3(0, 2.0, 0)), 2.3, 2.3, 0.12, 16, Color("e8a24a"))
 	for i in 9:
 		var a := i * 0.7
@@ -1501,6 +1513,7 @@ func _ramen_bowl(k: CityMesh, t: Transform3D, china: Color) -> void:
 func _lantern(k: CityMesh, t: Transform3D, red: Color) -> void:
 	k.box(t, 0, 0.62, 0, 0.02, 0.5, 0.02, INK)
 	k.cylinder(t.translated_local(Vector3(0, -0.04, 0)), 0.12, 0.12, 0.06, 12, INK)
+	k.under(t.translated_local(Vector3(0, -0.04, 0)), 0.12, INK, 12)
 	k.kind = CityMesh.NEON
 	var warm := Color("e8553a")
 	for i in 6:

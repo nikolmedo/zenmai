@@ -250,6 +250,7 @@ static func _heart(k: CityMesh, t: Transform3D) -> void:
 					k.strut(t * (last - Vector3(0, 1.1 if i % 2 else 0.0, 0)), t * (p - Vector3(0, 0.0 if i % 2 else 1.1, 0)), 0.14, 0.14, STEEL)
 				last = p
 	k.cylinder(t.translated(Vector3(0, 29.4, 0)), 2.1, 1.7, 1.5, 12, NAVY, true, NAVY)
+	k.under(t.translated(Vector3(0, 29.4, 0)), 2.1, NAVY, 12)
 	k.cylinder(t.translated(Vector3(0, 30.9, 0)), 1.35, 1.2, 0.5, 12, BRASS)
 	k.wind_key(t.translated(Vector3(0, 31.2, 0)), 9.0, BRASS)
 

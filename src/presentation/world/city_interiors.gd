@@ -215,8 +215,10 @@ static func _lamp(k: CityMesh, t: Transform3D, col: Color) -> void:
 	var f := k.fine()
 	f.box(t, 0, 2.2, 0, 0.02, CEILING - 2.2, 0.02, INK)
 	k.cylinder(t.translated_local(Vector3(0, 2.06, 0)), 0.22, 0.05, 0.15, 7, CityMesh.shade(col, -0.1), true, col)
+	k.under(t.translated_local(Vector3(0, 2.06, 0)), 0.22, CityMesh.shade(col, -0.1), 7)
 	f.kind = CityMesh.NEON
 	f.cylinder(t.translated_local(Vector3(0, 2.02, 0)), 0.1, 0.19, 0.04, 7, GLOW, false)
+	f.under(t.translated_local(Vector3(0, 2.02, 0)), 0.1, GLOW, 7)
 	f.bead(t * Vector3(0, 2.03, 0), 0.07, GLOW, true)
 	f.kind = CityMesh.PAINT
 

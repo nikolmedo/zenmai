@@ -364,8 +364,10 @@ func _lamp() -> CityMesh:
 		k.strut(Vector3(0, 3.35, 0), Vector3(s * 0.55, 3.65, 0), 0.06, 0.06, INK)
 		k.box(t, s * 0.55, 3.55, 0, 0.05, 0.12, 0.05, INK)
 		k.cylinder(t.translated(Vector3(s * 0.55, 2.99, 0)), 0.09, 0.15, 0.07, 8, INK, false)
+		k.under(t.translated(Vector3(s * 0.55, 2.99, 0)), 0.09, INK, 8)
 		k.cylinder(t.translated(Vector3(s * 0.55, 3.05, 0)), 0.14, 0.2, 0.42, 8, Color("ffe9a8"), false, Color("fffbe8"))
 		k.cylinder(t.translated(Vector3(s * 0.55, 3.46, 0)), 0.28, 0.06, 0.16, 8, Color("2f8086"))
+		k.under(t.translated(Vector3(s * 0.55, 3.46, 0)), 0.28, Color("2f8086"), 8)
 	k.bead(Vector3(0, 3.7, 0), 0.11, brass, true)
 	return k
 
@@ -721,6 +723,7 @@ func _pole() -> CityMesh:
 	k.box(t, 0, 5.35, 0, 1.5, 0.1, 0.36, dark)
 	for s: float in [-1.0, 1.0]:
 		k.cylinder(t.translated(Vector3(s * 0.52, 5.45, 0)), 0.29, 0.29, 0.82, 10, Color("8b9092"))
+		k.under(t.translated(Vector3(s * 0.52, 5.45, 0)), 0.29, Color("8b9092"), 10)
 		k.cylinder(t.translated(Vector3(s * 0.52, 6.27, 0)), 0.31, 0.2, 0.12, 10, dark)
 		k.box(t, s * 0.52, 5.6, 0, 0.64, 0.06, 0.16, dark)
 		var last := Vector3(s * 0.52, 6.4, 0)
@@ -748,6 +751,7 @@ func _signal() -> CityMesh:
 	for s: float in [-1.0, 1.0]:
 		k.box(t, -2.35 + s * 0.48, 5.08, 0.02, 0.1, 0.24, 0.16, INK)
 	k.cylinder(t.translated(Vector3(0, 4.98, 0)), 0.14, 0.14, 0.2, 8, INK)
+	k.under(t.translated(Vector3(0, 4.98, 0)), 0.14, INK, 8)
 	k.cylinder(t.translated(Vector3(0, 5.4, 0)), 0.12, 0.03, 0.1, 8, INK)
 	k.trim_box(_face(PI), 0, 0.55, -0.1, 0.13, 0.36, 0.04, CityMesh.shade(grey, -0.25))
 	for i in 3:
@@ -1375,6 +1379,7 @@ func _kiosk() -> CityMesh:
 	for x: float in [-0.5, 0.5]:
 		k.box(t, x, 2.24, -0.4, 0.03, 0.2, 0.03, INK)
 		k.cylinder(t.translated(Vector3(x, 2.12, -0.4)), 0.15, 0.05, 0.13, 8, Color("e2543b"))
+		k.under(t.translated(Vector3(x, 2.12, -0.4)), 0.15, Color("e2543b"), 8)
 		k.kind = CityMesh.NEON
 		k.box(t, x, 2.08, -0.4, 0.09, 0.05, 0.09, Color("ffe2a0"))
 		k.kind = CityMesh.PAINT

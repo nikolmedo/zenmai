@@ -28,6 +28,13 @@ var kind := PAINT
 ## Companion buffer of multiplied occlusion, created on first use.
 var shadow: CityMesh
 var cast_only := PackedVector3Array()
+## Only for tools/audit_open.gd, and empty in the game: with `probe` on, each end a cylinder leaves open is noted
+## as three points (its middle, a point of its rim, its middle moved a metre outwards) and the line that drew it.
+static var probe := false
+static var probe_sites: Array[String] = []
+static var probe_meshes := {}
+var ends := PackedVector3Array()
+var end_sites := PackedInt32Array()
 ## Small trim that casts no shadow and is hidden far away.
 var fine_mesh: CityMesh
 
@@ -240,6 +247,7 @@ func contact(at: Vector3, r: float, amount := 0.55) -> void:
 
 
 func add(stamp: CityMesh, t: Transform3D) -> void:
+	_carry_ends(stamp, t)
 	verts.append_array(t * stamp.verts)
 	normals.append_array(Transform3D(t.basis.orthonormalized(), Vector3.ZERO) * stamp.normals)
 	colors.append_array(stamp.colors)
@@ -254,6 +262,7 @@ func add(stamp: CityMesh, t: Transform3D) -> void:
 
 
 func add_tinted(stamp: CityMesh, t: Transform3D, col: Color, own_sizes := PackedVector2Array()) -> void:
+	_carry_ends(stamp, t)
 	verts.append_array(t * stamp.verts)
 	normals.append_array(Transform3D(t.basis.orthonormalized(), Vector3.ZERO) * stamp.normals)
 	var fill := PackedColorArray()
@@ -325,8 +334,48 @@ func walls(t: Transform3D, x: float, y: float, z: float, w: float, h: float, d: 
 	kind = was
 
 
-## Tapered cylinder along Y, base at the origin of `t`.
+func _carry_ends(stamp: CityMesh, t: Transform3D) -> void:
+	if not stamp.ends.is_empty():
+		ends.append_array(t * stamp.ends)
+		end_sites.append_array(stamp.end_sites)
+
+
+func _note_ends(t: Transform3D, r0: float, r1: float, h: float, top: bool) -> void:
+	var site := ""
+	for frame: Dictionary in get_stack():
+		if frame.function != "_note_ends" and frame.function != "cylinder":
+			site = "%s:%d %s" % [(frame.source as String).get_file(), frame.line, frame.function]
+			break
+	var id := probe_sites.find(site)
+	if id < 0:
+		id = probe_sites.size()
+		probe_sites.append(site)
+	if r0 > 0.0:
+		ends.append_array([t.origin, t * Vector3(r0, 0, 0), t * Vector3(0, -1, 0)])
+		end_sites.append(id)
+	if r1 > 0.0 and not top:
+		ends.append_array([t * Vector3(0, h, 0), t * Vector3(r1, h, 0), t * Vector3(0, h + 1.0, 0)])
+		end_sites.append(id)
+
+
+## Face that looks down the Y of `t`, at its origin: what closes from below a cylinder that hangs, juts out or
+## stands on legs. `cylinder` draws its side and its top alone, and seen from the street such a shape is a shell
+## one looks into. With `inner` it is the ring under a flange, around the body that carries it.
+func under(t: Transform3D, r: float, col: Color, sides := 12, inner := 0.0) -> void:
+	var n := -t.basis.y.normalized()
+	var down: Array[Vector3] = [n, n, n, n]
+	var paint: Array[Color] = [col, col, col, col]
+	for i in sides:
+		var da := Vector3(cos(TAU * i / sides), 0, sin(TAU * i / sides))
+		var db := Vector3(cos(TAU * (i + 1) / sides), 0, sin(TAU * (i + 1) / sides))
+		quad_n([t * (da * r), t * (db * r), t * (db * inner), t * (da * inner)], down, paint)
+
+
+## Tapered cylinder along Y, base at the origin of `t`: its side and, with `top`, its upper face. Nothing looks down: one that is seen
+## from below takes `under` as well, and tools/audit_open.gd lists those that still lack it.
 func cylinder(t: Transform3D, r0: float, r1: float, h: float, sides: int, col: Color, top := true, high := Color.TRANSPARENT) -> void:
+	if probe:
+		_note_ends(t, r0, r1, h, top)
 	var up_color := col if high.a == 0.0 else high
 	var slope := (r0 - r1) / maxf(h, 0.01)
 	for i in sides:
@@ -550,6 +599,8 @@ func to_mesh(material: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays())
 	mesh.surface_set_material(0, material)
+	if probe:
+		probe_meshes[mesh] = [ends, end_sites]
 	return mesh
 
 
@@ -583,6 +634,8 @@ func to_split_mesh(groups: Array) -> ArrayMesh:
 		if not parts[i].is_empty():
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts[i].arrays())
 			mesh.surface_set_material(mesh.get_surface_count() - 1, groups[i][1])
+	if probe:
+		probe_meshes[mesh] = [ends, end_sites]
 	return mesh
 
 
