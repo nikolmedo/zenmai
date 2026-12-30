@@ -16,8 +16,7 @@ const HAIR := {"short": "Short", "long": "Long", "ponytail": "Ponytail", "bun": 
 const BODY := {"m": "Masculine", "f": "Feminine"}
 
 var step := 0
-var look := {"skin": "f0c8a0", "body": "m", "hair": "short", "hair_color": "3b2a24", "top": "jacket", "top_color": "e2543b",
-	"bottom_color": "34405c", "shoes_color": "f6ead2", "hat": "none", "accessory": "none"}
+var look := HumanModel.START_LOOK.duplicate()
 var kokoro_id := "ember"
 var starter := "tsubame"
 var name_edit: LineEdit

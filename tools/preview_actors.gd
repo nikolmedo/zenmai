@@ -155,6 +155,8 @@ func _initialize() -> void:
 		a.anim = [["walk", 0.2], ["run", 0.12], ["talk", 0.5], ["wave", 0.4], ["cheer", 0.32], ["run", 0.36]][i]
 		acting.append(a)
 	await _sheet("humans_anims", acting, 130.0, true)
+	await _heroes()
+	await _hair()
 	await _chronicler()
 	await _legend()
 	await _stray()
@@ -217,6 +219,53 @@ func _stray() -> void:
 
 func people_look() -> Dictionary:
 	return {"look": {"hair": "spiky", "hat": "headband", "top": "haori"}}
+
+
+## The six of the story, in the order of the reference drawing: Tobi, Sora, Luna, the player, Rin and Pipo.
+func heroes() -> Array:
+	var c := ContentLoader.load_catalog()
+	var out := []
+	for look: Dictionary in [c.allies.tobi.look, c.rivals.cup_3.look, c.rivals.luna_true.look, HumanModel.START_LOOK.merged({"accessory": "backpack"}), c.allies.rin.look, c.rivals.cup_1.look]:
+		out.append({"look": look.merged({"watch": true}, true)})
+	return out
+
+
+func _heroes() -> void:
+	var six := heroes()
+	await _sheet("heroes", six, 160.0, true)
+	await _sheet("heroes_back", six, 335.0, true)
+	await _sheet("heroes_side", six, 90.0, true)
+	await _sheet("heroes_faces_0", six.slice(0, 3), 168.0, true)
+	await _sheet("heroes_faces_1", six.slice(3, 6), 168.0, true)
+	var moving := []
+	for i in 6:
+		moving.append(six[i].merged({"anim": [["wave", 0.5], ["talk", 0.5], ["talk", 0.9], ["walk", 0.2], ["walk", 0.45], ["idle", 0.0]][i], "habit": 1}))
+	await _sheet("heroes_moves", moving, 160.0, true)
+	await _sheet("heroes_play", six, 0.0)
+
+
+## Every hairstyle from the front, the side and behind, and the ones that go under a hat: `hair_front_0`...
+func _hair() -> void:
+	var tones := ["4a3328", "2b2f52", "c4622d", "e8dcc8", "1c1c26", "f2d26b"]
+	var heads := []
+	for i in HumanHair.STYLES.size():
+		var style := HumanHair.STYLES[i]
+		var fem := style in ["long", "wavy", "ponytail", "bun", "bob", "braid", "twintails"]
+		heads.append({"look": {"hair": style, "hair_color": tones[i % 6], "body": "f" if fem else "m", "top": ["tshirt", "jacket", "uniform"][i % 3], "top_color": ["34508c", "e2543b", "6fae58"][i % 3]}.merged({"streak": "3d8bff"} if style == "wavy" else {})})
+	for half in 2:
+		for view: Array in [["front", 165.0], ["side", 90.0], ["back", 0.0], ["above", 200.0]]:
+			await _sheet("hair_%s_%d" % [view[0], half], heads.slice(half * 6, half * 6 + 6), view[1], true)
+	# A braid is the trunk's and its knot the head's: as far as the animations turn and nod a head.
+	var turned := []
+	for turn: Array in [[Vector3(0, 30, 0), 0.0], [Vector3(0, -30, 0), 0.0], [Vector3(-22, 0, 0), 20.0], [Vector3(13, 26, 0), 110.0], [Vector3(0, -30, 0), 150.0], [Vector3(0, 30, 0), 230.0]]:
+		turned.append({"look": {"hair": "braid", "hair_color": "c4622d", "body": "f", "top": "uniform", "top_color": "6fae58"}, "head": turn[0], "yaw": turn[1]})
+	await _sheet("hair_turn", turned, 0.0, true)
+	var hats := []
+	for pair: Array in [["short", "cap"], ["long", "straw_hat"], ["curls", "cap"], ["braid", "straw_hat"], ["bun", "straw_hat"], ["spiky", "headband"], ["ponytail", "cap"], ["bob", "straw_hat"], ["wavy", "headband"], ["twintails", "cap"], ["parted", "straw_hat"], ["buzz", "headband"]]:
+		hats.append({"look": {"hair": pair[0], "hat": pair[1], "hair_color": tones[hats.size() % 6], "body": "f" if pair[0] in ["long", "braid", "bun", "ponytail", "bob", "wavy", "twintails"] else "m", "top": "jacket", "top_color": "f2c230"}})
+	for half in 2:
+		for view: Array in [["front", 165.0], ["side", 90.0], ["back", 0.0]]:
+			await _sheet("hats_%s_%d" % [view[0], half], hats.slice(half * 6, half * 6 + 6), view[1], true)
 
 
 ## Luna from every side, and among the people of the street.
@@ -305,12 +354,29 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		actor.set_process(false)
 		var move: Array = spec.get("anim", ["idle", 0.0])
 		actor.snap(move[0], move[1])
+		if spec.has("head"):
+			actor.joints.head.rotation_degrees = spec.head
 	var mid := 0.82 if tall else 0.68
 	camera.look_at_from_position(Vector3(0, mid + 0.75, 7.6 if not tall else 8.4), Vector3(0, mid, 0))
 	if title in ["faces", "luna_faces"]:
 		for i in group.size():
 			stage.get_child(i).position.x = (i - 1.5) * 0.46
 		camera.look_at_from_position(Vector3(0, 1.5, 3.6), Vector3(0, 1.38, 0))
+	if title.begins_with("heroes_faces"):
+		for i in group.size():
+			var one: ActorRig = stage.get_child(i)
+			one.position.x = (i - 1.0) * 0.52
+			one.position.y = 1.5 - (one._world(one.joints.head) * Vector3(0, 0.12, 0)).y
+		camera.look_at_from_position(Vector3(0, 1.53, 3.3), Vector3(0, 1.47, 0))
+	if title.begins_with("hair_") or title.begins_with("hats_"):
+		for i in group.size():
+			var one: ActorRig = stage.get_child(i)
+			one.position.x = (i - 2.5) * 0.4
+			one.position.y = 1.5 - (one._world(one.joints.head) * Vector3(0, 0.12, 0)).y
+		if title.begins_with("hair_above"):
+			camera.look_at_from_position(Vector3(0, 3.2, 4.6), Vector3(0, 1.56, 0))
+		else:
+			camera.look_at_from_position(Vector3(0, 1.5, 4.95), Vector3(0, 1.45, 0))
 	if title == "ride":
 		camera.look_at_from_position(Vector3(0, 1.5, 11.5), Vector3(0, 0.85, 0))
 	if title == "hands":
@@ -335,7 +401,7 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		camera.look_at_from_position(Vector3(0, 2.2, 12), Vector3(0, 0.7, 0))
 	if title == "far":
 		camera.look_at_from_position(Vector3(0, 6, 26), Vector3(0, 0.6, 0))
-	if title.begins_with("play"):
+	if title.begins_with("play") or title == "heroes_play":
 		camera.fov = 62.0
 		camera.look_at_from_position(Vector3(0, 1.55, 0) + Vector3(0, sin(0.22), cos(0.22)) * 4.6, Vector3(0, 1.55, 0))
 	if title == "silhouettes":
@@ -349,7 +415,7 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var shot := root.get_texture().get_image()
-	if title.begins_with("play"):
+	if title.begins_with("play") or title == "heroes_play":
 		# Middle of the frame at its real size.
 		shot = shot.get_region(Rect2i(400, 380, 800, 340))
 	if title.begins_with("follow"):

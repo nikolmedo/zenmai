@@ -13,15 +13,24 @@
    "level": 1
   },
   "look": {
-   "skin": "f0c8a0",
-   "hair": "ponytail",
-   "hair_color": "2b3a67",
-   "top_color": "2f9fa8",
-   "bottom_color": "34405c",
-   "shoes_color": "3a3a48",
+   "skin": "f6d2b0",
+   "hair": "twintails",
+   "hair_color": "f2d26b",
+   "eyes": "4a7fd0",
    "top": "jacket",
+   "pattern": 2,
+   "top_color": "f08aa8",
+   "bottom": "skirt",
+   "bottom_color": "2e3552",
+   "tights": "22222c",
+   "shoes": "trainers",
+   "shoes_color": "f0a8b8",
    "hat": "none",
-   "accessory": "scarf"
+   "accessory": "none",
+   "belt": "pouch",
+   "accent": "f6ead2",
+   "body": "f",
+   "build": "young"
   }
  },
  "tobi": {
@@ -39,14 +48,24 @@
   },
   "look": {
    "skin": "d9a377",
-   "hair": "short",
-   "hair_color": "5a3424",
-   "top_color": "e2543b",
-   "bottom_color": "34405c",
-   "shoes_color": "3a3a48",
-   "top": "apron",
-   "hat": "headband",
-   "accessory": "none"
+   "hair": "buzz",
+   "hair_color": "2a2019",
+   "eyes": "5a3a22",
+   "top": "vest",
+   "top_color": "f08a2e",
+   "accent": "6f7a45",
+   "bottom": "short",
+   "bottom_color": "5f6a3e",
+   "cargo": true,
+   "shoes": "boots",
+   "shoes_color": "6a4a34",
+   "hat": "none",
+   "accessory": "backpack",
+   "belt": "tools",
+   "body": "m",
+   "build": "young",
+   "height": 1.07,
+   "girth": 1.14
   }
  }
 }

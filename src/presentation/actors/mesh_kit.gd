@@ -26,6 +26,37 @@ class Surf:
 		return warp.call(q) if warp.is_valid() else q
 
 
+## A lofted surface, see form(): what is painted on it follows cross-sections that need not be round.
+class LoftSurf extends Surf:
+	var rows: Array[PackedFloat32Array] = []
+
+	func row_at(y: float) -> PackedFloat32Array:
+		var last := rows.size() - 1
+		if y <= rows[0][0]:
+			return rows[0]
+		for i in range(1, rows.size()):
+			if y <= rows[i][0]:
+				var a := rows[i - 1]
+				var b := rows[i]
+				var t := clampf(inverse_lerp(a[0], b[0], y), 0.0, 1.0) if b[0] - a[0] > 1e-6 else 1.0
+				var out := PackedFloat32Array()
+				out.resize(7)
+				for c in 7:
+					out[c] = lerpf(a[c], b[c], t)
+				return out
+		return rows[last]
+
+	func radius_at(y: float) -> float:
+		return row_at(y)[1]
+
+	func point(p: Vector2, side: float) -> Vector3:
+		var s := row_at(p.y)
+		var x := clampf((p.x - s[5]) / maxf(s[1], 1e-5), -0.999, 0.999)
+		var reach := s[3] if side > 0.0 else -s[2]
+		var q := Vector3(p.x, p.y, s[6] + reach * pow(1.0 - pow(absf(x), s[4]), 1.0 / s[4]))
+		return warp.call(q) if warp.is_valid() else q
+
+
 var verts := PackedVector3Array()
 var norms := PackedVector3Array()
 var cols := PackedColorArray()
@@ -261,6 +292,244 @@ func plate(outline: PackedVector2Array, thick: float, color: Color, xf := Transf
 		var o3 := first + 2 * (n + 1)
 		for i in range(0, tris.size(), 3):
 			_tri(o3 + tris[i], o3 + tris[i + 1], o3 + tris[i + 2])
+
+
+## One cross-section of a form with what it leaves out filled in: height, half width, reach to the front (-Z) and
+## to the back, squareness (2 is an ellipse, more is boxier) and where its middle lies in x and z.
+static func section(given: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array([0.0, 0.0, -1.0, -1.0, 2.0, 0.0, 0.0])
+	for i in mini(given.size(), 7):
+		out[i] = given[i]
+	if out[2] < 0.0:
+		out[2] = out[1]
+	if out[3] < 0.0:
+		out[3] = out[2]
+	return out
+
+
+## Cross-sections smoothed into the rows of a loft, and which of the given ones each row comes after.
+static func loft_rows(sections: Array, div: int, segment_of: PackedInt32Array = PackedInt32Array()) -> Array[PackedFloat32Array]:
+	var raw: Array[PackedFloat32Array] = []
+	for given: Variant in sections:
+		raw.append(given if given is PackedFloat32Array else section(given))
+	var last := raw.size() - 1
+	# Hermite curves over the length of the outline, so that sections set close together make a tight corner.
+	var along := PackedFloat32Array([0.0])
+	for i in last:
+		along.append(along[i] + maxf(Vector2(raw[i + 1][0] - raw[i][0], raw[i + 1][1] - raw[i][1]).length(), 1e-5))
+	var rows: Array[PackedFloat32Array] = []
+	for i in last:
+		var h := along[i + 1] - along[i]
+		for d in div:
+			var t := float(d) / div
+			var row := PackedFloat32Array()
+			row.resize(7)
+			for c in 7:
+				if d == 0:
+					row[c] = raw[i][c]
+					continue
+				var m0 := (raw[i + 1][c] - raw[maxi(i - 1, 0)][c]) / (along[i + 1] - along[maxi(i - 1, 0)])
+				var m1 := (raw[mini(i + 2, last)][c] - raw[i][c]) / (along[mini(i + 2, last)] - along[i])
+				var t2 := t * t
+				var t3 := t2 * t
+				row[c] = (2.0 * t3 - 3.0 * t2 + 1.0) * raw[i][c] + (t3 - 2.0 * t2 + t) * m0 * h + (-2.0 * t3 + 3.0 * t2) * raw[i + 1][c] + (t3 - t2) * m1 * h
+			for c: int in [1, 2, 3]:
+				row[c] = maxf(row[c], 0.0)
+			row[4] = maxf(row[4], 1.2)
+			rows.append(row)
+			segment_of.append(i)
+	rows.append(raw[last])
+	return rows
+
+
+## Where a row of a loft reaches at angle `a`: 0 is the back (+Z), PI the front.
+static func loft_point(row: PackedFloat32Array, a: float) -> Vector3:
+	var sa := sin(a)
+	var ca := cos(a)
+	var e := 2.0 / row[4]
+	return Vector3(row[5] + row[1] * signf(sa) * pow(absf(sa), e), row[0], row[6] + (row[3] if ca >= 0.0 else row[2]) * signf(ca) * pow(absf(ca), e))
+
+
+## Skin of a body drawn through cross-sections, see section(). A section of no width closes an end in a point.
+## `bands` colours what follows each section; `face_uv` maps the front to the face texture, see HumanFace.
+func form(sections: Array, color: Color, xf := Transform3D.IDENTITY, div := 3, bands: Array = [], segs := 20,
+		warp := Callable(), face_uv := Vector2.ZERO) -> LoftSurf:
+	var segment_of := PackedInt32Array()
+	var rows := loft_rows(sections, div, segment_of)
+	var count := rows.size()
+	var cols := segs + 1
+	var pts := PackedVector3Array()
+	for row in rows:
+		for j in cols:
+			var p := loft_point(row, TAU * (j % segs) / segs)
+			pts.append(warp.call(p) if warp.is_valid() else p)
+	var nrm := _sheet_normals(pts, count, cols, true)
+	var pt_uvs := PackedVector2Array()
+	if face_uv != Vector2.ZERO:
+		for p in pts:
+			# Flat from the front. Behind the ears it runs off into the clear margin of the picture.
+			var u := 0.5 + p.x / face_uv.x
+			if p.z > 0.012:
+				u = 0.5 + signf(p.x) * 0.495
+			pt_uvs.append(Vector2(clampf(u, 0.005, 0.995), clampf(1.0 - p.y / face_uv.y, 0.005, 0.995)))
+	var start := 0
+	while start < count - 1:
+		var tone := _tone(bands, segment_of[start], color)
+		var stop := start + 1
+		while stop < count - 1 and _tone(bands, segment_of[stop], color) == tone:
+			stop += 1
+		grid(pts.slice(start * cols, (stop + 1) * cols), nrm.slice(start * cols, (stop + 1) * cols), stop - start + 1, cols, tone, xf,
+				PackedColorArray(), pt_uvs.slice(start * cols, (stop + 1) * cols) if not pt_uvs.is_empty() else PackedVector2Array())
+		start = stop
+	var surf := LoftSurf.new()
+	surf.rows = rows
+	surf.xf = xf
+	surf.warp = warp
+	surf.sx = 1.0
+	surf.sz = 1.0
+	return surf
+
+
+## Part of a loft with thickness: cloth that does not go all the way round. It covers `spread` degrees each side of
+## `centre` (0 is the back, 180 the front), from `spread.x` at the first section to `spread.y` at the last.
+## What is painted on the surface it returns needs a lift of more than half of `thick`.
+func shell(sections: Array, color: Color, centre: float, spread: Vector2, thick := 0.012, div := 3, bands: Array = [],
+		segs := 20, warp := Callable(), xf := Transform3D.IDENTITY) -> LoftSurf:
+	var segment_of := PackedInt32Array()
+	var rows := loft_rows(sections, div, segment_of)
+	var count := rows.size()
+	var across := segs + 1
+	var mid := PackedVector3Array()
+	for i in count:
+		var reach := deg_to_rad(lerpf(spread.x, spread.y, float(i) / (count - 1)))
+		for j in across:
+			var p := loft_point(rows[i], deg_to_rad(centre) + lerpf(-reach, reach, float(j) / segs))
+			mid.append(warp.call(p) if warp.is_valid() else p)
+	var out := _sheet_normals(mid, count, across, false)
+	var half := thick * 0.5
+	var loop := 2 * segs + 3
+	var start := 0
+	while start < count - 1:
+		var tone := _tone(bands, segment_of[start], color)
+		var stop := start + 1
+		while stop < count - 1 and _tone(bands, segment_of[stop], color) == tone:
+			stop += 1
+		# Cross-section loop: outer face, then inner face back again; the first and last rows close the two hems.
+		var pts := PackedVector3Array()
+		var nrm := PackedVector3Array()
+		var lines := 0
+		for i in range(start - 1 if start == 0 else start, (stop + 2) if stop == count - 1 else stop + 1):
+			var q := clampi(i, 0, count - 1)
+			var hem := -1.0 if i < 0 else (1.0 if i == count else 0.0)
+			var down := (mid[mini(q + 1, count - 1) * across] - mid[maxi(q - 1, 0) * across]).normalized()
+			lines += 1
+			for j in loop:
+				var outer := j <= segs or j == loop - 1
+				var c := 0 if j == loop - 1 else (j if outer else 2 * segs + 1 - j)
+				var side := 1.0 if outer else -1.0
+				var n := out[q * across + c]
+				# Rounded at the open edges, so cloth shows its thickness instead of a razor.
+				var edge := 1.0 - smoothstep(0.0, 1.5, float(mini(c, segs - c)))
+				var sideways := (mid[q * across + mini(c + 1, segs)] - mid[q * across + maxi(c - 1, 0)]).normalized() * (1.0 if c * 2 > segs else -1.0)
+				pts.append(mid[q * across + c] + n * half * side * (1.0 if hem == 0.0 else 0.0))
+				nrm.append((n * side * (1.0 - 0.6 * edge) + sideways * 0.9 * edge + down * hem * 2.0).normalized())
+		grid(pts, nrm, lines, loop, tone, xf)
+		start = stop
+	var surf := LoftSurf.new()
+	surf.rows = rows
+	surf.xf = xf
+	surf.warp = warp
+	surf.sx = 1.0
+	surf.sz = 1.0
+	return surf
+
+
+## Normals of a sheet of `rows` x `columns` points from its own slopes, pointing away from the middle of each row.
+## `closed` sheets repeat their first column as the last.
+static func _sheet_normals(pts: PackedVector3Array, rows: int, columns: int, closed: bool) -> PackedVector3Array:
+	var nrm := PackedVector3Array()
+	nrm.resize(pts.size())
+	var middles := PackedVector3Array()
+	var sizes := PackedFloat32Array()
+	for i in rows:
+		var c := Vector3.ZERO
+		for j in columns - (1 if closed else 0):
+			c += pts[i * columns + j]
+		c /= float(columns - (1 if closed else 0))
+		middles.append(c)
+		var size := 0.0
+		for j in columns:
+			size = maxf(size, pts[i * columns + j].distance_to(c))
+		sizes.append(size)
+	var whole := Vector3.ZERO
+	for c in middles:
+		whole += c / float(rows)
+	for i in rows:
+		var up := mini(i + 1, rows - 1)
+		var down := maxi(i - 1, 0)
+		if closed and sizes[i] < 1e-5: # a pole: straight out of the end
+			var other := up if i == 0 else down
+			var away := (pts[i * columns] - middles[other]).normalized()
+			for j in columns:
+				nrm[i * columns + j] = away
+			continue
+		for j in columns:
+			var right := (j + 1) % (columns - 1) if closed else mini(j + 1, columns - 1)
+			var left := (j - 1 + columns - 1) % (columns - 1) if closed else maxi(j - 1, 0)
+			var du := pts[i * columns + right] - pts[i * columns + left]
+			var dv := pts[up * columns + j] - pts[down * columns + j]
+			var n := du.cross(dv)
+			if n.length_squared() < 1e-20:
+				n = pts[i * columns + j] - middles[i]
+			n = n.normalized()
+			var radial := pts[i * columns + j] - middles[i]
+			var facing := n.dot(radial)
+			if absf(facing) < 0.08 * radial.length(): # a flat end looks away from the whole
+				facing = n.dot(pts[i * columns + j] - whole)
+			if facing < 0.0:
+				n = -n
+			nrm[i * columns + j] = n
+	return nrm
+
+
+## Lock of hair as a flat blade with a ridge down its back: wide and thin, ending in a point. Its normals lean away
+## from `heart`, so that a head of them takes the light as one mass. `halves` are half widths along `points`;
+## `thick` is how deep it is for its width, `face` the way its broad side looks.
+func strand(points: PackedVector3Array, halves: PackedFloat32Array, color: Color, thick: float, face: Vector3, div := 4,
+		heart := Vector3(0, 0.15, 0.01), under := Color.TRANSPARENT, lean := 0.62) -> void:
+	var c := PackedVector3Array()
+	var r := PackedFloat32Array()
+	var last := points.size() - 1
+	for i in last * div + 1:
+		var a := mini(i / div, last - 1)
+		var t := float(i - a * div) / div
+		c.append(points[a].cubic_interpolate(points[a + 1], points[maxi(a - 1, 0)], points[mini(a + 2, last)], t))
+		r.append(maxf(cubic_interpolate(halves[a], halves[a + 1], halves[maxi(a - 1, 0)], halves[mini(a + 2, last)], t), 0.0))
+	r[last * div] = halves[last]
+	if r[0] > 1e-4: # a blunt root is rounded off under the hair above it
+		c.insert(0, c[0] - (c[1] - c[0]).normalized() * r[0] * 0.5)
+		r.insert(0, 0.0)
+	# Outline of the blade: sharp at both edges, a ridge outside, nearly flat inside.
+	const RING: Array[Vector2] = [Vector2(1, 0), Vector2(0.72, 0.5), Vector2(0.3, 0.9), Vector2(0, 1), Vector2(-0.3, 0.9), Vector2(-0.72, 0.5),
+		Vector2(-1, 0), Vector2(-0.6, -0.28), Vector2(0, -0.4), Vector2(0.6, -0.28), Vector2(1, 0)]
+	var pts := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var tones := PackedColorArray()
+	var dark := under if under.a > 0.0 else color.darkened(0.12)
+	var up := face
+	for q in c.size():
+		var dir := (c[mini(q + 1, c.size() - 1)] - c[maxi(q - 1, 0)]).normalized()
+		up = (up - dir * up.dot(dir)).normalized()
+		var side := dir.cross(up)
+		var w := maxf(r[q], 0.0002)
+		for i in RING.size():
+			var o := RING[i]
+			var p := c[q] + side * o.x * w + up * o.y * w * thick
+			pts.append(p)
+			var own := (side * o.x * thick + up * o.y).normalized()
+			nrm.append((own * (1.0 - lean) + (p - heart).normalized() * lean).normalized())
+			tones.append(dark if o.y < 0.0 else color)
+	grid(pts, nrm, c.size(), RING.size(), color, Transform3D.IDENTITY, tones)
 
 
 ## Ring around the local Y axis.

@@ -264,10 +264,30 @@ Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
 
 `HumanModel` (Node3D, `src/presentation/actors/human_model.gd`)
 - `build(look: Dictionary)`: `skin`, `hair_color`, `top_color`, `bottom_color`, `shoes_color` (hex);
-  `hair` (short, long, ponytail, bun, spiky, buzz, wavy), `top` (haori, jacket, apron, uniform),
-  `hat` (none, cap, straw_hat, headband), `accessory` (none, scarf, backpack, glasses, register). 1.6 m tall.
-  Optional, for somebody in particular: `streak` (hair), `eyes`, `earrings` (hex) and `cuffs` (`rolled`). Faces from
-  `HumanParts.TOWN_FACES` on are never drawn for passers-by.
+  `hair` (the styles in `HumanHair.STYLES`), `top` (haori, jacket, apron, uniform, and for the cast tshirt, blazer,
+  hoodie, vest), `bottom` (trousers, short, skirt), `shoes` (trainers, boots, loafers),
+  `hat` (none, cap, straw_hat, headband), `accessory` (none, scarf, backpack, glasses, register), `body` (m, f). 1.6 m tall.
+  Optional, for somebody in particular: `streak` (hair), `eyes`, `earrings`, `tights`, `trim` (the shoulders of a
+  jacket) (hex), `cuffs` (`rolled`), `hood`, `crop` (a jacket cut at the waist), `cargo` (pockets on the legs)
+  (true), `belt` (`pouch`, `tools`) and `hold` (`tablet`). No shop sells these, and no save needs them: a look
+  without them is drawn as before. Faces from `HumanParts.TOWN_FACES` on are never drawn for passers-by.
+- A body is not turned on a lathe: `HumanBody` holds one table of cross-sections for each trunk (`TRUNK.m`,
+  `TRUNK.f`) and limb, drawn with `MeshKit.form`. What differs between a feminine and a masculine body is in those
+  tables and nowhere else; clothes are the same tables with ease added (`HumanBody.worn`), so a garment fits
+  whoever wears it. The head is such a form too, with the face (`HumanFace`) laid flat on its front, and hair
+  (`HumanHair`) is a cap with flat pointed locks on it (`MeshKit.strand`). Joints and bone lengths are a contract
+  with the animations: change a silhouette in a table, never a joint. The six of the main story are on the sheet
+  `preview_actors.gd -- heroes` (`heroes_back`, `heroes_faces_0`, `heroes_moves`).
+- Hair hugs the skull: every lock is placed with `HumanHair.on(azimuth, elevation, reach)`, on a volume a
+  centimetre off the head (`REACH`) that goes in under it at the nape, and what hangs beside the face reads the
+  width of the head from `HumanParts.SKULL` (`beside`). A head of hair wider than that makes the head look big
+  before it looks like more hair. A braid is not the head's: it lies on the collar and the shoulder and is
+  drawn with the trunk (`HumanParts._plait`). Hats are fitted with `HAT`, and `_press` puts the hair inside
+  them. All twelve styles from four sides, and under each hat: `preview_actors.gd -- hair_front_0` (`hair_side_0`,
+  `hair_back_1`, `hair_above_0`, `hats_front_0`...; six styles a sheet, so `_0` and `_1`).
+- Folds are of two kinds. Where cloth gathers (above the elbow, over the cuff, over the shoe) the garment has
+  rolls in its sections (`HumanBody.ROLLS`), which show in the outline; where it only pulls, a painted line
+  (`HumanParts._fold`, `_crease`). What has no band at its hem hangs straight from the hips (`HumanBody._hang`).
 - `play(anim)`: idle, walk, run, talk, wave, cheer.
 - `sit` and `perch` rest the hips at the height in `SEATS` and work out the legs from the body. The look carries `seated` so that
   coats and skirts do not go through the seat. Checked by `playthrough -- seated`.

@@ -165,9 +165,9 @@ void light() {
 	if (surface_kind == 2 && open > 0.08 && hair_sheen > 0.01) {
 		float angle = atan(obj_pos.x, obj_pos.z);
 		// Organic anime sawtooth/strand-break modulation along the horizontal halo band.
-		float jag = sin(angle * 13.0) * 0.0085 + sin(angle * 25.0 + 1.2) * 0.0045;
+		float jag = sin(angle * 9.0) * 0.006 + sin(angle * 21.0 + 1.2) * 0.003;
 		// Tilt the band subtly toward the incoming view/light direction so it shifts alive as the camera moves.
-		float band_y = 0.214 + jag - 0.016 * clamp(obj_norm.y, -0.5, 0.5);
+		float band_y = 0.252 + jag - 0.016 * clamp(obj_norm.y, -0.5, 0.5);
 		float dist = abs(obj_pos.y - band_y);
 		// Strictly exclude the top crown pole (where normal points straight up) so no grey bald spot ever forms.
 		float side_mask = smoothstep(0.86, 0.45, abs(obj_norm.y)) * smoothstep(-0.10, 0.24, ndl);

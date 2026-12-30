@@ -14,6 +14,9 @@ const DEFAULT_LOOK := {
 	"bottom": "trousers", "build": "young", "body": "",
 	"face": 0, "beard": "none", "accent": "e2543b", "pattern": 0, "shoes": "trainers", "hold": "none", "height": 1.0, "girth": 1.0,
 }
+## Who steps out of the workshop when a new game changes nothing.
+const START_LOOK := {"skin": "f0c8a0", "body": "m", "hair": "short", "hair_color": "3b2a24", "top": "jacket", "top_color": "e2543b",
+	"bottom_color": "34405c", "shoes_color": "f6ead2", "hat": "none", "accessory": "none"}
 ## Body types: overall scale, head scale, width of the shoulders, of the hips and of the limbs, degrees of stoop.
 ## Bones keep their length whatever the build: seats, bicycles and the ground are reached with them.
 ## The shape of the trunk is HumanParts._figure().
@@ -135,11 +138,10 @@ static func proportions(look: Dictionary) -> Dictionary:
 	var fem: bool = body_of(look) == "f" and String(look.build) != "child"
 	var girth: float = look.girth
 	var wide: float = float(frame[2]) * (girth if String(look.build) != "sturdy" else lerpf(1.0, girth, 0.4))
-	wide *= 0.89 if fem else (1.03 if String(look.build) != "child" else 1.0)
 	var deep: float = lerpf(1.0, girth, 0.8)
-	var thick: float = lerpf(1.0, girth, 0.6) * lerpf(1.0, float(frame[4]), 0.8) * (0.93 if fem else 1.0)
-	var pelv_x: float = deep * float(frame[3]) * (1.05 if fem else (0.97 if String(look.build) != "child" else 1.0))
-	var pelv_z: float = deep * lerpf(1.0, float(frame[3]), 0.55) * (1.04 if fem else 1.0)
+	var thick: float = lerpf(1.0, girth, 0.6) * lerpf(1.0, float(frame[4]), 0.8)
+	var pelv_x: float = deep * float(frame[3])
+	var pelv_z: float = deep * lerpf(1.0, float(frame[3]), 0.55)
 	return {
 		"trunk": Vector3(wide, 1.0, deep * lerpf(1.0, float(frame[3]), 0.45)),
 		"pelvis": Vector3(pelv_x, 1.0, pelv_z),
@@ -181,7 +183,7 @@ func build(look: Dictionary) -> void:
 			_habits.erase(6)
 	_hold = full.hold
 	if _hold != "none":
-		_habits.assign({"phone": [7, 7, 7, 3], "cup": [8, 8, 8, 3], "bag": [0, 3, 0], "lantern": [0, 3, 0]}[_hold])
+		_habits.assign({"phone": [7, 7, 7, 3], "tablet": [7, 7, 7, 3], "cup": [8, 8, 8, 3], "bag": [0, 3, 0], "lantern": [0, 3, 0]}[_hold])
 	# Half the town rests on the left leg. Hands that carry something keep their side, and so do those that would
 	# reach for the chin through the braid on the left shoulder.
 	_mirrored = _hold == "none" and full.hair != "braid" and _seed > PI
@@ -190,7 +192,7 @@ func build(look: Dictionary) -> void:
 	var head := _joint("head", chest, Vector3(0, 0.448, -0.0016 * _stoop))
 	head.scale = Vector3.ONE * frame[1]
 	var size := proportions(full)
-	var arm_scale: float = float(frame[4]) * (0.88 if fem else (1.02 if String(full.build) != "child" else 1.0))
+	var arm_scale: float = float(frame[4])
 	var limb := Vector3(arm_scale, 1.0, arm_scale)
 	var leg: Vector3 = size.leg
 	_mesh(hips, m.pelvis, cloth).scale = size.pelvis
@@ -205,7 +207,7 @@ func build(look: Dictionary) -> void:
 		var shin := _joint("shin_" + side, thigh, Vector3(0, -0.36, 0))
 		_mesh(thigh, m["thigh_" + side], cloth).scale = leg
 		_mesh(shin, m["shin_" + side], cloth).scale = Vector3(lerpf(1.0, leg.x, 0.5), 1.0, lerpf(1.0, leg.z, 0.5))
-		var sh_base := 0.132 if fem else 0.144
+		var sh_base := 0.125 if fem else 0.145 # where HumanBody.TRUNK ends its shoulders
 		var arm := _joint("arm_" + side, chest, Vector3(sh_base * s * lerpf(frame[2], size.trunk.x, 0.85), 0.342, 0))
 		var fore := _joint("fore_" + side, arm, Vector3(0, -0.215, 0))
 		_mesh(arm, m["upper_" + side], cloth).scale = limb
@@ -538,6 +540,10 @@ func _carry(life: float) -> void:
 			_spin.arm_r = Vector3(deg_to_rad(20.0), 0, deg_to_rad(4.0))
 			_spin.fore_r = Vector3(deg_to_rad(92.0 + sin(life * 1.7) * 2.0), 0, deg_to_rad(-26.0))
 			_turn("head", -13, 6)
+		"tablet": # carried level in front, read as she goes
+			_spin.arm_r = Vector3(deg_to_rad(8.0), 0, deg_to_rad(5.0))
+			_spin.fore_r = Vector3(deg_to_rad(96.0 + sin(life * 1.3) * 1.5), 0, deg_to_rad(-34.0))
+			_turn("head", -9, 4)
 		"cup":
 			_spin.arm_r = Vector3(deg_to_rad(4.0), 0, deg_to_rad(6.0))
 			_spin.fore_r = Vector3(deg_to_rad(82.0), 0, deg_to_rad(-12.0))
