@@ -150,7 +150,7 @@ func _person_step() -> void:
 	column.add_child(_picker("skin", "Skin", _swatches("skin")))
 	column.add_child(_picker("hair", "Hairstyle", HAIR.keys().map(func(id: String) -> Dictionary: return {"value": id, "label": HAIR[id]})))
 	column.add_child(_picker("hair_color", "Hair color", _swatches("hair_color")))
-	column.add_child(_picker("bottom_color", "Trousers", _swatches("bottom_color")))
+	column.add_child(_picker("bottom_color", "Pants", _swatches("bottom_color")))
 	column.add_child(_picker("shoes_color", "Sneakers", _swatches("shoes_color")))
 	# Only garments every new player owns; the rest wait in the boutique.
 	var free := Game.catalog.clothes.values().filter(func(c: Dictionary) -> bool: return c.slot == "accessory" and c.price == 0 and not c.get("found", false))

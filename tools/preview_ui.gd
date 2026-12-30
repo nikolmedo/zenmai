@@ -1,7 +1,7 @@
 extends SceneTree
 ## Renders every UI screen with a mid-game session and saves artifacts/ui_*.png.
 ## tools/shot.sh res://tools/preview_ui.gd -- [filter] [es] [pad] [found] [1280x720]. With es the shots are ui_es_*.png.
-## The argument neighbours talks to every unnamed neighbour in the real street: artifacts/ui_neighbour_*.png.
+## The argument neighbors talks to every unnamed neighbor in the real street: artifacts/ui_neighbor_*.png.
 ## The argument title_art renders assets/ui/title.webp again from the real city and robot.
 ## Screens are loaded by path: this script compiles before the autoloads exist.
 
@@ -43,8 +43,8 @@ func _initialize() -> void:
 	game = root.get_node("Game")
 	game.saves = load("res://src/infrastructure/save_repository.gd").new("user://preview_saves")
 	_mid_game()
-	if filter == "neighbours":
-		await _neighbours()
+	if filter == "neighbors":
+		await _neighbors()
 		quit()
 		return
 	for shot in _shots():
@@ -405,7 +405,7 @@ func _fill_hud(hud: Control) -> void:
 	hud.toast("New story: The Messenger Cat")
 
 
-func _neighbours() -> void:
+func _neighbors() -> void:
 	var street: Node3D = load("res://src/presentation/explore/explore_scene.gd").new()
 	root.add_child(street)
 	await create_timer(2.0).timeout
@@ -416,8 +416,8 @@ func _neighbours() -> void:
 		street.say([[person.npc_name, person.lines[0]]])
 		await create_timer(3.5).timeout
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("res://artifacts/ui_neighbour_%s%s.png" % [person.npc_name.to_snake_case(), suffix])
-		print("neighbour ", person.npc_name)
+		root.get_texture().get_image().save_png("res://artifacts/ui_neighbor_%s%s.png" % [person.npc_name.to_snake_case(), suffix])
+		print("neighbor ", person.npc_name)
 		street._dialogue._next()
 		street._dialogue._next()
 		await process_frame

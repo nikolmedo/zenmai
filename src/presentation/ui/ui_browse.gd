@@ -132,7 +132,7 @@ func _focused_key() -> Variant:
 	return null
 
 
-## Rebuilds the list and puts the focus on the same item, or on its neighbour if it is gone.
+## Rebuilds the list and puts the focus on the same item, or on its neighbor if it is gone.
 func rebuild(keep: Variant = null) -> void:
 	var place := -1
 	var had_focus := false

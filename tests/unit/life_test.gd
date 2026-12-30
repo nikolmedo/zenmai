@@ -1,5 +1,5 @@
 extends TestCase
-## The tide and what it brings: fish, errands, the pedlar, the album, the riddles and the bell.
+## The tide and what it brings: fish, errands, the peddler, the album, the riddles and the bell.
 
 const FOLDER := "user://test_life"
 
@@ -69,12 +69,12 @@ func test_the_board_asks_for_what_can_be_done() -> void:
 	equal(asked.size(), Tides.ERRANDS.size(), "an errand that is never asked")
 
 
-func test_the_pedlar_comes_and_goes() -> void:
-	equal(Tides.pedlar(0, 5), -1, "nobody on the first tide")
+func test_the_peddler_comes_and_goes() -> void:
+	equal(Tides.peddler(0, 5), -1, "nobody on the first tide")
 	var days := 0
 	var places := {}
 	for tide in 300:
-		var place := Tides.pedlar(tide, 5)
+		var place := Tides.peddler(tide, 5)
 		check(place >= -1 and place < 5, "a place that is not there")
 		if place >= 0:
 			days += 1
@@ -193,13 +193,13 @@ func test_a_tide_does_not_make_anyone_rich() -> void:
 	check(total / 100 <= 700, "a tide is worth %d ryo on average" % (total / 100))
 
 
-func test_the_pedlar_barters_stamps_for_what_no_shop_has() -> void:
+func test_the_peddler_barters_stamps_for_what_no_shop_has() -> void:
 	var game := session()
 	_at(game, 0)
 	game.state.stamps = 3
 	equal(game.life.trade(3), {}, "nobody to barter with")
 	game.state.stamps = 0
-	var here: int = range(1, 40).filter(func(tide: int) -> bool: return Tides.pedlar(tide) >= 0 and Tides.pedlar(tide + 1) >= 0)[0]
+	var here: int = range(1, 40).filter(func(tide: int) -> bool: return Tides.peddler(tide) >= 0 and Tides.peddler(tide + 1) >= 0)[0]
 	_at(game, here)
 	for ware in TownLife.WARES:
 		equal(catalog.seller(ware.id), "", "%s is in a shop" % ware.id)
@@ -284,14 +284,14 @@ func test_every_prize_exists_and_is_nobodys_goods() -> void:
 
 func test_it_all_comes_back_from_a_save_and_an_old_save_has_none_of_it() -> void:
 	var game := session()
-	var tide: int = range(1, 40).filter(func(one: int) -> bool: return Tides.pedlar(one) >= 0)[0]
+	var tide: int = range(1, 40).filter(func(one: int) -> bool: return Tides.peddler(one) >= 0)[0]
 	_at(game, tide)
 	_fish_out(game)
 	game.life.photograph("pigeon", 2)
 	game.life.pass_by("plaza")
 	game.life.settle()
 	game.state.stamps += 5
-	check(game.life.pedlar_here(), "pick a tide with the pedlar in town")
+	check(game.life.peddler_here(), "pick a tide with the peddler in town")
 	game.life.trade(3)
 	var repo := SaveRepository.new(FOLDER)
 	equal(repo.save("1", game.state), OK)
@@ -315,10 +315,10 @@ func test_it_all_comes_back_from_a_save_and_an_old_save_has_none_of_it() -> void
 func test_the_town_has_a_place_for_every_rule() -> void:
 	equal(FishingSpots.SPOTS.size(), Tides.SPOTS.size(), "fishing posts")
 	equal(BuriedCaches.SPOTS.size(), TownLife.RIDDLES.size(), "places to dig")
-	equal(Pedlar.SPOTS.size(), Tides.PEDLAR_PLACES, "corners for the pedlar")
+	equal(Peddler.SPOTS.size(), Tides.PEDDLER_PLACES, "corners for the peddler")
 	var sights := TownLife.SUBJECTS.filter(func(row: Dictionary) -> bool: return row.kind == "sight").map(func(row: Dictionary) -> String: return row.id)
 	equal(CameraLens.SIGHTS.keys(), sights, "sights the lens knows")
-	check(DialogueBox.OFFSTAGE.has(Pedlar.NAME), "the pedlar has no face")
+	check(DialogueBox.OFFSTAGE.has(Peddler.NAME), "the peddler has no face")
 	for number in TownLife.RIDDLES.size():
 		for other in number:
 			check(BuriedCaches.SPOTS[number].distance_to(BuriedCaches.SPOTS[other]) > BuriedCaches.REACH * 2, "two riddles share a place")

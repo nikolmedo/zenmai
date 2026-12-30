@@ -3,7 +3,7 @@ extends UiBrowse
 ## A parts shop (parts, kokoros and gadgets, buy and sell) or a clothes shop (with live fitting). Each sells only what
 ## `data/shops.json` gives it; what is already in the closet can be put on at any of them.
 
-const CLOTHES_TABS := [["top", "Tops"], ["hat", "Hats"], ["accessory", "Accessories"], ["top_color", "Dyes"], ["bottom_color", "Trousers"], ["shoes_color", "Sneakers"]]
+const CLOTHES_TABS := [["top", "Tops"], ["hat", "Hats"], ["accessory", "Accessories"], ["top_color", "Dyes"], ["bottom_color", "Pants"], ["shoes_color", "Sneakers"]]
 
 var kind := "bazaar"
 var place := "" ## the shop it is opened at; the one on the plaza when nobody says
@@ -216,7 +216,7 @@ func _activate(entry: Dictionary) -> void:
 		buy(entry.key)
 
 
-## Buys a part, kokoro, gadget or garment by catalogue id, according to the open shop.
+## Buys a part, kokoro, gadget or garment by catalog id, according to the open shop.
 func buy(id: String) -> bool:
 	var game := session()
 	var done := false

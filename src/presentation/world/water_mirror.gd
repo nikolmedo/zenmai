@@ -1,11 +1,11 @@
 class_name WaterMirror
 extends Node
-## Engine 2.0 Planar Reflection for the canal, harbour, and bay: a mirrored camera beneath WATER_Y
+## Engine 2.0 Planar Reflection for the canal, harbor, and bay: a mirrored camera beneath WATER_Y
 ## renders the town, boats, trees, trains, landmarks, and HDRI sky into an offscreen buffer that
 ## water.gdshader distorts with multi-octave wave normals and physical Schlick Fresnel.
 
 const WIDTH := 960
-const NEAR_CANAL := 28.0 ## metres from the canal axis at eye height; grows with camera height
+const NEAR_CANAL := 28.0 ## meters from the canal axis at eye height; grows with camera height
 const FADE := 4.0
 
 var _view := SubViewport.new()

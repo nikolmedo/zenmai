@@ -33,7 +33,7 @@ void fragment() {
 	float ray2 = texture(grain, vec2(UV.x * 6.5 - v_phase * 1.7, UV.y * 0.60 - TIME * 0.026)).a;
 	float rays = pow(smoothstep(0.18, 0.86, ray1 * 0.58 + ray2 * 0.42), 1.55);
 
-	// Subtle forward-scattering Mie boost when gazing broadly towards the sun.
+	// Subtle forward-scattering Mie boost when gazing broadly toward the sun.
 	vec3 eye = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
 	float mie = 0.74 + 0.60 * pow(max(dot(eye, normalize(sun_dir)), 0.0), 2.4);
 

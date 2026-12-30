@@ -1,6 +1,6 @@
 class_name Tides
 extends RefCounted
-## What comes and goes with the tide: which fish bite where, what the notice boards ask for and whether the pedlar
+## What comes and goes with the tide: which fish bite where, what the notice boards ask for and whether the peddler
 ## is in town. Everything is drawn from the number of the tide, so the same tide is always the same one.
 
 const SPAN := 720.0 ## seconds walked in the town from one turn of the tide to the next
@@ -28,7 +28,7 @@ const FISH: Array[Dictionary] = [
 	{"id": "flounder", "name": "Sand Flounder", "water": "sea", "phases": ["low", "ebb"], "cm": [20, 45], "pull": 0.45, "weight": 6, "ryo": 18,
 		"desc": "Lies flat where the water has gone thin. Both eyes on one side, both on you."},
 	{"id": "squid", "name": "Lamp Squid", "water": "sea", "phases": ["ebb", "low"], "cm": [15, 36], "pull": 0.4, "weight": 5, "ryo": 20,
-		"desc": "Flickers like a bad bulb when it is cross, which is always once hooked."},
+		"desc": "Flickers like a bad bulb when it is angry, which is always once hooked."},
 	{"id": "yellowtail", "name": "Yellowtail", "water": "sea", "phases": ["flood"], "cm": [50, 96], "pull": 0.85, "weight": 2, "ryo": 45,
 		"desc": "Rides in on the rising tide and takes the line as if it were late for something."},
 	{"id": "goby", "name": "Canal Goby", "water": "canal", "phases": [], "cm": [6, 14], "pull": 0.15, "weight": 10, "ryo": 5,
@@ -50,8 +50,8 @@ const ERRAND_RYO := {"catch": 45, "size": 50, "photo": 40, "duel": 60, "round": 
 ## Places a round of the town may ask to pass by, and pictures the board may ask for: those that never fail to be there.
 const ROUND: Array[String] = ["plaza", "stadium", "pier", "shrine", "lighthouse", "cable_car", "printer", "warden", "captain", "gardener", "courtyard", "stagehand"]
 const SNAPS: Array[String] = ["lighthouse", "shrine", "stadium", "cable_car", "ring", "bridge", "pier", "park", "pigeon", "sweeper", "karakuri"]
-const PEDLAR_DAYS := 0.6 ## share of the tides that bring the pedlar
-const PEDLAR_PLACES := 5 ## corners of the town where the cart may stand
+const PEDDLER_DAYS := 0.6 ## share of the tides that bring the peddler
+const PEDDLER_PLACES := 5 ## corners of the town where the cart may stand
 
 
 static func number(play_seconds: float) -> int:
@@ -142,10 +142,10 @@ static func errands(tide: int) -> Array[Dictionary]:
 	return list
 
 
-## Where the pedlar's cart stands in a tide, out of `places` of them, or -1 when he is elsewhere. The first tide of a
+## Where the peddler's cart stands in a tide, out of `places` of them, or -1 when he is elsewhere. The first tide of a
 ## game never has him, and he does not come back to the place he has just left.
-static func pedlar(tide: int, places := PEDLAR_PLACES) -> int:
-	if tide < 1 or dice(tide, "pedlar", 0).randf() >= PEDLAR_DAYS:
+static func peddler(tide: int, places := PEDDLER_PLACES) -> int:
+	if tide < 1 or dice(tide, "pedlar", 0).randf() >= PEDDLER_DAYS:
 		return -1
 	var order := range(places)
 	shuffle(order, dice(tide / places, "rounds", 0))

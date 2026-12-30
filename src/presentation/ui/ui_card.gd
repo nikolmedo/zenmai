@@ -62,7 +62,12 @@ func _fill_tile(data: Dictionary, locked: bool) -> void:
 	title.max_lines_visible = 2
 	column.add_child(title)
 	if data.get("note", "") != "":
-		column.add_child(_line(data.note, 12, UiTheme.SOFT))
+		if data.has("family"): # a part also carries its changes and its gauge
+			column.add_child(_line(data.note, 13, UiTheme.SOFT))
+		else:
+			var note := UiTheme.paragraph(str(data.note).replace(", ", "\n"), 13, UiTheme.SOFT) # what a gadget adds, one to a line
+			note.add_theme_constant_override("line_spacing", -3)
+			column.add_child(note)
 	var art := picture(data, 76)
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if locked:
@@ -73,6 +78,9 @@ func _fill_tile(data: Dictionary, locked: bool) -> void:
 	if data.has("health"):
 		var gauge := UiStatBar.make(data.health, UiStatBar.health_color(data.health), 5)
 		column.add_child(gauge)
+		var air := Control.new() # keeps the seal and the amber band off the gauge
+		air.custom_minimum_size.y = 4
+		column.add_child(air)
 	column.add_child(_foot(data, locked))
 
 
@@ -84,7 +92,7 @@ func _foot(data: Dictionary, locked: bool) -> Control:
 	if data.has("level"):
 		foot.add_child(UiTheme.label(UiTheme.t("Lv. %d") % data.level, 15, UiTheme.DEEP if chosen else UiTheme.CYAN, "heading"))
 	elif data.has("count"):
-		foot.add_child(UiTheme.label(UiTheme.t("Owned: %d") % data.count, 12, UiTheme.DEEP if chosen else UiTheme.SOFT, "bold"))
+		foot.add_child(UiTheme.label(UiTheme.t("Owned: %d") % data.count, 13, UiTheme.DEEP if chosen else UiTheme.SOFT, "bold"))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
@@ -106,7 +114,7 @@ func _foot(data: Dictionary, locked: bool) -> Control:
 	return band
 
 
-## Coloured arrows under the picture: what would be won or lost by wearing the part.
+## Colored arrows under the picture: what would be won or lost by wearing the part.
 func _changes(deltas: Array) -> Control:
 	var line := UiTheme.box(false, 4)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -2,14 +2,19 @@ extends SceneTree
 ## Drives the real game scenes and saves screenshots. Parts can run in parallel:
 ## tools/shot.sh res://tools/playthrough.gd -- menus|walk|shops|duel|guides|yield|climb|pigeons|sweeper|finds|tides|register [heart]|perf|profile [es] [1600x900]
 ## `finds` takes posters, scraps, clocks, gears or posts; `tides` takes fishing (and the first and last post, to do
-## some of them), board, riddles, album (and the first and last view), subjects, pedlar (and one corner), bell or reach.
+## some of them), board, riddles, album (and the first and last view), subjects, peddler (and one corner), bell or reach.
 
 var _errors := 0
 var _tag := ""
+## Loaded at run time: naming the classes here would compile them before the `Audio` autoload that they play through.
+var _sweeper_class: GDScript
+var _cyclist_class: GDScript
 
 
 func _initialize() -> void:
 	await process_frame
+	_sweeper_class = load("res://src/presentation/explore/sweeper.gd")
+	_cyclist_class = load("res://src/presentation/explore/cyclist.gd")
 	var args := OS.get_cmdline_user_args()
 	var part: String = args[0] if not args.is_empty() else "walk"
 	if "es" in args:
@@ -170,16 +175,16 @@ func _climb(_game: Node, _main: Node, city: Node) -> void:
 func _yield(_game: Node, _main: Node, city: Node) -> void:
 	while not city.street_full:
 		await process_frame
-	var rider: Cyclist
+	var rider: Node3D
 	var walkers: Array[Npc] = []
 	for node in city.get_children():
-		if node is Cyclist and rider == null:
+		if is_instance_of(node, _cyclist_class) and rider == null:
 			rider = node
 		elif node is Npc and node._route.size() > 1 and (walkers.is_empty() or (walkers.size() == 1 and (node.partner != null) != (walkers[0].partner != null))):
 			walkers.append(node)
 	_expect(rider != null and walkers.size() == 2, "nobody rides or strolls")
-	var length := rider._path.get_baked_length()
-	var spot := rider._path.sample_baked(fposmod(rider._along + 9.0, length))
+	var length: float = rider._path.get_baked_length()
+	var spot: Vector3 = rider._path.sample_baked(fposmod(rider._along + 9.0, length))
 	city.player.place(Transform3D(Basis(), spot + Vector3(0, 0.1, 0)))
 	city.companion.snap()
 	await create_timer(0.4).timeout
@@ -194,9 +199,9 @@ func _yield(_game: Node, _main: Node, city: Node) -> void:
 	_expect(city.player.global_position.distance_to(stood) < 0.05, "a rider pushes the player")
 	_expect(rider._pace < 0.05 and rider.global_position.distance_to(stood) > 1.2, "a rider does not stop for the player")
 	# Long enough for whoever shares the loop to come round: they queue behind, never ride through.
-	var behind: Cyclist
+	var behind: Node3D
 	for node in city.get_children():
-		if node is Cyclist and node != rider and node._path.get_baked_length() == length and node._path.get_point_position(0) == rider._path.get_point_position(0):
+		if is_instance_of(node, _cyclist_class) and node != rider and node._path.get_baked_length() == length and node._path.get_point_position(0) == rider._path.get_point_position(0):
 			behind = node
 	_expect(behind != null, "nobody else rides that loop")
 	var waited := 0.0
@@ -251,13 +256,13 @@ func _yield(_game: Node, _main: Node, city: Node) -> void:
 ## its way without pushing them, and is at it again after the town was put away for a duel.
 func _sweeper(_game: Node, main: Node, city: Node) -> void:
 	await _until_full(city)
-	var bots := city.get_children().filter(func(n: Node) -> bool: return n is Sweeper)
+	var bots := city.get_children().filter(func(n: Node) -> bool: return is_instance_of(n, _sweeper_class))
 	_expect(bots.size() == city.city.sweepers.size() and not bots.is_empty(), "the sweepers did not come out")
 	var eye := Camera3D.new()
 	eye.fov = 50.0
 	city.add_child(eye)
 	for i in bots.size():
-		var bot: Sweeper = bots[i]
+		var bot: Node3D = bots[i]
 		await _stand_by(city, bot, 9.0)
 		var t := 0.0
 		while not bot.beat.done and t < 8.0:
@@ -295,7 +300,7 @@ func _sweeper(_game: Node, main: Node, city: Node) -> void:
 			if t > 4.0 and t - root.get_process_delta_time() <= 4.0:
 				await _shot("sweeper_%d_a" % i, 1)
 		# And from behind, on its way, with the damp stripe it leaves.
-		while t < 18.0 and not (bot.doing == Sweeper.Doing.ROLL and bot._since > 1.8):
+		while t < 18.0 and not (bot.doing == _sweeper_class.Doing.ROLL and bot._since > 1.8):
 			await process_frame
 			t += root.get_process_delta_time()
 		eye.look_at_from_position(bot.position + Vector3(0.8, 1.9, 2.6).rotated(Vector3.UP, bot.rotation.y), bot.position + Vector3.UP * 0.2)
@@ -305,11 +310,11 @@ func _sweeper(_game: Node, main: Node, city: Node) -> void:
 		_expect(rolled > 0.3, "a sweeper stands still")
 	await _sweeper_gives_way(city, bots[0], eye)
 	# A duel takes the town off the tree.
-	var bot: Sweeper = bots[0]
+	var bot: Node3D = bots[0]
 	await _stand_by(city, bot, 9.0)
 	main.remove_child(city)
 	await create_timer(1.0).timeout
-	_expect(not Traffic._riders.has(bot) and Sweeper._out.is_empty(), "a sweeper is still minded while the town is away")
+	_expect(not Traffic._riders.has(bot) and _sweeper_class._out.is_empty(), "a sweeper is still minded while the town is away")
 	main.add_child(city)
 	city.resume()
 	var before := bot.position
@@ -320,12 +325,12 @@ func _sweeper(_game: Node, main: Node, city: Node) -> void:
 		clock += root.get_process_delta_time()
 		moved += bot.position.distance_to(before)
 		before = bot.position
-	print("sweeper after a duel: rolled %.2f m in 12 s, %d minded" % [moved, Sweeper._out.size()])
-	_expect(moved > 0.3 and Sweeper._out.size() == bots.size(), "a sweeper does not go on after a duel")
+	print("sweeper after a duel: rolled %.2f m in 12 s, %d minded" % [moved, _sweeper_class._out.size()])
+	_expect(moved > 0.3 and _sweeper_class._out.size() == bots.size(), "a sweeper does not go on after a duel")
 
 
-## Puts the player on clear ground about `away` metres from a sweeper, looking at it.
-func _stand_by(city: Node, bot: Sweeper, away: float) -> void:
+## Puts the player on clear ground about `away` meters from a sweeper, looking at it.
+func _stand_by(city: Node, bot: Node3D, away: float) -> void:
 	for turn in 24:
 		var at: Vector3 = bot.position + Vector3(0, 0, away + turn / 12).rotated(Vector3.UP, TAU * turn / 12.0)
 		if city.city.clear(at, 0.4):
@@ -336,17 +341,17 @@ func _stand_by(city: Node, bot: Sweeper, away: float) -> void:
 	await create_timer(0.3).timeout
 
 
-func _sweeper_gives_way(city: Node, bot: Sweeper, eye: Camera3D) -> void:
+func _sweeper_gives_way(city: Node, bot: Node3D, eye: Camera3D) -> void:
 	await _stand_by(city, bot, 9.0)
 	var t := 0.0
-	while t < 60.0 and not (bot.doing == Sweeper.Doing.ROLL and bot.position.distance_to(bot.beat.spots[bot._to]) > 2.2):
+	while t < 60.0 and not (bot.doing == _sweeper_class.Doing.ROLL and bot.position.distance_to(bot.beat.spots[bot._to]) > 2.2):
 		await process_frame
 		t += root.get_process_delta_time()
-		if bot.doing == Sweeper.Doing.LOOK: # the longest way there is from here, not to wait for luck
+		if bot.doing == _sweeper_class.Doing.LOOK: # the longest way there is from here, not to wait for luck
 			var far: Array = bot.beat.ways[bot._at].duplicate()
 			far.sort_custom(func(a: int, b: int) -> bool: return bot.beat.spots[a].distance_to(bot.position) > bot.beat.spots[b].distance_to(bot.position))
 			bot._head_for(far[0])
-	_expect(bot.doing == Sweeper.Doing.ROLL, "a sweeper never sets out")
+	_expect(bot.doing == _sweeper_class.Doing.ROLL, "a sweeper never sets out")
 	var ahead := bot.position.direction_to(bot.beat.spots[bot._to])
 	city.player.place(Transform3D(Basis(Vector3.UP, atan2(ahead.x, ahead.z)), bot.position + ahead * 2.3 + Vector3(0, 0.1, 0)))
 	city.companion.snap()
@@ -362,7 +367,7 @@ func _sweeper_gives_way(city: Node, bot: Sweeper, eye: Camera3D) -> void:
 		var side := (stood - bot.position).normalized().rotated(Vector3.UP, 0.8)
 		eye.look_at_from_position(bot.position + side * 2.2 + Vector3.UP * 1.0, bot.position.lerp(stood, 0.2) + Vector3.UP * 0.55)
 		least = minf(least, Vector2(bot.position.x - city.player.global_position.x, bot.position.z - city.player.global_position.z).length())
-		if not hello and bot.doing == Sweeper.Doing.GREET and bot._since > 1.0:
+		if not hello and bot.doing == _sweeper_class.Doing.GREET and bot._since > 1.0:
 			hello = true
 			await _shot("sweeper_hello", 1)
 	await _shot("sweeper_waits", 1)
@@ -397,7 +402,7 @@ func _pigeons(_game: Node, _main: Node, city: Node) -> void:
 	var plaza = pigeons.flocks[0]
 	var seen := {"low": 99.0, "through": 0, "samples": 0, "leaps": 0, "slow": 0.0, "before": {}}
 	for flight in 2:
-		# Eleven metres off the flock stays. A stroller may walk into it meanwhile, which is theirs to do:
+		# Eleven meters off the flock stays. A stroller may walk into it meanwhile, which is theirs to do:
 		# then it is waited for where it comes down and looked at again.
 		var here: Vector3 = plaza.spot
 		var rested := false
@@ -413,7 +418,7 @@ func _pigeons(_game: Node, _main: Node, city: Node) -> void:
 				break
 			var cause: Vector3 = plaza.from
 			print("pigeons: come upon by somebody else %.1f m from the player, the flock flew on" % cause.distance_to(city.player.global_position))
-			_expect(cause.distance_to(city.player.global_position) > 6.0 and cause.distance_to(city.companion.global_position) > 4.0, "the flock flies off from a player eleven metres away")
+			_expect(cause.distance_to(city.player.global_position) > 6.0 and cause.distance_to(city.companion.global_position) > 4.0, "the flock flies off from a player eleven meters away")
 			t = 0.0
 			while t < 40.0 and plaza.flying:
 				t += await _birds_over(city, seen)
@@ -539,7 +544,7 @@ func _shops(game: Node, _main: Node, city: Node) -> void:
 		Input.action_release("run")
 		await create_timer(0.4).timeout
 		var past: float = -(city.player.global_position - city.city.point(id).origin).dot(out)
-		print("jump at %s: %.2f m towards the shop from the calling point, highest %.2f, ends at height %.2f" % [id, past, highest, city.player.global_position.y])
+		print("jump at %s: %.2f m toward the shop from the calling point, highest %.2f, ends at height %.2f" % [id, past, highest, city.player.global_position.y])
 		_expect(past < 1.5 and city.player.global_position.y < 0.3, "the player jumps over the counter of " + id)
 	var saves := SaveRepository.new("user://test_play")
 	_expect(saves.save("3", game.session.state) == OK and saves.load_state("3").trainer.name == "Noa", "does not save and load")
@@ -965,52 +970,52 @@ func _tide_crowd(city: Node, lens: Control, target: Vector3) -> void:
 	person.set_process(true)
 
 
-## The pedlar is where the tide says, moves only when nobody looks, and takes stamps for what no shop sells.
-func _tide_pedlar(game: Node, main: Node, city: Node) -> void:
+## The peddler is where the tide says, moves only when nobody looks, and takes stamps for what no shop sells.
+func _tide_peddler(game: Node, main: Node, city: Node) -> void:
 	var life: RefCounted = game.session.life
 	var state: RefCounted = game.session.state
 	var tides: GDScript = load("res://src/domain/tides.gd")
-	var pedlar: Node3D = city.pastimes.pedlar
+	var peddler: Node3D = city.pastimes.peddler
 	var away := -1
 	for tide in range(1, 60):
-		if tides.pedlar(tide) < 0:
+		if tides.peddler(tide) < 0:
 			away = tide
 			break
 	var args := OS.get_cmdline_user_args()
 	var far: Array[Vector3] = [Vector3(38, 0, 60), Vector3(-60, 0, 20), Vector3(60, 0, -60), Vector3(-100, 0, 60), Vector3(0, 0, -60)]
-	for place in pedlar.SPOTS.size():
+	for place in peddler.SPOTS.size():
 		if args.size() > 2 and int(args[2]) != place:
 			continue
 		var tide := 1
-		while tides.pedlar(tide) != place:
+		while tides.peddler(tide) != place:
 			tide += 1
-		var at: Vector3 = pedlar.SPOTS[place][0]
-		var out: Vector3 = pedlar.SPOTS[place][1]
-		var was: Vector3 = pedlar.SPOTS[maxi(pedlar.place, 0)][0]
+		var at: Vector3 = peddler.SPOTS[place][0]
+		var out: Vector3 = peddler.SPOTS[place][1]
+		var was: Vector3 = peddler.SPOTS[maxi(peddler.place, 0)][0]
 		var stand: Vector3 = far.filter(func(point: Vector3) -> bool: return point.distance_to(at) > 95.0 and point.distance_to(was) > 95.0)[0]
-		var held: int = pedlar.place
+		var held: int = peddler.place
 		await _go(city, stand, at - stand, 0.0)
 		state.play_seconds = tide * tides.SPAN + 2.0
 		await create_timer(1.6).timeout
-		_expect(pedlar.place == held, "the pedlar came to %d in view, from %d m" % [place, stand.distance_to(at)])
+		_expect(peddler.place == held, "the peddler came to %d in view, from %d m" % [place, stand.distance_to(at)])
 		await _look_off(city, stand, [at, was])
 		await create_timer(1.6).timeout
-		_expect(pedlar.place == place, "the pedlar is at %d, not %d" % [pedlar.place, place])
+		_expect(peddler.place == place, "the peddler is at %d, not %d" % [peddler.place, place])
 		await _go(city, at + out * 1.9 + out.cross(Vector3.UP) * -1.3, -out, 0.2)
 		await create_timer(0.3).timeout
-		_expect(city._nearest().has("pedlar"), "the pedlar at %d cannot be talked to: %s" % [place, city._nearest()])
-		_expect(pedlar.man.visible, "the pedlar at %d is not seen" % place)
+		_expect(city._nearest().has("pedlar"), "the peddler at %d cannot be talked to: %s" % [place, city._nearest()])
+		_expect(peddler.man.visible, "the peddler at %d is not seen" % place)
 		for person: Node3D in city._people:
-			_expect(person.global_position.distance_to(pedlar.man.global_position) > 2.6 and person.global_position.distance_to(at) > 2.6, "the pedlar at %d stands on %s" % [place, person.npc_name])
+			_expect(person.global_position.distance_to(peddler.man.global_position) > 2.6 and person.global_position.distance_to(at) > 2.6, "the peddler at %d stands on %s" % [place, person.npc_name])
 		for child in city.get_children():
-			if child.get_script() == pedlar.man.get_script() and child.visible:
-				_expect(child.global_position.distance_to(at) > 2.4, "the cart at %d stands on a neighbour" % place)
-		await _shot("tides_pedlar_%d" % place, 10)
+			if child.get_script() == peddler.man.get_script() and child.visible:
+				_expect(child.global_position.distance_to(at) > 2.4, "the cart at %d stands on a neighbor" % place)
+		await _shot("tides_peddler_%d" % place, 10)
 		if place == 0:
 			# He does not fold his cart in front of anybody.
 			state.play_seconds = away * tides.SPAN + 2.0
 			await create_timer(1.5).timeout
-			_expect(pedlar.place == 0 and pedlar.man.visible, "the pedlar vanished in view")
+			_expect(peddler.place == 0 and peddler.man.visible, "the peddler vanished in view")
 			state.play_seconds = tide * tides.SPAN + 2.0
 			state.stamps = 12
 			state.stamped = 12
@@ -1018,27 +1023,27 @@ func _tide_pedlar(game: Node, main: Node, city: Node) -> void:
 			for want: int in [0, 1, 2, 3]:
 				await _to_question(city)
 				if want == 0:
-					await _shot("tides_pedlar_ask", 4)
+					await _shot("tides_peddler_ask", 4)
 				var list: Array = life.offers()
 				var stamps: int = state.stamps
 				await _choose(city, want)
 				await create_timer(0.3).timeout
 				_expect(state.stamps == stamps - int(list[want].stamps), "ware %d took %d stamps" % [want, stamps - state.stamps])
 			await _to_question(city)
-			await _shot("tides_pedlar_taken", 4)
+			await _shot("tides_peddler_taken", 4)
 			await _choose(city, life.offers().size())
 			await _dismiss(city)
 			_expect(state.riddle >= 0, "the bottle held no riddle")
-			await _shot("tides_pedlar_dealt", 10)
+			await _shot("tides_peddler_dealt", 10)
 			await _fight(game, main, city)
 			await create_timer(0.5).timeout
 			await _dismiss(city)
-			_expect(pedlar.place == 0 and pedlar.man.visible and city._nearest().has("pedlar"), "the pedlar is gone after a duel: %s" % [city._nearest()])
-			await _shot("tides_pedlar_back", 10)
-	await _look_off(city, Vector3(38, 0, 60), [pedlar.SPOTS[maxi(pedlar.place, 0)][0]])
+			_expect(peddler.place == 0 and peddler.man.visible and city._nearest().has("pedlar"), "the peddler is gone after a duel: %s" % [city._nearest()])
+			await _shot("tides_peddler_back", 10)
+	await _look_off(city, Vector3(38, 0, 60), [peddler.SPOTS[maxi(peddler.place, 0)][0]])
 	state.play_seconds = away * tides.SPAN + 2.0
 	await create_timer(1.4).timeout
-	_expect(pedlar.place == -1 and not pedlar.man.visible, "the pedlar stays on a tide he is away")
+	_expect(peddler.place == -1 and not peddler.man.visible, "the peddler stays on a tide he is away")
 
 
 ## Stands at a place facing where none of these points is in view.
@@ -1111,23 +1116,23 @@ func _tide_subjects(game: Node, _main: Node, city: Node) -> void:
 	await _until_full(city)
 	var state: RefCounted = game.session.state
 	var tides: GDScript = load("res://src/domain/tides.gd")
-	var pedlar: Node3D = city.pastimes.pedlar
+	var peddler: Node3D = city.pastimes.peddler
 	var plates := {}
-	# The pedlar, on a tide that brings him to the quay.
+	# The peddler, on a tide that brings him to the quay.
 	var tide := 1
-	while tides.pedlar(tide) != 0:
+	while tides.peddler(tide) != 0:
 		tide += 1
 	await _go(city, Vector3(-60, 0, 20), Vector3.FORWARD, 0.0)
 	state.play_seconds = tide * tides.SPAN + 2.0
 	await create_timer(1.4).timeout
-	plates.pedlar = await _plate(city, func() -> Vector3: return pedlar.hand(0) + Vector3.UP * 0.9, 4.5, 0)
+	plates.pedlar = await _plate(city, func() -> Vector3: return peddler.hand(0) + Vector3.UP * 0.9, 4.5, 0)
 	# A clock wound again: the dial is played in `finds clocks`, here it is only set going.
 	game.session.wind_clock(2)
 	city.clocks.start(2)
 	plates.clock = await _plate(city, func() -> Vector3: return city.clocks.SPOTS[2][0] + Vector3.UP * 2.6, 6.0, 0)
 	for person: Node3D in city._people:
 		if person.rival_id != "" and person.visible and not plates.get("duellist", false):
-			plates.duellist = await _plate(city, func() -> Vector3: return person.global_position + Vector3.UP, 4.0, 0)
+			plates.duelist = await _plate(city, func() -> Vector3: return person.global_position + Vector3.UP, 4.0, 0)
 	for child in city.get_children():
 		var kind: String = {"sparring": "bout", "sweeper": "sweeper", "cyclist": "cyclist"}.get(child.get_script().resource_path.get_file().get_basename() if child.get_script() else "", "")
 		if kind == "" or plates.get(kind, false) or (kind == "cyclist" and not child.visible):
@@ -1155,7 +1160,7 @@ func _tide_subjects(game: Node, _main: Node, city: Node) -> void:
 	await _kept(game)
 
 
-## Stands `away` metres from what `where` gives, on whichever side there is room and a clear view, raises the camera
+## Stands `away` meters from what `where` gives, on whichever side there is room and a clear view, raises the camera
 ## and takes a plate: true when the album took it as `kind` (or as anything, with no kind). With `away` 0 the player
 ## stays where they are.
 func _plate(city: Node, where: Callable, away: float, lens: int, kind := "") -> bool:
@@ -1201,7 +1206,7 @@ func _tide_reach(_game: Node, _main: Node, city: Node) -> void:
 	var props := {"bell": [bell.SPOT]}
 	props.post = hub.fishing.SPOTS.map(func(row: Array) -> Vector3: return row[0])
 	props.board = hub.boards.SPOTS.map(func(row: Array) -> Vector3: return row[0])
-	props.cart = hub.pedlar.SPOTS.map(func(row: Array) -> Vector3: return row[0])
+	props.cart = hub.peddler.SPOTS.map(func(row: Array) -> Vector3: return row[0])
 	props.box = Array(caches.SPOTS)
 	var tight := INF
 	for kind: String in props:
@@ -1245,7 +1250,7 @@ func _tide_reach(_game: Node, _main: Node, city: Node) -> void:
 	_expect(rung > 0, "the bell cannot be walked to from either side")
 
 
-## Walks by those points with the stick held, turning towards each, and round whatever stands in the way as anybody
+## Walks by those points with the stick held, turning toward each, and round whatever stands in the way as anybody
 ## would: a step aside, to one hand and then the other, when no ground is gained. True when the last one is reached.
 func _walk_to(city: Node, points: Array, secs := 14.0) -> bool:
 	Input.action_press("move_forward")
@@ -1847,7 +1852,7 @@ func _profile(_game: Node, _main: Node, city: Node) -> void:
 	var msaa := root.msaa_3d
 	var levers := {
 		"base": func(_on: bool) -> void: pass,
-		"nopastimes": func(on: bool) -> void: # boards, posts, the pedlar and the bell, drawn and moved
+		"nopastimes": func(on: bool) -> void: # boards, posts, the peddler and the bell, drawn and moved
 			city.pastimes.visible = not on
 			city.pastimes.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT,
 		"smooth": func(on: bool) -> void: root.scaling_3d_scale = clampf(sqrt(UiSettings.SMOOTH_PIXELS / (float(root.size.x) * root.size.y)), 0.4, 1.0) if on else 1.0,
@@ -1977,11 +1982,11 @@ func _cost() -> Vector3:
 	return Vector3(gpu / 30.0, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 
 
-## Takes the ink line off whoever stands further than `beyond` metres from the camera.
+## Takes the ink line off whoever stands further than `beyond` meters from the camera.
 func _hull_off(city: Node, on: bool, beyond: float) -> void:
 	var eye := root.get_camera_3d().global_position
 	for person: Node in city.get_children():
-		if not (person is Npc or person is Cyclist):
+		if not (person is Npc or is_instance_of(person, _cyclist_class)):
 			continue
 		for part: MeshInstance3D in person.find_children("*", "MeshInstance3D", true, false):
 			var mat := part.get_surface_override_material(0) if part.mesh and part.mesh.get_surface_count() > 0 else null

@@ -3,7 +3,7 @@ render_mode unshaded, shadows_disabled;
 // Spectators drawn in two flat tones. One mesh: UV2.x picks the layer, UV.x marks an arm and its side,
 // UV.y > 0 hair that hangs in long styles, < 0 tufts of short ones. Layer 6 is a forearm, bare or sleeved; 7 a face, 8 the front of the top.
 // 9 collar and hem, 10 yoke, 11 band across the chest, 12 the end of a short sleeve, 13 shin, 14 shoe, 15 iris,
-// 16 highlight of the hair, 17 blush. INSTANCE_CUSTOM = skin, hair colour, phase, temper.
+// 16 highlight of the hair, 17 blush. INSTANCE_CUSTOM = skin, hair color, phase, temper.
 uniform vec3 ink : source_color = vec3(0.169, 0.141, 0.188);
 uniform vec3 haze : source_color = vec3(0.706, 0.878, 0.949);
 uniform float air = 0.0;
@@ -51,7 +51,7 @@ void vertex() {
 	float open = fract(who.z * 5.0);
 	if (layer == 8 && open >= 0.6) VERTEX.z -= 0.1; // buttoned up
 	paint = COLOR.rgb;
-	// Two numbers of their own, so that cut and colours do not go together.
+	// Two numbers of their own, so that cut and colors do not go together.
 	float cut = fract(who.x * 17.3 + who.y * 31.7);
 	float pick = fract(who.y * 23.9 + who.z * 11.3);
 	bool sleeveless = who.z < 0.5;
@@ -89,7 +89,7 @@ void fragment() {
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float edge_depth = 1.0 - pow(1.0 - ndv, 2.8) * (1.0 - lit * 0.65) * 0.24;
 	col *= edge_depth;
-	// Higher rows sit under the roof and behind more air: less colour and less light, so the fighters own the frame.
+	// Higher rows sit under the roof and behind more air: less color and less light, so the fighters own the frame.
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))), 0.10 + 0.14 * depth) * mix(vec3(1.0), vec3(0.76, 0.81, 0.93), depth);
 	ALBEDO = mix(col, haze * 0.92, air * (0.5 + 0.7 * depth));
 }

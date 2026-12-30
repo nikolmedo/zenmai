@@ -12,6 +12,7 @@ var _noses: MultiMesh
 var _coaches: MultiMesh
 var _length := 0.0
 var _time := 0.0
+var _car_positions: Array[Vector3] = []
 
 
 func _init() -> void:
@@ -39,6 +40,7 @@ func _on_beam(s: float, side: float) -> Vector3:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_car_positions.clear()
 	for n in TRAINS:
 		var side := 1.0 if n % 2 == 0 else -1.0
 		var run := _length + 80.0
@@ -49,10 +51,24 @@ func _process(delta: float) -> void:
 			var rear := _on_beam(s - CityRail.BOGIE, side)
 			var t := Transform3D(Basis(), Vector3(0, -60, 0))
 			if s > 6.0 and s < _length - 6.0:
-				t = Transform3D(Basis.looking_at(front - rear), (front + rear) * 0.5)
+				var mid := (front + rear) * 0.5
+				t = Transform3D(Basis.looking_at(front - rear), mid)
+				_car_positions.append(mid)
 			if c == 0:
 				_noses.set_instance_transform(n * 2, t)
 			elif c == CARS - 1:
 				_noses.set_instance_transform(n * 2 + 1, t.rotated_local(Vector3.UP, PI))
 			else:
 				_coaches.set_instance_transform(n * (CARS - 2) + c - 1, t)
+
+
+## World position of the active car closest to `from`, or a far-away point when none is on the beam.
+func nearest_car(from: Vector3) -> Vector3:
+	var best := Vector3(0, -1000, 0)
+	var best_d2 := INF
+	for pos in _car_positions:
+		var d2 := pos.distance_squared_to(from)
+		if d2 < best_d2:
+			best_d2 = d2
+			best = pos
+	return best

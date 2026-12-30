@@ -1,7 +1,7 @@
 class_name TownLife
 extends RefCounted
 ## What there is to do in the town besides its stories: fishing with the tide, the errands of the notice boards,
-## the pedlar's barter, the album, the riddles that come in bottles and the tide bell. `Tides` says what each tide
+## the peddler's barter, the album, the riddles that come in bottles and the tide bell. `Tides` says what each tide
 ## brings; this keeps what the player made of it.
 ##
 ## Every action returns a report: {ryo, xp, stamps, levels, arrivals, parts, kokoros, clothes, gadgets}, plus what
@@ -12,10 +12,10 @@ const BOTTLE_EVERY := 3 ## fish landed between one bottle and the next
 const PHOTO_RYO := 15
 const PHOTO_XP := 8
 const FULL_CARD := 1 ## stamps on top for doing all three errands of a tide
-const COINS := 60 ## ryo the pedlar gives for a stamp when nothing else tempts
+const COINS := 60 ## ryo the peddler gives for a stamp when nothing else tempts
 const SEALS := {"fisher": 8, "finder": 5, "eye": 12, "hand": 12}
 
-## What the album has a page for. Saved by id.
+## What the album has a page for. Saved by id, so the ids `duellist` and `pedlar` keep their old spelling.
 const SUBJECTS: Array[Dictionary] = [
 	{"id": "lighthouse", "kind": "sight", "name": "The Clock Tower Light", "desc": "Stopped at 11:11 and still the first thing every boat looks for."},
 	{"id": "shrine", "kind": "sight", "name": "The Shrine on the Hill", "desc": "A long stair, a quiet yard, and the whole town laid out below."},
@@ -31,9 +31,9 @@ const SUBJECTS: Array[Dictionary] = [
 	{"id": "cyclist", "kind": "life", "name": "A Rider Passing", "desc": "A blur with a bell. You pressed just in time."},
 	{"id": "karakuri", "kind": "life", "name": "Your Karakuri", "desc": "It held still as if it knew. Maybe it did."},
 	{"id": "bout", "kind": "life", "name": "A Friendly Bout", "desc": "Two karakuri in a ring, and nobody keeping score."},
-	{"id": "duellist", "kind": "life", "name": "A Street Duellist", "desc": "Waiting for somebody to say the word. Probably you."},
+	{"id": "duellist", "kind": "life", "name": "A Street Duelist", "desc": "Waiting for somebody to say the word. Probably you."},
 	{"id": "clock", "kind": "moment", "name": "A Clock That Runs", "desc": "One of the street clocks, wound again and telling the hour."},
-	{"id": "pedlar", "kind": "moment", "name": "The Pedlar's Cart", "desc": "Here this tide, somewhere else the next."},
+	{"id": "pedlar", "kind": "moment", "name": "The Peddler's Cart", "desc": "Here this tide, somewhere else the next."},
 	{"id": "bell", "kind": "moment", "name": "The Tide Bell", "desc": "Green with salt, under the clock tower. Four hollows are cut in its frame."},
 ]
 const ALBUM_PRIZES := {6: {"clothes": ["top_color_d8b89a"]}, 12: {"clothes": ["accessory_camera"]}, 18: {"gadgets": ["pinhole_shutter"]}}
@@ -50,7 +50,7 @@ const RIDDLES: Array[Dictionary] = [
 		"page": "A tin box under a loose paving stone, by the fountain.", "reward": {"ryo": 180, "gadgets": ["buried_ratchet"]}},
 	{"desc": "«Find where the canal is born, under a golden gear. On its eastern shoulder, between the bridge and the sluice wall, a black railing keeps you out of the water: lean on it.»",
 		"page": "A tin box wired to the foot of the railing, a step from the water.", "reward": {"ryo": 200, "clothes": ["shoes_color_d9a23a"]}},
-	{"desc": "«Every crowd faces the ring. Go round to where the stadium turns its back, and knock at the door for crates.»",
+	{"desc": "«Every crowd faces the ring. Go around to where the stadium turns its back, and knock at the door for crates.»",
 		"page": "A tin box pushed into a drain by the cargo door.", "reward": {"ryo": 240, "parts": ["komainu_legs"]}},
 	{"desc": "«Climb to the shrine, then keep climbing with your eyes. Behind the hall, where no prayer is said.»",
 		"page": "A tin box behind the shrine hall, under a flat stone.", "reward": {"ryo": 280, "clothes": ["top_color_5a2f52"]}},
@@ -58,7 +58,7 @@ const RIDDLES: Array[Dictionary] = [
 		"page": "The last tin box, at the foot of the steps of the iron door, salt all over it.", "reward": {"ryo": 400, "parts": ["namazu_arm_r"]}},
 ]
 
-## What the pedlar may have on the cart, for board stamps. None of it is in any shop.
+## What the peddler may have on the cart, for board stamps. None of it is in any shop.
 const WARES: Array[Dictionary] = [
 	{"id": "top_color_e8c15a", "group": "clothes", "stamps": 2}, {"id": "bottom_color_2e3d3a", "group": "clothes", "stamps": 2},
 	{"id": "shoes_color_d94f6a", "group": "clothes", "stamps": 2}, {"id": "sea_glass_eye", "group": "gadgets", "stamps": 5},
@@ -273,15 +273,15 @@ func settle() -> Array[Dictionary]:
 	return paid
 
 
-# --- The pedlar ---
+# --- The peddler ---
 
 ## Which of the corners his cart stands at this tide, or -1.
-func pedlar_place() -> int:
-	return Tides.pedlar(tide())
+func peddler_place() -> int:
+	return Tides.peddler(tide())
 
 
-func pedlar_here() -> bool:
-	return pedlar_place() >= 0
+func peddler_here() -> bool:
+	return peddler_place() >= 0
 
 
 ## What is on the cart this tide: [{id, group, stamps, sold}]. `group` is "clothes", "gadgets", "bottle" (a riddle,
@@ -308,7 +308,7 @@ func _owned(ware: Dictionary) -> bool:
 ## Barters stamps for the `index`-th thing on the cart. The report has {ware}; empty when it cannot be had.
 func trade(index: int) -> Dictionary:
 	var list := offers()
-	if not pedlar_here() or index < 0 or index >= list.size() or list[index].sold or state.stamps < int(list[index].stamps):
+	if not peddler_here() or index < 0 or index >= list.size() or list[index].sold or state.stamps < int(list[index].stamps):
 		return {}
 	var ware := list[index]
 	state.stamps -= int(ware.stamps)

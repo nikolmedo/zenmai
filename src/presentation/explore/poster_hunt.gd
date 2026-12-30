@@ -20,7 +20,7 @@ const NOTES: Array[String] = [
 	"The stadium had no roof yet. Nor walls. It was a field with ambition.",
 	"Misprinted: \"High Tide Cap\". Collectors fight over this one.",
 	"The final went on from lunch to supper. Both corners were served soup.",
-	"Someone drew a moustache on the champion. It suits her.",
+	"Someone drew a mustache on the champion. It suits her.",
 	"\"No umbrellas in the trophy, please.\" So it was already going on back then.",
 	"The last Cup before 11:11. The corner is worn from being touched.",
 	"Paid for by Perpetua. Their name is bigger than the Cup.",

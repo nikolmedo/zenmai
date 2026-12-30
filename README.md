@@ -47,7 +47,7 @@ Today your grandmother hands you your first karakuri. The **High Tide Cup** is a
 
 Walk along the canals and the markets, up to a shrine on the hill or down to a working harbor. Deliver ramen before it gets cold, chase **40 loose gears** across the city, peel old Cup posters off the walls and wind the street clocks that stopped at 11:11. The crates of scrap in the back alleys hold stray parts that look hopeless until you tune them.
 
-The town keeps its own time, too. Every twelve minutes the tide turns, and with it what bites at the fishing posts, what the harbor boards ask for and where the pedlar parks his cart. Borrow a hand line and fish; if a bottle comes up with a riddle in it, dig where it says. Or carry a box camera and fill an album with what the town shows you.
+The town keeps its own time, too. Every twelve minutes the tide turns, and with it what bites at the fishing posts, what the harbor boards ask for and where the peddler parks his cart. Borrow a hand line and fish; if a bottle comes up with a riddle in it, dig where it says. Or carry a box camera and fill an album with what the town shows you.
 
 Shops are open to the street: the stock is in plain sight and you call across the counter. There are eleven, counting a teahouse that mends karakuri, and no two sell the same thing.
 

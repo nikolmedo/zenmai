@@ -10,7 +10,7 @@ const SPOTS: Array[Array] = [
 	[Vector3(-11.6, 0, -50.2), Vector3.LEFT], [Vector3(9.6, 0, 20.0), Vector3.LEFT],
 	[Vector3(15.0, 0, 70.0), Vector3.LEFT],
 ]
-const CAST := 3.6 ## metres out the float falls
+const CAST := 3.6 ## meters out the float falls
 
 var _float := MeshInstance3D.new()
 var _thread := MeshInstance3D.new()

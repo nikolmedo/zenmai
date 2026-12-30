@@ -165,7 +165,7 @@ func _wait(seconds: float) -> void:
 		seconds -= root.get_process_delta_time()
 
 
-## Someone set down on the steps, at `s` metres along the flight and `across` its middle: the player, or the bare rig
+## Someone set down on the steps, at `s` meters along the flight and `across` its middle: the player, or the bare rig
 ## of a karakuri, which goes where it is told.
 func _set_down(flight: CityStairs.Flight, robot: bool, s: float, across: float, way: Vector3) -> Node3D:
 	var at := flight.foot + flight.way * s + flight.way.cross(Vector3.UP) * across

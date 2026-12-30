@@ -6,11 +6,10 @@ signal finished(report: Dictionary)
 signal moment(id: String) ## hooks for tools and tests: intro, command, parts, change, impact, break, fall, support, victory, defeat
 signal _ticked
 
-const HUMAN := "res://src/presentation/actors/human_model.gd"
 const FAST := 2.6
 const RIVAL_SKILL := 0.55
 const ALLY_SKILL := 0.75
-const ELBOW := 0.9 ## metres around the line of sight of a close-up that nobody else may stand in
+const ELBOW := 0.9 ## meters around the line of sight of a close-up that nobody else may stand in
 const BREAK_WORDS := {"head": "Head broken!", "arm_r": "Arm broken!", "arm_l": "Arm broken!", "legs": "Legs broken!", "torso": "Torso broken!"}
 
 var battle: Battle
@@ -25,9 +24,9 @@ var autopilot := false ## fighter 0 is played by the AI as well
 
 var _rival_id := ""
 var _rival := {}
-var _people: Array[Node3D] = []
+var _people: Array[HumanModel] = []
 var _shades := MultiMesh.new() ## contact shade under every body, fighters first
-var _rings: Array[TeamRing] = [] ## one per battler, in the colour of its team
+var _rings: Array[TeamRing] = [] ## one per battler, in the color of its team
 var _playing: Array[Battler] = [] ## who acts and who receives it, while an action is on stage
 var _rng := RandomNumberGenerator.new()
 var _clock := 0.0
@@ -103,18 +102,16 @@ func build_stage(rival_id: String) -> void:
 
 
 func _add_person(look: Dictionary, at: Vector3, facing: Vector3) -> void:
-	var person := Battler.load_actor(HUMAN)
+	var person := HumanModel.new()
 	add_child(person)
 	person.position += at
 	person.rotation.y = atan2(-facing.x, -facing.z)
-	if person.has_method("build"):
-		person.call("build", look.merged({"watch": true}, true))
+	person.build(look.merged({"watch": true}, true))
 	_people.append(person)
 
 
 func _pose_person(index: int, anim: String) -> void:
-	if _people[index].has_method("play"):
-		_people[index].call("play", anim)
+	_people[index].play(anim)
 
 
 func _update_score(message := "") -> void:
@@ -358,7 +355,7 @@ func _outro() -> void:
 
 func _frame_command(who: Battler) -> void:
 	if battle.by_rounds:
-		# Three a side: turn towards the menu so the ally on that side stays clear of it.
+		# Three a side: turn toward the menu so the ally on that side stays clear of it.
 		camera.frame(who.home + Vector3(-0.1, 1.9, 4.1), who.home + Vector3(-1.05, 0.45, -2.4), 48, false, 5.0)
 		return
 	if BattleArena.kind_for(_rival_id) == "stadium":
@@ -413,7 +410,7 @@ func _frame_actor(who: Battler) -> void:
 
 func _frame_impact(target: Battler, from: Vector3) -> void:
 	var way := (from - target.home).normalized()
-	# With six status cards on the right the target moves to the centre.
+	# With six status cards on the right the target moves to the center.
 	var middle := target.home + way * (0.45 if battlers.size() == 2 else 0.05) + Vector3.UP * 0.55
 	var side := _clear_side(target, middle, func(s: Vector3) -> Vector3: return s * 2.5 + way * 0.9 + Vector3.UP * 0.35)
 	if battlers.size() > 2 and _room(middle + side * 2.5 + way * 0.9, middle, [target]) < ELBOW:
@@ -536,20 +533,20 @@ func _shoot(actor: Battler, target: Battler, muzzle: Vector3, goal: Vector3, ele
 func _sweep(actor: Battler, element: String, beats: Array[Array]) -> void:
 	var way := actor.forward()
 	var line := battlers[beats[0][0].target].home.z
-	var centre := Vector3(0, 0, line) - way * 1.7
-	camera.frame(centre - way * 2.6 + Vector3(2.4, 2.1, 0), Vector3(0, 0.4, line), 48, true)
-	camera.frame(centre - way * 2.2 + Vector3(2.0, 1.8, 0), Vector3(0, 0.4, line), 46, false, 1.4)
+	var center := Vector3(0, 0, line) - way * 1.7
+	camera.frame(center - way * 2.6 + Vector3(2.4, 2.1, 0), Vector3(0, 0.4, line), 48, true)
+	camera.frame(center - way * 2.2 + Vector3(2.0, 1.8, 0), Vector3(0, 0.4, line), 46, false, 1.4)
 	actor.play("walk")
-	await _travel(actor, centre, 0.42, 1.0)
+	await _travel(actor, center, 0.42, 1.0)
 	actor.play("melee")
 	await _wait(0.36)
-	fx.stroke(0, centre + Vector3.UP * 0.04, 3.2, Color("ffb648"), 0.7, true)
-	fx.dust(centre + Vector3.UP * 0.1, 16, 3.0)
+	fx.stroke(0, center + Vector3.UP * 0.04, 3.2, Color("ffb648"), 0.7, true)
+	fx.dust(center + Vector3.UP * 0.1, 16, 3.0)
 	camera.shake(0.06)
 	for beat in beats:
 		var target := battlers[beat[0].target]
 		if element == "spark":
-			fx.bolt(centre + Vector3.UP * 0.6, target.spot("torso"), 0.5, 0.022)
+			fx.bolt(center + Vector3.UP * 0.6, target.spot("torso"), 0.5, 0.022)
 			Audio.play("spark")
 		await _land(actor, target, element, beat, way)
 		await _wait(0.1)

@@ -39,7 +39,7 @@ func setup(shapes: Array, limits: Array = []) -> void:
 				_grid.set_point_solid(cell)
 
 
-## Points in metres (x, z) from one place to the other; empty when they are already together.
+## Points in meters (x, z) from one place to the other; empty when they are already together.
 func path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if from.distance_to(to) < CELL * 2.0:
 		return PackedVector2Array()

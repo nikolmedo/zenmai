@@ -37,7 +37,7 @@ void vertex() {
 		drift.x += sin(TIME * 1.1 + phase * 12.0) * 0.65;
 		drift.z += cos(TIME * 0.9 + phase * 9.0) * 0.55;
 	} else if (mode == 2) {
-		// Sea mist drifts slowly along the harbour breeze right above the water.
+		// Sea mist drifts slowly along the harbor breeze right above the water.
 		drift = vec3(TIME * 0.42, sin(TIME * 0.6 + phase * 11.0) * 0.35, -TIME * 0.24);
 	} else {
 		// Sunlit dust motes bob lazily in warm air currents.
@@ -67,14 +67,14 @@ void vertex() {
 	float y_fade = smoothstep(min_world_y - 0.3, min_world_y + 0.5, world_pos.y)
 		* (1.0 - smoothstep(max_world_y - 1.5, max_world_y + 0.5, world_pos.y));
 
-	// For sea mist (mode 2), fade in organically near canal (x ~ -6) and harbour/bay (z > 62).
+	// For sea mist (mode 2), fade in organically near canal (x ~ -6) and harbor/bay (z > 62).
 	if (mode == 2) {
 		float near_bay = smoothstep(56.0, 84.0, world_pos.z);
 		float near_canal = (1.0 - smoothstep(10.0, 22.0, abs(world_pos.x + 6.0))) * smoothstep(-60.0, -40.0, world_pos.z);
 		y_fade *= clamp(max(near_bay, near_canal), 0.0, 1.0);
 	}
 
-	// Sun-backlit Mie glow makes airborne motes shimmer when looking towards sunlight.
+	// Sun-backlit Mie glow makes airborne motes shimmer when looking toward sunlight.
 	vec3 view_dir = normalize(rel + vec3(0.0, 0.0001, 0.0));
 	float mie = pow(max(dot(view_dir, normalize(sun_dir)), 0.0), 3.0);
 	float twinkle = 0.68 + 0.32 * sin(TIME * (1.8 + phase * 2.4) + phase * 25.0);

@@ -15,7 +15,7 @@ extends SceneTree
 const DRAWN := 512 ## physics layer of the temporary copy of the drawn city
 const AFLOAT: Array[String] = ["boat", "boat_skiff", "boat_sail", "punt"]
 const HARD: Array[String] = ["inside each other", "over water", "floating", "buried"]
-const LEANT: Array[String] = ["bike", "pots"]
+const LEANED: Array[String] = ["bike", "pots"]
 
 var _items: Array[Dictionary] = []
 var _found: Array[Dictionary] = []
@@ -65,9 +65,9 @@ func _run() -> void:
 			var yaw := t.basis.get_euler().y
 			var stand := CityProps.stand(id, t.origin, yaw, t.basis.get_scale().x)
 			var item := {"kind": id, "at": t.origin, "yaw": yaw, "stand": stand, "low": stand[3], "high": stand[4],
-				"centre": Vector3(stand[0].x, 0, stand[0].y), "half": Vector3(stand[1].x, 0, stand[1].y), "skip": _none}
+				"center": Vector3(stand[0].x, 0, stand[0].y), "half": Vector3(stand[1].x, 0, stand[1].y), "skip": _none}
 			item.fitted = city.fitted.any(func(p: Vector3) -> bool:
-				var off: Vector3 = Basis(Vector3.UP, -yaw) * (p - (item.centre as Vector3))
+				var off: Vector3 = Basis(Vector3.UP, -yaw) * (p - (item.center as Vector3))
 				return absf(off.x) < item.half.x + 0.2 and absf(off.z) < item.half.z + 0.2)
 			_items.append(item)
 	if asked.has("kinds"):
@@ -143,7 +143,7 @@ func _against_ground(item: Dictionary) -> void:
 	var plant: bool = item.stand[5]
 	var half: Vector3 = item.half
 	var turn := Basis(Vector3.UP, item.yaw)
-	var under := _floor(item.centre, maxf(item.low, item.at.y) + 0.6, item.skip)
+	var under := _floor(item.center, maxf(item.low, item.at.y) + 0.6, item.skip)
 	if is_nan(under) or under < -0.6:
 		_note("over water", item, null, 9.0)
 		return
@@ -160,7 +160,7 @@ func _against_ground(item: Dictionary) -> void:
 	var lowest := under
 	var highest := under
 	for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
-		var h := _floor(item.centre + turn * (corner * half * 0.8), item.low + 0.6, item.skip)
+		var h := _floor(item.center + turn * (corner * half * 0.8), item.low + 0.6, item.skip)
 		if is_nan(h) or h < -0.6:
 			_note("edge over water", item, null, 9.0)
 			return
@@ -173,22 +173,22 @@ func _against_ground(item: Dictionary) -> void:
 ## True when another prop is right under this one: a crate on a crate, a hedge in its box.
 func _carried(item: Dictionary) -> bool:
 	for other in _items:
-		if not is_same(other, item) and other.high > item.low - 0.25 and other.low < item.low and Vector2(other.centre.x - item.centre.x, other.centre.z - item.centre.z).length() < maxf(other.half.x, other.half.z) + 0.3:
+		if not is_same(other, item) and other.high > item.low - 0.25 and other.low < item.low and Vector2(other.center.x - item.center.x, other.center.z - item.center.z).length() < maxf(other.half.x, other.half.z) + 0.3:
 			return true
 	return false
 
 
 func _against_city(item: Dictionary) -> void:
 	var half: Vector3 = item.half
-	# The lowest part is left out, so standing on the ground or against a kerb does not count.
+	# The lowest part is left out, so standing on the ground or against a curb does not count.
 	var rise: float = item.high - item.low
 	var low: float = item.low + minf(0.25, rise * 0.3)
 	var top: float = item.high - minf(0.06, rise * 0.1)
-	for shrink: float in ([0.5] if item.kind in LEANT else [0.5, 0.82]):
+	for shrink: float in ([0.5] if item.kind in LEANED else [0.5, 0.82]):
 		if item.stand[5]:
 			# From the highest ground under it upward: skirts lie on the soil and a slope runs through them.
 			for corner: Vector3 in [Vector3.ZERO, Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
-				var h := _floor(item.centre + Basis(Vector3.UP, item.yaw) * (corner * half * shrink), item.high + 0.3)
+				var h := _floor(item.center + Basis(Vector3.UP, item.yaw) * (corner * half * shrink), item.high + 0.3)
 				if not is_nan(h) and h < item.high:
 					low = maxf(low, h + 0.25)
 		if top - low < 0.05:
@@ -199,7 +199,7 @@ func _against_city(item: Dictionary) -> void:
 		query.shape = shape
 		query.collision_mask = DRAWN
 		query.exclude = item.skip
-		query.transform = Transform3D(Basis(Vector3.UP, item.yaw), Vector3(item.centre.x, (low + top) * 0.5, item.centre.z))
+		query.transform = Transform3D(Basis(Vector3.UP, item.yaw), Vector3(item.center.x, (low + top) * 0.5, item.center.z))
 		var hits := _space.intersect_shape(query, 1)
 		if not hits.is_empty():
 			_note("deep in the city" if shrink < 0.6 else "touches the city", item, null, 1.0 - shrink, hits[0].collider.name)
@@ -209,7 +209,7 @@ func _against_city(item: Dictionary) -> void:
 func _against_each_other() -> void:
 	var grid := {}
 	for i in _items.size():
-		var c: Vector3 = _items[i].centre
+		var c: Vector3 = _items[i].center
 		var cell := Vector2i(floori(c.x / 8.0), floori(c.z / 8.0))
 		if not grid.has(cell):
 			grid[cell] = []

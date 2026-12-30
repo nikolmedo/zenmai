@@ -11,7 +11,7 @@ const FACE := Vector2(148, 158)
 ## Those who speak in the story and never stand in the street. Each takes after their family: Grandma Hisa and Tobi.
 const OFFSTAGE := {
 	"Aya": {"skin": "f0c8a0", "hair": "long", "hair_color": "4a3328", "top_color": "2f8f96", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "blazer", "hat": "none", "accessory": "scarf", "build": "adult"},
-	"Pedlar Shio": {"skin": "c98f62", "hair": "buzz", "hair_color": "8a8a90", "top_color": "e8c15a", "bottom_color": "2e3d3a", "shoes_color": "5a3424", "top": "apron", "hat": "straw_hat", "accessory": "satchel", "build": "sturdy", "beard": "full"},
+	"Peddler Shio": {"skin": "c98f62", "hair": "buzz", "hair_color": "8a8a90", "top_color": "e8c15a", "bottom_color": "2e3d3a", "shoes_color": "5a3424", "top": "apron", "hat": "straw_hat", "accessory": "satchel", "build": "sturdy", "beard": "full"},
 	"Mrs. Hamada": {"skin": "d9a377", "hair": "bun", "hair_color": "5a3424", "top_color": "e0a23c", "bottom_color": "34405c", "shoes_color": "3a3a48", "top": "apron", "hat": "headband", "accessory": "none", "build": "adult"},
 }
 
@@ -146,10 +146,6 @@ func _mark_story(button: UiButton, kind: String) -> void:
 	button.add_child(caption)
 
 
-func is_busy() -> bool:
-	return visible
-
-
 func _answer(index: int) -> void:
 	_asking = false
 	_clear_options()
@@ -206,7 +202,7 @@ static func look_of(speaker: String) -> Dictionary:
 	return {}
 
 
-## What the neighbour of that name is wearing in the street this dialogue belongs to.
+## What the neighbor of that name is wearing in the street this dialogue belongs to.
 func _worn_in_street(speaker: String) -> Dictionary:
 	var place := get_parent()
 	while place and speaker != "":

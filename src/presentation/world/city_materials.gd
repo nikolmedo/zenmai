@@ -24,9 +24,9 @@ const PAINTS := {CityMesh.GLASS: "GLASS", CityMesh.TOWER: "TOWER", CityMesh.PAVE
 const ROADS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "GRASS", "STONE", "WOOD", "BARK"]
 const PAVED: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "ASPHALT", "GRASS", "STONE", "WOOD", "BARK"]
 const LAWNS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "ASPHALT", "STONE", "WOOD", "BARK"]
-const KERBS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "ASPHALT", "GRASS", "BARK"]
+const CURBS: Array[String] = ["GLASS", "TOWER", "WALLS", "CLAD", "METAL", "PAVE", "SLAB", "ASPHALT", "GRASS", "BARK"]
 const FAR: Array[String] = ["PAVE", "GROUND", "CLAD", "METAL", "BARK"]
-## One air colour for shader haze, fog and backdrop, so ridges melt into the sky.
+## One air color for shader haze, fog and backdrop, so ridges melt into the sky.
 const HAZE := Color("b4e0f2")
 
 static var _grain: ImageTexture
@@ -105,13 +105,13 @@ static func building_groups() -> Array:
 	]
 
 
-## Groups of surfaces of the ground for CityMesh.to_split_mesh, kerbs and the rest last.
+## Groups of surfaces of the ground for CityMesh.to_split_mesh, curbs and the rest last.
 static func ground_groups() -> Array:
 	return [
 		[[CityMesh.ASPHALT], variant(ROADS)],
 		[[CityMesh.PAVE, CityMesh.SLAB], variant(PAVED)],
 		[[CityMesh.GRASS], variant(LAWNS)],
-		[[], variant(KERBS)],
+		[[], variant(CURBS)],
 	]
 
 

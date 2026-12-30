@@ -27,7 +27,7 @@ func test_versions_compare_by_number() -> void:
 	check(ReleaseFeed.is_newer("v1.0.0", "0.9.9"), "the v is optional")
 	check(ReleaseFeed.is_newer("0.5.0", "0.5.0-beta.1"), "a preview is updated to the final version")
 	check(not ReleaseFeed.is_newer("0.5.0", "0.5.0"), "the same one is not newer")
-	check(not ReleaseFeed.is_newer("0.4.9", "0.5.0"), "never backwards")
+	check(not ReleaseFeed.is_newer("0.4.9", "0.5.0"), "never backward")
 	check(not ReleaseFeed.is_newer("0.5.0", "dev"), "a local build is left alone")
 
 

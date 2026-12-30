@@ -35,18 +35,11 @@ func _ready() -> void:
 	theme = UiTheme.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var panel := UiTheme.panel({"pad": Vector2(26, 12), "fill": Color(UiTheme.GLASS, 0.9)})
-	add_child(panel)
-	var row := UiTheme.box(false, 12)
-	panel.add_child(row)
-	row.add_child(UiGlyph.make("interact"))
 	_words = UiTheme.label("", 22, UiTheme.TEXT, "bold")
-	row.add_child(_words)
-	panel.anchor_left = 0.5
-	panel.anchor_right = 0.5
+	var panel := UiGlyph.prompt("interact", _words)
+	add_child(panel)
 	panel.anchor_top = 1.0
 	panel.anchor_bottom = 1.0
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	panel.offset_top = -64
 	panel.offset_bottom = -64

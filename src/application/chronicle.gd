@@ -20,9 +20,9 @@ const ENTRIES: Array[Dictionary] = [
 	{"name": "The road to the shrine", "desc": "Somebody was counting the shrine steps aloud, with a lantern, and lost the number.",
 		"page": "A broom leans on the post. Nobody had swept this corner since it stopped."},
 	{"name": "Before the stadium", "desc": "Two people were still arguing about a duel. Neither remembers who was winning.",
-		"page": "People meet “under the clock”. They had been saying “by the bins”."},
+		"page": "People meet “under the clock”. They had been saying “by the trash cans”."},
 	{"name": "Behind the stadium", "desc": "A late parcel was being signed for. The hour was left blank, and still is.",
-		"page": "The night porter eats dinner at dinner time. It shows."},
+		"page": "The night watchman eats dinner at dinner time. It shows."},
 	{"name": "The quay below the plaza", "desc": "An accordion stopped in the middle of a waltz. The couples stayed standing in pairs.",
 		"page": "Somebody finished the waltz. Badly, and to applause."},
 ]

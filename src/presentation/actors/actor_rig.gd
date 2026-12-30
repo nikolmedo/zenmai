@@ -1,6 +1,6 @@
 class_name ActorRig
 extends Node3D
-## Joint tree plus code-driven animation: subclasses describe a target pose, this blends towards it.
+## Joint tree plus code-driven animation: subclasses describe a target pose, this blends toward it.
 
 signal anim_finished(anim: String)
 
@@ -12,7 +12,7 @@ var clock := 0.0
 var tempo := 1.0
 
 # What the body is doing in the world, read by the "move" and "jump" poses.
-var pace := 0.0 ## metres per second, eased
+var pace := 0.0 ## meters per second, eased
 var stride := 0.0 ## phase of the step cycle, advanced by the distance covered so feet do not slide
 var bank := 0.0 ## degrees leaned into a turn
 var rise := 0.0 ## vertical speed while in the air
@@ -79,12 +79,12 @@ func travel(delta: float, speed: float, turning := 0.0) -> void:
 	bank = lerpf(bank, clampf(turning * pace * 0.45, -11.0, 11.0), 1.0 - exp(-delta * 7.0))
 
 
-## Metres of a full cycle right now, on the level or on a stair.
+## Meters of a full cycle right now, on the level or on a stair.
 func step_cycle() -> float:
 	return gait.cycle if gait and gait.cycle > 0.0 else _cycle(pace)
 
 
-## What a StairGait needs to know of a body, in metres of the world: the way from the hips to the sole with the leg
+## What a StairGait needs to know of a body, in meters of the world: the way from the hips to the sole with the leg
 ## straight, how far below the middle of the hips it starts, how far out the feet stand and where a sole is.
 func leg() -> float:
 	return 1.0
@@ -128,12 +128,12 @@ func put_foot(_side: String, _at: Vector3, _weight: float, _swing: float) -> voi
 	pass
 
 
-## Takes the blow of a fall at `speed` metres per second.
+## Takes the blow of a fall at `speed` meters per second.
 func land(speed: float) -> void:
 	_squash_speed += minf(speed, 12.0) * 2.9
 
 
-## Metres covered by one full cycle, both steps.
+## Meters covered by one full cycle, both steps.
 func _cycle(_speed: float) -> float:
 	return 1.5
 
@@ -143,7 +143,7 @@ var every := 1
 var _owed := 0.0
 
 const COARSE := 0.1 ## how soon the copies that cast drop to fewer triangles, against the usual 1
-const INK_REACH := 30.0 ## metres past which the line round a figure of the street is under half a pixel wide
+const INK_REACH := 30.0 ## meters past which the line round a figure of the street is under half a pixel wide
 var _casting: Array[MeshInstance3D] = [] ## parts still owed a copy, see cast_coarse()
 var _coarse: Array[MeshInstance3D] = []
 
@@ -326,7 +326,7 @@ func _plant(hips_y: float, thigh: float, shin: float, toe: float, heel: float, a
 	_shift["rig"] = Vector3(_shift.get("rig", Vector3.ZERO).x, air - lowest, _shift.get("rig", Vector3.ZERO).z)
 
 
-## Two-bone reach in the side plane towards `to`: degrees for the upper bone and, relative to it, the lower one.
+## Two-bone reach in the side plane toward `to`: degrees for the upper bone and, relative to it, the lower one.
 ## `fold` 1 bends like a knee, -1 like an elbow.
 static func _bend(to: Vector3, a: float, b: float, fold := 1.0) -> Vector2:
 	var d := clampf(Vector2(to.y, to.z).length(), absf(a - b) + 0.01, a + b - 0.002)
@@ -376,7 +376,7 @@ func _world(node: Node3D) -> Transform3D:
 	return transform * xf
 
 
-## GPU draws in the colour pass: every surface times its material passes.
+## GPU draws in the color pass: every surface times its material passes.
 func draw_calls() -> int:
 	var total := 0
 	for node: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):

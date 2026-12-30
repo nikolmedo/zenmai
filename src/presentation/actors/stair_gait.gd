@@ -9,7 +9,7 @@ extends RefCounted
 const LEAD_UP := 0.50
 const LEAD_DOWN := 0.42
 const REACH := 0.955 ## a leg keeps a slight bend instead of snapping straight
-const SWAY := 0.24 ## metres the body may stand off its place, to be over feet that keep clear of an edge
+const SWAY := 0.24 ## meters the body may stand off its place, to be over feet that keep clear of an edge
 const GIVE := 0.24 ## and the hips sink by no more than this part of it
 
 
@@ -25,7 +25,7 @@ class Foot:
 
 
 var on := 0.0 ## how far the steps have taken over from the level gait, 0 to 1
-var cycle := 0.0 ## metres of a full cycle on this stair; 0 off it
+var cycle := 0.0 ## meters of a full cycle on this stair; 0 off it
 var climb := 0.0 ## 1 going up something as steep as 45 degrees, -1 going down it
 var _span := 1.5 ## the same before it is fitted to where the treads are
 var _late := 0.0 ## how far, in treads, the feet come down ahead of where they would like to
@@ -293,7 +293,7 @@ func pose(rig: ActorRig, delta: float) -> void:
 	_give += _giving * tick
 	rig_node.position.y += _give * on / rig.scale.y
 	for foot in _feet:
-		# Who stands where the level pose would have them keeps that pose: a leg bent for a centimetre shows at the knee.
+		# Who stands where the level pose would have them keeps that pose: a leg bent for a centimeter shows at the knee.
 		var off := smoothstep(0.012, 0.035, ((rig.sole(foot.side) - foot.at) * Vector3(1, 4, 1)).length())
 		rig.put_foot(foot.side, _within_reach(rig, foot), on * lerpf(1.0, off, _rested), foot.swing)
 

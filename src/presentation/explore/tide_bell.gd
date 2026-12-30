@@ -36,6 +36,7 @@ func ring() -> void:
 		_bell.mesh = bell(true).to_mesh(CityMaterials.surface())
 		(_things[0] as MeshInstance3D).mesh = frame(true).to_mesh(CityMaterials.surface())
 	_swing = 1.0
+	Audio.play_at("bell_tide", SPOT + Vector3(0, 2.0, 0), 60.0, 10.0, -1.0)
 	set_process(true)
 
 

@@ -2,7 +2,7 @@ class_name UiMiniMap
 extends Control
 ## Round north-up map of dark glass. World x goes right and z goes down.
 
-const REACH := 62.0 ## metres from the centre to the rim
+const REACH := 62.0 ## meters from the center to the rim
 const COLORS := {"road": Color("4a6379"), "water": Color("1f7f9c"), "building": Color("0f1b28"), "park": Color("2f6d57")}
 const MARKS := {"main": ["flag", UiTheme.AMBER], "side": ["flag", UiTheme.CYAN], "bazaar": ["ryo", Color("ffe08a")], "boutique": ["top", Color("ff9ac0")],
 	"clinic": ["wrench", UiTheme.GOOD], "workshop": ["gear", Color("9cc4ff")], "duel": ["key", Color("ff8a6b")], "friend": ["kokoro", UiTheme.TEXT],
@@ -11,7 +11,7 @@ const MARKS := {"main": ["flag", UiTheme.AMBER], "side": ["flag", UiTheme.CYAN],
 var shapes: Array = []
 var markers: Array = []
 var overlay: Control
-var route := PackedVector2Array() ## way to the destination, in metres
+var route := PackedVector2Array() ## way to the destination, in meters
 var _at := Vector2.ZERO
 var _yaw := 0.0
 

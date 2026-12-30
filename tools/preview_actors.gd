@@ -110,7 +110,7 @@ func _initialize() -> void:
 			a.only = slot
 			arms.append(a)
 		await _sheet("all_" + slot, arms, 140.0 if slot == "arm_r" else 220.0)
-	# The companion as the walking camera sees it: from behind, five metres away.
+	# The companion as the walking camera sees it: from behind, five meters away.
 	await _sheet("follow_0", crowd.slice(0, 4), 340.0)
 	await _sheet("follow_1", crowd.slice(4, 8), 340.0)
 	# Static display figures: every family, then mixes.
@@ -442,9 +442,9 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 		camera.look_at_from_position(Vector3(0, 1.05, 3.2), Vector3(0, 1.0, 0))
 	if title.begins_with("away"):
 		# Walking camera at a given distance.
-		var metres := title.trim_prefix("away_").to_float()
+		var meters := title.trim_prefix("away_").to_float()
 		camera.fov = 62.0
-		camera.look_at_from_position(Vector3(0, 1.6, metres), Vector3(0, 0.7, 0))
+		camera.look_at_from_position(Vector3(0, 1.6, meters), Vector3(0, 0.7, 0))
 	if title.begins_with("all_"):
 		camera.look_at_from_position(Vector3(0, 0.9, 11.5), Vector3(0, 0.6, 0))
 	if title.begins_with("follow"):

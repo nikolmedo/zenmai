@@ -66,7 +66,7 @@ static func _build() -> ArrayMesh:
 		var tip := Vector2(0.42 * side, 0.1)
 		kit.plate(PackedVector2Array([mast, tip, top]), 0.02, RED if side > 0.0 else CREAM, sail, 1, 0.005)
 		kit.plate(PackedVector2Array([mast, low, tip]), 0.02, CREAM if side > 0.0 else RED, sail, 1, 0.005)
-	# The tail trails down the wind, with a bow every half metre.
+	# The tail trails down the wind, with a bow every half meter.
 	var tail := PackedVector3Array()
 	var ribbon := PackedFloat32Array()
 	var root := sail * Vector3(0, low.y, 0)

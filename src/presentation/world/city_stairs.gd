@@ -3,7 +3,7 @@ extends RefCounted
 ## The outdoor stairs people climb, step by step: where each nose is and how high its tread lies, taken from the same
 ## measures the steps are drawn with. What carries the bodies is a ramp (see CityCollision); this is what the feet ask.
 
-const MARGIN := 1.3 ## metres before the first nose and past the last one where feet already mind the steps
+const MARGIN := 1.3 ## meters before the first nose and past the last one where feet already mind the steps
 const HEEL := 0.1 ## a foothold keeps this far from the nose behind it
 const EDGE := 0.06 ## and a shoe that lies along the nose
 

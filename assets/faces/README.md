@@ -14,8 +14,8 @@ A PNG here replaces the face the code draws for one of the six of the story:
    → `artifacts/actors_heroes_faces_0.png` and the others.
 
 The picture lies flat on the front of the head, 0.25 m each way with the chin at the bottom. The cheeks turn away
-towards the outline, so what is painted near it is seen stretched. The tip of the nose and the lips stand out of the
+toward the outline, so what is painted near it is seen stretched. The tip of the nose and the lips stand out of the
 head by themselves, and Sora's glasses are a thing she wears, not part of her face.
 
-`hero.png` is for the look a new game starts with. A player who picks another skin, hair colour or body keeps the
+`hero.png` is for the look a new game starts with. A player who picks another skin, hair color or body keeps the
 drawn face, whose brows and tones follow what was picked. Delete a picture and the drawn face is back.

@@ -52,7 +52,7 @@ static var _figures := {}
 
 
 ## One merged mesh of a robot standing still, for shop windows, posters and screens: one draw, no joints, 1,500 triangles
-## at most. Colours, eyes and kokoro are baked into the vertices, so every figure can share
+## at most. Colors, eyes and kokoro are baked into the vertices, so every figure can share
 ## `Toon.robot_material(Color.WHITE, KarakuriModel.FIGURE)`. Origin between the soles, front -Z. Kept after the first call.
 static func figure(families: Dictionary, kokoro_color: Color) -> ArrayMesh:
 	var id := "%s|%s" % [families, kokoro_color.to_html()]

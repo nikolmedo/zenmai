@@ -200,7 +200,7 @@ func _mods(mods: Dictionary) -> void:
 
 func show_clothes(item: Dictionary, look: Dictionary, owned: bool, call := "", footer := "", can := true) -> void:
 	clear()
-	_heading(item.name, {"top": "Top", "hat": "Hat", "accessory": "Accessory", "top_color": "Dye for your top", "bottom_color": "Dye for your trousers", "shoes_color": "Dye for your sneakers"}[item.slot], "",
+	_heading(item.name, {"top": "Top", "hat": "Hat", "accessory": "Accessory", "top_color": "Dye for your top", "bottom_color": "Dye for your pants", "shoes_color": "Dye for your sneakers"}[item.slot], "",
 		Color(item.value) if item.slot.ends_with("_color") else UiTheme.CYAN, "top_color" if item.slot.ends_with("_color") else item.slot)
 	if item.value != "none":
 		_column.add_child(_picture(UiShot.garment(item, look), 200))

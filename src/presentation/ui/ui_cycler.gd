@@ -1,6 +1,6 @@
 class_name UiCycler
 extends Control
-## One focusable row to pick a value with left and right. Shows a name or a colour chip.
+## One focusable row to pick a value with left and right. Shows a name or a color chip.
 
 signal changed(value: Variant)
 

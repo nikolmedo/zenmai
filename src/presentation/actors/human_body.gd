@@ -99,7 +99,7 @@ class Outer:
 		var n := around.cross(up)
 		return n.normalized() if n.length_squared() > 1e-12 else Vector3(sin(a), 0, cos(a))
 
-	## A point `off` metres outside the cloth.
+	## A point `off` meters outside the cloth.
 	func at(a: float, y: float, off := 0.0) -> Vector3:
 		return MeshKit.loft_point(ring(y), a) + out(a, y) * (lift + off)
 
@@ -149,7 +149,7 @@ static func plain(t: Array, ease: float) -> Outer:
 
 
 ## The cloth of what was turned on a lathe instead: `profile` is [radius, height] from the hem up, `depth` how much
-## flatter it is from front to back than from side to side, `narrow` how much narrower it was made afterwards.
+## flatter it is from front to back than from side to side, `narrow` how much narrower it was made afterward.
 static func turned(t: Array, profile: PackedVector2Array, depth: float, narrow := 1.0, lift := 0.0) -> Outer:
 	var o := Outer.new()
 	o.body = t
@@ -221,7 +221,7 @@ static func _value(curve: Variant, y: float) -> float:
 
 
 ## The sections of something worn on a body between two heights: the body made `slim`, then grown by `ease` at the
-## sides and by `deep` in front and behind (the same when not given). `cuts` are heights where a colour changes.
+## sides and by `deep` in front and behind (the same when not given). `cuts` are heights where a color changes.
 static func worn(table: Array, low: float, high: float, ease: Variant = 0.0, deep: Variant = null, slim := 1.0, cuts: Array = []) -> Array:
 	var heights: Array = [low, high]
 	for given: Array in table:
@@ -255,7 +255,7 @@ static func _or(given: Array, i: int, fallback: float) -> float:
 	return given[i] if i < given.size() else fallback
 
 
-## The colour of what follows each section: `color`, but for the heights that `marks` ([from, to, colour]) take.
+## The color of what follows each section: `color`, but for the heights that `marks` ([from, to, color]) take.
 static func tones(sections: Array, color: Color, marks: Array) -> Array:
 	var out := []
 	for i in sections.size() - 1:
@@ -427,11 +427,31 @@ static func belt(k: MeshKit, t: Array, kind: String, accent: Color, girth: float
 
 # --- tops ---
 
+## Where jackets and the like end over a skirt: just above its waist, which HumanParts._skirt() closes at 0.026.
+const OVER_SKIRT := 0.029
+
+
+## Shirts go into the skirt: whatever was made since vertex `first` is drawn in at the waist until it fits inside
+## the cone of HumanParts._skirt(). What lay outside stays outside, by a tenth, so layers do not swap.
+static func _tuck(k: MeshKit, first: int) -> void:
+	const DEPTH := 0.92 # of the skirt, front to back
+	for i in range(first, k.verts.size()):
+		var v := k.verts[i]
+		if v.y > 0.08:
+			continue
+		var room := 0.112 + maxf(v.y - 0.026, 0.0) * 0.9
+		var r := Vector2(v.x, v.z / DEPTH).length()
+		if r > room:
+			var fit := (room + (r - room) * 0.1) / r
+			k.verts[i] = Vector3(v.x * fit, v.y, v.z * fit)
+
+
 ## What is worn on the trunk. "jacket", "tshirt", "blazer", "hoodie", "vest", and a buttoned uniform for anything
-## else. `options`: "hood" for a hood on a jacket, "crop" to end a jacket at the waist, "trim" for the colour of a
+## else. `options`: "hood" for a hood on a jacket, "crop" to end a jacket at the waist, "trim" for the color of a
 ## jacket's shoulders, "belt" for what is worn round the hips, see belt().
 static func top(k: MeshKit, kind: String, color: Color, skin: Color, accent: Color, pattern: int, tucked: bool,
 		folds: int, body: String, build: String, options: Dictionary) -> Outer:
+	var first := k.verts.size()
 	var t := trunk(body, build)
 	var o := Outer.new()
 	o.body = t
@@ -450,12 +470,12 @@ static func top(k: MeshKit, kind: String, color: Color, skin: Color, accent: Col
 				var inner := Color("1f232b")
 				var tee := _garment(k, t, inner, -0.02 if short else -0.045, 0.415, [0.010, 0.010, 0.003, 0.003], [], 22)
 				_neckline(k, tee, skin, inner.darkened(0.25), nk)
-				var hem := -0.004 if short else -0.084
+				var hem := OVER_SKIRT if tucked else (-0.004 if short else -0.084)
 				var rib := Color("1e222a")
 				var anorak_start := k.verts.size()
 				var anorak := _garment(k, t, color, hem, 0.408, [0.015, 0.030, 0.020, 0.013],
 					[[-9.0, hem + 0.034, rib], [0.286, 9.0, trim]], 32)
-				# Bend the y=0.286 yoke seam downward towards x=0 on both chest and back for a crisp watertight V-chevron.
+				# Bend the y=0.286 yoke seam downward toward x=0 on both chest and back for a crisp watertight V-chevron.
 				for vi in range(anorak_start, k.verts.size()):
 					var vp := k.verts[vi]
 					var band_w := exp(-pow((vp.y - 0.286) / 0.068, 2.0))
@@ -495,7 +515,7 @@ static func top(k: MeshKit, kind: String, color: Color, skin: Color, accent: Col
 				o.lift = 0.006
 				_collar(k, nk, color, coat, 0.438, WHITE)
 			elif pattern == 2: # zipped to the chin: a track top
-				var hem := -0.004 if short else -0.082
+				var hem := OVER_SKIRT if tucked else (-0.004 if short else -0.082)
 				var track := _garment(k, t, color, hem, 0.418, [0.012, 0.026, 0.016, 0.011], [[-9.0, hem + 0.032, yoke], [0.3, 9.0, trim]])
 				k.stroke(track, [Vector2(0, 0.412), Vector2(0, 0.2), Vector2(0, hem + 0.006)], 0.0075, color.darkened(0.34), 0.0034, 1.0)
 				k.ball(track.point(Vector2(0, 0.388), -1.0) + Vector3(0, 0, -0.006), Vector3(0.006, 0.012, 0.005), BRASS, V, 8)
@@ -514,7 +534,7 @@ static func top(k: MeshKit, kind: String, color: Color, skin: Color, accent: Col
 				var tee := _garment(k, t, WHITE, -0.016 if short else -0.054, 0.414, [0.013, 0.013, 0.004, 0.004], [], 24)
 				_neckline(k, tee, skin, Color("cfd6e2"), nk)
 				HumanParts._crease(k, tee, [Vector2(-0.03, 0.15), Vector2(0.004, 0.133), Vector2(0.034, 0.145)], Color("dfe4ee"), -1.0, 0.0065)
-				var hem := -0.002 if short else -0.082
+				var hem := OVER_SKIRT if tucked else (-0.002 if short else -0.082)
 				var spread := Vector2(152, 144)
 				var cap_dark := Color("222733")
 				var rib_navy := Color("23304a")
@@ -598,7 +618,7 @@ static func top(k: MeshKit, kind: String, color: Color, skin: Color, accent: Col
 					var roll := closed([[0.4, nk + 0.016, nk + 0.01, nk + 0.014, 2.0, 0.0, 0.006], [0.424, nk + 0.011, nk + 0.007, nk + 0.011, 2.0, 0.0, 0.008], [0.446, nk + 0.0105, nk + 0.007, nk + 0.011, 2.0, 0.0, 0.008]], 0.004, 0.003)
 					k.form(roll, knitted, FLAT, 2, [], 18)
 					HumanParts._crease(k, shirt, [Vector2(-0.03, 0.2), Vector2(0.0, 0.185), Vector2(0.032, 0.196)], knitted)
-				var hem := 0.004 if short else -0.105
+				var hem := OVER_SKIRT if tucked else (0.004 if short else -0.105)
 				# Buttoned once at the waist: its fronts meet there, part a little below and open in a V up to the collar.
 				var coat := _coat(k, t, color, hem, 0.412, [0.018, 0.019, 0.013, 0.01], [],
 					[[hem, 0.014], [0.03, 0.006], [0.075, 0.003], [0.16, 0.013], [0.26, 0.025], [0.34, 0.033], [0.412, 0.037]], 0.012, true)
@@ -620,7 +640,7 @@ static func top(k: MeshKit, kind: String, color: Color, skin: Color, accent: Col
 					k.decal(coat, [Vector2(-0.1, 0.266), Vector2(-0.09, 0.285), Vector2(-0.083, 0.272), Vector2(-0.076, 0.281), Vector2(-0.071, 0.264)], WHITE, 0.0095)
 				_collar(k, nk, color.lightened(0.07), coat, 0.432)
 		"hoodie":
-			var hem := -0.008 if short else -0.074
+			var hem := OVER_SKIRT if tucked else (-0.008 if short else -0.074)
 			var body_ := _garment(k, t, color, hem, 0.415, [0.016, 0.034, 0.022, 0.015], [[-9.0, hem + 0.030, color.darkened(0.14)]])
 			if not short:
 				var pocket: PackedVector2Array = [Vector2(-0.066, 0.075), Vector2(0.066, 0.075), Vector2(0.094, -0.002), Vector2(0.086, -0.038), Vector2(-0.086, -0.038), Vector2(-0.094, -0.002)]
@@ -648,7 +668,7 @@ static func top(k: MeshKit, kind: String, color: Color, skin: Color, accent: Col
 			for row_y: float in [0.248, 0.228]:
 				k.stroke(tee, [Vector2(-0.022, row_y), Vector2(0.022, row_y)], 0.005, accent.darkened(0.18), 0.0034, 0.8)
 			# Vest ends cleanly above the tool belt so its hem never cuts into the leather belt or holsters.
-			var hem := -0.004
+			var hem := OVER_SKIRT if tucked else -0.004
 			var spread := Vector2(148, 138)
 			var olive_trim := accent.lightened(0.08)
 			var coat := _coat(k, t, color, hem, 0.408, [0.020, 0.022, 0.017, 0.009],
@@ -670,8 +690,9 @@ static func top(k: MeshKit, kind: String, color: Color, skin: Color, accent: Col
 		_:
 			var hem := -0.008 if short else -0.086
 			var coat := _garment(k, t, color, hem, 0.415, [0.032, 0.024, 0.014, 0.011], [], 26, true)
-			k.form(closed(worn(t, -0.002, 0.038, 0.0245)), INK, FLAT, 1, [], 26)
-			k.ball(coat.point(Vector2(0, 0.018), -1.0) + Vector3(0, 0, -0.007), Vector3(0.018, 0.015, 0.008), BRASS, V, 10)
+			var sash := OVER_SKIRT if tucked else -0.002
+			k.form(closed(worn(t, sash, sash + 0.040, 0.0265 if tucked else 0.0245)), INK, FLAT, 1, [], 26)
+			k.ball(coat.point(Vector2(0, sash + 0.020), -1.0) + Vector3(0, 0, -0.007), Vector3(0.018, 0.015, 0.008), BRASS, V, 10)
 			k.stroke(coat, [Vector2(0, 0.405), Vector2(0, 0.2), Vector2(0, 0.045)], 0.009, dark, 0.003, 1.0)
 			for s: float in [-1.0, 1.0]:
 				HumanParts._crease(k, coat, [Vector2(s * 0.108, 0.086), Vector2(s * 0.07, 0.062), Vector2(s * 0.03, 0.067)], color)
@@ -685,6 +706,8 @@ static func top(k: MeshKit, kind: String, color: Color, skin: Color, accent: Col
 			_stand(k, nk, dark, Vector2(172, 166), 0.440)
 			for s: float in [-1.0, 1.0]:
 				k.stroke(coat, [Vector2(s * 0.012, 0.412), Vector2(s * 0.04, 0.408)], 0.011, light, 0.0145, 1.0)
+	if tucked:
+		_tuck(k, first)
 	var worn_belt: String = options.get("belt", "")
 	if worn_belt != "":
 		var loose := {"jacket": 0.034, "hoodie": 0.04, "vest": 0.020, "blazer": 0.026, "tshirt": 0.028}
@@ -750,7 +773,7 @@ static func upper(k: MeshKit, kind: String, color: Color, skin: Color, accent: C
 			elif pattern == 4: # Pipo's charcoal upper sleeve meeting deep petrol-teal mid-arm
 				var s := closed(worn(UPPER, -0.246, 0.014, [[-0.246, 0.016], [-0.205, 0.016], [-0.19, 0.021], [-0.172, 0.014], [-0.154, 0.019], [-0.1, 0.017], [-0.02, 0.010], [0.014, 0.005]], null, slim, [-0.118] + ROLLS), 0.004, 0.008)
 				sleeve = k.form(s, color, FLAT, 2, tones(s, color, [[-0.118, 9.0, trim]]), 16)
-			elif pattern in [0, 1]: # Varsity three-block sleeve: dark shoulder cap -> white mid-upper band -> main colour
+			elif pattern in [0, 1]: # Varsity three-block sleeve: dark shoulder cap -> white mid-upper band -> main color
 				cloth = Color("cf2d28") if color.to_html(false) == "e2543b" else color
 				var cap_dark := Color("222733")
 				var s := closed(worn(UPPER, -0.246, 0.014, [[-0.246, 0.015], [-0.205, 0.015], [-0.19, 0.0205], [-0.172, 0.0135], [-0.154, 0.018], [-0.1, 0.016], [-0.02, 0.009], [0.014, 0.005]], null, slim, [-0.130, -0.044] + ROLLS), 0.004, 0.008)
@@ -822,7 +845,7 @@ static func fore(k: MeshKit, kind: String, color: Color, skin: Color, accent: Co
 # --- legs ---
 
 ## `kind`: "trousers", "short", or bare for a skirt. `skin` is what the leg shows where it is not covered.
-## `stocking`: optional thigh-high stocking colour leaving bare mid-thigh skin above it (zettai ryouiki).
+## `stocking`: optional thigh-high stocking color leaving bare mid-thigh skin above it (zettai ryouiki).
 static func thigh(k: MeshKit, bottom: Color, kind: String, skin: Color, fem: bool, cargo: bool, stocking := Color.TRANSPARENT, tech_straps := false) -> void:
 	var table: Array = THIGH.f if fem else THIGH.m
 	if kind != "trousers":

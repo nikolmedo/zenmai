@@ -24,7 +24,7 @@ func _collect(value: Variant, found: Dictionary) -> void:
 func test_content_is_translated() -> void:
 	var spanish := I18n.spanish_messages()
 	var found := {}
-	for table in [catalog.parts, catalog.kokoros, catalog.clothes, catalog.gadgets, catalog.rivals, catalog.allies, catalog.quests, Cast.HOSTS, _neighbours(),
+	for table in [catalog.parts, catalog.kokoros, catalog.clothes, catalog.gadgets, catalog.rivals, catalog.allies, catalog.quests, Cast.HOSTS, _neighbors(),
 			Tides.FISH, Tides.SPOTS, TownLife.SUBJECTS, TownLife.RIDDLES, Chronicle.ENTRIES, Chronicle.HINTS]:
 		_collect(table, found)
 	for phase: String in Tides.PHASE_NAMES:
@@ -33,8 +33,8 @@ func test_content_is_translated() -> void:
 		check(text == "" or spanish.has(text), "no Spanish: %s" % text)
 
 
-func _neighbours() -> Array:
-	return Cast.NEIGHBOURS.map(func(row): return {"name": row[1], "lines": row[4]})
+func _neighbors() -> Array:
+	return Cast.NEIGHBORS.map(func(row): return {"name": row[1], "lines": row[4]})
 
 
 func test_code_strings_are_translated() -> void:
@@ -48,17 +48,19 @@ func test_code_strings_are_translated() -> void:
 	check(files.size() > 10, "found no scripts")
 
 
-## The pages of the notebook hand their words to widgets that translate them, with no `tr` to find them by: there,
+## Screens hand their words to widgets that translate them, with no `tr` to find them by: there,
 ## and in what is played around the tides, every literal that reads as a sentence is looked up.
-func test_the_words_of_the_pastimes_are_translated() -> void:
+func test_words_handed_to_widgets_are_translated() -> void:
 	var spanish := I18n.spanish_messages()
-	var pattern := RegEx.create_from_string("\"([A-Z«][^\"\\\n]{2,})\"")
-	var files := ["ui/discoveries.gd", "explore/pastimes.gd", "explore/camera_lens.gd", "explore/reel_line.gd", "explore/pedlar.gd"]
+	var pattern := RegEx.create_from_string("\"([A-Z«](?:[^\"\\\\\n]|\\\\.){2,})\"")
+	var files := ["ui/discoveries.gd", "explore/pastimes.gd", "explore/camera_lens.gd", "explore/reel_line.gd", "explore/peddler.gd",
+		"ui/creation_screen.gd", "ui/clinic_screen.gd", "ui/hud.gd", "ui/map_screen.gd", "ui/pause_screen.gd", "ui/prize_screen.gd",
+		"ui/results_screen.gd", "ui/ui_update_note.gd"]
 	var seen := 0
 	for file: String in files:
 		for hit in pattern.search_all(FileAccess.get_file_as_string("res://src/presentation/" + file)):
-			var text := hit.get_string(1)
-			if text.contains("res://") or text == text.to_upper():
+			var text := hit.get_string(1).c_unescape()
+			if text.contains("res://") or text == text.to_upper() or text in CreationScreen.NAMES:
 				continue
 			seen += 1
 			check(spanish.has(text), "%s has no Spanish: %s" % [file.get_file(), text])

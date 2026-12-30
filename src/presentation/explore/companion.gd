@@ -313,7 +313,7 @@ func _find_ground(weight: float) -> void:
 		# Eased, so a ledge is not a jolt; but on the way up it gains at least a hand a frame, or at a run up a
 		# stair the easing left it that deep in the steps.
 		_ground = maxf(lerpf(_ground, hit.position.y, weight), minf(hit.position.y, _ground + 0.15))
-	if lift.is_valid(): # shown on the paving, which is drawn a kerb over the floor it stands on
+	if lift.is_valid(): # shown on the paving, which is drawn a curb over the floor it stands on
 		model.position.y = lerpf(model.position.y, lift.call(Vector3(global_position.x, _ground, global_position.z), _speed.length() < 0.2), weight)
 
 

@@ -76,7 +76,7 @@ static func _bastion(k: ArmorKit, c: Array, out: Dictionary) -> void:
 	var chest := k.armor(Vector3(0, 0.165, 0), Vector3(0.37, 0.2, 0.26), c[0], {"ch": 0.05, "base": 0.045, "low": Vector2(0.76, 0.86), "cap": 0.03, "top": Vector2(0.94, 0.88)})
 	k.corners(chest.right, 0.022, 0.009)
 	k.corners(chest.left, 0.022, 0.009)
-	# Raised armoured collar around the sunken head.
+	# Raised armored collar around the sunken head.
 	k.armor(Vector3(0, 0.265, 0.085), Vector3(0.26, 0.075, 0.06), c[1], {"ch": 0.02, "cap": 0.02})
 	for s: float in [-1.0, 1.0]:
 		k.armor(Vector3(s * 0.138, 0.262, 0.005), Vector3(0.05, 0.06, 0.17), c[1], {"ch": 0.014, "cap": 0.02})
@@ -268,7 +268,7 @@ static func _zenith(k: ArmorKit, c: Array, out: Dictionary) -> void:
 		var hour := dial * Transform3D(Basis(Vector3.BACK, -TAU * i / 12.0), Vector3.ZERO)
 		var big := i % 3 == 0
 		k.slab([Vector2(-0.015, 0.236), Vector2(0.015, 0.236), Vector2(0.019, 0.296), Vector2(-0.019, 0.296)] if big else [Vector2(-0.007, 0.25), Vector2(0.007, 0.25), Vector2(0.007, 0.281), Vector2(-0.007, 0.281)], 0.042 if big else 0.032, c[0] if big else c[2], hour, 0.004)
-	# Its rays grow towards noon.
+	# Its rays grow toward noon.
 	for i in 5:
 		KarakuriHeads.rays(k, dial, [0] if i == 0 else [-i, i], 0.276, 0.4 - i * 0.02, 0.026 - i * 0.002, 0.016, c[1])
 	KarakuriHeads.rays(k, dial, [-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5], 0.276, 0.322, 0.014, 0.012, c[0])

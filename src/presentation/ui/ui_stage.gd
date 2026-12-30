@@ -206,7 +206,7 @@ func _draw_marks() -> void:
 		var on := slot == _lit
 		var ink := UiTheme.AMBER if on else UiTheme.CYAN
 		var spot: Vector3 = _model.call("slot_position", slot)
-		if slot == "legs": # its centre is the gap between both legs
+		if slot == "legs": # its center is the gap between both legs
 			spot += _table.basis * Vector3(-0.12, -0.05, 0)
 		var tip: Vector2 = _camera.unproject_position(spot) + _holder.global_position - global_position
 		var side: int = CALLOUTS[slot][1]

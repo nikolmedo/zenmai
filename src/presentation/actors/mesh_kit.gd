@@ -1,6 +1,6 @@
 class_name MeshKit
 extends RefCounted
-## Accumulates smooth, vertex-coloured shapes into one surface, so a joint costs a single draw.
+## Accumulates smooth, vertex-colored shapes into one surface, so a joint costs a single draw.
 ## Every shape is a closed volume with smooth normals: the outline pass depends on it.
 
 ## A lathed surface remembered so flat details (eyes, markings) can be projected on it.
@@ -124,7 +124,7 @@ func to_mesh(lods := true) -> ArrayMesh:
 
 
 ## Profile is (radius, height) going from the bottom, outwards, to the top.
-## `bands` optionally colours each profile segment. Set `face_uv` true for front-hemisphere anime face UVs.
+## `bands` optionally colors each profile segment. Set `face_uv` true for front-hemisphere anime face UVs.
 func lathe(profile: PackedVector2Array, color: Color, xf := Transform3D.IDENTITY, sx := 1.0, sz := 1.0,
 		div := 3, bands: Array = [], segs := 20, warp := Callable(), face_uv := false) -> Surf:
 	var ring := PackedVector2Array()
@@ -271,7 +271,7 @@ func tube(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, f
 	grid(pts, nrm, n, segs + 1, color, xf)
 
 
-## Extruded 2D outline (XY plane) with a soft bevel; `bend` curls it towards +Z away from x = 0.
+## Extruded 2D outline (XY plane) with a soft bevel; `bend` curls it toward +Z away from x = 0.
 func plate(outline: PackedVector2Array, thick: float, color: Color, xf := Transform3D.IDENTITY,
 		div := 3, bevel := 0.008, bend := 0.0) -> void:
 	var o := PackedVector2Array()
@@ -366,7 +366,7 @@ static func loft_point(row: PackedFloat32Array, a: float) -> Vector3:
 
 
 ## Skin of a body drawn through cross-sections, see section(). A section of no width closes an end in a point.
-## `bands` colours what follows each section; `face_uv` maps the front to the face texture, see HumanFace.
+## `bands` colors what follows each section; `face_uv` maps the front to the face texture, see HumanFace.
 func form(sections: Array, color: Color, xf := Transform3D.IDENTITY, div := 3, bands: Array = [], segs := 20,
 		warp := Callable(), face_uv := Vector2.ZERO) -> LoftSurf:
 	var segment_of := PackedInt32Array()
@@ -406,10 +406,10 @@ func form(sections: Array, color: Color, xf := Transform3D.IDENTITY, div := 3, b
 
 
 ## Part of a loft with thickness: cloth that does not go all the way round. It covers `spread` degrees each side of
-## `centre` (0 is the back, 180 the front), from `spread.x` at the first section to `spread.y` at the last; or, with
-## [height, metres] pairs for `spread`, as far as leaves its open edge that far from the middle of the front.
+## `center` (0 is the back, 180 the front), from `spread.x` at the first section to `spread.y` at the last; or, with
+## [height, meters] pairs for `spread`, as far as leaves its open edge that far from the middle of the front.
 ## What is painted on the surface it returns needs a lift of more than half of `thick`.
-func shell(sections: Array, color: Color, centre: float, spread: Variant, thick := 0.012, div := 3, bands: Array = [],
+func shell(sections: Array, color: Color, center: float, spread: Variant, thick := 0.012, div := 3, bands: Array = [],
 		segs := 20, warp := Callable(), xf := Transform3D.IDENTITY) -> LoftSurf:
 	var segment_of := PackedInt32Array()
 	var rows := loft_rows(sections, div, segment_of)
@@ -419,7 +419,7 @@ func shell(sections: Array, color: Color, centre: float, spread: Variant, thick 
 	for i in count:
 		var reach := reach_of(rows[i], spread, float(i) / (count - 1))
 		for j in across:
-			var p := loft_point(rows[i], deg_to_rad(centre) + lerpf(-reach, reach, float(j) / segs))
+			var p := loft_point(rows[i], deg_to_rad(center) + lerpf(-reach, reach, float(j) / segs))
 			mid.append(warp.call(p) if warp.is_valid() else p)
 	var out := _sheet_normals(mid, count, across, false)
 	var half := thick * 0.5
@@ -523,6 +523,17 @@ static func _sheet_normals(pts: PackedVector3Array, rows: int, columns: int, clo
 	return nrm
 
 
+## Fills `line` and `sizes` with a smooth curve through `points` and their `widths`, `div` steps from each to the next.
+static func _smooth(points: PackedVector3Array, widths: PackedFloat32Array, div: int, line: PackedVector3Array, sizes: PackedFloat32Array) -> void:
+	var last := points.size() - 1
+	for i in last * div + 1:
+		var a := mini(i / div, last - 1)
+		var t := float(i - a * div) / div
+		line.append(points[a].cubic_interpolate(points[a + 1], points[maxi(a - 1, 0)], points[mini(a + 2, last)], t))
+		sizes.append(maxf(cubic_interpolate(widths[a], widths[a + 1], widths[maxi(a - 1, 0)], widths[mini(a + 2, last)], t), 0.0))
+	sizes[last * div] = widths[last]
+
+
 ## Lock of hair as a flat blade with a ridge down its back: wide and thin, ending in a point. Its normals lean away
 ## from `heart`, so that a head of them takes the light as one mass. `halves` are half widths along `points`;
 ## `thick` is how deep it is for its width, `face` the way its broad side looks.
@@ -530,13 +541,7 @@ func strand(points: PackedVector3Array, halves: PackedFloat32Array, color: Color
 		heart := Vector3(0, 0.15, 0.01), under := Color.TRANSPARENT, lean := 0.62) -> void:
 	var c := PackedVector3Array()
 	var r := PackedFloat32Array()
-	var last := points.size() - 1
-	for i in last * div + 1:
-		var a := mini(i / div, last - 1)
-		var t := float(i - a * div) / div
-		c.append(points[a].cubic_interpolate(points[a + 1], points[maxi(a - 1, 0)], points[mini(a + 2, last)], t))
-		r.append(maxf(cubic_interpolate(halves[a], halves[a + 1], halves[maxi(a - 1, 0)], halves[mini(a + 2, last)], t), 0.0))
-	r[last * div] = halves[last]
+	_smooth(points, halves, div, c, r)
 	if r[0] > 1e-4: # a blunt root is rounded off under the hair above it
 		c.insert(0, c[0] - (c[1] - c[0]).normalized() * r[0] * 0.5)
 		r.insert(0, 0.0)
@@ -677,20 +682,14 @@ func rim(mask: Surf, head: Surf, width: float, color: Color) -> void:
 	tube(line, sizes, color, 1.0, Vector3.FORWARD, 8, 1)
 
 
-## Hair lock: a tube whose normals lean towards the head as a whole, so many locks shade as one mass,
+## Hair lock: a tube whose normals lean toward the head as a whole, so many locks shade as one mass,
 ## with one crisp painted highlight where it crosses the `band` heights. Down one side runs a darker strand, which
 ## says which way the hair falls even where a lock is seen flat on.
 func lock(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, flat: float, thin: Vector3, segs := 8, div := 4,
 		band := Vector2(0.242, 0.258), heart := Vector3(0, 0.15, 0.01)) -> void:
 	var c := PackedVector3Array()
 	var r := PackedFloat32Array()
-	var last := points.size() - 1
-	for i in last * div + 1:
-		var a := mini(i / div, last - 1)
-		var t := float(i - a * div) / div
-		c.append(points[a].cubic_interpolate(points[a + 1], points[maxi(a - 1, 0)], points[mini(a + 2, last)], t))
-		r.append(maxf(cubic_interpolate(radii[a], radii[a + 1], radii[maxi(a - 1, 0)], radii[mini(a + 2, last)], t), 0.0))
-	r[last * div] = radii[last]
+	_smooth(points, radii, div, c, r)
 	# Split the lock where it enters and leaves the band.
 	var i := 1
 	while i < c.size():
@@ -763,13 +762,6 @@ func ribs(from: int, segs: int, low: float, high: float, tint: Color) -> void:
 	for i in range(from, cols.size()):
 		if (i - from) % (segs + 1) % 2 == 1 and verts[i].y > low and verts[i].y < high:
 			cols[i] *= tint
-
-
-## Turns forward-facing normals added since `from` towards `front`, for flat anime shading on faces.
-func soften(from: int, front: Vector3, amount: float) -> void:
-	for i in range(from, norms.size()):
-		var n := norms[i]
-		norms[i] = n.lerp(front, amount * smoothstep(0.0, 0.7, -n.z)).normalized()
 
 
 ## Anime 3D NPR custom face normals (ellipsoidal transfer): replaces harsh nose/cheek polygon normals

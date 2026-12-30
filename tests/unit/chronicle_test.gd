@@ -100,7 +100,7 @@ func test_everybody_has_something_to_say_before_and_after() -> void:
 			check(open.all(func(line: String) -> bool: return line in later), "%s forgets the rest" % id)
 	for id: String in Cast.HOSTS:
 		equal(Cast.lines_of(Cast.HOSTS[id]), Cast.HOSTS[id].get("lines", []))
-	check(Cast.KNOT_HEARTS.has("") and Cast.KNOT_HEARTS.has("hand") and Cast.KNOT_HEARTS.has("heart"), "a heart without a colour")
+	check(Cast.KNOT_HEARTS.has("") and Cast.KNOT_HEARTS.has("hand") and Cast.KNOT_HEARTS.has("heart"), "a heart without a color")
 
 
 func test_the_register_fills_as_the_clocks_run() -> void:

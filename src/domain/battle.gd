@@ -305,10 +305,10 @@ func meets(challenge: Dictionary) -> bool:
 	return false
 
 
-static func element_factor(attack: String, defence: String) -> float:
-	if BEATS.get(attack, "") == defence:
+static func element_factor(attack: String, defense: String) -> float:
+	if BEATS.get(attack, "") == defense:
 		return 1.35
-	return 0.75 if BEATS.get(defence, "") == attack else 1.0
+	return 0.75 if BEATS.get(defense, "") == attack else 1.0
 
 
 ## Average damage of one hit, used by the preview and the AI.

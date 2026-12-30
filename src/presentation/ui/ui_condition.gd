@@ -1,6 +1,6 @@
 class_name UiCondition
 extends Control
-## Player and robot, each with a portrait, a level and one marked bar: experience above, armour below.
+## Player and robot, each with a portrait, a level and one marked bar: experience above, armor below.
 
 const FACE := Vector2(62, 58)
 const ROW := 64.0

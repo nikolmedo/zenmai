@@ -10,7 +10,7 @@ var body: StaticBody3D
 var seats: Array[Dictionary] = [] ## {at: Transform3D, pose: String}
 var meetings: Array[Vector3] = [] ## open ground where a group can stand
 var fitted: Array[Vector3] = [] ## where something is made fast to a prop: a line on a bollard or a cleat, cloths on a lamp
-var rings: Array[Vector3] = [] ## centres of the duel rings, the plaza one first
+var rings: Array[Vector3] = [] ## centers of the duel rings, the plaza one first
 var rolling := false ## set before `build`: the service bots are left out, for Sweeper to send round their `sweepers`
 var sweepers: Array[Transform3D] = [] ## where each of them is at home
 var _layout := CityLayout.new()
@@ -388,7 +388,7 @@ func clear(at: Vector3, girth := 0.3, but := Vector3.INF) -> bool:
 
 
 ## True when the level floor of the town lies open at `p`: outside every plot, off the duel rings, and with
-## nothing taller than a kerb within a step of it, or within `reach` when that is less. A `calm` place has two
+## nothing taller than a curb within a step of it, or within `reach` when that is less. A `calm` place has two
 ## steps clear and is, besides, off the roads, off the ways people stroll and away from where somebody stands
 ## or sits. Needs the skyline.
 func open_ground(p: Vector2, reach: float, calm := false) -> bool:
@@ -445,7 +445,7 @@ func on_walk(at: Vector3) -> bool:
 
 
 ## How far over the floor the ground is drawn under `at`: nothing for whoever is off the floor, on a deck or a stair.
-## Whoever is not `still` strides over the kerb stones.
+## Whoever is not `still` strides over the curb stones.
 func lift(at: Vector3, still := true) -> float:
 	# A deck leaves the street from under the paving of the bank: the feet stay on whichever is on top. Walkers cross
 	# in straight steps between the points of their walk, a little under the crown and a little over the toes.
@@ -459,7 +459,7 @@ func lift(at: Vector3, still := true) -> float:
 	if absf(at.y - CityLayout.PLATEAU_Y) < 0.03:
 		if CityLayout.SHRINE_WAY.has_point(Vector2(at.x, at.z)):
 			return CityLayout.SHRINE_WAY_Y
-		if absf(at.z - CityLayout.STAIR_Z1) < 0.2 and absf(at.x - CityLayout.STAIR_X) < 14.0: # the kerb at the head of the stair
+		if absf(at.z - CityLayout.STAIR_Z1) < 0.2 and absf(at.x - CityLayout.STAIR_X) < 14.0: # the curb at the head of the stair
 			return 0.03
 	return 0.0
 
@@ -471,12 +471,6 @@ func point(id: String) -> Transform3D:
 
 func has_point(id: String) -> bool:
 	return _layout.points.has(id) or CityLayout.POSTS.has(id)
-
-
-func point_ids() -> Array[String]:
-	var out: Array[String] = []
-	out.assign(_layout.points.keys())
-	return out
 
 
 ## Closed loops: after the last vertex walkers return to the first one.

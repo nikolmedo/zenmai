@@ -23,7 +23,7 @@ ramen cook, good-natured, karakuri Bastion). Rival: **Sora Ibuki** (perfectionis
 Five parts: `head`, `torso`, `arm_r`, `arm_l`, `legs`. Whoever loses their `torso` loses the duel.
 A part at 0 is broken: its action cannot be used. Damage persists after combat.
 Visual language: **mechanical combat robots**, compact and heroic, in the spirit of robot anime. Faceted armor plates with
-bevels, panel lines, bolts and grilles; a dark grey inner frame visible at the neck, elbows, waist and knees;
+bevels, panel lines, bolts and grilles; a dark gray inner frame visible at the neck, elbows, waist and knees;
 pistons, ball joints and hands with fingers. Helmets with a visor or glowing optics, shoulder guards, weapon forearms,
 sturdy legs with armored feet. Two strong colors per family plus metal. The kokoro glows in a hexagonal core
 on the chest, and the winding key is a small mechanical piece on the backpack.
@@ -32,9 +32,9 @@ Every design is original: no beetle or stag horns, no cannons over the head, no 
 Families (internal id → visible name): `tsubame` → **Vector** (interceptor, cobalt blue and white), `kamado` → **Bastion**
 (heavy armor, red and graphite), `hanabi` → **Salvo** (gunner, teal and orange), `shirasagi` → **Lance** (duelist,
 white and light blue), `komainu` → **Colossus** (demolisher, olive green and steel), `kitsune` → **Specter** (stealth, violet and light
-grey), `namazu` → **Dynamo** (electric, petrol and lime), `silent` → **Silent** (black and white, a single optical slit, no key).
+gray), `namazu` → **Dynamo** (electric, petrol and lime), `silent` → **Silent** (black and white, a single optical slit, no key).
 **Zenith** (`zenith`, legendary, tier 5, never sold nor sellable) is warm white with gold on the edges and midnight enamel in the dials.
-Its motif is noon: a sunrise crest, a sun around the kokoro and a whole dial behind the head whose rays grow towards twelve, the
+Its motif is noon: a sunrise crest, a sun around the kokoro and a whole dial behind the head whose rays grow toward twelve, the
 counterpart of the broken one of the Silents. Right arm: a crystal emitter; left arm: the hour hand of a watch as a blade; legs: sun
 kneecaps and a sundial gnomon on each calf. Every piece carries the motif, because it is earned one at a time and worn on other bodies.
 The **Dawn** kokoro (`dawn`) is drawn as a sun with rays in place of a gear.
@@ -55,7 +55,7 @@ of speed (`next_order`, `carry_out`), guards first. Nothing is asked in between.
 `adapt`: another part of the same robot, or another robot if that one fell, or another action if the weapon broke; the banner says so.
 Speed still pays: what a robot has over the mean adds up until it grants a second turn in a round. Haste brings one forward.
 Who is who in a team duel is told three ways: a ring on the floor under every robot (`TeamRing`: whole and blue for the player's side,
-double and red, cut in four, for the rivals), a name tag in the same colour over whoever hits and whoever is hit
+double and red, cut in four, for the rivals), a name tag in the same color over whoever hits and whoever is hit
 (`BattleOverlay.cast`), and the panel of the round with every order and its target.
 Close-ups of a team duel look for a side where nobody else stands in the way (`BattleScene._clear_side`), and see the target over the
 attacker's shoulder when there is none.
@@ -160,21 +160,21 @@ owns the rules; `Pastimes` is the one node of the street that knows them, and `E
   street duel, walk a round of three places. They count whether the board was read or not and pay on the spot: ryo and
   one stamp each, one stamp more for all three. A tide can pay 520 ryo by line and 720 in all at the very most
   (`life_test` holds it under what one side story pays).
-- **The pedlar** (`pedlar.gd`). Six tides in ten he is at one of five corners, a different one each time; the notebook
+- **The peddler** (`peddler.gd`). Six tides in ten he is at one of five corners, a different one each time; the notebook
   says only that he was seen. He packs and unpacks where `_watched` says nobody looks,
   from any distance, and is drawn as far away as his cart: the long lens reaches both. He takes stamps: a dye, trousers,
   sneakers and two gadgets that no shop sells (price 0, `found: true`, so they are neither free at the start nor anybody's stock), a
   bottle when there is no riddle in hand, or a purse.
 - **Riddles in bottles** (`buried_caches.gd`). The first fish, and every third after it, brings up a bottle while no
   riddle is in hand. The riddle names a place and nothing marks it: the prompt to dig exists only for whoever stands
-  within a metre and a half of the spot *with that riddle*. Seven of them, in order; the open tin box stays where it
+  within a meter and a half of the spot *with that riddle*. Seven of them, in order; the open tin box stays where it
   was dug. They pay 120 to 400 ryo and a thing each: garments, a gadget and two parts. Every spot is inside the limits
   of the town and `playthrough.gd -- tides reach` walks to each with the stick held: riddles come in order, so one
   that cannot be stood on would close all the ones after it.
 - **The album** (`camera_lens.gd`). `C` raises a box camera: the view goes to the eye, `Shift` changes between three
   lenses and the shutter keeps the best subject in the frame. Eighteen subjects: eight sights, seven that move
-  (a pigeon, pigeons on the wing, a sweeper, a rider, a bout, a duellist, the karakuri) and three that have to be
-  earned first (a clock wound again, the pedlar's cart, the bell). One to three stars for being in the frame, centred,
+  (a pigeon, pigeons on the wing, a sweeper, a rider, a bout, a duelist, the karakuri) and three that have to be
+  earned first (a clock wound again, the peddler's cart, the bell). One to three stars for being in the frame, centered,
   and filling it; a page can be taken again for a better one. The first plate of a subject pays 15 ryo and 8 xp; 6, 12
   and 18 pages give a dye, the camera to wear and a gadget. The lens sees through the walls that close the town, and
   through nothing else: whoever stands in front hides a subject (over 60 % of it), and a plate with a quarter of it,
@@ -185,14 +185,14 @@ owns the rules; `Pastimes` is the one node of the street that knows them, and `E
   whenever asked.
 
 The notebook has a third tab, Discoveries (`Discoveries`): this tide with its errands, the fish log, the album, the
-riddles, the bell and Luna's Register. A page is `???` with one line of rumour until its thing has been met, and a fish, a subject or a
+riddles, the bell and Luna's Register. A page is `???` with one line of rumor until its thing has been met, and a fish, a subject or a
 riddle not yet found is never named.
 
 ### Luna and the 11:11 Register
 Luna stands at the canal steps (`CityLayout.POSTS`), between the water and the lighthouse clock. `Chronicle`, held by
 `GameSession.chronicle`, owns what she knows; there is no field of its own in the save, only `notes`.
 - `register` opens after `pier_seven` and has no duel. Three stopped clocks wound (those wound before count), then Knot, a
-  karakuri back from the harbour without a voice, whose habits are observed at Nobu's mooring and on the pier, then a
+  karakuri back from the harbor without a voice, whose habits are observed at Nobu's mooring and on the pier, then a
   choice: a Perpetua heart, or its winding by hand. Both pay the same, and Luna and Nobu speak of either without a verdict.
 - The Register is a page of Discoveries: what each of the eight streets was doing at 11:11 and, once its clock is wound,
   what has changed there (`Chronicle.ENTRIES`, in the order of `StreetClocks.SPOTS`).
@@ -221,23 +221,23 @@ brands and interface belong to Zenmai. No names, silhouettes or logos from other
 - **Outlines:** thin, clean and dark, warm charcoal `2b2430` (`251f2b` on the town), never pure black. Pronounced on characters and robots;
   in the background they thin out and fade with distance through atmospheric perspective.
 - **Light and color:** a warm afternoon sun, a sky that goes from deep blue to pale at the horizon, lit clouds and thin
-  cirrus above them. Far things melt into that horizon, warmer towards the sun. Slightly desaturated surroundings (warm greys, muted
+  cirrus above them. Far things melt into that horizon, warmer toward the sun. Slightly desaturated surroundings (warm grays, muted
   brick, soft greens) so that protagonists and robots stand out (yellow, orange, red, blue, metallic white).
   Shade is blue from the sky above and warm from the pavement below, darker in corners, joints and under ledges.
 - **Materials:** hand-painted architecture and streets, with grain that is only felt close by. In `city.gdshader` every kind of surface has its
-  roughness (`rough`), what it reflects head on (`glint`: near 4 % of white for stone, 9 % for lacquer, its own colour for
+  roughness (`rough`), what it reflects head on (`glint`: near 4 % of white for stone, 9 % for lacquer, its own color for
   bare metal) and a shallow `relief` in joints and grain, which widens with distance so that it never sparkles. One highlight of the
   sun, as wide as the surface is rough, serves them all. Robots are lacquer over bare metal: `gloss` in `toon.gdshader` is
-  how polished they are, and with `metal` the greys of frames and rods are steel. White armour is lifted
+  how polished they are, and with `metal` the grays of frames and rods are steel. White armor is lifted
   by 18 % in the shader, so that it stays white under the exposure of the grade. People and cloth have no gloss.
 - **Grade:** `Toon.grade` serves the town, the duels and the 3D of the screens. ACES at exposure 0.86, then `Toon.film()`, a table of
-  colours made in code for what ACES gives: teal in the shade, warm light, highlights that bend before they burn.
+  colors made in code for what ACES gives: teal in the shade, warm light, highlights that bend before they burn.
 - **Air:** `Atmosphere` hangs shafts of light over chosen places and keeps dust, petals and sea mist around the camera. The
   vertex shader moves all of it, so it costs nothing in script, and next to nothing on the card.
 - **What light costs:** reading shadows is the dearest thing in a frame. Blending their splits reads them twice (2 ms on an Adreno
   X1-85). The clouds move, so the sky's own light is painted again in every frame: at 32 it looks like 128 for 2 ms less.
 - **Reflections:** water reflects the real scene (`WaterMirror`, only near the water and 960 pixels wide), bent by its waves, and farther off
-  the painted sky; its own colour goes from turquoise by the banks to deep blue. Everything smooth enough
+  the painted sky; its own color goes from turquoise by the banks to deep blue. Everything smooth enough
   within 60 m reflects a fixed panorama (`sky/street.png`, baked without the grade) and over it the sky painted by `hdri_sky`, more at
   a grazing angle; robots, a sky and a ground painted in their shader: after big changes to the city, bake it again with
   `tools/shot.sh res://tools/bake_street.gd -- bake` and an import. Always soft, never a mirror.
@@ -251,7 +251,7 @@ Every test run uses `tools/godot.sh` or `tools/shot.sh`, which render on an invi
 
 ## Architecture
 `src/domain` pure rules (RefCounted, no nodes) · `src/application` use cases · `src/infrastructure`
-files · `src/presentation` nodes. Dependencies only point towards the domain. Content lives in `data/*.json`.
+files · `src/presentation` nodes. Dependencies only point toward the domain. Content lives in `data/*.json`.
 
 ## Contracts between modules
 Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
@@ -282,9 +282,9 @@ Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
   after one of the six (`HumanFace.PAINTED` by row of `FACES`, and `hero` for the look a new game starts with) is
   used instead of what `HumanFace` draws, with skin under whatever is clear. `tools/face_templates.gd` writes the
   drawn faces and a guide to `artifacts/faces/`; the steps are in `assets/faces/README.md`. Everybody else, and a
-  player who changes skin, hair colour or body, keeps the drawn face.
+  player who changes skin, hair color or body, keeps the drawn face.
 - Hair hugs the skull: every lock is placed with `HumanHair.on(azimuth, elevation, reach)`, on a volume a
-  centimetre off the head (`REACH`) that goes in under it at the nape, and what hangs beside the face reads the
+  centimeter off the head (`REACH`) that goes in under it at the nape, and what hangs beside the face reads the
   width of the head from `HumanParts.SKULL` (`beside`). A head of hair wider than that makes the head look big
   before it looks like more hair. A braid is not the head's: it lies on the collar and the shoulder and is
   drawn with the trunk (`HumanParts._plait`). Hats are fitted with `HAT`, and `_press` puts the hair inside
@@ -296,7 +296,7 @@ Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
 - Nothing worn over the clothes is placed by numbers of its own. `HumanBody.top` returns the `Outer` of what is
   worn, and a strap, a pack, a bag or a belt pouch asks it where the cloth is (`at`, `out`, `over_shoulder`,
   `hung`) and lies there as a flat `MeshKit.band`; haori and apron give theirs with `HumanBody.turned`. An open
-  coat is a shell whose open edge is given in metres from the middle (`MeshKit.shell`, `LoftSurf.edge`): lapels
+  coat is a shell whose open edge is given in meters from the middle (`MeshKit.shell`, `LoftSurf.edge`): lapels
   (`_lapels`) and the collar (`_collar`) start from that edge, so they cannot stand apart from the coat.
   Seen in `preview_actors.gd -- gear_0_front` (`_left`, `_back`, 0 to 3) and `tops_0_front` (`_side`, `_back`).
 - Hands rest where the body is: `HumanModel._hip_out` and `_back_out` are measured from the trunk and feed the
@@ -423,11 +423,11 @@ still shows the fourth round.
   the legs, the wave bends the elbow, clothes have hems, cuffs, pockets and turn-ups, and the stadium crowd has
   collars, bands, four lengths of hair and varied trousers. Known flaws: pocket strokes on a lifted thigh when
   leaning, the rear half of the apron swings back with the leg, trousers show through a jacket's back hem at
-  full stride, a braid clears the arm by a millimetre when cheering. The dock's spectators were not judged.
+  full stride, a braid clears the arm by a millimeter when cheering. The dock's spectators were not judged.
 
 Lapses the round found where the score is 4.5: collectible gears now have a closed outline, arenas are lit by
 their own hour with haze and a backdrop of ridges, roofs and landmarks; robots far away are still plain boxes.
-The first painted shine of a karakuri's plates, flat white bands, read as a wet reflection in street sun and was taken down (since then `gloss` is polish, not the strength of a band, and 0.5 is right again; `rim` 0.3 to the shader's floor of 0.18 in `KarakuriModel`, and plates are tinted `PAINT`, a little under full white): the colour of a plate now holds across it and the highlight is a
+The first painted shine of a karakuri's plates, flat white bands, read as a wet reflection in street sun and was taken down (since then `gloss` is polish, not the strength of a band, and 0.5 is right again; `rim` 0.3 to the shader's floor of 0.18 in `KarakuriModel`, and plates are tinted `PAINT`, a little under full white): the color of a plate now holds across it and the highlight is a
 soft band. Not scored again.
 
 The sharper picture at 2880 x 1920, which draws without edge smoothing, was looked at in five street views:
@@ -435,9 +435,9 @@ ink lines hold, thin diagonals show mild stair-stepping. Nothing in motion has b
 
 ### Feet on the ground
 The floor that carries everybody is one slab at the level of the roads, and pavements, lawns, the canal's bank,
-coloured paving and the duel rings are drawn up to a kerb above it. `CityLayout.lift(point)` tells how far:
+colored paving and the duel rings are drawn up to a curb above it. `CityLayout.lift(point)` tells how far:
 `CityGround` and `CityDressing` record what they lay (`lay`, `inlay`), and the player, their karakuri, every
-`Npc`, its karakuri and the riders are shown that much over their body. Kerb stones count only for whoever
+`Npc`, its karakuri and the riders are shown that much over their body. Curb stones count only for whoever
 stands still; walking, nobody steps up for one, and a foot goes through the stone for an instant. Over the whole floor the rule and the drawn ground agree within
 12 mm in 97% of 247,000 samples, and within 4 cm in the rest (tufts of grass, covers and painted guides).
 A person's rig is set down on the lowest point of its shoes in every pose.
@@ -457,7 +457,7 @@ stroller who keeps to the pavement beside the lane, walking the way the road goe
 (`Npc.keeps_off`, asked through `Traffic.walker_near`): the rider passes, no nearer than 0.62 m between the
 line of the road and them (0.82 m for a cargo trike), and 0.15 m more for their karakuri. Before that a rider
 behind somebody strolling 0.7 m off its lane rode at their walking pace until their ways parted. Watched for
-ten minutes at six places, the nearest a rider came level with a person was 0.70 m between centres, and
+ten minutes at six places, the nearest a rider came level with a person was 0.70 m between centers, and
 1.65 m with a karakuri; none overlapped. Riders stand or crawl as rarely as before (under 1.5 m/s in 1.8% of
 samples, against 1.9%).
 
@@ -478,7 +478,7 @@ one that ends a bout, some talk it over in the breather, and nobody cheers other
 take turns talking (`Npc.chat`), as do a keeper and the customer at a branch counter; somebody alone is on a
 call or has a word for their karakuri, or waits and looks up and down the street (`looks_about`); every other
 one with nothing in their hands strolls the town instead. A waver greets whoever comes by, once
-(`greets`). Strollers stop at a shop front now and then, take a step towards it, look, and walk on
+(`greets`). Strollers stop at a shop front now and then, take a step toward it, look, and walk on
 (`Npc.browse`, `CityBuilder.shop_fronts`).
 A quick stroller stays behind a slower one (`Traffic.queue`). A stroller's karakuri walks at their right and tucks
 in behind while somebody is at or near that side; the karakuri of whoever stands keeps off the walks (`in_the_way`)
@@ -517,7 +517,7 @@ Nothing that stands is flown through. While the town opens, a worker thread surv
 stands, in squares of 1.5 m (`CitySkyline`: the buildings and their trim, raised paving, the stadium, the
 slopes at the edge of town, street kit, the railway with a train on it, the cable masts; every triangle is
 walked along its edges and across, so a long beam counts between its ends too), and every stretch of flight is
-laid over that before a bird takes it: 1.3 m clear of whatever lies under it and a metre to either side, no
+laid over that before a bird takes it: 1.3 m clear of whatever lies under it and a meter to either side, no
 steeper than a pigeon climbs, never above 30 m. A stretch over the roofs ends only where there is room for a
 circle of 3 m, on which a flock that finds no way on turns and looks again; one that ends low in a street is
 taken only if the flock could climb straight out of it to such room. A flock on the ground with no way out
@@ -528,7 +528,7 @@ Two checks stay in the tools. `tools/playthrough.gd -- pigeons` walks into the f
 waits for a bird to come down: over three runs the flock flew 34 to 89 m and came down within 1.3 m of the
 middle of its place, and a bird landed 17 to 22 m from the player 7 to 35 s into the wait and went back up when
 walked up to. One of the three failed its first check: the flock was not where it had come down three seconds
-before, with the player eleven metres off. What flushed it was not found; the check now waits for it to land again and names
+before, with the player eleven meters off. What flushed it was not found; the check now waits for it to land again and names
 how far from the player the cause was. `tools/audit_people.gd -- flights` takes the player along the walks of
 the town and feels every bird in the air against the hollow copy of what is drawn: in 180 s and 93,863 sights
 none was inside anything, none skipped from one place to another, and of 13 flocks moved nearer none was set
@@ -582,7 +582,7 @@ thread about 5 s after that, and until it is done only the plaza's eight are out
 
 ### Left as it is
 - People are cut in and out at 48 m (70 m for the cast), and robots far away are plain boxes.
-- Nobody steps up for a kerb stone while walking; a foot goes through it for an instant.
+- Nobody steps up for a curb stone while walking; a foot goes through it for an instant.
 - Shops are not walked into, and each branch offers what its trade does on the plaza: nothing is sold only there.
 - Pigeons make no sound, perch only on the ground and keep to the town: the survey does not reach the plateau
   of the shrine, and none flies there. What is only light is flown through, holograms and the glass of the

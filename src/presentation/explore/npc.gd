@@ -3,7 +3,7 @@ extends Node3D
 ## A person standing at a point or strolling along a route.
 
 var npc_name := ""
-var sight := 70.0 ## metres from which this person is drawn
+var sight := 70.0 ## meters from which this person is drawn
 var rival_id := ""
 var lines: Array = []
 var model := HumanModel.new()
@@ -25,7 +25,7 @@ var room := Callable()
 var in_the_way := Callable() ## where somebody who stays would be walked into
 ## Tells how far over the floor the ground is drawn under a point: `lift.call(point, standing still)`. See CityBuilder.lift().
 var lift := Callable()
-## Tells whether the player would notice a change at a point: `watched.call(point, reach, metres around it)`.
+## Tells whether the player would notice a change at a point: `watched.call(point, reach, meters around it)`.
 var watched := Callable()
 var chat: Npc ## whoever they are talking with: the two take turns, and this one keeps count of them
 var looks_about := false ## stands waiting for somebody: looks up and down the street now and then
@@ -41,17 +41,17 @@ var _pose_back := "" ## how they stood before it
 var _greeted := false
 var _turn_to := NAN ## the heading they are turning to, to face whoever speaks to them
 var _partner_to := NAN ## and that of their karakuri
-var _stroll_left := 20.0 ## metres until they may stop to look at something
+var _stroll_left := 20.0 ## meters until they may stop to look at something
 var _pause := 0.0 ## seconds left of looking at it
 var _pause_to := 0.0 ## the heading it is at
-var _pause_step := Vector3.ZERO ## what is left of the step they take towards it, off the line of the walk
+var _pause_step := Vector3.ZERO ## what is left of the step they take toward it, off the line of the walk
 var waits := false ## arrived where the player is looking: stays out of sight until they look elsewhere
 var _later := Callable() ## what is left to do once nobody looks, see when_unseen()
 var _body_shape: CollisionShape3D
 var _partner_shape: CollisionShape3D
 
-const PARTNER_MIDDLE := 0.55 ## metres from the ground to the middle of a karakuri's body
-const REACH := 2.6 ## metres ahead a stroller minds
+const PARTNER_MIDDLE := 0.55 ## meters from the ground to the middle of a karakuri's body
+const REACH := 2.6 ## meters ahead a stroller minds
 const STOP := 1.0 ## and the distance kept from whoever stands there
 const QUEUE := 1.7 ## and from a slower stroller going the same way
 const PATIENCE := 1.4 ## seconds before walking round them
@@ -104,12 +104,12 @@ func settle() -> void:
 	_raise(1.0)
 
 
-## Shows this person and their karakuri on the paving, which is drawn a kerb over the floor that carries them.
+## Shows this person and their karakuri on the paving, which is drawn a curb over the floor that carries them.
 ## Their bodies stay on the floor.
 func _raise(weight: float) -> void:
 	if not lift.is_valid():
 		return
-	var still := _route.size() < 2 # a stroller strides over the kerb stones
+	var still := _route.size() < 2 # a stroller strides over the curb stones
 	var up: float = 0.0 if model.anim in RESTING else lift.call(global_position, still)
 	model.position.y = lerpf(model.position.y, up, weight)
 	if partner:
@@ -349,7 +349,7 @@ func _process(delta: float) -> void:
 		_attend(delta, distance)
 	if not near or _route.size() < 2:
 		return
-	# Stopped at a shop front: a step towards it, a look, and on.
+	# Stopped at a shop front: a step toward it, a look, and on.
 	if _pause > 0.0:
 		_pause -= delta
 		var step := _pause_step.limit_length(delta * 0.9)
@@ -466,7 +466,7 @@ func _beside() -> bool:
 	return false
 
 
-## Metres clear ahead of this person and of the karakuri at their side.
+## Meters clear ahead of this person and of the karakuri at their side.
 func _way(heading: Vector3, half := 0.8) -> float:
 	var free := Traffic.way(global_position, heading, REACH, half)
 	if partner:

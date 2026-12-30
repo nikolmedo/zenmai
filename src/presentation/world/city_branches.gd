@@ -13,7 +13,7 @@ const STEEL := CityShops.STEEL
 const CYAN := CityShops.CYAN
 const FLOOR := CityShops.FLOOR
 const GROUND := CityBuildings.GROUND_H
-const STOREY := CityBuildings.FLOOR_H
+const STORY := CityBuildings.FLOOR_H
 const CLOTH: Array[Color] = [Color("2f9fa8"), Color("e2543b"), Color("fff4dc"), Color("f2b33d"), Color("34508c"), Color("7fd0cf"), Color("e58a72"), Color("6fae58")]
 
 var _s: CityShops
@@ -36,23 +36,23 @@ func build(k: CityMesh, lot: CityLayout.Lot) -> void:
 		"dyer": _dyer(k, lot)
 
 
-## The house over an open ground floor: flanks and rear from the ground, the front from the first storey up, a band
-## under every storey, corner posts, a stone foot and a flat roof. Returns the height of the roof.
+## The house over an open ground floor: flanks and rear from the ground, the front from the first story up, a band
+## under every story, corner posts, a stone foot and a flat roof. Returns the height of the roof.
 func _block(k: CityMesh, lot: CityLayout.Lot, wall: Color, trim: Color, skin: int) -> float:
 	var t := lot.transform()
 	var w := lot.width
 	var d := lot.depth
-	var h := GROUND + (lot.floors - 1) * STOREY
+	var h := GROUND + (lot.floors - 1) * STORY
 	var low := CityMesh.shade(wall, -0.12)
 	k.kind = skin
 	var p: Array[Vector3] = [Vector3(-w / 2, 0, 0), Vector3(w / 2, 0, 0), Vector3(w / 2, 0, d), Vector3(-w / 2, 0, d)]
 	for i in range(1, 4):
 		k.quad2(t * p[(i + 1) % 4], t * p[i], t * (p[i] + Vector3(0, h, 0)), t * (p[(i + 1) % 4] + Vector3(0, h, 0)), low, wall)
 	for f in range(1, lot.floors):
-		_s._face(k, t, -w / 2, w / 2, GROUND + (f - 1) * STOREY, GROUND + f * STOREY, 0.0, wall, wall)
+		_s._face(k, t, -w / 2, w / 2, GROUND + (f - 1) * STORY, GROUND + f * STORY, 0.0, wall, wall)
 	k.kind = CityMesh.PAINT
 	for f in range(1, lot.floors):
-		k.box(t, 0, GROUND + (f - 1) * STOREY - 0.12, d / 2, w + 0.16, 0.2, d + 0.16, trim)
+		k.box(t, 0, GROUND + (f - 1) * STORY - 0.12, d / 2, w + 0.16, 0.2, d + 0.16, trim)
 	for x: float in [-w / 2, w / 2]:
 		k.box(t, x, 0, 0, 0.24, h, 0.24, trim)
 		k.box(t, x, 0, d, 0.24, h, 0.24, trim)
@@ -72,15 +72,15 @@ func _wall(lot: CityLayout.Lot, face: int) -> Transform3D:
 	return t * Transform3D(Basis(Vector3.UP, -face * PI / 2), Vector3(face * lot.width / 2, 0, 0))
 
 
-## Windows on a wall, a row for each of `storeys` (1 is the one over the shop). `at` runs from the middle of the
+## Windows on a wall, a row for each of `stories` (1 is the one over the shop). `at` runs from the middle of the
 ## front or the rear, and from the front corner along a flank.
-func _windows(k: CityMesh, lot: CityLayout.Lot, face: int, storeys: Array, at: Array[float], kind: String, accent: Color, trim: Color, sill := 1.0) -> void:
+func _windows(k: CityMesh, lot: CityLayout.Lot, face: int, stories: Array, at: Array[float], kind: String, accent: Color, trim: Color, sill := 1.0) -> void:
 	var wall := _wall(lot, face)
 	var stamp := _b._stamp(kind, accent, trim)
 	var along := float(face) if absi(face) == 1 else 1.0
-	for f: int in storeys:
+	for f: int in stories:
 		for u in at:
-			k.add(stamp, wall.translated_local(Vector3(u * along, GROUND + (f - 1) * STOREY + sill, 0)))
+			k.add(stamp, wall.translated_local(Vector3(u * along, GROUND + (f - 1) * STORY + sill, 0)))
 
 
 ## Stair hut and water tank, the least a flat roof carries.
@@ -97,7 +97,7 @@ func _roof_kit(k: CityMesh, t: Transform3D, w: float, d: float, h: float, accent
 	k.under(tank.translated_local(Vector3(0, 2.1, 0)), 0.9, CityMesh.shade(accent, -0.25), 12)
 
 
-## Moulding under the roof edge of a front, with a row of blocks under it and the gutter along the roof.
+## Molding under the roof edge of a front, with a row of blocks under it and the gutter along the roof.
 func _cornice(k: CityMesh, t: Transform3D, w: float, h: float, col: Color, pipe: Color) -> void:
 	k.box(t, 0, h - 0.33, -0.05, w + 0.1, 0.14, 0.18, CityMesh.shade(col, -0.06))
 	k.box(t, 0, h - 0.19, -0.1, w + 0.22, 0.14, 0.28, col)
@@ -143,13 +143,13 @@ func _tailor(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var deep := 3.15
 	var h := _block(k, lot, sand, indigo, CityMesh.PLASTER)
 	var pipe := Color("5f6f8a")
-	var storeys := range(1, lot.floors)
+	var stories := range(1, lot.floors)
 	var spread := minf(2.9, w / 2 - 2.3)
-	_windows(k, lot, 0, storeys, [-spread, 0.0, spread], "shutter", indigo, CREAM, 0.95)
+	_windows(k, lot, 0, stories, [-spread, 0.0, spread], "shutter", indigo, CREAM, 0.95)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 11
-	for f: int in storeys:
-		var base := GROUND + (f - 1) * STOREY
+	for f: int in stories:
+		var base := GROUND + (f - 1) * STORY
 		# A striped blind half down in the middle window; boxes of flowers where no board hangs under the sill.
 		for i in 5:
 			k.trim_box(t, -0.4 + i * 0.2, base + 1.72, -0.02, 0.2, 0.68, 0.04, coral if i % 2 == 0 else CREAM)
@@ -158,7 +158,7 @@ func _tailor(k: CityMesh, lot: CityLayout.Lot) -> void:
 		if f > 1:
 			for x: float in [-spread, spread]:
 				_b._flower_box(k, t.translated_local(Vector3(x, base + 0.5, -0.32)), dice)
-	# With no storey over the shop the board stands above the roof and there is no wall for eaves or a hung sign.
+	# With no story over the shop the board stands above the roof and there is no wall for eaves or a hung sign.
 	var eaves := lot.floors > 1
 	if eaves:
 		_cornice(k, t, w, h, CREAM, pipe)
@@ -166,7 +166,7 @@ func _tailor(k: CityMesh, lot: CityLayout.Lot) -> void:
 	_s._downpipe(k, t, -(w / 2 - 0.3), h + (0.04 if eaves else -0.05), pipe)
 	# The yard side: windows over a service door.
 	var rear := _wall(lot, 2)
-	_windows(k, lot, 2, storeys, [-w * 0.26, w * 0.26], "sash", indigo, CREAM)
+	_windows(k, lot, 2, stories, [-w * 0.26, w * 0.26], "sash", indigo, CREAM)
 	k.add(_b._stamp("small", indigo, CREAM), rear.translated_local(Vector3(w * 0.26, 1.85, 0)))
 	_s._back_door(k, rear, -w * 0.24, indigo, CREAM)
 	_b._ac_unit(k, rear.translated_local(Vector3(w * 0.03, 2.3, 0)))
@@ -353,7 +353,7 @@ func _tinker(k: CityMesh, lot: CityLayout.Lot) -> void:
 	_s._downpipe(k, _wall(lot, 2), w / 2 - 0.3, h - 0.05, teal)
 	_s._cog(k, _wall(lot, 1).translated_local(Vector3(1.9, 2.2, -0.012)), 0.62, 10, 0.012, teal, straw)
 	_roof_kit(k, t, w, lot.depth, h, Color("c98a58"))
-	# A cog over the board, where the middle window of the first storey would be.
+	# A cog over the board, where the middle window of the first story would be.
 	_s._cog(k, t.translated_local(Vector3(0, 5.6, -0.03)), 0.8, 10, 0.12, BRASS, CREAM)
 	_s._front(k, t, w, GROUND, [o], straw, CityMesh.PLASTER)
 	_s._room(k, t, o, deep, Color("6a4a34"), Color("dba95e"), Color("a39d92"), CityMesh.SLAB)
@@ -494,7 +494,7 @@ func _drydock(k: CityMesh, lot: CityLayout.Lot) -> void:
 		k.faced_box(t, x, 0, d / 2, 0.12, 0.55, d - 0.2, Color("a6a39f"), CityMesh.STONE)
 	k.faced_box(t, 0, 0, d, w - 0.2, 0.55, 0.12, Color("a6a39f"), CityMesh.STONE)
 	_windows(k, lot, 2, [1], [-3.2, 3.2], "wide", wall, trim, -0.1)
-	# The yard side: the house colours in a band, its cog painted between the windows, a door under it.
+	# The yard side: the house colors in a band, its cog painted between the windows, a door under it.
 	var rear := _wall(lot, 2)
 	k.trim_box(rear, 0, 0.55, -0.01, w - 0.5, 0.62, 0.02, navy)
 	k.trim_box(rear, 0, 1.17, -0.01, w - 0.5, 0.08, 0.02, amber)
@@ -764,19 +764,19 @@ func _pit(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var t := lot.transform()
 	var w := lot.width
 	var d := lot.depth
-	var grey := Color("d6d2c8")
+	var gray := Color("d6d2c8")
 	var coal := Color("3a3f4c")
 	var red := Color("d8452f")
 	var o := Vector4(-3.3, 3.3, FLOOR, 3.05)
 	var deep := 4.15
-	var h := _block(k, lot, grey, coal, CityMesh.PANEL)
-	var storeys := range(1, lot.floors)
-	_windows(k, lot, 0, storeys, [-2.45, 0.0, 2.45], "wide", coal, CREAM, 1.45)
-	_windows(k, lot, 2, storeys, [-2.0, 2.0], "sash", coal, CREAM)
+	var h := _block(k, lot, gray, coal, CityMesh.PANEL)
+	var stories := range(1, lot.floors)
+	_windows(k, lot, 0, stories, [-2.45, 0.0, 2.45], "wide", coal, CREAM, 1.45)
+	_windows(k, lot, 2, stories, [-2.0, 2.0], "sash", coal, CREAM)
 	for face: int in [-1, 1, 2]:
 		var run := w if face == 2 else d
 		if face != 2:
-			_windows(k, lot, face, storeys, [2.4, 6.6], "sash", coal, CREAM)
+			_windows(k, lot, face, stories, [2.4, 6.6], "sash", coal, CREAM)
 		# A racing stripe runs round the house.
 		var side := _wall(lot, face)
 		var mid := 0.0 if face == 2 else face * run / 2
@@ -788,7 +788,7 @@ func _pit(k: CityMesh, lot: CityLayout.Lot) -> void:
 		else:
 			_s._downpipe(k, side, face * (d - 0.32), h - 0.05, coal)
 			k.add(_b._stamp("small", coal, CREAM), side.translated_local(Vector3(face * 6.6, 1.95, 0)))
-			# A chequered flag painted by the corner.
+			# A checkered flag painted by the corner.
 			k.trim_box(side, face * 1.45, 1.86, -0.01, 1.62, 1.12, 0.02, coal)
 			k.trim_box(side, face * 1.45, 1.92, -0.015, 1.5, 1.0, 0.03, CREAM)
 			for i in 24:
@@ -797,7 +797,7 @@ func _pit(k: CityMesh, lot: CityLayout.Lot) -> void:
 					_s._print(k, side, x, x + 0.25, 1.92 + (i / 6) * 0.25, 2.17 + (i / 6) * 0.25, INK, -0.032)
 	_b._ac_unit(k, _wall(lot, -1).translated_local(Vector3(-4.5, 3.75, 0)))
 	_roof_kit(k, t, w, d, h, red)
-	_s._front(k, t, w, GROUND, [o], grey, CityMesh.PANEL)
+	_s._front(k, t, w, GROUND, [o], gray, CityMesh.PANEL)
 	_s._room(k, t, o, deep, Color("1d2f44"), Color("3f8fa6"), Color("74747c"), CityMesh.SLAB)
 	_s._corners(k, t, o, deep)
 	for s: float in [-1.0, 1.0]:
@@ -805,7 +805,7 @@ func _pit(k: CityMesh, lot: CityLayout.Lot) -> void:
 		k.box(t, s * 3.4, 0, -0.07, 0.28, 0.4, 0.3, INK)
 		k.faced_box(t, s * 3.69, 0, -0.03, 0.36, 0.55, 0.1, Color("a6a39f"), CityMesh.STONE)
 	k.box(t, 0, 3.05, -0.05, 7.0, 0.14, 0.24, coal)
-	# Chequered band under the board.
+	# Checkered band under the board.
 	k.trim_box(t, 0, 3.19, -0.02, 7.0, 0.32, 0.04, CREAM)
 	for i in 44:
 		for row in 2:
@@ -947,12 +947,12 @@ func _pit_room(k: CityMesh, t: Transform3D, deep: float, coal: Color, red: Color
 	k.kind = CityMesh.PAINT
 
 
-## Lit patch on a wall that looks towards the street.
+## Lit patch on a wall that looks toward the street.
 func _face_lit(k: CityMesh, t: Transform3D, x0: float, x1: float, y0: float, y1: float, z: float, col: Color) -> void:
 	_s._face(k, t, minf(x0, x1), maxf(x0, x1), y0, y1, z, col, col)
 
 
-## Dial on a wall that looks towards the street, its middle at `at` and its back on the wall there. Every clock in
+## Dial on a wall that looks toward the street, its middle at `at` and its back on the wall there. Every clock in
 ## town shows the same hour.
 func _stopped_clock(k: CityMesh, t: Transform3D, at: Vector3, r: float, rim: Color, face: Color) -> void:
 	var dial := t * Transform3D(Basis(Vector3.RIGHT, -PI / 2), at)
@@ -994,7 +994,7 @@ func _teahouse(k: CityMesh, lot: CityLayout.Lot) -> void:
 	var tile := Color("4f6468")
 	var o := Vector4(-3.9, 3.9, FLOOR, 2.95)
 	var deep := 3.15
-	var h := GROUND + (lot.floors - 1) * STOREY
+	var h := GROUND + (lot.floors - 1) * STORY
 	_s._shell(k, t, w, h, d, GROUND, clay, CityMesh.PLASTER)
 	_s._front(k, t, w, GROUND, [o], clay, CityMesh.PLASTER)
 	_b.gable_roof(k, t, w, d, h, 2.3, 0.75, tile, clay, timber, Vector2(0.11, 0.11))
@@ -1004,7 +1004,7 @@ func _teahouse(k: CityMesh, lot: CityLayout.Lot) -> void:
 		k.faced_box(t, x, 0, d / 2, 0.12, 0.55, d - 0.2, Color("a6a39f"), CityMesh.STONE)
 	k.faced_box(t, 0, 0, d, w - 0.2, 0.55, 0.12, Color("a6a39f"), CityMesh.STONE)
 	k.box(t, 0, h - 0.2, -0.03, w, 0.2, 0.2, timber)
-	# Upper storey: one long row of paper windows, some lit, behind a rail of slats.
+	# Upper story: one long row of paper windows, some lit, behind a rail of slats.
 	var lit := Color("ffe3a6")
 	var foot := h - 1.62
 	k.trim_box(t, 0, foot, -0.02, 7.6, 1.36, 0.04, timber)
@@ -1210,7 +1210,7 @@ func _salvage(k: CityMesh, lot: CityLayout.Lot) -> void:
 	_s._downpipe(k, rear, w / 2 - 0.3, h - 0.05, iron)
 	_s._downpipe(k, t, w / 2 - 0.28, h - 0.05, iron)
 	_roof_kit(k, t, w, lot.depth, h, amber)
-	# Stopped clocks where the windows of the first storey would be: x, y, radius and which rim.
+	# Stopped clocks where the windows of the first story would be: x, y, radius and which rim.
 	var clocks: Array[Vector4] = [Vector4(-0.1, 5.55, 0.72, 0), Vector4(1.55, 5.95, 0.42, 1), Vector4(1.5, 4.98, 0.36, 2), Vector4(2.7, 5.42, 0.52, 3),
 		Vector4(-1.6, 5.0, 0.4, 1), Vector4(-1.55, 5.95, 0.36, 3), Vector4(-2.65, 5.5, 0.56, 2)]
 	for one in clocks:
@@ -1416,8 +1416,8 @@ func _dyer(k: CityMesh, lot: CityLayout.Lot) -> void:
 		k.box(t, s * 4.45, 0, -0.05, 0.2, 3.25, 0.24, deep_blue)
 		k.faced_box(t, s * 4.8, 0, -0.03, 0.46, 0.55, 0.1, Color("a6a39f"), CityMesh.STONE)
 	k.box(t, 0, 3.05, -0.05, 9.1, 0.2, 0.24, deep_blue)
-	# Eleven dips on a pole along the first storey.
-	var line := GROUND + STOREY - 0.42
+	# Eleven dips on a pole along the first story.
+	var line := GROUND + STORY - 0.42
 	k.cylinder(t * Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(w / 2 - 0.15, line, -0.55)), 0.045, 0.045, w - 0.3, 8, pole)
 	for x: float in [-4.6, -1.62, 1.62, 4.6]:
 		k.box(t, x, line - 0.03, -0.29, 0.06, 0.06, 0.58, INK)

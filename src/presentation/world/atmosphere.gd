@@ -46,7 +46,7 @@ static func for_city(sun_dir: Vector3) -> Atmosphere:
 		# Stadium forecourt & east rail vista.
 		[Vector3(82.0, 0.2, 16.0), 4.6, 32.0, 0.85],
 		[Vector3(86.0, 2.0, -14.0), 5.0, 34.0, 0.80],
-		# Harbour quay, docks & Lighthouse promontory.
+		# Harbor quay, docks & Lighthouse promontory.
 		[Vector3(14.0, -0.8, 96.0), 5.4, 36.0, 0.95],
 		[Vector3(68.0, -0.8, 102.0), 5.8, 38.0, 0.92],
 		[Vector3(98.0, 4.0, 112.0), 6.2, 42.0, 1.05],

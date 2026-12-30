@@ -51,18 +51,7 @@ func open(quest: Dictionary, gains: Dictionary) -> void:
 	right.add_child(sum)
 	for card in Prizes.cards(session(), gains):
 		right.add_child(card)
-	var arrivals := Prizes.arrivals_text(gains.arrivals)
-	if arrivals != "":
-		var news := UiTheme.panel()
-		news.add_child(UiTheme.paragraph(arrivals, 20, UiTheme.AMBER))
-		right.add_child(news)
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(gap)
-	_next = UiButton.make("Carry on", close, true)
-	_next.custom_minimum_size.y = 64
-	_next.sound = ""
-	right.add_child(_next)
+	_next = Prizes.close_column(right, gains.arrivals, close)
 	focus_first()
 
 

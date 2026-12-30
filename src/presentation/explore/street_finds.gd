@@ -60,6 +60,6 @@ static func _wall(node: Node3D, size: Vector3) -> void:
 	node.add_child(body)
 
 
-## Faces its front, -Z, towards `out`.
+## Faces its front, -Z, toward `out`.
 static func _facing(at: Vector3, out: Vector3) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, atan2(-out.x, -out.z)), at)

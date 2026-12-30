@@ -1,7 +1,7 @@
 class_name BuriedCaches
 extends Node3D
 ## Where the riddles lead. Nothing shows there, and nothing can be done there, until whoever holds the riddle
-## stands on the spot. What is left afterwards is the tin box, open and empty.
+## stands on the spot. What is left afterward is the tin box, open and empty.
 
 ## Where to stand for each riddle of `TownLife.RIDDLES`, in their order: only ever add at the end.
 const SPOTS: Array[Vector3] = [

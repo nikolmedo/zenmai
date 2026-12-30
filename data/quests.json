@@ -4,7 +4,7 @@
   "name": "First Beat",
   "main": true,
   "desc": "Your first karakuri has just woken up in the workshop.",
-  "page": "New kokoro on the shelf. It hums when Hisa sings and goes quiet when I do sums. I'm saving it for someone with more patience than me.",
+  "page": "New kokoro on the shelf. It hums when Hisa sings and goes quiet when I do math. I'm saving it for someone with more patience than me.",
   "steps": [
    {
     "kind": "battle",
@@ -739,7 +739,7 @@
      ],
      [
       "Kagami Enjo",
-      "The rota has a free slot on Sundays. I wrote his name on it.",
+      "The roster has a free slot on Sundays. I wrote his name on it.",
       "last_stop"
      ],
      [
@@ -911,7 +911,7 @@
   "name": "The Perfect Broth",
   "main": false,
   "desc": "Tobi's mom wants to recover a recipe.",
-  "page": "Hamada's broth tastes different on the days the Great Clock chimes. I checked: at noon the water in every tap trembles a little. The clock doesn't only tell the time. It reaches things.",
+  "page": "Hamada's broth tastes different on the days the Great Clock chimes. I checked: at noon the water in every faucet trembles a little. The clock doesn't only tell the time. It reaches things.",
   "steps": [
    {
     "kind": "talk",
@@ -1147,7 +1147,7 @@
     "lines": [
      [
       "Don Baltasar",
-      "The box came open on my bike. Gears all over the city, and me pedalling along, happy as ever."
+      "The box came open on my bike. Gears all over the city, and me pedaling along, happy as ever."
      ],
      [
       "Don Baltasar",
@@ -1323,7 +1323,7 @@
     "point": "clinic",
     "seconds": 60,
     "pickup": "Pick up the copied slips at Pier 7",
-    "objective": "Take the slips to Doctor Mori before the guard comes round",
+    "objective": "Take the slips to Doctor Mori before the guard comes around",
     "hurry": [
      [
       "",
@@ -1333,7 +1333,7 @@
     "lines": [
      [
       "Doctor Mori",
-      "These aren't part codes. They're lists. Every kokoro Perpetua has serviced, by street and door number."
+      "I took these for part codes. They're lists: every kokoro Perpetua has serviced, by street and door number."
      ],
      [
       "Doctor Mori",
@@ -1512,7 +1512,7 @@
     "lines": [
      [
       "Don Baltasar",
-      "Dorobo? He has had coffee here every morning for years. Always left too big a tip. I thought he was just bad at sums."
+      "Dorobo? He has had coffee here every morning for years. Always left too big a tip. I thought he was just bad at math."
      ]
     ]
    },
@@ -1728,7 +1728,7 @@
      ],
      [
       "Tobi",
-      "We also have visitors. Grey uniforms, a folding table and a sign that says \"free hearts\"."
+      "We also have visitors. Gray uniforms, a folding table and a sign that says \"free hearts\"."
      ]
     ]
    },
@@ -1744,7 +1744,7 @@
     "lines": [
      [
       "Recruiter",
-      "Why queue for a clock? One free heart per household. Sign here and forget about winding."
+      "Why wait in line for a clock? One free heart per household. Sign here and forget about winding."
      ],
      [
       "Tobi",
@@ -1759,7 +1759,7 @@
     "lines": [
      [
       "Announcer Banzo",
-      "You want me to announce a queue? ...I have announced worse. I once did forty minutes on a rain delay."
+      "You want me to announce a line? ...I have announced worse. I once did forty minutes on a rain delay."
      ],
      [
       "Announcer Banzo",
@@ -1935,7 +1935,7 @@
     "lines": [
      [
       "Rin",
-      "This was my grandfather's bag. Forty years of post and not one letter lost. Except it turns out there is one."
+      "This was my grandfather's bag. Forty years of mail and not one letter lost. Except it turns out there is one."
      ],
      [
       "Rin",
@@ -1990,7 +1990,7 @@
      ],
      [
       "",
-      "She reads it standing up. It isn't long: it is a rota. Seven names, seven nights. Under Sunday it says \"Ren: nothing. Sleep.\""
+      "She reads it standing up. It is a single sheet, a roster. Seven names, seven nights. Under Sunday it says \"Ren: nothing. Sleep.\""
      ],
      [
       "Kagami Enjo",
@@ -2017,7 +2017,7 @@
      ],
      [
       "Rin",
-      "A rota. That was all it took. Seven names on a piece of paper."
+      "A roster. That was all it took. Seven names on a piece of paper."
      ]
     ],
     "choice": {
@@ -2261,7 +2261,7 @@
      ],
      [
       "",
-      "There is a label, in handwriting older than the lighthouse: \"Dawn. The first one. Do not let it work alone. — Amane\"."
+      "There is a label, in handwriting older than the lighthouse: \"Dawn. The first one. Do not let it work alone. Amane\"."
      ]
     ],
     "choice": {
@@ -3298,7 +3298,7 @@
     "lines": [
      [
       "Aoi the Dyer",
-      "My indigo is sitting on the quay, in the sun, turning into something I'd have to call “grey”."
+      "My indigo is sitting on the quay, in the sun, turning into something I'd have to call “gray”."
      ],
      [
       "Aoi the Dyer",
@@ -3322,7 +3322,7 @@
     "lines": [
      [
       "Aoi the Dyer",
-      "Look at that. That isn't a colour, it's an hour: ten minutes before night."
+      "Look at that. That isn't a color, it's an hour: ten minutes before night."
      ],
      [
       "Aoi the Dyer",

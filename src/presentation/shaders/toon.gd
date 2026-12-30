@@ -21,7 +21,7 @@ static var _bare := {}
 static var _film: ImageTexture3D
 
 
-## Options: gloss (0-1), metal (0-1: greys are bare metal), glow (energy), outline (pixels, 0 disables), calm (metres the far outline steps back), rim (0-1).
+## Options: gloss (0-1), metal (0-1: grays are bare metal), glow (energy), outline (pixels, 0 disables), calm (meters the far outline steps back), rim (0-1).
 static func material(color: Color, options := {}) -> ShaderMaterial:
 	var key := "%s|%s" % [color.to_html(), options]
 	if _cache.has(key):
@@ -108,7 +108,7 @@ static func bare(mat: ShaderMaterial) -> ShaderMaterial:
 const DEFAULT_SUN_DIR := Vector3(0.4155, 0.6691, 0.6161)
 
 
-## World-space direction towards the directional sun light.
+## World-space direction toward the directional sun light.
 static func sun_direction(sun: DirectionalLight3D) -> Vector3:
 	if sun == null:
 		return DEFAULT_SUN_DIR
@@ -189,13 +189,13 @@ static func film() -> ImageTexture3D:
 					var bright := maxf(from.dot(LUMA), 0.0001)
 					var to := (from * (_print(bright) / bright) + Vector3(_print(from.x), _print(from.y), _print(from.z))) * 0.5
 					to = to.clampf(0.0, 1.0)
-					var grey := to.dot(LUMA)
+					var gray := to.dot(LUMA)
 					# Cinema vibrance: lush color depth in shadows & midtones, creamy warm rolloff in highlights.
-					var sat := 1.16 - 0.12 * smoothstep(0.62, 1.0, grey)
-					to = Vector3.ONE * grey + (to - Vector3.ONE * grey) * sat
-					to += SHADE_CAST * pow(1.0 - grey, 2.4)
-					to += MID_WARM * sin(grey * PI) * 0.75
-					to += LIGHT_CAST * smoothstep(0.46, 0.96, grey) * (1.0 - grey * 0.35)
+					var sat := 1.16 - 0.12 * smoothstep(0.62, 1.0, gray)
+					to = Vector3.ONE * gray + (to - Vector3.ONE * gray) * sat
+					to += SHADE_CAST * pow(1.0 - gray, 2.4)
+					to += MID_WARM * sin(gray * PI) * 0.75
+					to += LIGHT_CAST * smoothstep(0.46, 0.96, gray) * (1.0 - gray * 0.35)
 					to = to.clampf(0.0, 1.0)
 					slice.set_pixel(red, green, Color(to.x, to.y, to.z))
 			slices.append(slice)

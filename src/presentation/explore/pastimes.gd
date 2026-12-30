@@ -9,7 +9,7 @@ var fishing := FishingSpots.new()
 var boards := TideBoards.new()
 var caches := BuriedCaches.new()
 var bell := TideBell.new()
-var pedlar := Pedlar.new()
+var peddler := Peddler.new()
 var _seals := 0 ## how many hollows of the bell could be filled when it was last counted
 var _tide := -1
 var _beat := 0
@@ -27,8 +27,8 @@ func setup(explore: ExploreScene) -> void:
 	caches.setup(life.state.caches, scene.city.lift)
 	add_child(bell)
 	bell.setup(life.state.bell, scene.city.lift)
-	add_child(pedlar)
-	pedlar.setup(scene, life.pedlar_place())
+	add_child(peddler)
+	peddler.setup(scene, life.peddler_place())
 	_seals = _seals_met()
 
 
@@ -45,8 +45,8 @@ func nearest(from: Vector3, reach: float) -> Dictionary:
 		return {"pastime": read_board, "board": number, "prompt": tr("Read the tide board")}
 	if bell.nearest(from, minf(reach, ExploreScene.TAKE)) >= 0:
 		return {"pastime": try_bell, "bell": 0, "prompt": tr("Ring the bell") if life.state.bell or life.sealed() else tr("Look at the bell")}
-	if pedlar.nearest(from, minf(reach, ExploreScene.TAKE + 0.4)) >= 0:
-		return {"pastime": barter, "pedlar": 0, "prompt": tr("Talk to the pedlar")}
+	if peddler.nearest(from, minf(reach, ExploreScene.TAKE + 0.4)) >= 0:
+		return {"pastime": barter, "pedlar": 0, "prompt": tr("Talk to the peddler")}
 	return {}
 
 
@@ -54,7 +54,7 @@ func nearest(from: Vector3, reach: float) -> Dictionary:
 func signs(target: Dictionary) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	var from := scene.player.global_position
-	for finds: Array in [[fishing, "fishing"], [boards, "board"], [bell, "bell"], [pedlar, "pedlar"]]:
+	for finds: Array in [[fishing, "fishing"], [boards, "board"], [bell, "bell"], [peddler, "pedlar"]]:
 		var number: int = finds[0].nearest(from, 11.0)
 		if number >= 0 and scene._in_sight(finds[0].hand(number) + Vector3.UP * 0.9):
 			list.append({"position": finds[0].sign_place(number), "kind": "find", "chosen": target.get(finds[1], -1) == number})
@@ -75,7 +75,7 @@ func update() -> void:
 	if _beat % 3 == 0:
 		_errands()
 	if _beat % 7 == 1:
-		pedlar.update(life.pedlar_place())
+		peddler.update(life.peddler_place())
 		var seals := _seals_met()
 		if seals > _seals and "bell" in life.state.notes and not life.state.bell:
 			scene.hud.toast(tr("One more hollow of the bell can be filled: %d of 4") % seals)
@@ -114,7 +114,7 @@ func read_board() -> void:
 	if "board" not in life.state.notes:
 		life.state.notes.append("board")
 		await scene.say([["", tr("Paper pinned in neat rows, and over it a brass dial whose hand shows how the water stands.")],
-			["", tr("A card at the bottom: «Done is done, read or not. A stamp for each, paid on the spot. The harbour office.»")],
+			["", tr("A card at the bottom: «Done is done, read or not. A stamp for each, paid on the spot. The harbor office.»")],
 			["", tr("You copy it all into the notebook.")]])
 	var journal := JournalScreen.new()
 	journal.opens_at = "tide"
@@ -232,16 +232,16 @@ func try_bell() -> void:
 	_keep()
 
 
-## Board stamps for what the pedlar brought this tide.
+## Board stamps for what the peddler brought this tide.
 func barter() -> void:
 	var state: GameState = life.state
 	var tide := life.tide()
-	pedlar.man.face(scene.player.global_position)
+	peddler.man.face(scene.player.global_position)
 	if "pedlar" not in state.notes:
 		state.notes.append("pedlar")
-		await scene.say([[Pedlar.NAME, tr("Ryo? Keep it. Ryo buys what shops sell, and I sell what they do not.")],
-			[Pedlar.NAME, tr("The harbour office stamps a card for every errand done. Bring me those stamps.")],
-			[Pedlar.NAME, tr("I go where the tide lets me, and some tides I stay home. No use looking for me twice in one place.")]])
+		await scene.say([[Peddler.NAME, tr("Ryo? Keep it. Ryo buys what shops sell, and I sell what they do not.")],
+			[Peddler.NAME, tr("The harbor office stamps a card for every errand done. Bring me those stamps.")],
+			[Peddler.NAME, tr("I go where the tide lets me, and some tides I stay home. No use looking for me twice in one place.")]])
 	var dealt := false
 	while true:
 		var list := life.offers()
@@ -251,19 +251,19 @@ func barter() -> void:
 			options.append(tr("%s (taken)") % label if ware.sold else tr("%s · 1 stamp") % label if int(ware.stamps) == 1 else tr("%s · %d stamps") % [label, ware.stamps])
 		options.append(tr("Nothing, thanks"))
 		scene._set_busy(true)
-		var choice: int = await scene._dialogue.ask(tr("What will it be? Stamps on your card: %d") % state.stamps, options, [], Pedlar.NAME)
+		var choice: int = await scene._dialogue.ask(tr("What will it be? Stamps on your card: %d") % state.stamps, options, [], Peddler.NAME)
 		scene._set_busy(false)
 		if choice < 0 or choice >= list.size():
 			break
 		if life.tide() != tide:
-			await scene.say([[Pedlar.NAME, tr("Feel that? The tide has turned, and my cart turns with it. Find me again.")]])
+			await scene.say([[Peddler.NAME, tr("Feel that? The tide has turned, and my cart turns with it. Find me again.")]])
 			break
 		var ware: Dictionary = list[choice]
 		if ware.sold:
-			await scene.say([[Pedlar.NAME, tr("That one is yours already. Next tide I bring something else.")]])
+			await scene.say([[Peddler.NAME, tr("That one is yours already. Next tide I bring something else.")]])
 			continue
 		if state.stamps < int(ware.stamps):
-			await scene.say([[Pedlar.NAME, tr("Not enough stamps for that. The boards always have work.")]])
+			await scene.say([[Peddler.NAME, tr("Not enough stamps for that. The boards always have work.")]])
 			continue
 		var report := life.trade(choice)
 		if report.is_empty():
@@ -274,7 +274,7 @@ func barter() -> void:
 			"coins":
 				scene.hud.toast(tr("A stamp for a purse  +%d ryo") % report.ryo)
 			"bottle":
-				await scene.say([[Pedlar.NAME, tr("Fished it out myself. Somebody wanted it read.")], ["", tr(TownLife.RIDDLES[state.riddle].desc)]])
+				await scene.say([[Peddler.NAME, tr("Fished it out myself. Somebody wanted it read.")], ["", tr(TownLife.RIDDLES[state.riddle].desc)]])
 				scene.hud.toast(tr("A riddle to solve: read it again in your notebook"))
 			_:
 				tell(report)
@@ -282,7 +282,7 @@ func barter() -> void:
 		_keep()
 
 
-## What a ware of the pedlar is called.
+## What a ware of the peddler is called.
 static func ware_name(ware: Dictionary) -> String:
 	match String(ware.group):
 		"coins":

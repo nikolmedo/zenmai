@@ -5,7 +5,7 @@ extends Node3D
 
 signal beeped
 
-const SIGHT := 60.0 ## metres from the camera beyond which it is neither drawn nor moved
+const SIGHT := 60.0 ## meters from the camera beyond which it is neither drawn nor moved
 const SPEED := 0.78
 const GIRTH := 0.62 ## room it needs along a leg
 const TURNING := 0.78 ## and where it turns, or scrubs a little back and forth
@@ -13,7 +13,7 @@ const SWING := 1.12 ## and where it scrubs and waves with its arm out; elsewhere
 const FOLDED := Vector2(1.2, 0.36) ## tilt and turn of the arm held up, which keep it within its girth
 const BODY := 0.55 ## radius of the round body that is felt: it may turn beside somebody without pushing them
 const HALT := 1.2 ## distance kept from whoever stands in its way
-const MINDS := 2.4 ## metres ahead that it looks for them
+const MINDS := 2.4 ## meters ahead that it looks for them
 const PATIENCE := 2.5 ## seconds before it goes back the way it came
 const LOW := 0.02 ## the model leaves this much under its brushes, and here they touch the ground
 const DRIES := 7.0 ## seconds until the ground it wetted is dry
@@ -37,7 +37,7 @@ var _spin := 0.0
 var _pace := 0.0
 var _left := 2.0 ## seconds left of what it is doing
 var _since := 0.0 ## seconds since it began, or since it faces whoever it greets
-var _slid := 0.0 ## metres off its spot while it scrubs back and forth
+var _slid := 0.0 ## meters off its spot while it scrubs back and forth
 var _held := 0.0
 var _greeted := false
 var _beeps := 0
@@ -66,6 +66,8 @@ var _wet := ImmediateMesh.new() ## the trail it leaves, one draw
 var _drops: Array[Array] = [] ## along it: [where, half its width to one side, when, whether a stretch begins here]
 var _wet_in := 0.0
 var _body_shape: CollisionShape3D
+var _hum_sfx: AudioStreamPlayer3D
+var _hum_level := 0.0
 
 
 ## The ground a sweeper works: spots, the first of them its home, and which of them have a clear way between them.
@@ -138,7 +140,8 @@ static func send_out(town: Node3D, city: CityBuilder, minds: Array[Node3D], hail
 	for home in city.sweepers:
 		var bot := Sweeper.new()
 		bot.setup(home, city, minds)
-		bot.beeped.connect(hail)
+		if hail.is_valid():
+			bot.beeped.connect(hail)
 		town.add_child(bot)
 
 
@@ -198,6 +201,9 @@ func setup(home: Transform3D, city: CityBuilder, minds: Array[Node3D]) -> void:
 	_body_shape.position.y = 0.5
 	body.add_child(_body_shape)
 	add_child(body)
+	_hum_sfx = Audio.make_loop_3d("sweeper", 15.0, 2.8)
+	_hum_sfx.position = Vector3(0, 0.35, 0)
+	add_child(_hum_sfx)
 
 
 ## Also when the town is put away for a duel and brought back.
@@ -208,6 +214,10 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if _hum_sfx:
+		_hum_sfx.stop()
+		_hum_sfx.volume_db = Audio.SILENCE
+		_hum_level = 0.0
 	_out.erase(self)
 	Traffic.park(self)
 
@@ -222,6 +232,9 @@ func _process(delta: float) -> void:
 		visible = near
 		_body_shape.disabled = not near
 	if not near:
+		if _hum_sfx and _hum_sfx.playing:
+			_hum_sfx.stop()
+			_hum_level = 0.0
 		_owed = 0.0
 		return
 	var every := ActorRig.every_for(camera, global_position)
@@ -255,6 +268,7 @@ func _process(delta: float) -> void:
 		Doing.GREET:
 			_greet(delta)
 	_pose(delta)
+	_update_hum(camera.global_position.distance_to(global_position), delta)
 	_wet_in -= delta
 	if _wet_in <= 0.0:
 		_wet_in = 0.2
@@ -369,6 +383,7 @@ func _greet(delta: float) -> void:
 	for hop in HOPS.size():
 		if _beeps == hop and _since > HOPS[hop].x:
 			_beeps += 1
+			Audio.play_at("talk", global_position + Vector3(0, 0.8, 0), 16.0, 3.0, -3.0)
 			beeped.emit()
 	if _since > 3.4 or _left <= 0.0:
 		_resume()
@@ -382,7 +397,7 @@ func _resume() -> void:
 		_head_for(_to)
 
 
-## Metres ahead with nobody on them: the player, their karakuri, strollers and theirs.
+## Meters ahead with nobody on them: the player, their karakuri, strollers and theirs.
 func _free(ahead: Vector3) -> float:
 	var free := MINDS
 	for body in _minds:
@@ -464,6 +479,26 @@ func _pose(delta: float) -> void:
 	_beacon.visible = fmod(_clock, 0.4 if greeting else 1.1) < (0.2 if greeting else 0.6)
 
 
+func _update_hum(distance: float, delta: float) -> void:
+	if _hum_sfx == null:
+		return
+	var active := doing in [Doing.SCRUB, Doing.ROLL] and _held <= 0.4
+	var target := 0.0
+	if active and distance < 14.0:
+		var f := 1.0 - smoothstep(2.5, 14.0, distance)
+		target = f * f
+	_hum_level = lerpf(_hum_level, target, 1.0 - exp(-delta * 5.0))
+	if target <= 0.001 and _hum_level < 0.005:
+		_hum_level = 0.0
+	if _hum_level <= 0.0:
+		if _hum_sfx.playing:
+			_hum_sfx.stop()
+		return
+	_hum_sfx.volume_db = -14.0 + linear_to_db(_hum_level)
+	if not _hum_sfx.playing and _hum_sfx.stream != null:
+		_hum_sfx.play(randf() * maxf(_hum_sfx.stream.get_length() - 0.1, 0.0))
+
+
 ## The damp stripe behind it, dark where it has just been and drying from its far end.
 func _trail() -> void:
 	if doing == Doing.ROLL and _pace > 0.05:
@@ -487,13 +522,13 @@ func _trail() -> void:
 		_wet.surface_end()
 
 
-## Head and eyes: towards the player who is near and ahead, or here and there.
+## Head and eyes: toward the player who is near and ahead, or here and there.
 func _face(delta: float, soon: float) -> void:
 	var to := _minds[0].global_position - global_position
-	var towards := angle_difference(_yaw, atan2(-to.x, -to.z))
+	var toward := angle_difference(_yaw, atan2(-to.x, -to.z))
 	_gaze_in -= delta
-	if Vector2(to.x, to.z).length() < 5.0 and absf(towards) < 1.3 and (doing == Doing.GREET or _held > 0.0 or fmod(_clock, 5.0) < 2.2):
-		_gaze_to = towards
+	if Vector2(to.x, to.z).length() < 5.0 and absf(toward) < 1.3 and (doing == Doing.GREET or _held > 0.0 or fmod(_clock, 5.0) < 2.2):
+		_gaze_to = toward
 		_gaze_in = 0.4
 	elif _gaze_in <= 0.0:
 		_gaze_in = randf_range(0.7, 1.3) if doing == Doing.LOOK else randf_range(1.4, 3.5)
@@ -530,7 +565,7 @@ static func _part(part: String) -> ArrayMesh:
 		"body":
 			CityTech.bot_body(k)
 			# What shows of the lamp while it is dark.
-			k.cylinder(Transform3D(Basis(), CityTech.BOT_BEACON), 0.058, 0.038, 0.058, 8, Color("a8641f"))
+			k.cylinder(Transform3D(Basis(), CityTech.BOT_BEACON), 0.058, 0.038, 0.058, 16, Color("a8641f"))
 		"head":
 			CityTech.bot_head(k, Transform3D.IDENTITY)
 			k.cylinder(Transform3D(Basis(), Vector3(0, -0.24, 0.02)), 0.11, 0.11, 0.2, 8, CityTech.INK) # its neck, sunk in the body

@@ -8,7 +8,7 @@ signal closed(outcome)
 const FOVS: Array[float] = [58.0, 34.0, 18.0]
 const FRAME := Vector2(0.64, 0.7) ## the share of the screen that the plate takes
 const FOLK := 4 | Companion.LAYER ## the bodies of whoever may stand in front: people, robots, riders
-## The sights of the town: where to aim, and how many metres of it there are to fill the plate.
+## The sights of the town: where to aim, and how many meters of it there are to fill the plate.
 const SIGHTS := {
 	"lighthouse": [Vector3(101, 16, 112), 34.0], "shrine": [Vector3(20, 15, -118), 14.0],
 	"stadium": [Vector3(84, 8, -33), 44.0], "cable_car": [Vector3(92, 5, 66), 16.0], "ring": [Vector3(38, 2, 43), 16.0],
@@ -177,8 +177,8 @@ func _crowded(space: PhysicsDirectSpaceState3D, part: Rect2, at: Vector3, extent
 		return 0.0
 	var taken := 0
 	for i in 49:
-		var towards := eye.project_ray_normal(part.position + part.size * Vector2(i % 7 + 0.5, i / 7 + 0.5) / 7.0)
-		taken += int(not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + towards * reach, FOLK)).is_empty())
+		var toward := eye.project_ray_normal(part.position + part.size * Vector2(i % 7 + 0.5, i / 7 + 0.5) / 7.0)
+		taken += int(not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + toward * reach, FOLK)).is_empty())
 	return taken / 49.0
 
 
@@ -198,7 +198,7 @@ func _sees(space: PhysicsDirectSpaceState3D, at: Vector3, slack: float) -> bool:
 	return false
 
 
-## What could be photographed at this moment, as [id, where to aim, metres across].
+## What could be photographed at this moment, as [id, where to aim, meters across].
 func _subjects() -> Array:
 	var list := []
 	var state: GameState = Game.session.state
@@ -228,8 +228,8 @@ func _subjects() -> Array:
 	for number: int in state.clocks:
 		list.append(["clock", StreetClocks.SPOTS[number][0] + Vector3.UP * 2.6, 3.0])
 	var hub: Pastimes = _scene.pastimes
-	if hub.pedlar.place >= 0:
-		list.append(["pedlar", hub.pedlar.hand(0) + Vector3.UP * 0.9, 2.8])
+	if hub.peddler.place >= 0:
+		list.append(["pedlar", hub.peddler.hand(0) + Vector3.UP * 0.9, 2.8])
 	if state.bell:
 		list.append(["bell", hub.bell.hand(0) + Vector3.UP * 1.4, 2.6])
 	return list
@@ -271,9 +271,9 @@ func _draw() -> void:
 		draw_string(font, Vector2(0, plate.position.y - 30 * unit), _caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, int(34 * unit), Color(ink, fade))
 		for i in _stars:
 			var star := PackedVector2Array()
-			var centre := Vector2(size.x / 2 + (i - (_stars - 1) / 2.0) * 54 * unit, plate.position.y + 44 * unit)
+			var center := Vector2(size.x / 2 + (i - (_stars - 1) / 2.0) * 54 * unit, plate.position.y + 44 * unit)
 			for p in 10:
-				star.append(centre + Vector2.UP.rotated(TAU * p / 10) * (20.0 if p % 2 == 0 else 8.5) * unit)
+				star.append(center + Vector2.UP.rotated(TAU * p / 10) * (20.0 if p % 2 == 0 else 8.5) * unit)
 			draw_colored_polygon(star, Color(Color("f2b33d"), fade))
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, _flash * _flash))

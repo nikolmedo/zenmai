@@ -16,7 +16,7 @@ float hexagon(vec2 p) {
 }
 
 void fragment() {
-	// Two offset grids give the nearest cell centre. Rows get narrower columns near the top.
+	// Two offset grids give the nearest cell center. Rows get narrower columns near the top.
 	vec2 p = vec2(atan(local.x, local.z) / TAU * 18.0, asin(clamp(local.y, -1.0, 1.0)) * 5.2);
 	vec2 cell = vec2(1.0, 1.7320508);
 	vec2 a = mod(p, cell) - cell * 0.5;

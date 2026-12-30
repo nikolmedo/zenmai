@@ -28,7 +28,8 @@ var posters := PosterHunt.new()
 var scraps := ScrapHunt.new()
 var clocks := StreetClocks.new()
 var guide := StreetGuide.new()
-var pastimes := Pastimes.new() ## what the tide brings: fishing, boards, the pedlar, the album
+var pastimes := Pastimes.new() ## what the tide brings: fishing, boards, the peddler, the album
+var ambience := TownAmbience.new()
 var _badge := UiSaveBadge.new()
 var _route_from := Vector2.INF
 var _route_to := Vector2.INF
@@ -50,7 +51,7 @@ var _fronts: Array = [] ## the shop fronts of the town, see CityBuilder.shop_fro
 var _spares: Array = [] ## people made ready while the town went up, as [look, families], for whoever comes first
 var _refresh := 0.0
 var _rng := RandomNumberGenerator.new()
-var _neighbour_looks: Array[Dictionary] = []
+var _neighbor_looks: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -61,12 +62,12 @@ func _ready() -> void:
 		if child is WorldEnvironment:
 			city.apply_sky(child.environment, sun_dir)
 	_rng.seed = 1111
-	for row in Cast.NEIGHBOURS:
+	for row in Cast.NEIGHBORS:
 		var look := Cast.random_look(_rng)
 		look.hair = row[2]
 		look.top_color = row[3]
 		look.merge(row[5], true)
-		_neighbour_looks.append(look)
+		_neighbor_looks.append(look)
 	var pairs := _standing()
 	var fights: Array = []
 	for i in CityLayout.RINGS.size():
@@ -124,9 +125,11 @@ func _ready() -> void:
 	companion.snap()
 	pigeons.setup(city, player, companion, _room)
 	add_child(pigeons)
+	ambience.setup(city)
+	add_child(ambience)
 	var minded: Array[Node3D] = [player] # the karakuri at their heels is never pushed, and would block half the pavement
 	Traffic.heed(minded)
-	Sweeper.send_out(self, city, [player, companion], Audio.play.bind("talk"))
+	Sweeper.send_out(self, city, [player, companion], Callable())
 	Game.notice.connect(func(text: String): hud.toast(text))
 	resume()
 
@@ -170,12 +173,12 @@ func _populate() -> void:
 		var owner_npc := _stand(QuestLog.spot_of(rival), data.name, data.look.merged({"watch": true}, true))
 		owner_npc.rival_id = rival
 		owner_npc.bring(data.bots[0].families, Color(Game.catalog.kokoros[data.bots[0].kokoro].color))
-	for i in Cast.NEIGHBOURS.size():
-		var row: Array = Cast.NEIGHBOURS[i]
-		var neighbour := _stand(row[0], row[1], _neighbour_looks[i])
-		neighbour.lines = row[4]
+	for i in Cast.NEIGHBORS.size():
+		var row: Array = Cast.NEIGHBORS[i]
+		var neighbor := _stand(row[0], row[1], _neighbor_looks[i])
+		neighbor.lines = row[4]
 		if row[0] == Cast.KITE_FLYER:
-			Kite.new().fly(neighbour, Cast.KITE_WIND)
+			Kite.new().fly(neighbor, Cast.KITE_WIND)
 	_fill_streets()
 
 
@@ -430,7 +433,7 @@ func _find_side(person: Npc) -> void:
 
 
 ## True when the player would notice somebody appear or move at once at `at`: it is on the screen or just outside,
-## no farther than `reach`, or next to them. `around` is the room, in metres, that the change takes up.
+## no farther than `reach`, or next to them. `around` is the room, in meters, that the change takes up.
 func _watched(at: Vector3, reach: float, around: float) -> bool:
 	return peopled and _in_view(at, reach, around) # nothing is watched before the town is shown
 
@@ -507,7 +510,7 @@ func _around(rect: Rect2) -> PackedVector3Array:
 	return PackedVector3Array([Vector3(a.x, 0, a.y), Vector3(b.x, 0, a.y), Vector3(b.x, 0, b.y), Vector3(a.x, 0, b.y)])
 
 
-func _set_riding(loop: PackedVector3Array, cargo: bool, metres: float) -> void:
+func _set_riding(loop: PackedVector3Array, cargo: bool, meters: float) -> void:
 	var look := Cast.random_look(_rng)
 	look.hold = "none" # both hands on the bar
 	var paint := Color(PAINTS[_rng.randi() % PAINTS.size()])
@@ -520,7 +523,7 @@ func _set_riding(loop: PackedVector3Array, cargo: bool, metres: float) -> void:
 	rider.setup(look, loop, paint, cargo)
 	# Somewhere along the way where nobody sees them come out of nowhere.
 	for further in 40:
-		rider.start_at(metres + further * 7.0)
+		rider.start_at(meters + further * 7.0)
 		if not _watched(rider.global_position, 80.0, 2.0):
 			break
 
@@ -685,7 +688,7 @@ func _standing() -> Array:
 	for rival in Game.catalog.street_rivals():
 		var data: Dictionary = Game.catalog.rivals[rival]
 		pairs.append([data.look.merged({"watch": true}, true), data.bots[0].families])
-	for look in _neighbour_looks:
+	for look in _neighbor_looks:
 		pairs.append([look, {}])
 	return pairs
 

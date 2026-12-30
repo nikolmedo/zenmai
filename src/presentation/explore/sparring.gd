@@ -8,6 +8,7 @@ signal rested ## the bout is over
 
 const GAP := 1.25
 const NEAR := 60.0
+const SOUND_REACH := 28.0
 
 var _blows := 7 ## left in this bout
 
@@ -55,6 +56,7 @@ func _process(delta: float) -> void:
 		if _rest <= 0.0:
 			for robot in _pair:
 				robot.play("wind")
+			Audio.play_at("wind", global_position + Vector3.UP, SOUND_REACH, 4.0, -7.0)
 			rested.emit()
 	_wait -= delta
 	if _wait > 0.0:
@@ -63,12 +65,22 @@ func _process(delta: float) -> void:
 	_turn = 1 - _turn
 	_blows -= 1
 	var last := _blows <= 0
-	_pair[_turn].play("melee" if last or randf() < 0.7 else "ranged")
+	var melee := last or randf() < 0.7
+	_pair[_turn].play("melee" if melee else "ranged")
+	Audio.play_at("slash" if melee else "shot", _pair[_turn].global_position + Vector3.UP, SOUND_REACH, 4.5, -5.0)
 	await get_tree().create_timer(0.35).timeout
+	if not is_inside_tree() or not visible:
+		return
 	var through := last or randf() < 0.6
 	_pair[1 - _turn].play("hit" if through else "wind")
+	var target_pos := _pair[1 - _turn].global_position + Vector3.UP
 	if through:
+		Audio.play_at("heavy_hit" if last else "hit", target_pos, SOUND_REACH, 5.0, -3.5 if last else -5.5)
+		if last:
+			Audio.play_at("crowd_cheer", global_position + Vector3.UP * 1.4, SOUND_REACH + 4.0, 6.0, -4.5)
 		landed.emit(last)
+	else:
+		Audio.play_at("guard", target_pos, SOUND_REACH, 4.0, -7.0)
 	if last:
 		# A breather: both wind up again before the next bout.
 		_blows = randi_range(5, 9)

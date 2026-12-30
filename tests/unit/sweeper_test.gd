@@ -26,7 +26,7 @@ func _survey(home := Vector3.ZERO) -> Sweeper.Beat:
 	return beat
 
 
-## Metres of every leg that are not clear, sampled finer than they were felt out.
+## Meters of every leg that are not clear, sampled finer than they were felt out.
 func _strays(beat: Sweeper.Beat) -> int:
 	var strays := 0
 	for a in beat.spots.size():
@@ -67,7 +67,7 @@ func test_no_room_leaves_it_at_home() -> void:
 	check(beat.ways[0].is_empty(), "a way out of a corner")
 
 
-## Metres from the middle of the robot to the tip of its arm, held at that tilt and turn.
+## Meters from the middle of the robot to the tip of its arm, held at that tilt and turn.
 func _reach(tilt: float, turn: float) -> float:
 	var held := Transform3D(Basis.from_euler(Vector3(tilt, turn, 0)), CityTech.BOT_ARM)
 	var furthest := 0.0

@@ -11,7 +11,7 @@ const CHANGES := {"target": "Its target is down: on to the next", "part": "That 
 
 var overlay := BattleOverlay.new()
 var choosing := false
-var compact_ribbon := false ## set before entering the tree, where an arena screen needs the centre
+var compact_ribbon := false ## set before entering the tree, where an arena screen needs the center
 var _root := Control.new()
 var _ribbon := TurnRibbon.new()
 var _cards := {} ## fighter id -> StatusCard
@@ -104,7 +104,7 @@ func announce(who: Fighter, action: Dictionary, target: Fighter = null, slot := 
 	plate.add_child(row)
 	var mark := Control.new()
 	mark.custom_minimum_size = Vector2(44, 44)
-	mark.draw.connect(func() -> void: BattleInk.element(mark, Vector2(22, 22), 21, action.get("element", "")))
+	mark.draw.connect(func() -> void: BattleInk.stamp(mark, Vector2(22, 22), 21, action))
 	row.add_child(mark)
 	var words := UiTheme.box(true, -4)
 	words.add_child(UiTheme.label(I18n.text(who.label), 16, BattleInk.TEAM[who.team], "bold"))
@@ -121,7 +121,7 @@ func announce(who: Fighter, action: Dictionary, target: Fighter = null, slot := 
 		row.add_child(aim)
 	for change: String in changes:
 		words.add_child(UiTheme.label(I18n.text(CHANGES[change]), 16, UiTheme.AMBER, "bold"))
-	# The command menu is closed by now, and the centre belongs to the team cards.
+	# The command menu is closed by now, and the center belongs to the team cards.
 	_show_banner(plate, Control.PRESET_BOTTOM_LEFT, int(EDGE))
 
 

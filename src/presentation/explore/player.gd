@@ -170,7 +170,7 @@ func _jump(delta: float) -> void:
 ## Everything visible moves at the screen's rate, between the last two physics ticks.
 func _process(delta: float) -> void:
 	var at := _before.lerp(global_position, Engine.get_physics_interpolation_fraction())
-	# Kerbs and steps are climbed smoothly; jumps keep their exact height.
+	# Curbs and steps are climbed smoothly; jumps keep their exact height.
 	at.y = at.y if _airborne else lerpf(_shown.y, at.y, 1.0 - exp(-delta * 20.0))
 	_shown = at
 	if lift.is_valid() and not _airborne: # in the air it keeps the height it left with, and lands on the new one

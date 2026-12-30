@@ -70,7 +70,7 @@ static func _bastion(k: ArmorKit, e: ArmorKit, c: Array) -> void:
 	k.armor(Vector3(0, 0.138, -0.092), Vector3(0.224, 0.04, 0.074), c[1], {"ch": 0.03, "top": Vector2(0.94, 0.66), "shift": Vector2(0, 0.012)})
 	var jaw := k.armor(Vector3(0, 0.044, -0.096), Vector3(0.13, 0.068, 0.07), c[0], {"ch": 0.022, "base": 0.018})
 	k.vent(jaw.front, Vector2(0, 0.0), Vector2(0.068, 0.034), 5, FRAME, true)
-	# Armoured spine block over the crown.
+	# Armored spine block over the crown.
 	var spine := k.armor(Vector3(0, 0.186, 0.022), Vector3(0.078, 0.036, 0.17), c[1], {"cap": 0.014, "top": Vector2(0.86, 0.92)})
 	k.bolts(spine.top, [Vector2(0, 0.055), Vector2(0, 0), Vector2(0, -0.055)], 0.009)
 
@@ -247,7 +247,7 @@ static func cap(k: ArmorKit, at: Vector3, axis: Vector3, r: float, h: float, pai
 	k.turn([Vector2(0, h * 0.9), Vector2(r * 0.5, h * 0.9), Vector2(r * 0.5, h * 1.12), Vector2(0, h * 1.12)], mark, xf, 12, [], 0.002)
 
 
-## Sheet of another colour riveted over a hole, never quite straight. Lies on XY facing +Z.
+## Sheet of another color riveted over a hole, never quite straight. Lies on XY facing +Z.
 static func patch(k: ArmorKit, xf: Transform3D, size: Vector2, paint: Color, bolt := 0.0075) -> void:
 	var w := size.x * 0.5
 	var h := size.y * 0.5

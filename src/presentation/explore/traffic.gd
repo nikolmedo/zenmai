@@ -21,7 +21,7 @@ static func near(point: Vector3, radius: float) -> bool:
 	return false
 
 
-## Metres of free way from `from` along the level unit vector `ahead`, at most `reach`.
+## Meters of free way from `from` along the level unit vector `ahead`, at most `reach`.
 ## `half` is half the width that has to stay free.
 static func way(from: Vector3, ahead: Vector3, reach: float, half: float) -> float:
 	var free := reach
@@ -44,7 +44,7 @@ static func leave(walker: Node3D) -> void:
 	_walkers.erase(walker)
 
 
-## Metres of free way from `me` along `ahead`, at most `reach`, before a stroller or their karakuri who goes the same
+## Meters of free way from `me` along `ahead`, at most `reach`, before a stroller or their karakuri who goes the same
 ## way: a quick one stays behind a slow one. Of two who are each ahead of the other, as in a corner, one goes on.
 static func queue(me: Node3D, ahead: Vector3, reach: float, half: float) -> float:
 	var free := reach

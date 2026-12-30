@@ -203,7 +203,7 @@
   "id": "bottom_color_34405c",
   "slot": "bottom_color",
   "value": "34405c",
-  "name": "Blue Trousers",
+  "name": "Blue Pants",
   "price": 0,
   "level": 1
  },
@@ -211,7 +211,7 @@
   "id": "bottom_color_5a4636",
   "slot": "bottom_color",
   "value": "5a4636",
-  "name": "Brown Trousers",
+  "name": "Brown Pants",
   "price": 0,
   "level": 1
  },
@@ -219,7 +219,7 @@
   "id": "bottom_color_2f6a66",
   "slot": "bottom_color",
   "value": "2f6a66",
-  "name": "Teal Trousers",
+  "name": "Teal Pants",
   "price": 0,
   "level": 1
  },
@@ -227,7 +227,7 @@
   "id": "bottom_color_7a3b3b",
   "slot": "bottom_color",
   "value": "7a3b3b",
-  "name": "Brick Trousers",
+  "name": "Brick Pants",
   "price": 0,
   "level": 1
  },
@@ -235,7 +235,7 @@
   "id": "bottom_color_c9b48c",
   "slot": "bottom_color",
   "value": "c9b48c",
-  "name": "Sand Trousers",
+  "name": "Sand Pants",
   "price": 0,
   "level": 1
  },
@@ -243,7 +243,7 @@
   "id": "bottom_color_1f2440",
   "slot": "bottom_color",
   "value": "1f2440",
-  "name": "Night Trousers",
+  "name": "Night Pants",
   "price": 110,
   "level": 2
  },
@@ -251,7 +251,7 @@
   "id": "bottom_color_e8dcc0",
   "slot": "bottom_color",
   "value": "e8dcc0",
-  "name": "Linen Trousers",
+  "name": "Linen Pants",
   "price": 150,
   "level": 7
  },
@@ -259,7 +259,7 @@
   "id": "bottom_color_6b7a4a",
   "slot": "bottom_color",
   "value": "6b7a4a",
-  "name": "Olive Trousers",
+  "name": "Olive Pants",
   "price": 190,
   "level": 11
  },
@@ -267,7 +267,7 @@
   "id": "bottom_color_5d4a80",
   "slot": "bottom_color",
   "value": "5d4a80",
-  "name": "Festival Trousers",
+  "name": "Festival Pants",
   "price": 280,
   "level": 15
  },
@@ -355,7 +355,7 @@
   "id": "bottom_color_4b5560",
   "slot": "bottom_color",
   "value": "4b5560",
-  "name": "Anchor Trousers",
+  "name": "Anchor Pants",
   "price": 130,
   "level": 3
  },
@@ -371,7 +371,7 @@
   "id": "bottom_color_6e3f4a",
   "slot": "bottom_color",
   "value": "6e3f4a",
-  "name": "Rosewood Trousers",
+  "name": "Rosewood Pants",
   "price": 170,
   "level": 5
  },
@@ -387,7 +387,7 @@
   "id": "top_color_e8c15a",
   "slot": "top_color",
   "value": "e8c15a",
-  "name": "Pedlar's Yellow Dye",
+  "name": "Peddler's Yellow Dye",
   "price": 0,
   "level": 1,
   "found": true
@@ -396,7 +396,7 @@
   "id": "bottom_color_2e3d3a",
   "slot": "bottom_color",
   "value": "2e3d3a",
-  "name": "Tarred Trousers",
+  "name": "Tarred Pants",
   "price": 0,
   "level": 1,
   "found": true
@@ -423,7 +423,7 @@
   "id": "bottom_color_8c7b66",
   "slot": "bottom_color",
   "value": "8c7b66",
-  "name": "Driftwood Trousers",
+  "name": "Driftwood Pants",
   "price": 0,
   "level": 1,
   "found": true
