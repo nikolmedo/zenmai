@@ -527,7 +527,8 @@ func strand(points: PackedVector3Array, halves: PackedFloat32Array, color: Color
 			var p := c[q] + side * o.x * w + up * o.y * w * thick
 			pts.append(p)
 			var own := (side * o.x * thick + up * o.y).normalized()
-			nrm.append((own * (1.0 - lean) + (p - heart).normalized() * lean).normalized())
+			var eff_lean := lean * smoothstep(-0.04, 0.36, o.y)
+			nrm.append((own * (1.0 - eff_lean) + (p - heart).normalized() * eff_lean).normalized())
 			tones.append(dark if o.y < 0.0 else color)
 	grid(pts, nrm, c.size(), RING.size(), color, Transform3D.IDENTITY, tones)
 

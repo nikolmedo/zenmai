@@ -15,8 +15,8 @@ const DEFAULT_LOOK := {
 	"face": 0, "beard": "none", "accent": "e2543b", "pattern": 0, "shoes": "trainers", "hold": "none", "height": 1.0, "girth": 1.0,
 }
 ## Who steps out of the workshop when a new game changes nothing.
-const START_LOOK := {"skin": "f0c8a0", "body": "m", "hair": "short", "hair_color": "3b2a24", "top": "jacket", "top_color": "e2543b",
-	"bottom_color": "34405c", "shoes_color": "f6ead2", "hat": "none", "accessory": "none"}
+const START_LOOK := {"skin": "f0c8a0", "body": "m", "hair": "short", "hair_color": "5c3824", "top": "jacket", "top_color": "e2543b",
+	"bottom_color": "34405c", "shoes_color": "f6ead2", "hat": "none", "accessory": "backpack"}
 ## Body types: overall scale, head scale, width of the shoulders, of the hips and of the limbs, degrees of stoop.
 ## Bones keep their length whatever the build: seats, bicycles and the ground are reached with them.
 ## The shape of the trunk is HumanParts._figure().
@@ -24,6 +24,7 @@ const BUILDS := {
 	"child": [0.80, 0.96, 0.94, 0.95, 0.95, 0.0],
 	"young": [1.04, 0.86, 1.03, 0.98, 0.98, 0.0],
 	"adult": [1.10, 0.83, 1.07, 1.00, 1.02, 0.0],
+	"athletic": [1.08, 0.82, 1.15, 1.07, 1.24, 0.0],
 	"sturdy": [1.08, 0.86, 1.14, 1.10, 1.12, 0.0],
 	"elder": [0.93, 0.84, 0.96, 1.04, 0.95, 14.0],
 }
@@ -137,7 +138,7 @@ static func proportions(look: Dictionary) -> Dictionary:
 	var frame: Array = BUILDS.get(look.build, BUILDS.young)
 	var fem: bool = body_of(look) == "f" and String(look.build) != "child"
 	var girth: float = look.girth
-	var wide: float = float(frame[2]) * (girth if String(look.build) != "sturdy" else lerpf(1.0, girth, 0.4))
+	var wide: float = float(frame[2]) * (girth if String(look.build) not in ["sturdy", "athletic"] else lerpf(1.0, girth, 0.4))
 	var deep: float = lerpf(1.0, girth, 0.8)
 	var thick: float = lerpf(1.0, girth, 0.6) * lerpf(1.0, float(frame[4]), 0.8)
 	var pelv_x: float = deep * float(frame[3])
@@ -206,13 +207,13 @@ func build(look: Dictionary) -> void:
 		var thigh := _joint("thigh_" + side, hips, Vector3(size.hip * s, -0.02, 0))
 		var shin := _joint("shin_" + side, thigh, Vector3(0, -0.36, 0))
 		_mesh(thigh, m["thigh_" + side], cloth).scale = leg
-		_mesh(shin, m["shin_" + side], cloth).scale = Vector3(lerpf(1.0, leg.x, 0.5), 1.0, lerpf(1.0, leg.z, 0.5))
+		_mesh(shin, m["shin_" + side], cloth).scale = Vector3(lerpf(1.0, leg.x, 0.82), 1.0, lerpf(1.0, leg.z, 0.82))
 		var sh_base := 0.125 if fem else 0.145 # where HumanBody.TRUNK ends its shoulders
 		var arm := _joint("arm_" + side, chest, Vector3(sh_base * s * lerpf(frame[2], size.trunk.x, 0.85), 0.342, 0))
 		var fore := _joint("fore_" + side, arm, Vector3(0, -0.215, 0))
 		_mesh(arm, m["upper_" + side], cloth).scale = limb
 		_mesh(fore, m["fore_" + side], cloth).scale = limb
-	if full.get("watch", false):
+	if full.get("watch", false) and full.get("watch_style", "") not in ["dark", "none"] and not full.get("wristbands", false):
 		_mesh(joints.fore_l, HumanParts.watch_glow(), Toon.material(Color("5fe0e6"), WATCH_GLOW), Vector3.ZERO, false).scale = limb
 	if m.skirt.get_surface_count() > 0:
 		_mesh(_joint("skirt", hips, Vector3(0, 0.03, 0)), m.skirt, cloth).scale = Vector3.ONE if _lapped() else size.pelvis
@@ -559,6 +560,12 @@ func _pick(turn: int) -> int:
 func _posture(which: int, life: float) -> void:
 	_contrapposto()
 	_turn("head", sin(life * 0.9) * 1.5, sin(life * 0.43) * 9.0, -3)
+	if which == 0 and _hold == "tablet":
+		_turn("arm_r", 16.0, 0.0, 6.0)
+		_turn("fore_r", 82.0 + sin(life * 1.4) * 1.5, 0.0, -24.0)
+		return
+	if which == 0 and dressed.get("stance", "") == "pockets" and _hold == "none":
+		which = 1
 	match which:
 		1: # Relaxed hands at the side pockets, natural anime stance without winged elbows.
 			_reach("r", Vector3(0.162, -0.024, -0.022), Vector3(-1, 0, 0), 0.0)

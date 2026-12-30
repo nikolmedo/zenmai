@@ -9,7 +9,7 @@ const STARTER_NOTES := {"tsubame": "Light and sharp. Arrives early, cuts first, 
 	"kamado": "All armor and fists. Slow to start, but nobody can budge it.",
 	"hanabi": "Flare artillery. Fights from afar, and loudly."}
 const PALETTES := {"skin": ["f7d7bb", "f0c8a0", "e8b48c", "c98d62", "9a6444", "6b432e"],
-	"hair_color": ["2b2430", "3b2a24", "7a4a2c", "c9984a", "b8452f", "34508c", "8f9bb0"],
+	"hair_color": ["2b2430", "3b2a24", "5c3824", "7a4a2c", "c9984a", "b8452f", "34508c", "8f9bb0"],
 	"bottom_color": ["34405c", "5a4636", "2f6a66", "7a3b3b", "c9b48c"],
 	"shoes_color": ["3a3a48", "f6ead2", "e2543b", "2f9fa8", "6fae58"]}
 const HAIR := {"short": "Short", "long": "Long", "ponytail": "Ponytail", "bun": "Bun", "spiky": "Spiky", "buzz": "Buzz cut"}

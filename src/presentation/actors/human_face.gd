@@ -10,10 +10,10 @@ const SPAN := Vector2(0.25, 0.25)
 const INK := Color("241a22")
 const WHITE := Color("fdfbf7")
 ## Where the features sit on the head, in metres: the eyes, half the distance between them, brows, nose and mouth.
-const EYE_Y := 0.103
-const EYE_X := 0.046
+const EYE_Y := 0.100
+const EYE_X := 0.0475
 const NOSE_Y := 0.064
-const MOUTH_Y := 0.0385
+const MOUTH_Y := 0.0395
 
 static var _img_cache := {}
 static var _tex_cache := {}
@@ -89,24 +89,24 @@ static func _render(look: Dictionary) -> Image:
 
 	# Blush under the outer half of each eye.
 	for side: float in [-1.0, 1.0]:
-		var c := px(side * 0.058, 0.073)
-		_paint_blush(img, c.x, c.y, 0.024 * s, 0.0115 * s, blush_col, 0.5 if fem else 0.34)
+		var c := px(side * 0.058, 0.072)
+		_paint_blush(img, c.x, c.y, 0.023 * s, 0.0105 * s, blush_col, 0.42 if fem else (0.18 if kind in [7, 10] else 0.28))
 
 	# Eyes. Half sizes of the opening and of the iris, in pixels.
-	var rx := (0.0295 if fem else 0.0285) * s
-	var ry := (0.027 if fem else 0.0245) * s * open
+	var rx := (0.0295 if fem else (0.0265 if kind == 7 else 0.0285)) * s
+	var ry := (0.0245 if fem else 0.0225) * s * open
 	for side: float in [-1.0, 1.0]:
 		var c := px(side * EYE_X, EYE_Y)
-		_paint_eye(img, c.x, c.y, side, rx, ry, iris, fem, line_tone, open)
+		_paint_eye(img, c.x, c.y, side, rx, ry, iris, fem, line_tone, open, kind)
 		# Brows well clear of the lashes, in the tone of the hair.
-		var by := c.y - ry - (0.0125 + lift) * s - 0.006 * s
+		var by := c.y - ry - (0.0115 + lift) * s - 0.0045 * s
 		var bt := tilt * s
-		var bw := (0.0038 if fem else (0.0058 if kind == 4 else 0.0048)) * s
+		var bw := (0.0036 if fem else (0.0072 if kind == 7 else (0.0056 if kind in [4, 10] else 0.0048))) * s
 		_paint_curve(img, [
-			Vector2(c.x - side * rx * 0.92, by + 0.0028 * s - bt),
-			Vector2(c.x - side * rx * 0.1, by - (0.0042 if fem else 0.003) * s),
-			Vector2(c.x + side * rx * 1.02, by + (0.004 if fem else 0.0022) * s + bt),
-		], bw, brow_col, 0.22)
+			Vector2(c.x - side * rx * 0.94, by + 0.0024 * s - bt),
+			Vector2(c.x - side * rx * 0.08, by - (0.0040 if fem else 0.0026) * s - bt * 0.25),
+			Vector2(c.x + side * rx * 1.04, by + (0.0038 if fem else 0.0020) * s + bt),
+		], bw, brow_col, 0.24)
 		if kind in [2, 5]: # freckles
 			for dot: Vector2 in [Vector2(0.006, 0.03), Vector2(0.013, 0.033), Vector2(0.0095, 0.038)]:
 				_paint_disc(img, c.x + side * dot.x * s, c.y + dot.y * s, 2.6, line_tone, 0.6)
@@ -120,112 +120,120 @@ static func _render(look: Dictionary) -> Image:
 			var lip := px(0.0, 0.049)
 			_paint_curve(img, [lip + Vector2(side * 2.0, 0), lip + Vector2(side * 26.0, 2.0), lip + Vector2(side * 50.0, 22.0)], 13.0, hair, 0.35)
 
-	# Nose: the shadow under its tip and a touch of light on it, no more.
+	# Nose: crisp anime vertical-angled shadow tick and subtle bridge highlight.
 	var nose := px(0.0, NOSE_Y)
-	_paint_curve(img, [nose + Vector2(3.0, -4.0), nose + Vector2(5.5, 4.0), nose + Vector2(-3.0, 7.5)], 3.6, line_tone, 0.2, 0.8)
-	_paint_disc(img, nose.x - 3.5, nose.y - 9.0, 3.0, skin.lerp(WHITE, 0.55), 0.5)
+	_paint_curve(img, [nose + Vector2(2.2, -5.5), nose + Vector2(4.2, 2.5), nose + Vector2(-2.2, 5.5)], 3.1, line_tone, 0.18, 0.82)
+	_paint_disc(img, nose.x - 2.8, nose.y - 7.5, 2.6, skin.lerp(WHITE, 0.5), 0.45)
 
 	# Mouth.
 	var mouth := px(0.0, MOUTH_Y)
-	var lip_col := skin.darkened(0.62) if deep else skin.lerp(Color("5c1e1c"), 0.74)
-	var wide := 0.0155 * s
+	var lip_col := skin.darkened(0.62) if deep else skin.lerp(Color("4e1c1a"), 0.78)
+	var wide := 0.0175 * s
 	var mouth_kind := kind
 	if kind == 0 and not fem and build in ["young", "child"]:
 		mouth_kind = 2 # whoever sets out from the workshop does it smiling
 	match mouth_kind:
 		1: # an even line
-			_paint_curve(img, [mouth + Vector2(-wide, 0), mouth + Vector2(0, 2.0), mouth + Vector2(wide, -1.0)], 4.6, lip_col, 0.22)
-		2, 5: # open, the teeth showing
-			_paint_open_smile(img, mouth.x, mouth.y - 9.0, wide * 1.05, 0.0125 * s, lip_col)
-		4: # a smile on one side only
-			_paint_curve(img, [mouth + Vector2(-wide, 5.0), mouth + Vector2(0, 5.0), mouth + Vector2(wide * 1.15, -8.0)], 4.8, lip_col, 0.22)
-		6: # closed, and knowing
-			_paint_curve(img, [mouth + Vector2(-wide * 1.1, -6.0), mouth + Vector2(-wide * 0.3, 5.5), mouth + Vector2(wide * 0.35, 5.0), mouth + Vector2(wide * 1.15, -8.0)], 4.8, lip_col, 0.2)
+			_paint_curve(img, [mouth + Vector2(-wide, 0), mouth + Vector2(0, 2.0), mouth + Vector2(wide, -1.0)], 4.2, lip_col, 0.22)
+		2, 5: # open shonen smile, natural anime width
+			_paint_open_smile(img, mouth.x, mouth.y - 8.0, wide * 1.22, 0.0120 * s, lip_col, false)
+		7: # Tobi: broad cheerful toothy grin
+			_paint_open_smile(img, mouth.x, mouth.y - 9.5, wide * 1.56, 0.0145 * s, lip_col, true)
+		8, 9: # Sora & Rin: cute cheerful open anime smile
+			_paint_open_smile(img, mouth.x, mouth.y - 8.0, wide * 1.12, 0.0128 * s, lip_col, false)
+		4, 10: # a cool subtle smirk on one side
+			_paint_curve(img, [mouth + Vector2(-wide * 0.92, 2.5), mouth + Vector2(wide * 0.1, 3.0), mouth + Vector2(wide * 1.05, -4.5)], 4.0, lip_col, 0.2)
+		6: # Luna: poised, warm confident smile
+			_paint_curve(img, [mouth + Vector2(-wide * 1.14, -5.0), mouth + Vector2(-wide * 0.32, 4.5), mouth + Vector2(wide * 0.36, 4.2), mouth + Vector2(wide * 1.18, -6.5)], 4.2, lip_col, 0.18)
 		_:
-			_paint_curve(img, [mouth + Vector2(-wide * 1.05, -6.0), mouth + Vector2(-wide * 0.3, 5.5), mouth + Vector2(wide * 0.3, 5.5), mouth + Vector2(wide * 1.05, -6.0)], 4.8, lip_col, 0.2)
-	if beard == "none" and mouth_kind not in [2, 5]:
-		_paint_curve(img, [mouth + Vector2(-9.0, 17.0), mouth + Vector2(9.0, 17.0)], 3.0, skin.lerp(line_tone, 0.5), 0.2, 0.6)
+			_paint_curve(img, [mouth + Vector2(-wide * 1.08, -5.5), mouth + Vector2(-wide * 0.3, 5.0), mouth + Vector2(wide * 0.3, 5.0), mouth + Vector2(wide * 1.08, -5.5)], 4.2, lip_col, 0.2)
+	if beard == "none" and mouth_kind not in [2, 5, 7, 8, 9]:
+		_paint_curve(img, [mouth + Vector2(-8.0, 15.5), mouth + Vector2(8.0, 15.5)], 2.8, skin.lerp(line_tone, 0.45), 0.2, 0.55)
 		if fem: # a little colour on the lower lip
-			_paint_blush(img, mouth.x, mouth.y + 9.0, 15.0, 6.0, skin.lerp(Color("e0605c"), 0.6), 0.55)
+			_paint_blush(img, mouth.x, mouth.y + 8.0, 14.0, 5.5, skin.lerp(Color("e0605c"), 0.52), 0.45)
+	elif beard == "none":
+		_paint_curve(img, [mouth + Vector2(-7.0, 20.0), mouth + Vector2(7.0, 20.0)], 2.6, skin.lerp(line_tone, 0.42), 0.2, 0.5)
 	img.generate_mipmaps()
 	return img
 
 
 ## One eye, `side` -1 for the one on the left of the picture: the outer corner is towards `side`.
-static func _paint_eye(img: Image, cx: float, cy: float, side: float, rx: float, ry: float, iris: Color, fem: bool, line_tone: Color, open: float) -> void:
-	var irx := rx * 0.66
-	var iry := ry * 0.98
+static func _paint_eye(img: Image, cx: float, cy: float, side: float, rx: float, ry: float, iris: Color, fem: bool, line_tone: Color, open: float, kind := 0) -> void:
+	var sharp := kind in [6, 10]
+	var irx := rx * (0.72 if kind == 7 else 0.75)
+	var iry := ry * 1.05
 	var ix := cx - side * rx * 0.05 # the two look a little inwards
-	var iy := cy - ry * 0.02
-	var iris_rim := iris.darkened(0.72).lerp(INK, 0.3)
-	var iris_top := iris.darkened(0.55)
-	var iris_glow := iris.lightened(0.42).lerp(Color("ffe9a8"), 0.3)
-	var shade := Color("c2c9e2")
+	var iy := cy - ry * 0.08 # upper lash slightly hoods the top of the iris for focused anime expression
+	var iris_rim := iris.darkened(0.74).lerp(INK, 0.35)
+	var iris_top := iris.darkened(0.60)
+	var iris_glow := iris.lightened(0.44).lerp(Color("fff0ba"), 0.26)
+	var shade := Color("c4cce4")
+	var slant := 0.14 if sharp else (0.09 if fem else 0.04)
 	var x0 := maxi(int(floor(cx - rx - 4.0)), 0)
 	var x1 := mini(int(ceil(cx + rx + 4.0)), SIZE - 1)
 	var y0 := maxi(int(floor(cy - ry - 6.0)), 0)
 	var y1 := mini(int(ceil(cy + ry + 4.0)), SIZE - 1)
 	for py in range(y0, y1 + 1):
 		for px_ in range(x0, x1 + 1):
-			# The opening: a high arch above, a shallower curve below, the outer corner a little raised.
+			# Modern anime eye opening: broader flatter-crowned upper arch, clean shallow lower curve, raised outer corner.
 			var nx := (float(px_) - cx) / rx
-			var dy := float(py) - cy + (0.1 if fem else 0.05) * ry * nx * side
-			var ny := dy / ry if dy < 0.0 else dy / (ry * 0.86)
-			var corner := pow(absf(nx), 2.5 if dy < 0.0 else 2.1)
-			var inside := 1.0 - (corner + pow(absf(ny), 2.0))
+			var dy := float(py) - cy + slant * ry * nx * side
+			var ny := dy / (ry * 0.96) if dy < 0.0 else dy / (ry * 0.84)
+			var corner := pow(absf(nx), 2.9 if dy < 0.0 else 2.3)
+			var inside := 1.0 - (corner + pow(absf(ny), 2.15 if dy < 0.0 else 2.0))
 			var a := clampf(inside * 14.0, 0.0, 1.0)
 			if a <= 0.001:
 				continue
-			# White of the eye, in the shadow of the lid above.
-			var col := WHITE.lerp(shade, smoothstep(-0.05, -0.95, ny) * 0.8)
+			# White of the eye, shaded cleanly under the upper lash.
+			var col := WHITE.lerp(shade, smoothstep(-0.1, -0.92, ny) * 0.82)
 			var inx := (float(px_) - ix) / irx
 			var iny := (float(py) - iy) / iry
-			var id := sqrt(inx * inx + iny * iny)
-			var iris_a := clampf((1.0 - id) * 14.0, 0.0, 1.0)
+			var id := sqrt(inx * inx + iny * iny * 0.94)
+			var iris_a := clampf((1.0 - id) * 15.0, 0.0, 1.0)
 			if iris_a > 0.001:
-				var icol := iris_top.lerp(iris, smoothstep(-0.55, 0.25, iny))
-				# Light gathers in the lower half.
-				icol = icol.lerp(iris_glow, smoothstep(0.1, 0.85, iny) * (1.0 - smoothstep(0.5, 0.98, id)) * 0.9)
-				icol = icol.lerp(iris_rim, smoothstep(0.78, 0.97, id) * 0.95)
-				var pd := sqrt(inx * inx * 1.3 + (iny + 0.08) * (iny + 0.08))
-				icol = icol.lerp(INK.lerp(iris_rim, 0.25), clampf((0.4 - pd) * 16.0, 0.0, 1.0) * 0.95)
-				icol = icol.darkened(0.3 * smoothstep(-0.25, -0.85, ny))
+				var icol := iris_top.lerp(iris, smoothstep(-0.42, 0.22, iny))
+				# Luminous anime crescent in the lower half of the iris.
+				icol = icol.lerp(iris_glow, smoothstep(0.08, 0.82, iny) * (1.0 - smoothstep(0.48, 0.96, id)) * 0.92)
+				icol = icol.lerp(iris_rim, smoothstep(0.76, 0.97, id) * 0.96)
+				var pd := sqrt(inx * inx * 1.38 + (iny + 0.04) * (iny + 0.04))
+				icol = icol.lerp(INK.lerp(iris_rim, 0.22), clampf((0.38 - pd) * 16.0, 0.0, 1.0) * 0.96)
+				icol = icol.darkened(0.32 * smoothstep(-0.22, -0.85, ny))
 				col = col.lerp(icol, iris_a)
-			# Two catchlights, on the same side of both eyes: the light comes from one place.
-			var h1 := Vector2((float(px_) - (ix - irx * 0.36)) / (irx * 0.36), (float(py) - (iy - iry * 0.42)) / (iry * 0.3))
-			var h2 := Vector2((float(px_) - (ix + irx * 0.42)) / (irx * 0.17), (float(py) - (iy + iry * 0.46)) / (iry * 0.14))
-			col = col.lerp(WHITE, maxf(clampf((1.0 - h1.length()) * 9.0, 0.0, 1.0), clampf((1.0 - h2.length()) * 8.0, 0.0, 1.0) * 0.92))
+			# Crisp anime catchlights: one clear upper-left highlight and one smaller lower-right gem dot.
+			var h1 := Vector2((float(px_) - (ix - irx * 0.36)) / (irx * 0.30), (float(py) - (iy - iry * 0.30)) / (iry * 0.26))
+			var h2 := Vector2((float(px_) - (ix + irx * 0.38)) / (irx * 0.14), (float(py) - (iy + iry * 0.44)) / (iry * 0.13))
+			col = col.lerp(WHITE, maxf(clampf((1.0 - h1.length()) * 10.0, 0.0, 1.0), clampf((1.0 - h2.length()) * 9.0, 0.0, 1.0) * 0.9))
 			_blend_px(img, px_, py, Color(col.r, col.g, col.b, a))
-	# Upper lashes: one bold line, thickest over the outer half, turning down round the outer corner.
-	var lash := (0.0062 if fem else 0.005) * SIZE / SPAN.x
-	var tip := Vector2(cx + side * rx * (1.2 if fem else 1.1), cy - ry * (0.42 if fem else 0.2))
+	# Upper lashes: bold crisp anime arch, flatter across the top and winged cleanly at the outer corner.
+	var lash := (0.0066 if fem else 0.0056) * SIZE / SPAN.x
+	var tip := Vector2(cx + side * rx * (1.22 if fem else 1.10), cy - ry * (0.46 if sharp else (0.38 if fem else 0.20)))
 	_paint_curve(img, [
-		Vector2(cx - side * rx * 1.02, cy - ry * 0.16),
-		Vector2(cx - side * rx * 0.6, cy - ry * 0.86),
-		Vector2(cx + side * rx * 0.1, cy - ry * 1.05),
-		Vector2(cx + side * rx * 0.72, cy - ry * 0.84),
-		Vector2(cx + side * rx * 1.02, cy - ry * 0.28),
+		Vector2(cx - side * rx * 1.02, cy - ry * 0.20),
+		Vector2(cx - side * rx * 0.62, cy - ry * 0.88),
+		Vector2(cx + side * rx * 0.08, cy - ry * 0.99),
+		Vector2(cx + side * rx * 0.74, cy - ry * 0.84),
+		Vector2(cx + side * rx * 1.02, cy - ry * 0.34),
 		tip,
-	], lash, INK, 0.3)
-	_paint_curve(img, [Vector2(cx + side * rx * 0.5, cy - ry * 0.98), Vector2(cx + side * rx * 0.9, cy - ry * 0.6), Vector2(cx + side * rx * 1.04, cy + ry * 0.05)], lash * 0.9, INK, 0.25)
+	], lash, INK, 0.28)
+	_paint_curve(img, [Vector2(cx + side * rx * 0.48, cy - ry * 0.94), Vector2(cx + side * rx * 0.92, cy - ry * 0.58), Vector2(cx + side * rx * 1.04, cy + ry * 0.04)], lash * 0.85, INK, 0.24)
 	if fem:
-		_paint_curve(img, [Vector2(cx + side * rx * 0.8, cy - ry * 0.74), Vector2(cx + side * rx * 1.3, cy - ry * 0.78)], lash * 0.6, INK, 0.12)
-	# The fold of the lid above them.
+		_paint_curve(img, [Vector2(cx + side * rx * 0.82, cy - ry * 0.74), Vector2(cx + side * rx * 1.28, cy - ry * 0.82)], lash * 0.58, INK, 0.12)
+	# Crisp anime eyelid fold above the lashes.
 	_paint_curve(img, [
-		Vector2(cx - side * rx * 0.62, cy - ry * 1.2 - lash * 0.5),
-		Vector2(cx + side * rx * 0.1, cy - ry * 1.3 - lash * 0.6),
-		Vector2(cx + side * rx * 0.8, cy - ry * 1.1 - lash * 0.5),
-	], 3.0, line_tone, 0.15, 0.7)
-	# And the lower lid, only where it meets the outer corner.
-	_paint_curve(img, [Vector2(cx - side * rx * 0.15, cy + ry * 0.84), Vector2(cx + side * rx * 0.55, cy + ry * 0.72), Vector2(cx + side * rx * 0.96, cy + ry * 0.22)],
-			3.8 if fem else 3.2, INK.lerp(line_tone, 0.25), 0.15, 0.85)
-	if open < 0.8: # heavy lids
-		_paint_curve(img, [Vector2(cx - side * rx * 0.7, cy - ry * 0.7), Vector2(cx, cy - ry * 0.95), Vector2(cx + side * rx * 0.8, cy - ry * 0.72)], lash * 0.5, INK, 0.2, 0.5)
+		Vector2(cx - side * rx * 0.64, cy - ry * 1.16 - lash * 0.46),
+		Vector2(cx + side * rx * 0.08, cy - ry * 1.25 - lash * 0.52),
+		Vector2(cx + side * rx * 0.80, cy - ry * 1.08 - lash * 0.46),
+	], 2.8, line_tone, 0.16, 0.74)
+	# Subtle lower lash rim.
+	_paint_curve(img, [Vector2(cx - side * rx * 0.22, cy + ry * 0.82), Vector2(cx + side * rx * 0.52, cy + ry * 0.72), Vector2(cx + side * rx * 0.96, cy + ry * 0.24)],
+			3.6 if fem else 3.0, INK.lerp(line_tone, 0.28), 0.16, 0.82)
+	if open < 0.82:
+		_paint_curve(img, [Vector2(cx - side * rx * 0.72, cy - ry * 0.72), Vector2(cx, cy - ry * 0.93), Vector2(cx + side * rx * 0.82, cy - ry * 0.74)], lash * 0.48, INK, 0.2, 0.5)
 
 
-static func _paint_open_smile(img: Image, cx: float, cy: float, rx: float, ry: float, outline: Color) -> void:
-	var mouth_bg := Color("9c4a4c")
-	var tongue := Color("e08a82")
+static func _paint_open_smile(img: Image, cx: float, cy: float, rx: float, ry: float, outline: Color, toothy := false) -> void:
+	var mouth_bg := Color("a65256")
+	var tongue := Color("ec9a92")
 	var x0 := maxi(int(floor(cx - rx - 6.0)), 0)
 	var x1 := mini(int(ceil(cx + rx + 6.0)), SIZE - 1)
 	var y0 := maxi(int(floor(cy - 10.0)), 0)
@@ -233,23 +241,25 @@ static func _paint_open_smile(img: Image, cx: float, cy: float, rx: float, ry: f
 	for py in range(y0, y1 + 1):
 		for px_ in range(x0, x1 + 1):
 			var nx := (float(px_) - cx) / rx
-			if absf(nx) > 1.08:
+			if absf(nx) > 1.06:
 				continue
-			# A cheerful D: nearly straight above, round below.
-			var top_y := cy - 2.0 + 3.0 * nx * nx
-			var bot_y := cy + ry * maxf(1.0 - nx * nx, 0.0)
+			# A cheerful anime smile: gently curved upper lip, warm soft coral interior (never harsh lipstick).
+			var top_y := cy - 1.2 + 2.2 * nx * nx
+			var bot_y := cy + ry * pow(maxf(1.0 - nx * nx, 0.0), 0.76)
 			var dy_top := float(py) - top_y
 			var dy_bot := bot_y - float(py)
-			var fill_a := clampf(minf(dy_top, dy_bot) * 1.15, 0.0, 1.0) * clampf((1.0 - absf(nx)) * 8.0, 0.0, 1.0)
+			var fill_a := clampf(minf(dy_top, dy_bot) * 1.15, 0.0, 1.0) * clampf((1.0 - absf(nx)) * 7.5, 0.0, 1.0)
 			if fill_a > 0.001:
-				var col := mouth_bg
-				if dy_top < 7.5:
-					col = col.lerp(WHITE, clampf((7.5 - dy_top) * 0.7, 0.0, 1.0))
-				elif dy_bot < 10.0:
-					col = col.lerp(tongue, clampf((10.0 - dy_bot) * 0.15, 0.0, 0.85))
+				var col := WHITE if (toothy and dy_top < ry * 0.56) else mouth_bg
+				if not toothy and dy_top < 5.8:
+					col = col.lerp(WHITE, clampf((5.8 - dy_top) * 0.78, 0.0, 1.0))
+				elif toothy and dy_top >= ry * 0.56:
+					col = mouth_bg.lerp(tongue, clampf((12.0 - dy_bot) * 0.14, 0.0, 0.85))
+				elif dy_bot < 12.0:
+					col = col.lerp(tongue, clampf((12.0 - dy_bot) * 0.16, 0.0, 0.90))
 				_blend_px(img, px_, py, Color(col.r, col.g, col.b, fill_a))
-	_paint_curve(img, [Vector2(cx - rx - 1.5, cy - 0.5), Vector2(cx, cy - 2.0), Vector2(cx + rx + 1.5, cy - 0.5)], 3.4, outline, 0.28)
-	_paint_curve(img, [Vector2(cx - rx * 0.78, cy + ry * 0.42), Vector2(cx, cy + ry + 0.5), Vector2(cx + rx * 0.78, cy + ry * 0.42)], 2.4, outline, 0.22, 0.78)
+	_paint_curve(img, [Vector2(cx - rx - 1.2, cy - 0.6), Vector2(cx, cy - 1.6), Vector2(cx + rx + 1.2, cy - 0.6)], 3.0, outline, 0.22)
+	_paint_curve(img, [Vector2(cx - rx * 0.76, cy + ry * 0.42), Vector2(cx, cy + ry + 0.5), Vector2(cx + rx * 0.76, cy + ry * 0.42)], 2.2, outline, 0.18, 0.68)
 
 
 static func _paint_blush(img: Image, cx: float, cy: float, rx: float, ry: float, col: Color, alpha: float) -> void:
