@@ -90,6 +90,7 @@ func build(city: CityBuilder) -> void:
 	_markings(city)
 	_skin(city, CityMesh.PAINT)
 	_canal(city)
+	_guide_joins(city)
 	_quay(city)
 
 
@@ -176,6 +177,10 @@ static func _guide(k: CityMesh, p: Vector2) -> void:
 	if road.size == Vector2.ZERO:
 		return
 	var across := road.size.x < road.size.y
+	# Past the end of its avenue the pavement goes a few steps on beside the quay: the strip ends with the avenue,
+	# as the one across the road does.
+	if not road.grow_individual(5.0 if across else 0.0, 0.0 if across else 5.0, 5.0 if across else 0.0, 0.0 if across else 5.0).has_point(p):
+		return
 	# The strip breaks off where a pylon of the cable car stands in its way, and with it the stub that
 	# would be left between the pylon and the end of the strip.
 	var along := Vector2(0, 1) if across else Vector2(1, 0)
@@ -305,9 +310,8 @@ func _canal(city: CityBuilder) -> void:
 						k.quad(q[3], q[2], q[1], q[0], c)
 					else:
 						k.quad(q[0], q[1], q[2], q[3], c)
-					# The guide strip stops short of every bridge: its wing walls stand across it.
-					var strip := PackedVector2Array([CityLayout.canal_offset(za, s * 8.6), CityLayout.canal_offset(zb, s * 8.6)])
-					if r == 2 and _clear_of_bridges(strip[0], strip[1], 1.0) == strip:
+					# The guide strip runs the whole bank, past the end of every bridge: no deck comes out that far.
+					if r == 2:
 						var from := k.sizes.size() - 4
 						for corner in 4:
 							var along: float = [zb, zb, za, za][corner] if s > 0 else [za, za, zb, zb][corner]
@@ -348,13 +352,67 @@ func _canal(city: CityBuilder) -> void:
 	var head := Transform3D(Basis(Vector3.UP, atan2(across.y, -across.x)), Vector3(CityLayout.canal_x(-78), 0, -78.0))
 	var k := city.at(head.origin.x, -76)
 	k.kind = CityMesh.STONE
-	k.box(head, 0, -2.4, 0.4, 23, 5.6, 0.8, Color("bab6b2"))
-	k.box(head, 0, 3.0, 0.2, 24, 0.5, 1.6, Color("d2d0ce"))
+	# East is the gate's own left. There the wall runs on into the side of the house that stands at the end of
+	# the walk, and leaves no slit to see behind it.
+	k.box(head, -0.8, -2.4, 0.4, 24.6, 5.6, 0.8, Color("bab6b2"))
+	k.box(head, -0.55, 3.0, 0.2, 25.1, 0.5, 1.6, Color("d2d0ce"))
 	k.kind = CityMesh.PAINT
 	for x: float in [-3.4, 0.0, 3.4]:
 		k.box(head, x, -2.0, -0.05, 2.6, 3.6, 0.2, Color("3d333f"))
 		k.quad2(head * Vector3(x + 1.0, -1.5, -0.3), head * Vector3(x - 1.0, -1.5, -0.3), head * Vector3(x - 1.0, 1.0, -0.2), head * Vector3(x + 1.0, 1.0, -0.2), Color("e9fbf8"), Color("7fd6dc"))
 	k.gear(head.translated_local(Vector3(0, 3.6, -0.5)), 1.5, 10, 0.4, Color("d9a854"), Color("fdf3dc"), 0.0, PI)
+
+
+## The guide strip of an avenue stops where its pavement gives way to the walk of the canal, a few steps short of
+## the strip that runs along the bank. Each one is led on, straight, until it meets that one on its outer edge.
+func _guide_joins(city: CityBuilder) -> void:
+	const HALF := 0.23 ## of the strip with the dark lines at its edges
+	const BANK := 8.8 ## outer edge of the strip of the bank, out from the middle of the canal
+	for road in CityLayout.ROADS:
+		if road.size.x < road.size.y or absf(CityLayout.canal_distance(road.get_center())) > road.size.x:
+			continue
+		for side: float in [-1.0, 1.0]:
+			var z := road.get_center().y + side * 6.3
+			if z <= CityLayout.CANAL_START + 1.0:
+				continue
+			for s: float in [-1.0, 1.0]:
+				# From the edge of the walk, out to the first tile of the pavement that carries the strip.
+				var walk := CityLayout.bank_x(z, s * CityLayout.BANK_PAVING.y)
+				var cell := Vector2(floorf(walk / CityLayout.CELL), floorf(z / CityLayout.CELL))
+				var meets := INF
+				for i in 5:
+					var middle := (cell + Vector2(s * i + 0.5, 0.5)) * CityLayout.CELL
+					if surface(middle, _layout) == "pave" and _avenue(middle) == road:
+						meets = middle.x - s * CityLayout.CELL * 0.5
+						break
+				if meets == INF:
+					continue
+				var run: Array[Vector3] = []
+				for edge: float in [HALF, -HALF]:
+					run.append(_v(Vector2(CityLayout.bank_x(z + edge, s * BANK), z + edge), CityLayout.BANK_PAVING_Y + 0.008))
+				for edge: float in [-HALF, HALF]:
+					run.append(_v(Vector2(CityLayout.bank_x(z + edge, s * CityLayout.BANK_PAVING.y), z + edge), CityLayout.BANK_PAVING_Y + 0.008))
+				_guide_run(city, run, road, z)
+				if (meets - walk) * s > 0.05:
+					var low := 0.058
+					_guide_run(city, [Vector3(run[3].x, low, run[3].z), Vector3(run[2].x, low, run[2].z), Vector3(meets, low, z - HALF), Vector3(meets, low, z + HALF)], road, z)
+
+
+## One length of guide strip laid over the paving, between four corners that go round it. It is painted as the
+## strip of the avenue is, and from the same marks: the two run on as one.
+func _guide_run(city: CityBuilder, corners: Array[Vector3], road: Rect2, z: float) -> void:
+	# Seen from above the corners go round against the clock, whichever bank this is.
+	var turn := (corners[1] - corners[0]).cross(corners[2] - corners[0]).y
+	if turn < 0.0:
+		corners.reverse()
+	var k := city.at(corners[0].x, z)
+	var was := k.kind
+	k.kind = CityMesh.PAVE
+	k.quad(corners[0], corners[1], corners[2], corners[3], Color("a49f97"))
+	k.kind = was
+	var from := k.sizes.size() - 4
+	for i in 4:
+		k.sizes[from + i] = Vector2(100.0 + corners[i].z - z, 400.0 + corners[i].x - road.get_center().x)
 
 
 ## The part of a stretch of bank from `a` to `b` that no bridge stands on: two points, or none.

@@ -1355,9 +1355,13 @@ static func _crest(k: CityMesh, t: Transform3D, r: float, icon: int, col: Color)
 			_poly(k, t, [Vector2(0.1, -0.1) * r, Vector2(-0.75, 0.1) * r, Vector2(-0.3, 1.2) * r, Vector2(0.2, 1.2) * r], 0.0, col)
 			_poly(k, t, [Vector2(0.3, -1.2) * r, Vector2(0.2, -1.2) * r, Vector2(-0.1, 0.1) * r, Vector2(0.75, -0.1) * r], 0.0, col)
 		3:
-			for x: float in [-0.6, 0.6]:
-				_disc(k, t.translated_local(Vector3(x * r, r * 0.45, 0)), r * 0.58, 8, col)
-			_poly(k, t, [Vector2(0.18, -1.2) * r, Vector2(-0.18, -1.2) * r, Vector2(-0.18, 0.3) * r, Vector2(0.18, 0.3) * r], 0.0, col)
+			# Wide butterfly-winged clockwork key with collar bar and notched drive foot.
+			for s: float in [-1.0, 1.0]:
+				var wing := t * Transform3D(Basis(Vector3.BACK, s * 0.18), Vector3(s * r * 0.62, r * 0.48, 0))
+				_oval(k, wing, Vector2(r * 0.62, r * 0.36), r * 0.15, col)
+			_poly(k, t, [Vector2(0.42, -0.02) * r, Vector2(-0.42, -0.02) * r, Vector2(-0.42, 0.20) * r, Vector2(0.42, 0.20) * r], 0.0, col)
+			_poly(k, t, [Vector2(0.16, -1.05) * r, Vector2(-0.16, -1.05) * r, Vector2(-0.16, 0.56) * r, Vector2(0.16, 0.56) * r], 0.0, col)
+			_poly(k, t, [Vector2(0.44, -1.05) * r, Vector2(-0.44, -1.05) * r, Vector2(-0.44, -0.82) * r, Vector2(0.44, -0.82) * r], 0.0, col)
 
 
 ## West screen: who fights next.

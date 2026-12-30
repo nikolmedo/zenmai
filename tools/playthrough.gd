@@ -1817,7 +1817,7 @@ func _until_full(city: Node) -> void:
 ## Arguments that name a place: sizes, the language and the levers of `profile` are not one.
 func _points() -> Array:
 	return Array(OS.get_cmdline_user_args().slice(1)).filter(func(arg: String) -> bool:
-		return arg not in ["es", "shots", "census", "smooth"] and not arg.begins_with("+") and not arg.begins_with("-") and not (arg.split("x").size() == 2 and arg.split("x")[0].is_valid_int()))
+		return arg not in ["es", "shots", "census", "smooth", "stride"] and not arg.begins_with("+") and not arg.begins_with("-") and not (arg.split("x").size() == 2 and arg.split("x")[0].is_valid_int()))
 
 
 ## What each part of the picture costs: the same view is timed with one lever pulled at a time, in one run.
@@ -1856,6 +1856,23 @@ func _profile(_game: Node, _main: Node, city: Node) -> void:
 		"noshadow": func(on: bool) -> void:
 			for sun: DirectionalLight3D in suns:
 				sun.shadow_enabled = not on,
+		"soft2": func(on: bool) -> void: RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if on else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM),
+		"soft1": func(on: bool) -> void: RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW if on else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM),
+		"atlas2k": func(on: bool) -> void: RenderingServer.directional_shadow_atlas_set_size(2048 if on else 4096, true),
+		"splits2": func(on: bool) -> void:
+			for sun: DirectionalLight3D in suns:
+				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if on else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS,
+		"near": func(on: bool) -> void:
+			for sun: DirectionalLight3D in suns:
+				sun.directional_shadow_max_distance = 70.0 if on else 104.0,
+		"nobirdshade": func(on: bool) -> void: # the pigeons out of the shadow maps, and still drawn
+			for node: GeometryInstance3D in city.pigeons.find_children("*", "GeometryInstance3D", true, false):
+				if on and node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+					node.set_meta("cast", node.cast_shadow)
+					node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				elif not on and node.has_meta("cast"):
+					node.cast_shadow = node.get_meta("cast"),
+		"nobirds": func(on: bool) -> void: city.pigeons.visible = not on,
 		"noprops": func(on: bool) -> void:
 			for node: GeometryInstance3D in props:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else props_cast[node],
@@ -1993,6 +2010,50 @@ func _cast_off(city: Node, on: bool, spared: Array) -> void:
 				node.remove_meta("cast")
 
 
+## How even the frames are on the move, which a mean hides: a run up the east walk of the canal and back, every
+## frame timed. `perf stride`; add `smooth` for the picture a new player gets.
+func _stride(city: Node) -> void:
+	var way: Array = []
+	for z: float in [40.0, 28.0, 16.0, 4.0, -8.0, -20.0, -30.0, -20.0, -8.0, 4.0, 16.0, 28.0, 40.0]:
+		var p := CityLayout.canal_offset(z, 9.6)
+		way.append(Vector3(p.x, 0.0, p.y))
+	city.player.place(Transform3D(Basis(), way[0]))
+	city.companion.snap()
+	await create_timer(1.5).timeout
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	var times := PackedInt32Array()
+	var rows: Array = [] # frame time, card time, script time and place of every frame, to tell whose a hitch is
+	var last := [Time.get_ticks_usec()]
+	var note := func() -> void:
+		var now := Time.get_ticks_usec()
+		times.append(now - last[0])
+		rows.append([(now - last[0]) / 1000.0, RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()), RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, city.player.global_position])
+		last[0] = now
+	process_frame.connect(note)
+	var reached := await _walk_to(city, way.slice(1), 20.0)
+	process_frame.disconnect(note)
+	Input.action_release("move_forward")
+	Input.action_release("run")
+	times.sort()
+	var n := times.size()
+	var by_cost := rows.duplicate()
+	by_cost.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for row: Array in by_cost.slice(0, 12):
+		print("stride slow frame_ms=%.1f gpu_ms=%.1f draw_cpu_ms=%.1f process_ms=%.1f physics_ms=%.1f at=%.0f,%.0f" % [row[0], row[1], row[2], row[3], row[4], row[5].x, row[5].z])
+	var card := 0.0
+	for row: Array in rows:
+		card += row[1]
+	print("stride gpu_mean_ms=%.1f" % (card / n))
+	var total := 0
+	var slow := 0
+	var slower := 0
+	for t in times:
+		total += t
+		slow += int(t > 33333)
+		slower += int(t > 50000)
+	print("stride reached=%s frames=%d mean_ms=%.1f p50=%.1f p95=%.1f p99=%.1f max=%.1f over33=%d over50=%d" % [reached, n, total / 1000.0 / n, times[n / 2] / 1000.0, times[n * 95 / 100] / 1000.0, times[n * 99 / 100] / 1000.0, times[n - 1] / 1000.0, slow, slower])
+
+
 func _perf(_game: Node, _main: Node, city: Node) -> void:
 	await _until_full(city)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -2001,6 +2062,9 @@ func _perf(_game: Node, _main: Node, city: Node) -> void:
 		UiSettings.value("sharp")
 		UiSettings._values["sharp"] = false
 		UiSettings.fit_detail()
+	if "stride" in OS.get_cmdline_user_args():
+		await _stride(city)
+		return
 	var asked := _points()
 	for point: String in asked if not asked.is_empty() else ["spawn", "plaza", "stadium", "ramen", "shrine"]:
 		city.player.place(city.city.point(point))

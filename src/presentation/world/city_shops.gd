@@ -58,7 +58,7 @@ class Pile:
 ## from the square the plain figures take their place.
 class Showcase:
 	const NEAR := 11.0
-	const NEAR_LOOK := {"gloss": 0.5, "rim": 0.2}
+	const NEAR_LOOK := {"gloss": 0.56, "metal": 1.0, "rim": 0.2, "grain": 0.55}
 	var label: String
 	var _far := Pile.new()
 	var _fine: Array[Array] = [] ## what the close view shows: ["robot" | "head" | "torso", Transform3D, families or family, glow]
@@ -91,7 +91,7 @@ class Showcase:
 	## The figures stand at once. With `close`, the finished parts follow a moment later, off the loading path.
 	func hang(parent: Node3D, close := true) -> void:
 		if not _far.ids.is_empty():
-			var far := Showcase.node(parent, "Showcase_far_" + label, _far.to_mesh(), Toon.material(Color(1.12, 1.12, 1.12), KarakuriModel.FIGURE), 0.0, 46.0)
+			var far := Showcase.node(parent, "Showcase_far_" + label, _far.to_mesh(), Toon.robot_material(Color(1.12, 1.12, 1.12), KarakuriModel.FIGURE), 0.0, 46.0)
 			if close:
 				var fitter := Fitter.new()
 				fitter.name = "Fitting_" + label
@@ -139,7 +139,7 @@ class Fitter:
 			_next += 1
 			return
 		# The bays are always in shade, so the robots carry the light of their case.
-		Showcase.node(get_parent(), "Showcase_near_" + label, _near.to_mesh(), Toon.material(Color(1.35, 1.35, 1.35), Showcase.NEAR_LOOK), 0.0, Showcase.NEAR)
+		Showcase.node(get_parent(), "Showcase_near_" + label, _near.to_mesh(), Toon.robot_material(Color(1.35, 1.35, 1.35), Showcase.NEAR_LOOK), 0.0, Showcase.NEAR)
 		far.visibility_range_begin = Showcase.NEAR
 		queue_free()
 

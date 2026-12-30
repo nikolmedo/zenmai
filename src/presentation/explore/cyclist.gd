@@ -198,7 +198,7 @@ func _room(length: float) -> float:
 func _attach(parent: Node3D, part: String, color: Color) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = _part(part, color)
-	node.set_surface_override_material(0, Toon.material(Color.WHITE, {"outline": 1.8, "calm": 0.03, "gloss": 0.35, "rim": 0.1}))
+	node.set_surface_override_material(0, Toon.robot_material(Color.WHITE, {"gloss": 0.56, "metal": 0.85, "rim": 0.18, "grain": 0.42}))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # until somebody is near enough to see its shadow
 	parent.add_child(node)
 

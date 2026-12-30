@@ -1,4 +1,4 @@
-# Zenmai: Wind-Up Heart — design and technical contract
+# Zenmai: Wind-Up Heart, design and technical contract
 
 An original 3D open-world game in third person, with tactical turn-based combat.
 Every name, design, text and sound is our own. References to existing franchises are not accepted.
@@ -324,6 +324,21 @@ gamepad), with optional mouse, `ui_cancel` to go back and a `closed` signal. Fol
 Destination: `GameSession.head_for(point)` sets `GameState.goal`; it is cleared on arrival or when a story is followed.
 
 `BattleScene` (Node3D, `src/presentation/battle/battle_scene.gd`): `start(rival_id: String, seed: int)`, signal `finished(report: Dictionary)`.
+
+### Updates
+Autoload `Updates` (`src/presentation/updates.gd`): `state`, `version` on offer, `installed`, `install()`, `open_page()`,
+signal `changed`; `TitleScreen` is the only one that shows it. It only works in exported builds whose
+`application/config/version` is a version: the repository says `dev`, and `release.yml` writes the tag there.
+- `ReleaseFeed` picks the newest final release that already has the package of this build (system and architecture). A
+  release is published some minutes before its files are attached; until then the one before is offered, or none.
+- The package is the same zip that people download, whole. It is kept in `user://updates`, goes on from where it was cut, also after closing the game,
+  and is checked against the SHA-256 that GitHub gives for it, once downloaded and again just before it is used; a damaged one is downloaded again.
+- `UiUpdateNote` is the corner note of the title (download, or why it must be done by hand) and makes the card that asks and
+  the one that waits; `preview_ui.gd -- title_update` pictures them all. No loose text over the picture.
+- `UpdateInstaller` renames the running program to `.old`, puts the new one in its place and the game restarts; the next
+  start removes the `.old`. If the folder cannot be written, or macOS runs the app from a read-only copy because it was
+  never moved out of Downloads, the menu offers the releases page instead.
+- `-- update-from=<zip>` puts a local package in place and restarts. The release workflow tries it so on each system.
 
 ### Languages
 English (source) and Spanish. The English text is the key; the translation lives in `data/i18n/es_<module>.json`

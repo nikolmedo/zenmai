@@ -407,10 +407,13 @@ func _under_pennants(p: Vector2) -> bool:
 	return false
 
 
-func _tree_bed(p: Vector2, kinds: Array[String], size := 1.0) -> void:
+## `yaw` turns the bed with what it stands beside: square to the map, its corner would run into a kerb that is not.
+## `wide` is its side, 1.7 m unless it has to fit a narrow walk.
+func _tree_bed(p: Vector2, kinds: Array[String], size := 1.0, yaw := 0.0, wide := 1.7) -> void:
 	if _tree(p, kinds, 0.85 * size, 1.25 * size):
 		var k := _city.at(p.x, p.y)
-		var bed := Transform3D(Basis(), Vector3(p.x, 0, p.y))
+		var fit := wide / 1.7
+		var bed := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(fit, 1.0, fit)), Vector3(p.x, 0, p.y))
 		for s: float in [-1.0, 1.0]:
 			k.box(bed, 0, 0, s * 0.775, 1.7, 0.22, 0.15, Color("d6d4d3"))
 			k.box(bed, s * 0.775, 0, 0, 0.15, 0.22, 1.4, Color("cbc9c9"))
@@ -578,7 +581,8 @@ func _canal_side() -> void:
 				continue
 			match (i + int(s)) % 5:
 				# A sapling on the west walk leaves the mountain in sight from the bridge.
-				0: _tree_bed(p, ["tree_0", "tree_2", "blossom"], 0.5 if s < 0 and absf(z - 16.4) < 1.0 else 1.0)
+				# Between the kerb, whose edge is at 6.45 m, and the guide strip at 8.4 m: a quarter metre clear of each.
+				0: _tree_bed(p, ["tree_0", "tree_2", "blossom"], 0.5 if s < 0 and absf(z - 16.4) < 1.0 else 1.0, yaw, 1.4)
 				1: _put("lamp", CityLayout.canal_offset(z, s * 6.9), yaw + PI / 2, 0.3)
 				2: _put("bench", CityLayout.canal_offset(z, s * 7.2), yaw + PI, 0.95)
 				3:

@@ -13,9 +13,10 @@ const PALETTES := {"skin": ["f7d7bb", "f0c8a0", "e8b48c", "c98d62", "9a6444", "6
 	"bottom_color": ["34405c", "5a4636", "2f6a66", "7a3b3b", "c9b48c"],
 	"shoes_color": ["3a3a48", "f6ead2", "e2543b", "2f9fa8", "6fae58"]}
 const HAIR := {"short": "Short", "long": "Long", "ponytail": "Ponytail", "bun": "Bun", "spiky": "Spiky", "buzz": "Buzz cut"}
+const BODY := {"m": "Masculine", "f": "Feminine"}
 
 var step := 0
-var look := {"skin": "f0c8a0", "hair": "short", "hair_color": "3b2a24", "top": "jacket", "top_color": "e2543b",
+var look := {"skin": "f0c8a0", "body": "m", "hair": "short", "hair_color": "3b2a24", "top": "jacket", "top_color": "e2543b",
 	"bottom_color": "34405c", "shoes_color": "f6ead2", "hat": "none", "accessory": "none"}
 var kokoro_id := "ember"
 var starter := "tsubame"
@@ -146,6 +147,7 @@ func _person_step() -> void:
 	row.add_child(name_edit)
 	row.add_child(UiButton.make("Random name", random_name))
 	column.add_child(row)
+	column.add_child(_picker("body", "Style", BODY.keys().map(func(id: String) -> Dictionary: return {"value": id, "label": BODY[id]})))
 	column.add_child(_picker("skin", "Skin", _swatches("skin")))
 	column.add_child(_picker("hair", "Hairstyle", HAIR.keys().map(func(id: String) -> Dictionary: return {"value": id, "label": HAIR[id]})))
 	column.add_child(_picker("hair_color", "Hair color", _swatches("hair_color")))

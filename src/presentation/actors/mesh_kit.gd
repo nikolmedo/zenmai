@@ -29,6 +29,7 @@ class Surf:
 var verts := PackedVector3Array()
 var norms := PackedVector3Array()
 var cols := PackedColorArray()
+var uvs := PackedVector2Array()
 var idx := PackedInt32Array()
 ## Applied to everything added; a negative X scale mirrors a left-hand part.
 var base := Transform3D.IDENTITY
@@ -56,6 +57,8 @@ func to_mesh(lods := true) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_COLOR] = cols
+	if uvs.size() == verts.size():
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = idx
 	if not lods:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -75,9 +78,9 @@ func to_mesh(lods := true) -> ArrayMesh:
 
 
 ## Profile is (radius, height) going from the bottom, outwards, to the top.
-## `bands` optionally colours each profile segment.
+## `bands` optionally colours each profile segment. Set `face_uv` true for front-hemisphere anime face UVs.
 func lathe(profile: PackedVector2Array, color: Color, xf := Transform3D.IDENTITY, sx := 1.0, sz := 1.0,
-		div := 3, bands: Array = [], segs := 20, warp := Callable()) -> Surf:
+		div := 3, bands: Array = [], segs := 20, warp := Callable(), face_uv := false) -> Surf:
 	var ring := PackedVector2Array()
 	var segment_of := PackedInt32Array()
 	var last := profile.size() - 1
@@ -104,13 +107,20 @@ func lathe(profile: PackedVector2Array, color: Color, xf := Transform3D.IDENTITY
 			stop += 1
 		var pts := PackedVector3Array()
 		var nrm := PackedVector3Array()
+		var pt_uvs := PackedVector2Array()
 		for i in range(start, stop + 1):
 			for j in segs + 1:
 				var a := TAU * j / segs
 				var p := Vector3(sin(a) * ring[i].x * sx, ring[i].y, cos(a) * ring[i].x * sz)
-				pts.append(warp.call(p) if warp.is_valid() else p)
+				var wp: Vector3 = warp.call(p) if warp.is_valid() else p
+				pts.append(wp)
 				nrm.append(Vector3(sin(a) * normals[i].x / sx, normals[i].y, cos(a) * normals[i].x / sz))
-		grid(pts, nrm, stop - start + 1, segs + 1, tone, xf)
+				if face_uv:
+					# Monotonic seam-free frontal hemisphere UV: a = PI (-Z front) maps to u = 0.5; sides clamp into transparent margin.
+					var u := clampf(0.5 + ((a - PI) / 1.30) * 0.46, 0.01, 0.99)
+					var v := clampf(1.0 - (wp.y - 0.004) / 0.220, 0.01, 0.99)
+					pt_uvs.append(Vector2(u, v))
+		grid(pts, nrm, stop - start + 1, segs + 1, tone, xf, PackedColorArray(), pt_uvs)
 		start = stop
 	var surf := Surf.new()
 	surf.ring = ring
@@ -336,7 +346,7 @@ func rim(mask: Surf, head: Surf, width: float, color: Color) -> void:
 ## with one crisp painted highlight where it crosses the `band` heights. Down one side runs a darker strand, which
 ## says which way the hair falls even where a lock is seen flat on.
 func lock(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, flat: float, thin: Vector3, segs := 8, div := 4,
-		band := Vector2(0.236, 0.262), heart := Vector3(0, 0.15, 0.01)) -> void:
+		band := Vector2(0.242, 0.258), heart := Vector3(0, 0.15, 0.01)) -> void:
 	var c := PackedVector3Array()
 	var r := PackedFloat32Array()
 	var last := points.size() - 1
@@ -357,7 +367,7 @@ func lock(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, f
 				break
 		i += 1
 	var up := thin
-	var light := color.lerp(sheen, 0.34)
+	var light := color.lerp(sheen, 0.08)
 	# Columns at both edges of the strand are doubled, so its tone starts and ends sharply at no cost in triangles.
 	var strand := Vector2i(roundi(segs * 0.33), roundi(segs * 0.52))
 	var columns: Array[Vector2i] = []
@@ -389,11 +399,17 @@ func lock(points: PackedVector3Array, radii: PackedFloat32Array, color: Color, f
 				sway = 0.12 * r[q]
 			for column in columns:
 				var a := TAU * column.x / segs
-				var p := c[q] + (side * cos(a) + up * sin(a) * flat) * maxf(r[q], 0.0004)
-				p += dir * signf(dir.y) * sway * (sin(a) - 0.6) * float(sin(a) > 0.0)
+				# Sculpted diamond-lens anime strand cross-section (sleeker, crisper edges than a puffy cylinder).
+				var ca := cos(a)
+				var sa := sin(a)
+				var pinch := 1.0 - 0.18 * pow(absf(ca), 3.0)
+				var ridge := 1.0 + 0.14 * pow(absf(sa), 2.0)
+				var rad := maxf(r[q], 0.0002)
+				var p := c[q] + (side * ca * pinch + up * sa * flat * ridge) * rad
+				p += dir * signf(dir.y) * sway * (sa - 0.6) * float(sa > 0.0)
 				pts.append(p)
-				nrm.append(((side * cos(a) * flat + up * sin(a)).normalized() * 0.7 + (p - heart).normalized() * 0.55).normalized())
-				tones.append((light if lit else color).darkened(0.13 * column.y))
+				nrm.append(((side * ca * flat + up * sa).normalized() * 0.60 + (p - heart).normalized() * 0.68).normalized())
+				tones.append((light if lit else color).darkened(0.07 * column.y))
 	grid(pts, nrm, rows, columns.size(), color, Transform3D.IDENTITY, tones)
 
 
@@ -419,6 +435,21 @@ func soften(from: int, front: Vector3, amount: float) -> void:
 	for i in range(from, norms.size()):
 		var n := norms[i]
 		norms[i] = n.lerp(front, amount * smoothstep(0.0, 0.7, -n.z)).normalized()
+
+
+## Anime 3D NPR custom face normals (ellipsoidal transfer): replaces harsh nose/cheek polygon normals
+## with a clean smooth frontal ellipsoid so cel-shading creates flattering anime shadow lines across the face.
+func anime_face_normals(from: int, to: int, center := Vector3(0.0, 0.130, 0.022), radii := Vector3(0.115, 0.145, 0.13), amount := 0.84) -> void:
+	for i in range(from, mini(to, norms.size())):
+		var p := verts[i]
+		var front_w := smoothstep(0.025, -0.045, p.z)
+		if front_w <= 0.001:
+			continue
+		var rel := (p - center) / radii
+		var ideal := Vector3(rel.x * 0.78, rel.y * 0.52 + 0.12, rel.z - 0.22).normalized()
+		# Relax slightly at the jaw rim and chin tip so the lower face keeps a subtle 3D anime anchor.
+		var jaw_relax := 1.0 - 0.22 * smoothstep(0.055, 0.008, p.y)
+		norms[i] = norms[i].lerp(ideal, amount * front_w * jaw_relax).normalized()
 
 
 static func oval(center: Vector2, rx: float, ry: float, degrees := 0.0, count := 18) -> PackedVector2Array:
@@ -454,15 +485,23 @@ static func _tone(bands: Array, i: int, fallback: Color) -> Color:
 
 ## Adds a rows x columns sheet of points sharing smooth normals.
 func grid(pts: PackedVector3Array, nrm: PackedVector3Array, rows: int, columns: int, color: Color,
-		xf: Transform3D, tones := PackedColorArray()) -> void:
+		xf: Transform3D, tones := PackedColorArray(), pt_uvs := PackedVector2Array()) -> void:
 	var full := base * xf
 	var normal_basis := full.basis.inverse().transposed()
 	var first := verts.size()
 	var linear := color.srgb_to_linear()
+	var use_uvs := not pt_uvs.is_empty() or not uvs.is_empty()
+	if use_uvs and uvs.size() < first:
+		var old_n := uvs.size()
+		uvs.resize(first)
+		for k in range(old_n, first):
+			uvs[k] = Vector2(0.01, 0.01)
 	for i in pts.size():
 		verts.append(full * pts[i])
 		norms.append((normal_basis * nrm[i]).normalized())
 		cols.append(linear if tones.is_empty() else tones[i].srgb_to_linear())
+		if use_uvs:
+			uvs.append(pt_uvs[i] if i < pt_uvs.size() else Vector2(0.01, 0.01))
 	for i in rows - 1:
 		for j in columns - 1:
 			var a := first + i * columns + j

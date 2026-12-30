@@ -43,6 +43,7 @@ Dependencies point inward: `presentation → application → domain`; `infrastru
 | Light, sky, water, colour, air | `shaders/toon.gd` (sun and grade), `world/city_builder.gd` `apply_sky`, `world/city_materials.gd`, `world/atmosphere.gd` and the `*.gdshader` beside them; what costs: `docs/DESIGN.md`, Art direction |
 | Mesh helpers | `city_mesh.gd` for the town, `actors/armor_kit.gd` for robots |
 | Robots, by family and slot | `src/presentation/actors/karakuri_{parts,heads,torsos,arms,legs}.gd` |
+| Updates from GitHub releases | `src/presentation/updates.gd` (autoload), `src/infrastructure/release_feed.gd` and `update_installer.gd`; shown by `title_screen.gd`; `docs/DESIGN.md`, Updates |
 | Screens | `src/presentation/ui/*_screen.gd`; the panel of a part: `ui_detail.gd`; the map's places: `journal_screen.gd` `PLACES` |
 
 x grows east, z grows south, the ground is y = 0. Plaza (38, 43), stadium (84, -33), lighthouse (101, 112),
@@ -80,6 +81,8 @@ shrine (20, -110), quay z 76–92, canal around x -6, park (-83, -40).
   What is only light goes in its own mesh (`houses.light`, `houses.holo`), or people walk into it.
 - **The tide is a number, not a state**: what a tide brings comes from `Tides.dice(tide, name)` alone. Keep it so: a
   new thing that renews takes its own name for the dice and saves nothing but what the player did.
+- **The names of the release packages** (`Zenmai-windows-x64.zip`...) are how installed games find their update: never
+  rename them. `config/version` stays `dev` in the repository; `release.yml` writes the tag.
 - **Nobody appears in view**: people and vehicles arrive where `_watched` says nobody looks.
 - **Duels take the town off the tree**: whatever lives in it must survive `_exit_tree` and `_enter_tree`.
 - **Frame cost** is measured against a second worktree in the same minute; numbers from different moments do not compare.

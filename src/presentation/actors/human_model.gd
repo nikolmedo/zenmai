@@ -2,26 +2,27 @@ class_name HumanModel
 extends ActorRig
 ## Stylised person, 1.6 m tall, front -Z. Looks are described by the dictionary documented in docs/DESIGN.md.
 
-const CLOTH := {"outline": 2.0, "calm": 0.035, "rim": 0.12}
-## The highlight is painted on the locks: specular would break it into scales.
-const HAIR := {"outline": 2.0, "calm": 0.05, "rim": 0.25}
+const CLOTH := {"rim": 0.26, "weave": 0.16, "outline": 0.75, "calm": 0.03, "ink": Color("241d28")}
+const HEAD := {"rim": 0.22, "weave": 0.0, "outline": 0.55, "calm": 0.03, "ink": Color("472d26")}
+const HAIR := {"rim": 0.28, "sheen": 0.72, "outline": 0.70, "calm": 0.03, "ink": Color("1e1824")}
+const WATCH_GLOW := {"glow": 1.65, "rim": 0.45}
 const HIPS_Y := 0.8
 
 const DEFAULT_LOOK := {
 	"skin": "f2c9a5", "hair_color": "4a3328", "top_color": "34508c", "bottom_color": "3c4466", "shoes_color": "e2543b",
 	"hair": "short", "top": "jacket", "hat": "none", "accessory": "none",
-	"bottom": "trousers", "build": "young",
+	"bottom": "trousers", "build": "young", "body": "",
 	"face": 0, "beard": "none", "accent": "e2543b", "pattern": 0, "shoes": "trainers", "hold": "none", "height": 1.0, "girth": 1.0,
 }
 ## Body types: overall scale, head scale, width of the shoulders, of the hips and of the limbs, degrees of stoop.
 ## Bones keep their length whatever the build: seats, bicycles and the ground are reached with them.
 ## The shape of the trunk is HumanParts._figure().
 const BUILDS := {
-	"child": [0.75, 1.38, 0.9, 0.97, 1.0, 0.0],
-	"young": [0.985, 1.1, 1.0, 1.0, 1.0, 0.0],
-	"adult": [1.075, 0.98, 1.1, 1.03, 1.08, 0.0],
-	"sturdy": [1.04, 0.98, 1.22, 1.18, 1.28, 0.0],
-	"elder": [0.885, 1.12, 0.92, 1.12, 1.0, 15.0],
+	"child": [0.80, 0.96, 0.94, 0.95, 0.95, 0.0],
+	"young": [1.04, 0.86, 1.03, 0.98, 0.98, 0.0],
+	"adult": [1.10, 0.83, 1.07, 1.00, 1.02, 0.0],
+	"sturdy": [1.08, 0.86, 1.14, 1.10, 1.12, 0.0],
+	"elder": [0.93, 0.84, 0.96, 1.04, 0.95, 14.0],
 }
 ## Contact points of a bicycle, in metres for a body of scale 1. Cyclist builds the bike around them.
 const SADDLE := Vector3(0, 0.86, 0.2) ## hip joint when seated
@@ -69,17 +70,18 @@ static func townsperson(person: int) -> Dictionary:
 	rng.seed = person * 7919 + 17
 	var pick := func(options: Array) -> Variant: return options[rng.randi() % options.size()]
 	var age: String = ["young", "adult", "child", "adult", "elder", "young"][absi(person) % 6]
+	var fem := (absi(person) % 2) == 1
 	var hues: Array = pick.call([["3f7fb0", "3c4466", "e2543b"], ["d9654a", "46506a", "f6ead2"], ["5f9a62", "7a6a58", "8a5a3c"], ["8f6bb0", "2d3454", "f6ead2"], ["e0a23c", "3f5668", "3a3a48"], ["c9d4dc", "34508c", "e2543b"], ["2f8f96", "c9b391", "8a5a3c"], ["b8566e", "4a4038", "f6ead2"]])
 	var top: String = pick.call({"child": ["tshirt", "tshirt", "jacket"], "young": ["tshirt", "jacket", "uniform", "haori"], "adult": ["blazer", "blazer", "tshirt", "haori", "apron"], "elder": ["haori", "haori", "apron", "blazer"]}[age])
 	var look := {
 		"skin": pick.call(["f6d7b8", "f0c8a0", "d9a377", "b57b50", "8c5a3a"]),
-		"hair": pick.call(["short", "long", "ponytail", "bun", "spiky", "buzz"]),
+		"hair": pick.call(["long", "ponytail", "bun", "bob", "braid", "short"] if fem else ["short", "spiky", "buzz", "parted", "curls", "short"]),
 		"hair_color": pick.call(["d8d5da", "a9a6b4", "8d8a99"] if age == "elder" else ["2b2a3a", "4a3328", "6b4028", "2b2f52", "b0713a", "1f2430"]),
 		"top": top, "top_color": hues[0], "bottom_color": hues[1], "shoes_color": hues[2],
-		"bottom": pick.call({"child": ["short", "short", "skirt"], "young": ["trousers", "short", "skirt"], "adult": ["trousers", "trousers", "skirt"], "elder": ["trousers"]}[age]) if top in ["tshirt", "jacket", "uniform"] else "trousers",
+		"bottom": pick.call({"child": ["short", "short", "skirt"], "young": ["trousers", "short", "skirt"] if fem else ["trousers", "trousers", "short"], "adult": ["trousers", "trousers", "skirt"] if fem else ["trousers"], "elder": ["trousers"]}[age]) if top in ["tshirt", "jacket", "uniform"] else "trousers",
 		"hat": pick.call(["none", "none", "none", "none", "cap", "straw_hat"]),
 		"accessory": pick.call(["none", "none", "backpack", "glasses", "scarf"]),
-		"build": age,
+		"build": age, "body": "f" if fem else "m",
 	}
 	# Drawn after the rest, so whoever a number stood for keeps their clothes and colours.
 	look.face = rng.randi() % HumanParts.TOWN_FACES
@@ -89,8 +91,8 @@ static func townsperson(person: int) -> Dictionary:
 	look.height = rng.randf_range(0.95, 1.05)
 	look.girth = {"child": rng.randf_range(0.95, 1.07), "young": rng.randf_range(0.92, 1.05), "adult": rng.randf_range(0.93, 1.17), "elder": rng.randf_range(0.93, 1.16)}[age]
 	if rng.randf() < 0.42:
-		look.hair = pick.call(["parted", "parted", "curls", "buzz", "bob"] if age == "elder" else ["bob", "parted", "braid", "curls"])
-	if age in ["adult", "elder"] and look.hair in ["short", "buzz", "parted", "spiky", "curls"] and rng.randf() < 0.45:
+		look.hair = pick.call(["bun", "bob", "parted", "braid"] if fem else (["parted", "parted", "curls", "buzz"] if age == "elder" else ["parted", "curls", "short", "spiky"]))
+	if not fem and age in ["adult", "elder"] and look.hair in ["short", "buzz", "parted", "spiky", "curls"] and rng.randf() < 0.45:
 		look.beard = pick.call(["moustache", "full"])
 	if look.accessory == "none" and age != "child" and rng.randf() < 0.3:
 		look.accessory = "satchel"
@@ -101,28 +103,48 @@ static func townsperson(person: int) -> Dictionary:
 	return look
 
 
-## The look with everything it leaves out filled in, build included.
+## Resolves the body archetype ("f" feminine, "m" masculine), inferring naturally for older saves or un-annotated looks.
+static func body_of(look: Dictionary) -> String:
+	var b: String = look.get("body", "")
+	if b == "f" or b == "m":
+		return b
+	if look.get("beard", "none") != "none":
+		return "m"
+	if look.get("bottom", "trousers") == "skirt" or look.get("hair", "short") in ["wavy", "long", "ponytail", "bun", "bob", "braid"] or look.get("earrings", "") != "":
+		return "f"
+	return "m"
+
+
+## The look with everything it leaves out filled in, build and body included.
 static func complete(look: Dictionary) -> Dictionary:
-	return DEFAULT_LOOK.merged(look, true)
+	var out := DEFAULT_LOOK.merged(look, true)
+	out.body = body_of(out)
+	return out
 
 
-## Builds the meshes of a look without a node. Safe on a worker thread.
+## Builds the meshes and face texture of a look without a node. Safe on a worker thread.
 static func prepare(look: Dictionary) -> void:
-	HumanParts.meshes(complete(look))
+	var full := complete(look)
+	HumanParts.meshes(full)
+	HumanFace.prepare(full)
 
 
-## How build and girth stretch the parts of a body: trunk, pelvis, legs, and how far out the hip joints sit.
+## How build, body archetype, and girth stretch the parts of a body: trunk, pelvis, legs, and hip joint spacing.
 static func proportions(look: Dictionary) -> Dictionary:
 	var frame: Array = BUILDS.get(look.build, BUILDS.young)
+	var fem: bool = body_of(look) == "f" and String(look.build) != "child"
 	var girth: float = look.girth
-	var wide: float = frame[2] * (girth if look.build != "sturdy" else lerpf(1.0, girth, 0.4))
-	var deep := lerpf(1.0, girth, 0.8)
-	var thick := lerpf(1.0, girth, 0.6) * lerpf(1.0, frame[4], 0.8)
+	var wide: float = float(frame[2]) * (girth if String(look.build) != "sturdy" else lerpf(1.0, girth, 0.4))
+	wide *= 0.89 if fem else (1.03 if String(look.build) != "child" else 1.0)
+	var deep: float = lerpf(1.0, girth, 0.8)
+	var thick: float = lerpf(1.0, girth, 0.6) * lerpf(1.0, float(frame[4]), 0.8) * (0.93 if fem else 1.0)
+	var pelv_x: float = deep * float(frame[3]) * (1.05 if fem else (0.97 if String(look.build) != "child" else 1.0))
+	var pelv_z: float = deep * lerpf(1.0, float(frame[3]), 0.55) * (1.04 if fem else 1.0)
 	return {
-		"trunk": Vector3(wide, 1.0, deep * lerpf(1.0, frame[3], 0.6)),
-		"pelvis": Vector3(deep * frame[3], 1.0, deep * lerpf(1.0, frame[3], 0.8)),
+		"trunk": Vector3(wide, 1.0, deep * lerpf(1.0, float(frame[3]), 0.45)),
+		"pelvis": Vector3(pelv_x, 1.0, pelv_z),
 		"leg": Vector3(thick, 1.0, thick),
-		"hip": 0.078 * frame[3],
+		"hip": 0.077 * float(frame[3]) * (1.02 if fem else 1.0),
 	}
 
 
@@ -130,8 +152,12 @@ func build(look: Dictionary) -> void:
 	_clear()
 	var full := complete(look)
 	dressed = full
+	var fem: bool = body_of(full) == "f" and String(full.build) != "child"
 	var m := HumanParts.meshes(full)
-	var cloth := Toon.material(Color.WHITE, CLOTH)
+	var cloth := Toon.human_material(0, CLOTH)
+	var head_opts := HEAD.merged({"face_tex": HumanFace.texture(full), "face_key": HumanFace.key_of(full)}, true)
+	var head_mat := Toon.human_material(1, head_opts)
+	var hair_mat := Toon.human_material(2, HAIR)
 	var rig := _joint("rig", self, Vector3.ZERO)
 	var frame: Array = BUILDS.get(full.build, BUILDS.young)
 	outfit = "%s_%s_%s" % [full.top, full.bottom, full.build]
@@ -161,16 +187,17 @@ func build(look: Dictionary) -> void:
 	_mirrored = _hold == "none" and full.hair != "braid" and _seed > PI
 	var hips := _joint("hips", rig, Vector3(0, HIPS_Y, 0))
 	var chest := _joint("chest", hips, Vector3(0, 0.03, 0))
-	var head := _joint("head", chest, Vector3(0, 0.45, -0.0016 * _stoop))
+	var head := _joint("head", chest, Vector3(0, 0.448, -0.0016 * _stoop))
 	head.scale = Vector3.ONE * frame[1]
 	var size := proportions(full)
-	var limb := Vector3(frame[4], 1.0, frame[4])
+	var arm_scale: float = float(frame[4]) * (0.88 if fem else (1.02 if String(full.build) != "child" else 1.0))
+	var limb := Vector3(arm_scale, 1.0, arm_scale)
 	var leg: Vector3 = size.leg
 	_mesh(hips, m.pelvis, cloth).scale = size.pelvis
 	_mesh(chest, m.torso, cloth).scale = size.trunk
 	# Head and hair cast through a small hidden ball, so no stray shadow ever falls on the face.
-	_mesh(head, m.head, cloth, Vector3.ZERO, false)
-	_mesh(head, m.hair, Toon.material(Color.WHITE, HAIR), Vector3.ZERO, false)
+	_mesh(head, m.head, head_mat, Vector3.ZERO, false)
+	_mesh(head, m.hair, hair_mat, Vector3.ZERO, false)
 	_mesh(head, HumanParts.shadow_ball(), cloth).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for side: String in ["r", "l"]:
 		var s := 1.0 if side == "r" else -1.0
@@ -178,10 +205,13 @@ func build(look: Dictionary) -> void:
 		var shin := _joint("shin_" + side, thigh, Vector3(0, -0.36, 0))
 		_mesh(thigh, m["thigh_" + side], cloth).scale = leg
 		_mesh(shin, m["shin_" + side], cloth).scale = Vector3(lerpf(1.0, leg.x, 0.5), 1.0, lerpf(1.0, leg.z, 0.5))
-		var arm := _joint("arm_" + side, chest, Vector3(0.144 * s * lerpf(frame[2], size.trunk.x, 0.8), 0.345, 0))
+		var sh_base := 0.132 if fem else 0.144
+		var arm := _joint("arm_" + side, chest, Vector3(sh_base * s * lerpf(frame[2], size.trunk.x, 0.85), 0.342, 0))
 		var fore := _joint("fore_" + side, arm, Vector3(0, -0.215, 0))
 		_mesh(arm, m["upper_" + side], cloth).scale = limb
 		_mesh(fore, m["fore_" + side], cloth).scale = limb
+	if full.get("watch", false):
+		_mesh(joints.fore_l, HumanParts.watch_glow(), Toon.material(Color("5fe0e6"), WATCH_GLOW), Vector3.ZERO, false).scale = limb
 	if m.skirt.get_surface_count() > 0:
 		_mesh(_joint("skirt", hips, Vector3(0, 0.03, 0)), m.skirt, cloth).scale = Vector3.ONE if _lapped() else size.pelvis
 	if _hold == "bag":
@@ -215,11 +245,11 @@ func _sustained() -> PackedStringArray:
 func _pose(name_: String, t: float) -> void:
 	var life := t * (0.6 if _stoop > 0.0 else 1.0) + _seed
 	var air := 0.0
-	_pair("arm", 0, 0, 7)
+	_pair("arm", 0, 0, 7.5)
 	_turn("chest", -_stoop)
 	_turn("head", _stoop * 0.7)
 	_pair("arm", _stoop)
-	_pair("fore", 14, 0, -4)
+	_pair("fore", 9, 0, -2)
 	if _stoop > 0.0 and name_ in ["idle", "move", "talk", "wave", "walk"]: # old knees never quite straighten
 		_pair("thigh", 7)
 		_pair("shin", -13)
@@ -524,10 +554,10 @@ func _posture(which: int, life: float) -> void:
 	_contrapposto()
 	_turn("head", sin(life * 0.9) * 1.5, sin(life * 0.43) * 9.0, -3)
 	match which:
-		1: # Hands in the pockets, shoulders a little up.
-			_reach("r", Vector3(0.142, 0.0, -0.022), Vector3(-1, 0, 0), 0.0)
-			_reach("l", Vector3(0.138, 0.0, -0.03), Vector3(-1, 0, 0), 0.0)
-			_turn("head", 3)
+		1: # Relaxed hands at the side pockets, natural anime stance without winged elbows.
+			_reach("r", Vector3(0.162, -0.024, -0.022), Vector3(-1, 0, 0), 0.0)
+			_reach("l", Vector3(0.158, -0.024, -0.028), Vector3(-1, 0, 0), 0.0)
+			_turn("head", 2.5)
 		2: # Arms crossed, right one on top.
 			_turn("chest", 3)
 			_turn("arm_r", 41, 0, -4)
@@ -707,17 +737,17 @@ func _ride(life: float) -> void:
 
 ## Weight on the right leg, left knee loose; shoulders counter the hips.
 func _contrapposto() -> void:
-	_move("hips", Vector3(0.03, 0, 0))
-	_turn("hips", 0, -3, 2)
-	_turn("chest", 0, 4, -3.5)
-	_turn("thigh_r", 0, 0, -4)
+	_move("hips", Vector3(0.018, 0, 0))
+	_turn("hips", 0, -2, 1.5)
+	_turn("chest", 0, 3, -2.5)
+	_turn("thigh_r", 0, 0, -2.5)
 	_turn("shin_r", -1)
-	_turn("thigh_l", 6 if _full_skirt else 15, 5 if _full_skirt else 16, -8 if _full_skirt else -17)
-	_turn("shin_l", -10 if _full_skirt else -24, 0, 2 if _full_skirt else 6)
-	_turn("arm_r", -4, 0, 2)
-	_turn("fore_r", 7)
-	_turn("arm_l", 5, 0, 1)
-	_turn("fore_l", 10)
+	_turn("thigh_l", 3 if _full_skirt else 6, 3 if _full_skirt else 7, -4 if _full_skirt else -7)
+	_turn("shin_l", -5 if _full_skirt else -10, 0, 1 if _full_skirt else 3)
+	_turn("arm_r", -3, 0, 1.5)
+	_turn("fore_r", 6)
+	_turn("arm_l", 3, 0, 1)
+	_turn("fore_l", 8)
 
 
 func _breathe(life: float) -> void:

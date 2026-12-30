@@ -108,7 +108,7 @@ func _add_person(look: Dictionary, at: Vector3, facing: Vector3) -> void:
 	person.position += at
 	person.rotation.y = atan2(-facing.x, -facing.z)
 	if person.has_method("build"):
-		person.call("build", look)
+		person.call("build", look.merged({"watch": true}, true))
 	_people.append(person)
 
 

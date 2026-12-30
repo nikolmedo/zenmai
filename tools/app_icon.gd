@@ -1,8 +1,48 @@
 extends SceneTree
-## Renders assets/ui/icon.png and icon.ico from the game's own robot. Run with tools/shot.sh.
+## Builds assets/ui/icon.png (512x512 rounded squircle) and multi-size assets/ui/icon.ico from icon_source.jpg,
+## falling back to a live 3D render if no source artwork is present.
+
+const SOURCE := "res://assets/ui/icon_source.jpg"
 
 
 func _initialize() -> void:
+	var art: Image
+	if FileAccess.file_exists(SOURCE):
+		art = Image.load_from_file(ProjectSettings.globalize_path(SOURCE))
+		art.convert(Image.FORMAT_RGBA8)
+		# Crop gently to 90% center so the clockwork emblem reads boldly even at 16px and 32px.
+		var w := art.get_width()
+		var h := art.get_height()
+		var side := mini(w, h)
+		var crop := int(round(side * 0.88))
+		var region := Rect2i((w - crop) / 2, (h - crop) / 2, crop, crop)
+		art = art.get_region(region)
+		art.resize(512, 512, Image.INTERPOLATE_LANCZOS)
+	else:
+		art = await _render_fallback()
+	var icon := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	const RADIUS := 104.0
+	const HALF := 255.5
+	const INNER := HALF - RADIUS
+	for y in 512:
+		for x in 512:
+			var dx := maxf(absf(x - HALF) - INNER, 0.0)
+			var dy := maxf(absf(y - HALF) - INNER, 0.0)
+			var dist := Vector2(dx, dy).length() - RADIUS
+			var alpha := clampf(0.5 - dist, 0.0, 1.0)
+			var col := art.get_pixel(x, y)
+			# Subtle metallic inner edge highlight around the squircle rim for crisp desktop separation.
+			var rim := clampf(1.0 - absf(dist + 3.0) / 3.2, 0.0, 1.0) * (0.22 if y < 256 else 0.09)
+			col = col.lerp(Color("a8e8ff"), rim)
+			col.a = alpha
+			icon.set_pixel(x, y, col)
+	icon.save_png("res://assets/ui/icon.png")
+	_save_ico(icon)
+	print("icon ready")
+	quit()
+
+
+func _render_fallback() -> Image:
 	var view := SubViewport.new()
 	view.size = Vector2i(512, 512)
 	view.own_world_3d = true
@@ -24,32 +64,14 @@ func _initialize() -> void:
 	camera.fov = 24
 	await create_timer(0.4).timeout
 	var head: Vector3 = robot.slot_position("head")
-	camera.look_at_from_position(head + Vector3(0, 0.08, -1.7), head + Vector3(0, 0.0, 0))
+	camera.look_at_from_position(head + Vector3(0, 0.08, -1.7), head)
 	camera.make_current()
 	for i in 20:
 		await process_frame
 	await RenderingServer.frame_post_draw
-	var art := view.get_texture().get_image()
-	art.convert(Image.FORMAT_RGBA8)
-	var icon := Image.create(512, 512, false, Image.FORMAT_RGBA8)
-	for y in 512:
-		for x in 512:
-			var out := Vector2(maxf(absf(x - 255.5) - 176, 0), maxf(absf(y - 255.5) - 176, 0)).length()
-			var tone := Color("1fb6c4").lerp(Color("124a78"), y / 511.0)
-			tone.a = clampf(80.0 - out, 0.0, 1.0)
-			icon.set_pixel(x, y, tone)
-	var plate := icon.duplicate()
-	icon.blend_rect(art, Rect2i(0, 0, 512, 512), Vector2i.ZERO)
-	for y in 512:
-		for x in 512:
-			var colour := icon.get_pixel(x, y)
-			colour.a = plate.get_pixel(x, y).a
-			icon.set_pixel(x, y, colour)
-	icon.resize(256, 256, Image.INTERPOLATE_LANCZOS)
-	icon.save_png("res://assets/ui/icon.png")
-	_save_ico(icon)
-	print("icon ready")
-	quit()
+	var out := view.get_texture().get_image()
+	out.convert(Image.FORMAT_RGBA8)
+	return out
 
 
 ## An .ico is a small table followed by one PNG per size.

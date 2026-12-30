@@ -107,7 +107,7 @@ const COMPANY: Array = [
 	# East quay.
 	[Vector3(21.45, 0.0, 81.82), 282, "idle", "cup", true], [Vector3(22.56, 0.0, 81.98), 82, "talk", "", false],
 	# On the bridge at the mouth of the canal, and where the promenade leaves the square.
-	[Vector3(0.0, 0.833, 85.5), 180, "talk", "none", false], [Vector3(0.0, 0.833, 86.62), 0, "idle", "bag", false],
+	[Vector3(0.0, 0.678, 85.5), 180, "talk", "none", false], [Vector3(0.0, 0.759, 86.62), 0, "idle", "bag", false],
 	[Vector3(-7.75, 0.0, 30.5), 180, "idle", "cup", true], [Vector3(-7.75, 0.0, 31.62), 0, "talk", "", false],
 	# On the kerb by the long sides of the stadium, waiting for the gates.
 	[Vector3(107.75, 0.0, -36.5), 0, "talk", "", false], [Vector3(107.75, 0.0, -37.62), 180, "idle", "bag", true],
@@ -186,9 +186,10 @@ const LANE_WALK: PackedVector3Array = [Vector3(3, 0.0, -32.3), Vector3(26, 0.0, 
 
 
 static func look_for(host: Dictionary, catalog: Catalog) -> Dictionary:
-	if host.has("rival"):
-		return catalog.rivals[host.rival].look
-	return catalog.allies[host.ally].look if host.has("ally") else host.look
+	var look: Dictionary = catalog.rivals[host.rival].look if host.has("rival") else (catalog.allies[host.ally].look if host.has("ally") else host.look)
+	if host.has("rival") or host.has("ally") or host.has("robot"):
+		return look.merged({"watch": true}, true)
+	return look
 
 
 static func random_look(rng: RandomNumberGenerator) -> Dictionary:

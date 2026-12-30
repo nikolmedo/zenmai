@@ -248,12 +248,12 @@ func say(text: String, good := false) -> void:
 
 
 ## Asks before something that cannot be undone. Focus goes back to where it was.
-func confirm(text: String, yes: String, action: Callable) -> void:
+func confirm(text: String, yes: String, action: Callable, no := "Never mind", heading: Control = null) -> void:
 	if _confirm:
 		return
 	var before := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	_page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
-	_confirm = UiConfirm.make(text, yes)
+	_confirm = UiConfirm.make(text, yes, no, heading)
 	add_child(_confirm)
 	_confirm.answered.connect(func(accepted: bool) -> void:
 		_confirm.queue_free()

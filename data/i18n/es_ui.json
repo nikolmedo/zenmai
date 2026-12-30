@@ -326,5 +326,20 @@
  "Salvo and Specter parts": "Piezas Salva y Espectro",
  "Smart clothes in warm colors": "Ropa elegante en colores cálidos",
  "Clothes for work and for the sea": "Ropa de trabajo y de mar",
- "Blues, greens and violets": "Azules, verdes y violetas"
+ "Blues, greens and violets": "Azules, verdes y violetas",
+ "Restart and update": "Reiniciar y actualizar",
+ "Play this version": "Jugar esta versión",
+ "Move the game to Applications so that it can update itself.": "Mueve el juego a Aplicaciones para que pueda actualizarse solo.",
+ "Downloading version %s": "Descargando la versión %s",
+ "%d %% · you can play meanwhile": "%d %% · puedes jugar mientras tanto",
+ "Version %s could not be downloaded": "No se pudo descargar la versión %s",
+ "It will try again next time you play.": "Se intentará de nuevo al abrir el juego.",
+ "Version %s is out": "Ya salió la versión %s",
+ "The game cannot update itself in this folder: download it from the menu.": "El juego no puede actualizarse en esta carpeta: descárgala desde el menú.",
+ "New version ready": "Nueva versión lista",
+ "Restart now to use it, or update whenever you like. Your saved games stay as they are.": "Reinicia ahora para usarla o actualiza cuando quieras. Tus partidas guardadas no cambian.",
+ "Updating to version %s": "Actualizando a la versión %s",
+ "The game restarts by itself in a moment.": "El juego se reinicia solo en un momento.",
+ "Get version %s": "Descargar la versión %s",
+ "Update to version %s": "Actualizar a la versión %s"
 }

@@ -81,10 +81,13 @@ static func paint(ci: CanvasItem, icon: String, rect: Rect2, c: Color) -> void:
 			ci.draw_arc(Vector2(0.5, 0.5), 0.41, 0, TAU, 32, c, w * 1.2, true)
 			ci.draw_rect(Rect2(0.36, 0.36, 0.28, 0.28), c, false, w)
 		"key":
-			_loop(ci, hexagon(Vector2(0.26, 0.27), 0.21, PI / 6.0), c, w * 1.2)
-			_loop(ci, hexagon(Vector2(0.74, 0.27), 0.21, PI / 6.0), c, w * 1.2)
-			ci.draw_line(Vector2(0.5, 0.27), Vector2(0.5, 0.95), c, w * 1.8)
-			ci.draw_line(Vector2(0.44, 0.27), Vector2(0.56, 0.27), c, w * 1.8)
+			# Wide swept butterfly-wing clockwork key with collar bar and notched drive foot.
+			for s: float in [-1.0, 1.0]:
+				_loop(ci, _pts([0.5, 0.34, 0.5 + s * 0.24, 0.16, 0.5 + s * 0.44, 0.18, 0.5 + s * 0.42, 0.40, 0.5 + s * 0.22, 0.44, 0.5, 0.36]), c, w * 1.15)
+			ci.draw_line(Vector2(0.32, 0.52), Vector2(0.68, 0.52), c, w * 1.5)
+			ci.draw_line(Vector2(0.5, 0.26), Vector2(0.5, 0.92), c, w * 1.6)
+			ci.draw_line(Vector2(0.34, 0.88), Vector2(0.66, 0.88), c, w * 1.5)
+			ci.draw_line(Vector2(0.5, 0.72), Vector2(0.68, 0.72), c, w * 1.2)
 		"gear":
 			_loop(ci, gear_points(Vector2(0.5, 0.5), 0.45, 0.34, 8), c, w)
 			ci.draw_arc(Vector2(0.5, 0.5), 0.14, 0, TAU, 16, c, w, true)

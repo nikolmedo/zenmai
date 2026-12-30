@@ -25,7 +25,7 @@ func build(id: String, color: Color) -> void:
 	for i in 6:
 		var turn := TAU * (i + 0.5) / 6.0
 		kit.hexagon(Vector3(sin(turn), cos(turn), -0.12) * 1.02, Vector3.FORWARD, 0.075, 0.08, ArmorKit.STEEL, 0.02)
-	_show(kit.to_mesh(false), Toon.material(Color.WHITE, {"gloss": 0.5, "outline": 2.2, "rim": 0.12}))
+	_show(kit.to_mesh(false), Toon.robot_material(Color.WHITE, {"gloss": 0.62, "metal": 1.0, "rim": 0.18, "grain": 0.68}))
 	var gem := _show(KarakuriParts.kokoro(), Toon.material(color, {"glow": 0.45}))
 	gem.position.z = -0.22
 	gem.scale = Vector3.ONE * 0.84

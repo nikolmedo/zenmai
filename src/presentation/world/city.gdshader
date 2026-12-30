@@ -11,8 +11,8 @@ uniform sampler2D street : source_color, repeat_enable, filter_linear_mipmap;
 uniform vec3 sun_dir = vec3(0.4155, 0.6691, 0.6161);
 uniform vec3 ink : source_color = vec3(0.145, 0.120, 0.168);
 uniform vec3 haze : source_color = vec3(0.588, 0.800, 0.894);
-uniform float ink_width = 0.72;
-uniform float ink_range = 58.0;
+uniform float ink_width = 0.0;
+uniform float ink_range = 0.0;
 // Squares, water and lawns as x, z, width, depth: panes that face them keep the wide panorama.
 uniform vec4 open_places[5];
 varying vec3 world;
@@ -169,9 +169,9 @@ vec3 glass_colour(vec4 tag, vec2 at, vec2 size, vec3 eye, vec3 n, float px) {
 	float diag = smoothstep(0.18, 0.22, slope) * (1.0 - smoothstep(0.32, 0.36, slope))
 		+ (smoothstep(0.39, 0.41, slope) * (1.0 - smoothstep(0.44, 0.46, slope))) * 0.7;
 	col += vec3(0.09, 0.13, 0.17) * diag;
-	// Subtle frame recess AO around the perimeter of the pane.
+	// Deeper physical frame recess AO around the perimeter of the pane (replaces exterior window ink outlines).
 	vec2 rim_d = min(at, size - at);
-	col *= mix(0.68, 1.0, smoothstep(0.0, 0.09, min(rim_d.x, rim_d.y)));
+	col *= mix(0.54, 1.0, smoothstep(0.0, 0.11, min(rim_d.x, rim_d.y)));
 	// Ribbon windows carry their own frames.
 	if (size.x > 2.5) {
 		float n_bars = floor(size.x / 1.25);
@@ -458,9 +458,9 @@ void fragment() {
 				col *= mix(vec3(1.0), mix(vec3(0.84, 0.86, 0.89), vec3(1.04, 1.03, 1.005), dry), calm);
 				if (near > 0.0) {
 					vec4 stucco = texture(grain, p * 0.95);
-					col *= 1.0 + (stucco.b - 0.5) * 0.06 * near;
-					rough = 0.88 + (stucco.g - 0.5) * 0.12 * near;
-					relief = (stucco.r * 0.6 + stucco.b * 0.4) * 0.013 * near;
+					col *= 1.0 + (stucco.b - 0.5) * 0.08 * near;
+					rough = 0.86 + (stucco.g - 0.5) * 0.14 * near;
+					relief = (stucco.r * 0.6 + stucco.b * 0.4) * 0.016 * near;
 				}
 			} else if (kind == PLASTER) {
 				float boards = step(0.76, style);
@@ -478,13 +478,13 @@ void fragment() {
 				if (near > 0.0) {
 					vec2 b = bond(p, 0.46, 0.155);
 					float clay = texture(grain, p * 1.1 + b.y * 0.3).g;
-					col *= 1.0 + (floor(b.y * 4.0) / 3.0 - 0.5) * 0.24 * near;
-					col *= 1.0 + (clay - 0.5) * 0.10 * near;
+					col *= 1.0 + (floor(b.y * 4.0) / 3.0 - 0.5) * 0.26 * near;
+					col *= 1.0 + (clay - 0.5) * 0.12 * near;
 					float seam = line(b.x, 0.019, px) * near;
-					col *= 1.0 - 0.38 * seam;
-					occ *= 1.0 - 0.32 * seam;
+					col *= 1.0 - 0.44 * seam;
+					occ *= 1.0 - 0.36 * seam;
 					rough = 0.90 - 0.22 * b.y * near + (clay - 0.5) * 0.08 * near;
-					relief = (0.0085 * groove(b.x, 0.024, px) + (clay - 0.5) * 0.0025) * near;
+					relief = (0.010 * groove(b.x, 0.024, px) + (clay - 0.5) * 0.003) * near;
 				}
 			} else {
 				vec2 b = grid(vec2(across, level), 1.6, 1.01667);
@@ -505,12 +505,14 @@ void fragment() {
 					hang = -level;
 				}
 				hang = min(hang, UV2.y - at.y);
-				float ledge_ao = (1.0 - smoothstep(0.04, 0.62 + px, hang)) * calm;
-				col *= 1.0 - 0.12 * ledge_ao;
-				occ *= 1.0 - 0.20 * ledge_ao;
-				// Subtle edge-corner AO where adjacent facades meet.
+				float ledge_ao = (1.0 - smoothstep(0.04, 0.68 + px, hang)) * calm;
+				col *= 1.0 - 0.15 * ledge_ao;
+				occ *= 1.0 - 0.24 * ledge_ao;
+				// Subtle edge-corner AO where adjacent facades meet, replacing cartoon outlines naturally.
 				float side_edge = min(at.x, UV2.x - at.x);
-				occ *= mix(0.84, 1.0, smoothstep(0.0, 0.38, side_edge));
+				float corner_grad = smoothstep(0.0, 0.46, side_edge);
+				occ *= mix(0.76, 1.0, corner_grad);
+				col *= mix(vec3(0.92, 0.935, 0.97), vec3(1.0), corner_grad);
 				if ((rendered || fract(style * 13.7) > 0.55) && hang < 1.2 && px < 0.12) {
 					vec2 run = vec2(at.x / mix(0.16, 0.30, style), floor(level / 3.05) + style * 31.0);
 					float soak = step(rendered ? 0.50 : 0.68, hash(vec2(floor(run.x / 5.0), run.y)));
@@ -595,12 +597,20 @@ void fragment() {
 #ifndef NO_WOOD
 	} else if (kind == WOOD) {
 		vec2 c = UV2.x > UV2.y ? at : at.yx;
-		// Smooth organic wood grain: macro plank growth rings + fine fibrous texture (zero harsh stripes).
-		vec4 wg = texture(grain, vec2(c.x * 0.22 + world.y * 0.25, c.y * 1.05 + world.x * 0.18));
-		float fibre = wg.a * 0.52 + wg.r * 0.30 + wg.b * 0.18;
-		col = muted(col, 0.84) * (1.0 + (smoothstep(0.36, 0.64, fibre) - 0.5) * 0.16 * near);
-		rough = 0.64 - fibre * 0.18;
-		relief = (fibre - 0.5) * 0.0045 * near;
+		// Rich organic varnished timber grain + plank seam relief for benches, shutters, crates, and piers.
+		vec4 wg = texture(grain, vec2(c.x * 0.24 + world.y * 0.25, c.y * 1.15 + world.x * 0.18));
+		float fibre = wg.a * 0.50 + wg.r * 0.30 + wg.b * 0.20;
+		col = muted(col, 0.86) * (1.0 + (smoothstep(0.32, 0.68, fibre) - 0.5) * 0.22 * near);
+		if (min(UV2.x, UV2.y) > 0.22 && dist < 45.0) {
+			float plank = abs(fract(c.y / 0.18) - 0.5) * 0.18;
+			float seam = line(0.09 - plank, 0.008, px) * near;
+			col *= 1.0 - 0.28 * seam;
+			occ *= 1.0 - 0.22 * seam;
+			relief = (0.004 * groove(0.09 - plank, 0.012, px) + (fibre - 0.5) * 0.0065) * near;
+		} else {
+			relief = (fibre - 0.5) * 0.0065 * near;
+		}
+		rough = 0.58 - fibre * 0.18;
 #endif
 #ifndef NO_BARK
 	} else if (kind == BARK) {
@@ -642,12 +652,22 @@ void fragment() {
 			occ *= mix(0.76, 1.0, clod);
 			rough = 0.92 - clod * 0.10;
 			relief = (clod - 0.5) * 0.009 * near;
-		} else if (near > 0.0) {
-			// Restrained fine matte/painted micro-grain on planters, curbs, shop trims, and props.
-			vec4 mg = texture(grain, p * 0.92);
-			col *= 1.0 + (mg.b - 0.5) * 0.045 * near + (mg.r - 0.5) * 0.03 * near;
-			rough = 0.70 + (mg.b - 0.5) * 0.08 * near;
-			relief = (mg.b - 0.5) * 0.0016 * near;
+		} else {
+			// Painted urban furniture, awnings, shop trims, moldings, and signage:
+			// subtle vertical weathering gradient, satin enamel micro-grain, and tactile bevel clarity without outlines.
+			if (!floor_like && UV2.y > 0.08) {
+				float rise = clamp(at.y / max(UV2.y, 0.001), 0.0, 1.0);
+				col *= mix(vec3(0.90, 0.92, 0.96), vec3(1.03, 1.02, 0.995), smoothstep(0.0, 0.95, rise));
+			}
+			if (near > 0.0) {
+				vec4 mg = texture(grain, p * 0.95);
+				float macro = texture(grain, p * 0.14 + vec2(0.31, 0.57)).r;
+				col *= 1.0 + (mg.b - 0.5) * 0.068 * near + (macro - 0.5) * 0.052 * near;
+				rough = 0.56 + (mg.b - 0.5) * 0.12 * near + (macro - 0.5) * 0.08 * near;
+				relief = (mg.b - 0.5) * 0.0028 * near;
+			} else {
+				rough = 0.58;
+			}
 		}
 	}
 
@@ -700,11 +720,36 @@ void fragment() {
 		col *= 1.0 - 0.25 * metal;
 	}
 
-	// Subtle artistic ink on close architectural edges; refined to harmonize with Engine 2.0 soft shadows.
+	// Natural outline-free architectural & furniture edge definition:
+	// Curvature micro-AO grounds cylindrical posts, railings, awnings, and trim seams;
+	// subtle sunlit chamfer glints replace cartoon ink outlines on real box edges.
 	vec2 pa = vec2(length(vec2(dFdx(at.x), dFdy(at.x))), length(vec2(dFdx(at.y), dFdy(at.y)))) + 1e-5;
 	float side = clamp(dot(flat_normal, VIEW), 0.0, 1.0);
 	float bend = fwidth(side) + 1e-4;
-	if (dist < ink_range && (kind < ASPHALT || kind == STONE || kind == GLASS || kind == PANEL || kind == METAL || kind == CLAD)) {
+	bool is_ground = kind == ASPHALT || kind == PAVE || kind == SLAB || kind == GRASS;
+	if (!is_ground && kind != NEON && kind != GLASS && kind != BARK && dist < 56.0) {
+		float edge_fade = 1.0 - smoothstep(28.0, 56.0, dist);
+		// Curvature micro-AO separates curved posts, planters, barrels, and overlapping architectural trims.
+		vec3 dnx = dFdx(flat_normal);
+		vec3 dny = dFdy(flat_normal);
+		float curv = clamp(dot(dnx, dnx) + dot(dny, dny), 0.0, 1.0);
+		float curv_ao = smoothstep(0.015, 0.24, curv) * edge_fade;
+		occ *= 1.0 - 0.26 * curv_ao;
+		col *= mix(vec3(1.0), vec3(0.82, 0.85, 0.93), curv_ao * 0.42);
+		// Physical face-edge micro-chamfer catch + soft seam grounding on rectangular blocks & moldings.
+		if (UV2.x > 0.06 && UV2.y > 0.06) {
+			vec2 edge_d = min(at, UV2 - at);
+			float d_min = min(edge_d.x, edge_d.y);
+			float chamfer = (1.0 - smoothstep(0.004, 0.024 + px * 1.4, d_min)) * edge_fade;
+			float sun_face = smoothstep(-0.15, 0.45, dot(facing, normalize(sun_dir))) * smoothstep(-0.35, 0.25, facing.y);
+			// Lit upper chamfers catch a crisp subtle highlight; shaded edges softly ground into adjacent trim.
+			col *= 1.0 + chamfer * (0.090 * sun_face - 0.072 * (1.0 - sun_face));
+			rough = clamp(rough - chamfer * 0.12 * sun_face, 0.08, 1.0);
+			float border_ao = (1.0 - smoothstep(0.0, min(0.10, min(UV2.x, UV2.y) * 0.26), d_min)) * edge_fade;
+			occ *= 1.0 - 0.17 * border_ao * (1.0 - sun_face * 0.60);
+		}
+	}
+	if (ink_range > 0.0 && dist < ink_range && (kind < ASPHALT || kind == STONE || kind == GLASS || kind == PANEL || kind == METAL || kind == CLAD)) {
 		vec2 away = min(UV, 1.0 - UV) * UV2 / pa;
 		float w = ink_width + 1.15 * (1.0 - smoothstep(4.0, 20.0, dist));
 		vec2 room = smoothstep(vec2(3.0), vec2(9.0), UV2 / pa);
@@ -754,9 +799,16 @@ void light() {
 	float penumbra = sin(open * PI) * smoothstep(-0.05, 0.25, turn);
 	shadow_bounce += vec3(0.048, 0.024, 0.005) * penumbra;
 
-	// Crisp sunlit punch with AO grounding in tight crevices.
-	float direct = lit * (0.29 + 0.21 * max(turn, 0.0)) * mix(0.72, 1.0, occ);
-	DIFFUSE_LIGHT += (direct + shadow_bounce * (1.0 - lit * 0.90)) * LIGHT_COLOR;
+	// Natural grazing silhouette separation on architectural forms and urban furniture (never applied to ground planes).
+	bool is_ground = kind == ASPHALT || kind == PAVE || kind == SLAB || kind == GRASS;
+	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float fresnel = 1.0 - ndv;
+	float edge_depth = is_ground ? 1.0 : (1.0 - pow(fresnel, 3.0) * (1.0 - lit * 0.72) * 0.20);
+	float sun_rim = is_ground ? 0.0 : pow(fresnel, 3.4) * smoothstep(-0.10, 0.42, turn) * mix(0.15, 1.0, open) * (1.0 - rough * 0.65) * 0.12;
+
+	// Crisp sunlit punch with stronger AO grounding in architectural recesses and furniture seams.
+	float direct = lit * (0.27 + 0.24 * max(turn, 0.0)) * mix(0.64, 1.0, occ);
+	DIFFUSE_LIGHT += ((direct + shadow_bounce * (1.0 - lit * 0.90)) * edge_depth + sun_rim) * LIGHT_COLOR;
 
 	// Physically-inspired GGX microfacet sun specular highlight across all non-matte surfaces.
 	if (lit > 0.01 && kind != NEON && rough < 0.95) {

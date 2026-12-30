@@ -71,10 +71,10 @@ func _initialize() -> void:
 	await _sheet("mid_nolod", crowd.slice(0, 4) + [people_look()], 160.0)
 	root.mesh_lod_threshold = 1.0
 	var people := [
-		{"hair": "short", "top": "jacket", "hat": "none", "accessory": "backpack", "hair_color": "4a3328", "top_color": "34508c", "bottom_color": "e9dcc0", "shoes_color": "e2543b"},
-		{"hair": "ponytail", "top": "haori", "hat": "none", "accessory": "creel", "hair_color": "2b2f52", "top_color": "2f9fa8", "bottom_color": "3c4466", "shoes_color": "8a5a3c", "skin": "f6d7b8"},
+		{"hair": "short", "top": "jacket", "hat": "none", "accessory": "backpack", "hair_color": "4a3328", "top_color": "34508c", "bottom_color": "e9dcc0", "shoes_color": "e2543b", "watch": true},
+		{"hair": "ponytail", "top": "haori", "hat": "none", "accessory": "creel", "hair_color": "2b2f52", "top_color": "2f9fa8", "bottom_color": "3c4466", "shoes_color": "8a5a3c", "skin": "f6d7b8", "watch": true},
 		{"hair": "spiky", "top": "apron", "hat": "headband", "accessory": "camera", "hair_color": "c4622d", "top_color": "e2543b", "bottom_color": "4b5570", "shoes_color": "6fae58", "skin": "c98d62"},
-		{"hair": "long", "top": "uniform", "hat": "none", "accessory": "glasses", "hair_color": "e8dcc8", "top_color": "4a5fa8", "bottom_color": "2d3454", "shoes_color": "34508c"},
+		{"hair": "long", "top": "uniform", "hat": "none", "accessory": "glasses", "hair_color": "e8dcc8", "top_color": "4a5fa8", "bottom_color": "2d3454", "shoes_color": "34508c", "watch": true},
 		{"hair": "bun", "top": "haori", "hat": "straw_hat", "accessory": "scarf", "hair_color": "9a93a8", "top_color": "8f6bb0", "bottom_color": "5d6f5a", "shoes_color": "8a5a3c", "skin": "eec29c"},
 		{"hair": "buzz", "top": "jacket", "hat": "cap", "accessory": "none", "hair_color": "2c2424", "top_color": "6fae58", "bottom_color": "4b5570", "shoes_color": "f6ead2", "skin": "8d5a3d"},
 	]
@@ -140,7 +140,7 @@ func _initialize() -> void:
 	for view: Array in [["player_front", 165.0], ["player_back", -15.0], ["player_side", 80.0]]:
 		var still := []
 		for habit: int in [0, 1, 2, 3, 5, 6]:
-			still.append({"look": HumanModel.DEFAULT_LOOK, "habit": habit})
+			still.append({"look": HumanModel.DEFAULT_LOOK.merged({"watch": true}, true), "habit": habit})
 		await _sheet(view[0], still, view[1], true)
 	var riders := []
 	for i in 4:
@@ -221,7 +221,7 @@ func people_look() -> Dictionary:
 
 ## Luna from every side, and among the people of the street.
 func _chronicler() -> void:
-	var look: Dictionary = ContentLoader.load_catalog().rivals.luna_true.look
+	var look: Dictionary = ContentLoader.load_catalog().rivals.luna_true.look.merged({"watch": true}, true)
 	var around := []
 	for turn: float in [180.0, 145.0, 90.0, 0.0, 215.0]:
 		around.append({"look": look, "yaw": turn})

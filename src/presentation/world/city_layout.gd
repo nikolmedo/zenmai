@@ -105,42 +105,55 @@ class Lot:
 		var c := center()
 		return PackedVector2Array([c - side - deep, c + side - deep, c + side + deep, c - side + deep])
 
-## A straight deck along x over the winding canal, on an arch that springs square to each bank.
+## A deck over the winding canal, on an arch that springs square to each bank. Its two edges run straight along x,
+## whichever way the canal turns; its ends are cut along the banks, each at the railing of its own. So the deck is a
+## parallelogram that leans with the canal, and every line across it, from knot to knot, runs as the banks do.
 class Bridge:
 	const SPANS := 18
+	const LAND := 6.6 ## where the deck comes down to the street, out from the middle of the canal: at the bank railing
 	const SPRING := 5.8 ## the arch springs a hand in front of the bank wall
 	const SPRING_Y := -0.6
 	const RING := 0.5 ## from the deck down to the arch at the crown
-	const PIER := Vector2(1.0, 0.39) ## the block at each corner of the bank wall, along the deck and across it
-	const PIER_OUT := Vector2(0.28, 0.07) ## how much of it stands before the wall and inside the edge of the deck
+	const PIER := Vector2(1.0, 0.5) ## the block at each corner, where parapet and bank railing meet: across the bank and along it
+	const PIER_AT := 6.2 ## out from the middle of the canal: on the line of the bank railing and its kerb
 
 	var z: float
 	var width: float
-	var half_length: float
+	var half_length: float ## the ground kept free of props at each end, from the middle of the canal: longer than the deck
+	var mid: float ## x of the middle of the deck, on its axis
+	var half: float ## from there to either end, along x
+	var skew: float ## how far east the deck stands for every metre south
 	var rise: float
 	var style: String
 
+	## Along the deck at `p`: -1 where it leaves the west bank, 1 where it reaches the east one.
+	func along(p: Vector2) -> float:
+		return (p.x - mid - skew * (p.y - z)) / half
+
 	func covers(p: Vector2) -> bool:
-		return absf(p.x - CityLayout.canal_x(z)) < half_length and absf(p.y - z) <= width * 0.5
+		return absf(p.y - z) <= width * 0.5 and absf(along(p)) < 1.0
 
 	## Level at both ends, so the deck leaves the street without a kink.
 	func profile(s: float) -> float:
 		var t := 1.0 - s * s
 		return rise * t * t
 
-	## Knot `i` of the deck, 0 to SPANS from west to east: x and height.
-	func deck(i: int) -> Vector2:
-		var s := lerpf(-1.0, 1.0, float(i) / SPANS)
-		return Vector2(CityLayout.canal_x(z) + s * half_length, profile(s))
+	func _knot(i: int) -> float:
+		return lerpf(-1.0, 1.0, float(i) / SPANS)
 
-	## Height of the deck at `x`: straight between its knots, as it is drawn and felt.
-	func floor_y(x: float) -> float:
-		var at := clampf((x - CityLayout.canal_x(z)) / half_length * 0.5 + 0.5, 0.0, 1.0) * SPANS
+	## Knot `i` of the deck, 0 to SPANS from west to east, on its axis or on the edge of `face` (-1 north, 1 south).
+	func deck(i: int, face := 0.0) -> Vector3:
+		var s := _knot(i)
+		return Vector3(mid + face * skew * width * 0.5 + s * half, profile(s), z + face * width * 0.5)
+
+	## Height of the deck at `p`: straight between its knots, as it is drawn and felt.
+	func floor_y(p: Vector2) -> float:
+		var at := clampf(along(p) * 0.5 + 0.5, 0.0, 1.0) * SPANS
 		var i := mini(int(at), SPANS - 1)
-		return lerpf(deck(i).y, deck(i + 1).y, at - i)
+		return lerpf(profile(_knot(i)), profile(_knot(i + 1)), at - i)
 
 	func height(p: Vector2) -> float:
-		return floor_y(p.x) if covers(p) else 0.0
+		return floor_y(p) if covers(p) else 0.0
 
 	## Where the edge of the deck on `face` (-1 north, 1 south) crosses the canal at `offset` from its middle.
 	func bank(face: float, offset: float) -> float:
@@ -151,9 +164,15 @@ class Bridge:
 		var crown := rise + 0.02 - RING
 		return Vector3(lerpf(bank(face, -SPRING), bank(face, SPRING), u * 0.5 + 0.5), lerpf(crown, SPRING_Y, u * u), z + face * width * 0.5)
 
-	## Middle of the pier where `face` meets the bank wall of `side` (-1 west, 1 east), on the ground.
+	## Middle of the pier at the corner of `face` and the bank of `side` (-1 west, 1 east), on the ground: where the
+	## line of the bank railing crosses the line of the parapet.
 	func pier(face: float, side: float) -> Vector2:
-		return Vector2(bank(face, side * CityLayout.CANAL_HALF) + side * (PIER.x * 0.5 - PIER_OUT.x), z + face * (width * 0.5 + PIER.y * 0.5 - PIER_OUT.y))
+		return Vector2(bank(face, side * PIER_AT), z + face * width * 0.5)
+
+	## The pier stands square to its bank, as the wall, the kerb and the railing that end on it.
+	func pier_basis(face: float, side: float) -> Basis:
+		var across := CityLayout.canal_normal(CityLayout.bank_t(z + face * width * 0.5, side * PIER_AT))
+		return Basis(Vector3.UP, -atan2(across.y, across.x))
 
 var lots: Array[Lot] = []
 var bridges: Array[Bridge] = []
@@ -167,11 +186,11 @@ var _inlays := {} ## height of the coloured paving laid over the ground, by squa
 
 
 func _init() -> void:
-	_bridge(-66, 8, 1.3, "stone")
-	_bridge(-32, 4, 1.7, "steel")
-	_bridge(0, 8, 1.3, "stone")
-	_bridge(30, 5, 1.7, "steel")
-	_bridge(84, 7, 1.3, "stone")
+	_bridge(-66, 8, 1.2, "stone")
+	_bridge(-32, 4, 1.5, "steel")
+	_bridge(0, 8, 1.2, "stone")
+	_bridge(30, 5, 1.5, "steel")
+	_bridge(84, 7, 1.2, "stone")
 	_place_lots()
 	_place_branches()
 	_place_points()
@@ -407,6 +426,12 @@ func _bridge(z: float, width: float, rise: float, style: String) -> void:
 	b.style = style
 	var n := canal_normal(z)
 	b.half_length = (CANAL_HALF + 0.9) / n.x + width * 0.5 * absf(n.y / n.x) + 0.5
+	# Each edge lands where it meets the line of the bank; one lean and one length serve both, so every span is flat.
+	var west := Vector2(b.bank(-1, -Bridge.LAND), b.bank(1, -Bridge.LAND))
+	var east := Vector2(b.bank(-1, Bridge.LAND), b.bank(1, Bridge.LAND))
+	b.mid = (west.x + west.y + east.x + east.y) * 0.25
+	b.half = (east.x + east.y - west.x - west.y) * 0.25
+	b.skew = (west.y + east.y - west.x - east.x) * 0.5 / width
 	bridges.append(b)
 
 

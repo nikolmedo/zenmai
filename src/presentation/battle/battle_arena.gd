@@ -1279,9 +1279,12 @@ func _mark(k: CityMesh, t: Transform3D, which: int, size: float, col: Color, rel
 		2:
 			lines.append(PackedVector2Array([Vector2(-0.55, -0.9), Vector2(0.55, -0.55), Vector2(-0.55, -0.2), Vector2(0.55, 0.15), Vector2(-0.55, 0.5), Vector2(0.55, 0.85)]))
 		3:
-			lines.append(PackedVector2Array([Vector2(0, -0.95), Vector2(0, 0.1)]))
+			# Wide-winged clockwork key with collar bar and notched drive foot.
+			lines.append(PackedVector2Array([Vector2(0, -0.92), Vector2(0, 0.52)]))
+			lines.append(PackedVector2Array([Vector2(-0.36, 0.04), Vector2(0.36, 0.04)]))
+			lines.append(PackedVector2Array([Vector2(-0.34, -0.88), Vector2(0.34, -0.88)]))
 			for s: float in [-1.0, 1.0]:
-				lines.append(PackedVector2Array([Vector2(0, 0.1), Vector2(s * 0.45, 0.05), Vector2(s * 0.85, 0.4), Vector2(s * 0.45, 0.8), Vector2(0, 0.4)]))
+				lines.append(PackedVector2Array([Vector2(0, 0.16), Vector2(s * 0.58, 0.12), Vector2(s * 0.96, 0.42), Vector2(s * 0.62, 0.70), Vector2(0, 0.50)]))
 	for line in lines:
 		for i in line.size() - 1:
 			k.strut(t * Vector3(line[i].x * size, line[i].y * size, 0), t * Vector3(line[i + 1].x * size, line[i + 1].y * size, 0), size * 0.2, relief, col, t.basis.z)

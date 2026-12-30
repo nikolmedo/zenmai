@@ -242,7 +242,7 @@ func test_the_duel_waits_for_the_credits_and_the_tale() -> void:
 	equal(catalog.quests["minute_after"].requires, ["final", TALE])
 	var rival: Dictionary = catalog.rivals.luna_true
 	check(not rival.street, "she would challenge people in the street")
-	equal(rival.look, Cast.look_for(Cast.HOSTS.luna, catalog), "she dresses the same everywhere")
+	equal(Cast.look_for(Cast.HOSTS.luna, catalog), rival.look.merged({"watch": true}, true), "she dresses the same everywhere, with the watch of a robot's owner")
 
 
 ## She wins by emptying the key, not by hitting hardest: measured against another duel from after the credits, with a robot

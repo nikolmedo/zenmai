@@ -348,6 +348,15 @@ func solid_box(center: Vector3, size: Vector3, basis := Basis()) -> void:
 	body.add_child(node)
 
 
+## A solid with those corners, for what no box fits.
+func solid_hull(corners: PackedVector3Array) -> void:
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = corners
+	var node := CollisionShape3D.new()
+	node.shape = shape
+	body.add_child(node)
+
+
 ## True when a round body of that girth would touch a prop at `at`, felt or not.
 func touches(at: Vector3, girth: float) -> bool:
 	return _props.touches(at, girth)
@@ -508,7 +517,7 @@ func map_shapes() -> Array[Dictionary]:
 	for r in CityLayout.PIERS:
 		out.append({"kind": "road", "rect": r})
 	for b in _layout.bridges:
-		out.append({"kind": "road", "rect": Rect2(CityLayout.canal_x(b.z) - b.half_length, b.z - b.width / 2, b.half_length * 2, b.width)})
+		out.append({"kind": "road", "rect": Rect2(b.mid - b.half, b.z - b.width / 2, b.half * 2, b.width)})
 	for lot in _layout.lots:
 		var c := lot.corners()
 		var box := Rect2(c[0], Vector2.ZERO)

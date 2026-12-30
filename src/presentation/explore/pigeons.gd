@@ -182,7 +182,7 @@ func setup(town: CityBuilder, walker: Player, robot: Node3D, free: Callable) -> 
 			many.set_instance_color(i, Color.WHITE)
 		_wings.set_instance_color(i * 2, Color.WHITE)
 		_wings.set_instance_color(i * 2 + 1, Color.WHITE)
-	var paint := Toon.material(Color.WHITE, {"outline": 1.3, "calm": 0.02, "rim": 0.0})
+	var paint := Toon.human_material(0, {"rim": 0.24, "weave": 0.45})
 	for many: MultiMesh in [_standing, _bodies, _wings]:
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = many

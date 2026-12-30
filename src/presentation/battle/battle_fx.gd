@@ -167,7 +167,7 @@ func swarm(mesh: Mesh, count: int, at: Vector3, colors: Array, options := {}) ->
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = multi
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.material_override = _hot if options.get("hot", false) else Toon.material(Color.WHITE, {"outline": options.get("outline", 1.5), "rim": 0.0})
+	node.material_override = _hot if options.get("hot", false) else Toon.robot_material(Color.WHITE, {"gloss": 0.56, "metal": 0.9, "rim": 0.16, "grain": 0.45})
 	node.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0)
 	_run(node, life, func(t: float) -> void:
 		var s := t * life
@@ -186,7 +186,7 @@ func swarm(mesh: Mesh, count: int, at: Vector3, colors: Array, options := {}) ->
 
 func confetti(at: Vector3, delay: float) -> void:
 	swarm(_paper, 26, at, [Toon.VERMILION, Toon.SEA, Color("ffc65c"), Color.WHITE],
-		{"size": 0.04, "speed": 1.8, "pull": 1.4, "drag": 2.5, "life": 2.6, "outline": 0.0, "delay": delay})
+		{"size": 0.04, "speed": 1.8, "pull": 1.4, "drag": 2.5, "life": 2.6, "delay": delay})
 
 
 func dust(at: Vector3, amount := 9, power := 1.4) -> void:
@@ -245,7 +245,7 @@ func tracers(from: Vector3, to: Vector3, life: float) -> void:
 		var node := MeshInstance3D.new()
 		node.mesh = _streak
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.material_override = Toon.material(Color("ffb648") if i % 2 == 0 else Color("fff0c4"), {"outline": 1.5, "glow": 0.9})
+		node.material_override = Toon.material(Color("ffb648") if i % 2 == 0 else Color("fff0c4"), {"glow": 0.95, "rim": 0.0})
 		var goal := to + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.07
 		var aim := Basis.looking_at(way).scaled_local(Vector3(0.13, 0.13, 0.32))
 		var fired := [false]
@@ -282,7 +282,7 @@ func bolt(from: Vector3, to: Vector3, life: float, width := 0.02, delay := 0.0) 
 			if i > 0 and i < steps:
 				p += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * sway
 			points.append(p)
-		for layer: Array in [[width * 1.9, Toon.INK, 0.012], [width * 1.25, Color("3f7bff"), 0.006], [width * 0.6, Color("f1faff"), 0.0]]:
+		for layer: Array in [[width * 1.9, Color("1d47b8"), 0.012], [width * 1.25, Color("4b8dff"), 0.006], [width * 0.6, Color("f1faff"), 0.0]]:
 			mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, mat)
 			for i in points.size():
 				var way := (points[mini(i + 1, steps)] - points[maxi(i - 1, 0)]).normalized()
@@ -301,7 +301,7 @@ func shatter(at: Vector3, colors: Array, way: Vector3) -> void:
 	sparks(at, 18, way, 5.5)
 	for i in _shards.size():
 		var mix: Array = [colors[0], colors[0], colors[(i + 1) % colors.size()]]
-		swarm(_shards[i], 5, at, mix, {"size": [0.135, 0.105, 0.09][i], "speed": 3.4 + i * 0.5, "pull": 8.0, "drag": 0.7, "aim": way * 0.5 + Vector3.UP, "spread": 0.7, "life": 1.25, "outline": 2.2})
+		swarm(_shards[i], 5, at, mix, {"size": [0.135, 0.105, 0.09][i], "speed": 3.4 + i * 0.5, "pull": 8.0, "drag": 0.7, "aim": way * 0.5 + Vector3.UP, "spread": 0.7, "life": 1.25})
 	swarm(_bolt, 5, at, STEEL, {"size": 0.032, "speed": 3.6, "pull": 9.0, "drag": 0.5, "aim": Vector3.UP, "spread": 0.7, "life": 1.3})
 	smoke(at, 5, 0.24, 0.5, 0.7, Color("8f94a6"), 0.12)
 
@@ -319,7 +319,7 @@ func winding(who: Battler, life: float) -> void:
 			0.07, Toon.BRASS, MeshKit.at(Vector3(side * 0.24, 0, 0.32), Vector3(0, 0, 0.0 if side > 0.0 else 180.0)), 1, 0.012)
 	var node := MeshInstance3D.new()
 	node.mesh = kit.to_mesh()
-	node.material_override = Toon.material(Color.WHITE, {"outline": 2.5, "gloss": 0.9, "glow": 0.12})
+	node.material_override = Toon.robot_material(Color.WHITE, {"gloss": 0.85, "metal": 1.0, "rim": 0.22, "grain": 0.55, "glow": 0.10})
 	var back := who.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 0.62, 0.3))
 	_run(node, life, func(t: float) -> void:
 		var size := minf(t * 7.0, 1.0) * minf((1.0 - t) * 7.0, 1.0)
@@ -339,7 +339,7 @@ func coil(who: Battler, color: Color, life := 0.8, delay := 0.0) -> void:
 	kit.tube(points, radii, Color.WHITE, 1.0, Vector3.UP, 6, 2)
 	var node := MeshInstance3D.new()
 	node.mesh = kit.to_mesh()
-	node.material_override = Toon.material(color, {"outline": 2.0, "glow": 0.35})
+	node.material_override = Toon.robot_material(color, {"gloss": 0.72, "metal": 1.0, "rim": 0.20, "grain": 0.40, "glow": 0.35})
 	var foot := who.global_position
 	_run(node, life, func(t: float) -> void:
 		var stretch := lerpf(0.15, 1.25, 1.0 - pow(1.0 - t, 3.0))
@@ -366,7 +366,7 @@ func siphon(from: Vector3, to: Vector3, life: float) -> void:
 	multi.instance_count = BEADS
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = multi
-	node.material_override = Toon.material(Toon.BRASS, {"outline": 2.0, "glow": 0.3})
+	node.material_override = Toon.robot_material(Toon.BRASS, {"gloss": 0.85, "metal": 1.0, "rim": 0.20, "grain": 0.45, "glow": 0.28})
 	node.custom_aabb = AABB(Vector3.ONE * -12.0, Vector3.ONE * 24.0)
 	var top := (from + to) * 0.5 + Vector3.UP * 0.8
 	_run(node, life, func(t: float) -> void:
