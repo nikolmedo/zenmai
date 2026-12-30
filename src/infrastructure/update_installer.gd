@@ -6,12 +6,14 @@ extends RefCounted
 const LEFTOVERS := [".old", ".new", ".unpacked"]
 
 var target: String ## the .exe on Windows, the whole .app on macOS
+## What to start once swapped. Read now: macOS answers with where the program is, which after the swap is ".old".
+var program := OS.get_executable_path()
 
 
 func _init(path := "") -> void:
 	target = path
 	if target == "":
-		target = OS.get_executable_path()
+		target = program
 		if OS.get_name() == "macOS":
 			target = target.get_base_dir().get_base_dir().get_base_dir() # Zenmai.app/Contents/MacOS/Zenmai
 

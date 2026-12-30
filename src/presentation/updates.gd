@@ -28,6 +28,7 @@ func _ready() -> void:
 	if not OS.has_feature("template"):
 		return
 	_installer = UpdateInstaller.new()
+	print("Updates: running ", _installer.program)
 	_clean_up()
 	var headless := DisplayServer.get_name() == "headless"
 	for arg in OS.get_cmdline_user_args():
@@ -179,7 +180,10 @@ func _install(package: String, arguments: PackedStringArray) -> void:
 	_become(State.INSTALLING)
 	var unpacked: bool = await _in_background(_installer.unpack.bind(package))
 	if unpacked and _installer.swap():
-		OS.set_restart_on_exit(true, arguments)
+		if OS.get_name() == "macOS": # Godot's own restart would start the previous program, see `program`
+			OS.create_process(_installer.program, arguments)
+		else:
+			OS.set_restart_on_exit(true, arguments)
 		get_tree().quit()
 		return
 	printerr("The update could not be put in place")
