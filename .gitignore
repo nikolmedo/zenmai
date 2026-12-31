@@ -3,6 +3,7 @@
 build/
 *.tmp
 export_credentials.cfg
-artifacts/
+artifacts/*
+!artifacts/.gdignore
 override.cfg
 .atl/
