@@ -150,6 +150,8 @@ func _pose(job: Dictionary, index: int) -> void:
 		for child in joints[id].get_children():
 			if child is Node3D and child not in joints.values():
 				child.visible = id in shown
+	if model.has_method("show_halves"):
+		model.call("show_halves", shown)
 	pivot.rotation_degrees = {"arm_r": Vector3(-8, 62, 0), "arm_l": Vector3(-8, -62, 0), "legs": Vector3(-8, -28, 0)}.get(job.get("slot", ""), Vector3(-6, job.get("turn", -26.0), 0))
 	var bounds := Rect2()
 	var head := Rect2()
@@ -159,9 +161,8 @@ func _pose(job: Dictionary, index: int) -> void:
 		if not node.is_visible_in_tree() or node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			continue
 		for surface in node.mesh.get_surface_count():
-			var points: PackedVector3Array = node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
-			for i in range(0, points.size(), 5): # a sample is enough to frame it
-				var at := node.global_transform * points[i]
+			for point in ActorRig.points(node, surface, 5): # a sample is enough to frame it
+				var at := node.global_transform * point
 				var flat := Vector2(-at.x, at.y) # the camera looks toward +Z
 				bounds = Rect2(flat, Vector2.ZERO) if first else bounds.expand(flat)
 				first = false

@@ -237,6 +237,7 @@ func _show_face(speaker: String) -> void:
 		for child in joints[id].get_children():
 			if child is Node3D and child not in joints.values():
 				child.visible = id in shown
+	model.call("show_halves", shown)
 	_face_pivot.rotation_degrees = Vector3(-6, -24.0, 0)
 	_face_pivot.position = Vector3.ZERO
 	_face_pivot.scale = Vector3.ONE

@@ -7,9 +7,9 @@ extends RefCounted
 ## Origin: the top of the neck, as for the head. Azimuth 0 is the nape and 180 the forehead; +X is the right ear.
 
 const MIDDLE := Vector3(0, 0.150, 0.008)
-const REACH := Vector3(0.118, 0.141, 0.129)
+const REACH := Vector3(0.119, 0.146, 0.129)
 ## How square the head is seen from above and from the side, as the exponents of its outline.
-const SQUARE := Vector2(2.25, 2.4)
+const SQUARE := Vector2(2.2, 2.12)
 ## Hats were cut for a bigger head of hair: what they are scaled by, and the hair under them with them.
 const HAT := Vector3(0.92, 0.96, 0.92)
 const STYLES: PackedStringArray = ["short", "spiky", "long", "wavy", "ponytail", "bun", "bob", "parted", "braid", "buzz", "curls", "twintails"]
@@ -87,51 +87,35 @@ static func build(k: MeshKit, style: String, hat: String, color: Color, cloth: C
 	var dark := color.darkened(0.16)
 	match style:
 		"buzz":
-			# A crew cut: close to the skull, or it reads as a helmet, with a high rounded hairline and shorter sides.
-			_cap(k, color.lightened(0.06), 0.950, 0.38, -0.70)
-			_cap(k, color, 0.960, 0.50, -0.50)
-			for s: float in [-1.0, 1.0]:
-				_lock(k, [on(s * 124.0, 38, 0.952), on(s * 112.0, 16, 0.958), _by(s, 0.110, -0.024, 0.0025)], [0.013, 0.013, 0.0], color.lightened(0.06), 0.3, Vector3(s, 0.1, -0.35))
+			# A crew cut: close to the skull, or it reads as a helmet, with a high rounded hairline.
+			_cap(k, color, 0.975, 0.47, -0.78, true)
 		"curls":
 			_curls(k, color, covered)
 		"short":
 			_cap(k, dark, 0.978)
 			_bangs(k, color, [[-0.088, 0.120, 0.023], [-0.064, 0.114, 0.026], [-0.036, 0.105, 0.028], [-0.005, 0.120, 0.026], [0.024, 0.104, 0.028], [0.056, 0.115, 0.026], [0.086, 0.120, 0.023]], 0.008, covered)
 			_sides(k, color, 0.062, 0.025)
-			_layers(k, color, dark, -28.0, 0.078, 0.028, 11)
+			_layers(k, color, dark, -28.0, 0.078, 0.014, 11)
 			if not covered:
-				# Silhouette tufts strictly on sides & back (|az| <= 118 so no spikes poke out of the front forehead).
-				_silhouette_spikes(k, color, [
-					[-112, 26, 0.052, 0.35, 0.032], [-86, 38, 0.058, 0.55, 0.034], [-54, 30, 0.054, 0.42, 0.034],
-					[-18, 28, 0.056, 0.38, 0.036], [18, 28, 0.056, 0.38, 0.036], [54, 32, 0.054, 0.42, 0.034],
-					[86, 38, 0.058, 0.55, 0.034], [112, 26, 0.052, 0.35, 0.032],
-					[-96, 58, 0.050, 0.72, 0.030], [-42, 62, 0.052, 0.78, 0.032], [42, 62, 0.052, 0.78, 0.032], [96, 58, 0.050, 0.72, 0.030],
-				])
+				_shag(k, color, 0.036, 0.85, hat == "headband")
 		"spiky":
 			_cap(k, dark, 0.982)
-			_bangs(k, color, [[-0.090, 0.114, 0.024], [-0.064, 0.120, 0.026], [-0.034, 0.098, 0.028], [-0.002, 0.105, 0.027], [0.030, 0.096, 0.028], [0.062, 0.118, 0.026], [0.090, 0.112, 0.024]], -0.006, covered)
+			_bangs(k, color, [[-0.090, 0.114, 0.024], [-0.064, 0.120, 0.026], [-0.034, 0.098, 0.028], [0.004, 0.088, 0.026], [0.032, 0.098, 0.028], [0.062, 0.118, 0.026], [0.090, 0.112, 0.024]], -0.006, covered)
 			_sides(k, color, 0.044, 0.027)
-			_layers(k, color, dark, -26.0, 0.096, 0.038, 11)
+			_layers(k, color, dark, -26.0, 0.096, 0.026, 11)
 			if not covered:
-				_silhouette_spikes(k, color, [
-					[-116, 20, 0.068, 0.25, 0.034], [-94, 32, 0.076, 0.48, 0.038], [-68, 24, 0.070, 0.36, 0.038],
-					[-36, 26, 0.074, 0.38, 0.040], [0, 24, 0.074, 0.35, 0.040], [36, 26, 0.074, 0.38, 0.040],
-					[68, 24, 0.070, 0.36, 0.038], [94, 32, 0.076, 0.48, 0.038], [116, 20, 0.068, 0.25, 0.034],
-					[-104, 54, 0.066, 0.68, 0.034], [-58, 58, 0.072, 0.78, 0.036], [0, 62, 0.068, 0.82, 0.036],
-					[58, 58, 0.072, 0.78, 0.036], [104, 54, 0.066, 0.68, 0.034],
-				])
-				_lock(k, [on(12, 76, 0.99), on(-38, 80, 1.04), on(-68, 72, 1.04) + Vector3(-0.046, 0.052, 0.006)], [0.022, 0.034, 0.0], color.lightened(0.05), 0.36, Vector3(0, 0.4, -0.9))
+				_shag(k, color, 0.037, 0.9, hat == "headband")
 		"parted":
 			# Combed over from a parting above the right eye, short and neat behind.
 			_cap(k, dark, 0.97)
 			var part := on(152, 60)
 			for i in 6:
 				var x := 0.058 - i * 0.032
-				var tip := Vector3(x - 0.022, 0.16 + 0.011 * absf(i - 2.5), _brow(x - 0.022) - 0.011)
+				var tip := Vector3(x - 0.024, 0.158 - 0.0075 * i + 0.006 * (i % 2), _brow(x - 0.024) - 0.011)
 				_lock(k, [part + Vector3(-i * 0.006, 0.004, 0.0), on(180.0 - x * 320.0, 44, 1.035), tip], [0.02, 0.031, 0.0], color if i % 2 else color.darkened(0.05), 0.4, Vector3(0.15, 0.4, -1))
 			_lock(k, [part, on(138, 30, 1.03), _by(1.0, 0.142, -0.07, 0.004)], [0.018, 0.024, 0.0], color, 0.4, Vector3(0.6, 0.3, -0.7))
-			_sides(k, color, 0.094, 0.021)
-			_layers(k, color, dark, -30.0, 0.04, 0.004, 8)
+			_sides(k, color, 0.084, 0.017)
+			_layers(k, color, dark, -30.0, 0.05, 0.008, 11)
 			if not covered:
 				for i in 5: # combed across the top, from the parting to above the left ear
 					var lean := deg_to_rad(-30.0 + i * 17.0)
@@ -147,7 +131,7 @@ static func build(k: MeshKit, style: String, hat: String, color: Color, cloth: C
 			_fringe(k, color, 0.134, 9, 0.006)
 			for s: float in [-1.0, 1.0]: # soft inward-curving cheek locks framing the face
 				_lock(k, [on(s * 136.0, 56), on(s * 124.0, 20, 1.022), _by(s, 0.072, -0.054, 0.008), _by(s, 0.014, -0.048, 0.003)], [0.014, 0.025, 0.022, 0.0], color, 0.38, Vector3(s * 0.78, 0.2, -0.6))
-			_curtain(k, color, dark, 0.016, 0.022, 118.0, 15, 0.007)
+			_curtain(k, color, dark, 0.000, 0.012, 118.0, 15, 0.007)
 		"long":
 			_cap(k, dark, 0.97)
 			_fringe(k, color, 0.138, 7, 0.01)
@@ -156,9 +140,8 @@ static func build(k: MeshKit, style: String, hat: String, color: Color, cloth: C
 		"wavy":
 			# Layered wavy hair with side-swept blue-streaked bangs in front and vibrant blue-tipped waves behind.
 			k.sheen = Color("7d74ff")
-			_cap(k, color.darkened(0.06), 0.990, 0.42)
-			_parted_front(k, color, streak)
-			_curtain(k, color, dark, -0.24, 0.008, 114.0, 13, 0.022, 0.034, [], 0.036, streak)
+			_cap(k, color.darkened(0.06), 1.012, 0.74)
+			_waves(k, color, streak if streak != color else color.lightened(0.05))
 		"ponytail":
 			_cap(k, color.darkened(0.07), 0.975)
 			_bangs(k, color, [[-0.082, 0.13, 0.027], [-0.046, 0.146, 0.031], [-0.006, 0.136, 0.031], [0.04, 0.15, 0.031], [0.082, 0.132, 0.027]], 0.006, covered)
@@ -197,13 +180,13 @@ static func build(k: MeshKit, style: String, hat: String, color: Color, cloth: C
 			for s: float in [-1.0, 1.0]: # soft curved face-framing cheek locks
 				_lock(k, [on(s * 130.0, 56), on(s * 116.0, 16, 1.035), _by(s, 0.064, -0.048, 0.009), _by(s, 0.004, -0.044, 0.004)], [0.014, 0.024, 0.020, 0.0], color, 0.42, Vector3(s * 0.85, 0.18, -0.52))
 				_lock(k, [on(s * 148.0, 58), on(s * 136.0, 24, 1.03), _by(s, 0.118, -0.072, 0.005)], [0.013, 0.020, 0.0], color.darkened(0.04), 0.42, Vector3(s * 0.7, 0.3, -0.7))
-				var tie := on(s * 66.0, 2.0 if not covered else -12.0, 1.01)
+				var tie := on(s * 70.0, -34.0, 1.02)
 				# Smooth crown-to-tie sweeps meeting seamlessly at the crown parting.
 				for j in 6:
-					var az := lerpf(s * 8.0, s * 138.0, j / 5.0)
+					var az := lerpf(s * 8.0, s * 112.0, j / 5.0)
 					var root := on(az * 0.45, 74.0 - j * 3.0, 1.002)
-					var mid := on(lerpf(az, s * 66.0, 0.52), 36.0 - j * 3.0, 1.032)
-					_lock(k, [root, mid, tie], [0.028, 0.044, 0.020], color if j % 2 == 0 else color.darkened(0.04), 0.24)
+					var mid := on(lerpf(az, s * 70.0, 0.40), 30.0 - j * 3.0, 1.022)
+					_lock(k, [root, mid, on(lerpf(az, s * 70.0, 0.8), -8.0, 1.012), tie], [0.028, 0.040, 0.034, 0.018], color if j % 2 == 0 else color.darkened(0.04), 0.24)
 				# Cute ribbon/scrunchie tie set low behind the ear.
 				k.torus(MeshKit.at(tie + Vector3(s * 0.006, -0.002, 0.004), Vector3(16, s * 26, -s * 54)), 0.021, 0.010, accent, 1.05, 0.95, 14)
 				k.ball(tie + Vector3(s * 0.018, 0.010, 0.010), Vector3(0.012, 0.009, 0.008), accent.lightened(0.08), Vector3(0, 0, -s * 24), 8)
@@ -217,7 +200,7 @@ static func build(k: MeshKit, style: String, hat: String, color: Color, cloth: C
 				for i in waves.size():
 					var pts := PackedVector3Array([tie])
 					for step_v: Vector3 in waves[i]:
-						pts.append(tie + step_v)
+						pts.append(tie + step_v * Vector3(1.0, 0.72, 1.0))
 					var tone := color.lightened(0.03) if i == 0 else (color.darkened(0.07) if i == 1 else color)
 					k.strand(pts, PackedFloat32Array([0.016, 0.034, 0.040, 0.036, 0.024, 0.0]), tone, 0.72,
 						Vector3(s * 0.7, 0.18, 0.55 if i != 2 else -0.45).normalized(), 4, tie, Color.TRANSPARENT, 0.14)
@@ -235,6 +218,16 @@ static func _lock(k: MeshKit, points: Array, halves: Array, color: Color, thick 
 	k.strand(line, PackedFloat32Array(halves), color, thick, face.normalized(), 4, MIDDLE, under)
 
 
+## Dyes what was drawn since vertex `from`: untouched above `high`, all `tone` below `low`. The lock itself changes
+## color, as dyed hair does; one of another color laid over it comes through in patches.
+static func _dye(k: MeshKit, from: int, high: float, low: float, tone: Color) -> void:
+	var dye := tone.srgb_to_linear()
+	for i in range(from, k.verts.size()):
+		var own := k.cols[i]
+		var mixed := own.lerp(dye, smoothstep(high, low, k.verts[i].y))
+		k.cols[i] = Color(mixed.r, mixed.g, mixed.b, own.a)
+
+
 ## How far forward the forehead reaches at `x`, so a lock can hang just in front of it.
 static func _brow(x: float) -> float:
 	return -0.106 * pow(maxf(1.0 - pow(absf(x) / 0.108, 2.3), 0.02), 1.0 / 2.3)
@@ -242,29 +235,30 @@ static func _brow(x: float) -> float:
 
 ## The whole head of hair as one closed volume: `grow` times the size of the hair, open at the face. The hairline
 ## rises over the forehead by `high` and drops to `nape` behind, in radians of elevation.
-static func _cap(k: MeshKit, color: Color, grow: float, high := 0.56, nape_ := -0.86) -> void:
+## `square`: it runs level across the forehead and turns down at the temples, as on hair cropped short.
+static func _cap(k: MeshKit, color: Color, grow: float, high := 0.56, nape_ := -0.86, square := false) -> void:
 	const ROWS := 10
-	const SEGS := 32
+	var segs := 56 if square else 32 # its corners are crisp
 	var pts := PackedVector3Array()
 	var nrm := PackedVector3Array()
 	for shell in 2:
 		for i in ROWS + 1:
-			for j in SEGS + 1:
-				var a := TAU * j / SEGS
-				var front := smoothstep(0.55, 0.96, -cos(a))
-				var side := smoothstep(0.5, 1.0, absf(sin(a)))
-				var low := lerpf(lerpf(lerpf(nape_, -0.34, side), 0.1, smoothstep(0.1, 0.5, -cos(a))), high, front)
+			for j in segs + 1:
+				var a := TAU * j / segs
+				var front := smoothstep(0.40, 0.60, -cos(a)) if square else smoothstep(0.55, 0.96, -cos(a))
+				var side := smoothstep(0.90 if square else 0.5, 1.0, absf(sin(a)))
+				var low := lerpf(lerpf(lerpf(nape_, -0.34, side), -0.14 if square else 0.1, smoothstep(0.1, 0.5, -cos(a))), high, front)
 				var step := i if shell == 0 else ROWS - i
 				var el := lerpf(PI / 2, low, float(step) / ROWS)
 				var d := Vector3(sin(a) * cos(el), sin(el), cos(a) * cos(el))
 				var p := MIDDLE + _way(a, el) * REACH * (grow if shell == 0 else 0.85)
-				pts.append(_over(p) if shell == 0 else p)
+				pts.append((_over(p, 1.09, 0.262) if square else _over(p)) if shell == 0 else p)
 				if shell == 0:
 					nrm.append(d if i > 0 else (d * 0.6 + Vector3.UP * 0.4).normalized())
 				else:
 					nrm.append(-d)
-	k.grid(pts.slice(0, (ROWS + 1) * (SEGS + 1)), nrm.slice(0, (ROWS + 1) * (SEGS + 1)), ROWS + 1, SEGS + 1, color, Transform3D.IDENTITY)
-	k.grid(pts.slice((ROWS + 1) * (SEGS + 1)), nrm.slice((ROWS + 1) * (SEGS + 1)), ROWS + 1, SEGS + 1, color.darkened(0.22), Transform3D.IDENTITY)
+	k.grid(pts.slice(0, (ROWS + 1) * (segs + 1)), nrm.slice(0, (ROWS + 1) * (segs + 1)), ROWS + 1, segs + 1, color, Transform3D.IDENTITY)
+	k.grid(pts.slice((ROWS + 1) * (segs + 1)), nrm.slice((ROWS + 1) * (segs + 1)), ROWS + 1, segs + 1, color.darkened(0.22), Transform3D.IDENTITY)
 
 
 ## Locks over the forehead, each [x of its point, height of its point, half width]. They fall from the crown and
@@ -274,10 +268,10 @@ static func _bangs(k: MeshKit, color: Color, locks: Array, sweep: float, covered
 		var l: Array = locks[i]
 		var x: float = l[0]
 		var az := 180.0 - rad_to_deg(asin(clampf(x / (REACH.x * 1.08), -0.95, 0.95)))
-		var tip := Vector3(x + sweep, l[1], _brow(x + sweep) - 0.012)
+		var tip := Vector3(x + sweep, l[1] * HumanFace.TALL, _brow(x + sweep) - 0.012) # heights are those of the picture of the face
 		var root := on(lerpf(180.0, az, 0.55), 66.0 if not covered else 40.0, 1.0)
 		var over := on(az, 33.0, 1.04)
-		_lock(k, [root, over, tip.lerp(over, 0.38) + Vector3(0, 0, -0.006), tip], [0.016, l[2], l[2] * 0.82, 0.0], color if i % 2 == 0 else color.darkened(0.05), 0.4, Vector3(x * 2.0, 0.45, -1.0))
+		_lock(k, [root, over, tip.lerp(over, 0.52) + Vector3(0, 0, -0.007), tip.lerp(over, 0.22) + Vector3(0, 0, -0.004), tip], [0.016, l[2], l[2] * 0.86, l[2] * 0.50, 0.0], color if i % 2 == 0 else color.darkened(0.05), 0.4, Vector3(x * 2.0, 0.45, -1.0))
 
 
 ## A fringe cut straight across at `height`: flat locks side by side, the outer ones a little longer.
@@ -286,7 +280,7 @@ static func _fringe(k: MeshKit, color: Color, height: float, count: int, uneven 
 		var u := (i - (count - 1) * 0.5) / ((count - 1) * 0.5)
 		var x := u * 0.086
 		var az := 180.0 - rad_to_deg(asin(clampf(x / (REACH.x * 1.08), -0.95, 0.95)))
-		var tip := Vector3(x, height - 0.014 * u * u - uneven * (i % 2), _brow(x) - 0.012)
+		var tip := Vector3(x, (height - 0.014 * u * u - uneven * (i % 2)) * HumanFace.TALL, _brow(x) - 0.012)
 		var over := on(az, 34.0, 1.04)
 		_lock(k, [on(lerpf(180.0, az, 0.6), 68.0, 0.995), over, tip.lerp(over, 0.4) + Vector3(0, 0, -0.006), tip], [0.014, 0.024, 0.022, 0.005], color if i % 2 == 0 else color.darkened(0.04), 0.32, Vector3(x * 2.0, 0.4, -1.0))
 
@@ -317,31 +311,43 @@ static func _layers(k: MeshKit, color: Color, dark: Color, to: float, fall: floa
 		_lock(k, [from, under, under + Vector3(0, -fall * 0.6, 0) + out * (flick * 0.6 - 0.006)], [0.028, 0.03, 0.0], dark, 0.34)
 
 
-## Broad flat anime spikes oriented so their wide blade reads cleanly in front and rear silhouettes.
-## Each entry: [azimuth, root_elevation, length, upward_rise, half_width].
-static func _silhouette_spikes(k: MeshKit, color: Color, spikes: Array) -> void:
-	for i in spikes.size():
-		var sp: Array = spikes[i]
-		var az: float = sp[0]
-		var el: float = sp[1]
-		var len_m: float = sp[2]
-		var rise: float = sp[3]
-		var hw: float = sp[4]
-		var out := Vector3(sin(deg_to_rad(az)), 0, cos(deg_to_rad(az)))
-		var root := on(az * 0.85, el + 22.0, 0.985)
-		var base_pt := on(az, el, 1.025)
-		var dir := (out + Vector3.UP * rise).normalized()
-		var tip := base_pt + dir * len_m
-		# Orient broad blade toward front/back when on the sides (|sin(az)| large), or radially behind.
-		var face := Vector3(out.x * 0.25, 0.35, -0.9 if absf(az) > 65.0 else out.z).normalized()
-		_lock(k, [root, base_pt, base_pt.lerp(tip, 0.55) + Vector3(0, 0.004, 0), tip],
-			[hw * 0.55, hw, hw * 0.72, 0.0], color if i % 2 == 0 else color.lightened(0.04), 0.36, face)
+## Short layered hair: rings of locks that all start at the whorl of the crown and fall over one another, each ending
+## in a point that leaves the head by up to `flick` meters. The lower a ring, the more its points look down; only the
+## few at the whorl itself stand up, as far as `rise` lets them, and none toward the face, where its shaded side would show.
+static func _shag(k: MeshKit, color: Color, flick: float, rise: float, tied := false) -> void:
+	# Elevation where a lock leaves the head, how many there are from one temple round to the other, half width,
+	# and how much its point looks up.
+	for ring: Array in [[-4.0, 9, 0.031, -1.05], [20.0, 10, 0.034, -0.55], [44.0, 8, 0.034, -0.10]]:
+		if tied and ring[0] > 0.0: # a headband runs where these would leave the head
+			break
+		var count: int = ring[1]
+		for i in count:
+			var u := (i - (count - 1) * 0.5) / ((count - 1) * 0.5)
+			var odd := 1.0 if i % 2 else -1.0
+			var az := u * (106.0 if ring[0] < 30.0 else 88.0)
+			var el: float = ring[0] + odd * 4.0
+			var over_ear: bool = ring[0] < 0.0 and absf(az) > 70.0 # cut above it
+			if over_ear:
+				el += 20.0
+			var turn := 13.0 * signf(u + 0.01) + odd * 5.0 # they lean forward as they fall
+			var out := Vector3(sin(deg_to_rad(az + turn)), 0, cos(deg_to_rad(az + turn)))
+			var leave := on(az + turn * 0.6, el, 1.045)
+			var far: float = flick * (1.0 + 0.28 * odd) * lerpf(1.0, 0.72, absf(u))
+			var tip := leave + (out + Vector3.UP * float(ring[3])).normalized() * (far * 0.6 + 0.010 if over_ear else far + 0.020)
+			_lock(k, [on(az * 0.45, 80.0, 0.985), on(az * 0.86, lerpf(el, 80.0, 0.45), 1.035), leave, tip],
+				[0.014, ring[2], float(ring[2]) * lerpf(0.92, 0.62, u * u), 0.0], color if i % 2 else color.darkened(0.045), 0.34,
+				Vector3(out.x * lerpf(1.0, 0.35, absf(u)), 0.35, lerpf(out.z, -0.85, smoothstep(0.55, 0.9, absf(u))))) # beside the face its broad side is seen from the front
+	for t: Array in [[-108.0, 0.8, 0.021], [-56.0, 1.0, 0.024], [8.0, 0.9, 0.025], [60.0, 1.0, 0.022], [112.0, 0.7, 0.020]]:
+		var out := Vector3(sin(deg_to_rad(t[0])), 0, cos(deg_to_rad(t[0])))
+		var root := on(t[0], 70.0, 1.02)
+		_lock(k, [on(t[0] + 40.0, 84.0, 0.99), root, root + (out * 0.9 + Vector3.UP * 0.62 * rise) * (flick * float(t[1]) + 0.012)],
+			[0.012, t[2], 0.0], color.lightened(0.03), 0.42, Vector3(out.x * 0.25, 0.5, -0.8) if absf(t[0]) > 90.0 else Vector3.ZERO)
 
 
 ## Hair that hangs all round to the height `low` (meters over the neck), `spread` degrees each side of the nape.
 ## Under the ears it comes in as the head does. The ends turn `curl` meters in (or out, when negative); `wave` sways
 ## every lock on its way down, and long hair clears the shoulders by `back`.
-static func _curtain(k: MeshKit, color: Color, dark: Color, low: float, curl: float, spread: float, count: int, uneven := 0.0, wave := 0.0, tones: Array = [], back := 0.026, streak := Color.TRANSPARENT) -> void:
+static func _curtain(k: MeshKit, color: Color, dark: Color, low: float, curl: float, spread: float, count: int, uneven := 0.0, wave := 0.0, tones: Array = [], back := 0.026) -> void:
 	var long := low < -0.06
 	for layer in 2:
 		var n := count - layer
@@ -366,56 +372,80 @@ static func _curtain(k: MeshKit, color: Color, dark: Color, low: float, curl: fl
 				if long: # below the shoulders it lies on the back: the sides gather behind them
 					var behind := smoothstep(0.02, -0.1, y)
 					p.x = lerpf(p.x, clampf(p.x, -0.1, 0.1) * 0.92, behind)
-					p.z = lerpf(p.z, maxf(p.z, 0.07 + back + 0.022 * (1.0 - absf(u))), behind)
-				p += side * wave * [1.0, -1.0, 0.6][q % 3] * (1.0 if (i + layer) % 2 else -1.0)
+					p.z = lerpf(p.z, maxf(p.z, 0.07 + back + 0.012 * (1.0 - absf(u))), behind)
+				# At the sides that sway would throw a lock forward or back, off the shoulder.
+				p += side * wave * [1.0, -1.0, 0.6][q % 3] * (1.0 if (i + layer) % 2 else -1.0) * lerpf(1.0, 0.25, smoothstep(0.3, 0.8, absf(u)))
 				if q == steps - 1:
 					p -= out * curl
 				line.append(p)
 				sizes.append(0.044 * slim if q < steps - 1 else (0.0 if long else 0.028 * slim))
 			var tone: Color = tones[i % tones.size()] if not tones.is_empty() and layer == 0 else (color if i % 2 == 0 else color.darkened(0.05))
 			_lock(k, line, sizes, dark if layer == 1 else tone, 0.3, out + Vector3(0, 0.15, 0))
-			if streak.a > 0.0 and streak != color and layer == 0 and line.size() >= 5:
-				# Smooth ombré/balayage blue lower locks emerging underneath an upper dark overhang lock (Luna's back hair).
-				var mid_col := color.lerp(streak, 0.52)
-				var p2: Vector3 = line[2]
-				var p3: Vector3 = line[3]
-				var dyed_tip: Array = [p2.lerp(p3, 0.15) + out * 0.0015]
-				var tip_sizes: Array = [0.008]
-				for q in range(3, line.size()):
-					var flare := side * (0.006 if i % 2 == 0 else -0.006) * float(q - 2)
-					dyed_tip.append(line[q] + out * 0.0025 + flare)
-					tip_sizes.append(float(sizes[q]) * (0.78 if q < line.size() - 1 else 0.0))
-				_lock(k, dyed_tip, tip_sizes, streak if i % 2 == 0 else mid_col, 0.30, out + Vector3(0, 0.15, 0))
-				# Overlapping shorter dark upper lock feathering cleanly over the top of the blue transition.
-				_lock(k, [line[0], line[1], p2 + out * 0.003, p2.lerp(p3, 0.55) + out * 0.004],
-					[sizes[0], sizes[1], float(sizes[2]) * 0.92, 0.0], tone, 0.28, out + Vector3(0, 0.15, 0))
 
 
-## Side-swept layered front waves framing the forehead, cheeks, and collarbones, with dyed inner & sweeping highlights.
-static func _parted_front(k: MeshKit, color: Color, streak: Color) -> void:
-	# Seamless side-parted forehead drape closing any gap against the hairline cap while framing the right brow.
-	var part := on(172.0, 62.0, 0.996)
-	for j in 3:
-		var y_off := j * 0.012
-		_lock(k, [part + Vector3(-0.005 * j, 0.001 * j, 0), on(176.0 - j * 10.0, 42.0 + j * 3.0, 1.018), Vector3(0.024 + j * 0.014, 0.156 + y_off, _brow(0.024 + j * 0.014) - 0.009), _by(1.0, 0.122 + y_off * 0.5, -0.070, 0.008), _by(1.0, 0.060, -0.050, 0.007)],
-			[0.018, 0.032, 0.030, 0.021, 0.0], color if j % 2 == 0 else color.darkened(0.04), 0.32, Vector3(0.35, 0.36, -0.86))
-	if streak != color:
-		_lock(k, [part + Vector3(0.002, -0.002, -0.002), on(184.0, 42.0, 1.030), Vector3(0.030, 0.152, _brow(0.030) - 0.012), _by(1.0, 0.114, -0.072, 0.012), _by(1.0, 0.048, -0.050, 0.010)],
-			[0.005, 0.012, 0.012, 0.009, 0.0], streak, 0.42, Vector3(0.32, 0.36, -0.88))
+## Hair in waves down to the shoulder blades, parted in the middle and off the forehead: it opens round the cheeks, goes in
+## at the neck and flicks out at its ends, with a few thin locks that got away. What is dyed is the underside, seen beside
+## the neck, a streak on each side of the parting, and flames that climb the ends behind.
+static func _waves(k: MeshKit, color: Color, streak: Color) -> void:
+	var deep := color.darkened(0.12)
 	for s: float in [-1.0, 1.0]:
-		var face := Vector3(s * 0.5, 0.4, -0.8)
-		var beside_ := Vector3(s, 0.1, -0.5)
-		var sweep := [on(172.0 - s * 6.0, 66.0, 1.0), on(180.0 - s * 20.0, 42.0, 1.028), _by(s, 0.150, -0.082, 0.010), _by(s, 0.088, -0.058, 0.010), _by(s, 0.020, -0.044, 0.009)]
-		var fall := [on(s * 134.0, 60.0, 1.0), on(s * 118.0, 18.0, 1.032), _by(s, 0.055, -0.032, 0.012), Vector3(s * 0.090, -0.025, -0.052), Vector3(s * 0.094, -0.095, -0.084), Vector3(s * 0.080, -0.155, -0.096)]
-		_lock(k, sweep, [0.020, 0.038, 0.033, 0.022, 0.0], color, 0.38, face)
-		_lock(k, [on(176.0 - s * 10.0, 72.0), on(180.0 - s * 38.0, 44.0, 1.03), _by(s, 0.148, -0.062, 0.011), _by(s, 0.062, -0.036, 0.012)], [0.020, 0.034, 0.029, 0.0], color.darkened(0.05), 0.38, face)
-		_lock(k, fall, [0.018, 0.032, 0.028, 0.024, 0.018, 0.0], color, 0.40, beside_)
-		if streak != color:
-			var inner_fall := [on(s * 126.0, 34.0, 1.008), _by(s, 0.072, -0.040, 0.008), Vector3(s * 0.078, -0.018, -0.058), Vector3(s * 0.082, -0.088, -0.088), Vector3(s * 0.070, -0.148, -0.098)]
-			_lock(k, inner_fall, [0.006, 0.014, 0.016, 0.013, 0.0], streak, 0.44, beside_)
-			if s < 0.0:
-				var streak_sweep := [on(176.0, 60.0, 1.008), on(196.0, 40.0, 1.034), _by(-1.0, 0.146, -0.078, 0.012), _by(-1.0, 0.082, -0.056, 0.012), _by(-1.0, 0.022, -0.042, 0.010)]
-				_lock(k, streak_sweep, [0.005, 0.011, 0.012, 0.009, 0.0], streak.darkened(0.05), 0.44, face)
+		var front := Vector3(s * 0.55, 0.35, -0.75)
+		var aside := Vector3(s, 0.12, -0.30)
+		# The underside, against the neck.
+		for i in 3:
+			var az := s * (104.0 - 22.0 * i)
+			var top := on(az, -36.0, 0.98)
+			var out := Vector3(sin(deg_to_rad(az)), 0, cos(deg_to_rad(az)))
+			_lock(k, [top, Vector3(s * 0.090, 0.030, top.z), Vector3(s * 0.080, -0.012, top.z + 0.002), Vector3(s * 0.090, -0.052, top.z + 0.006)],
+				[0.012, 0.030, 0.028, 0.0], streak if i % 2 == 0 else streak.darkened(0.22), 0.4, out)
+		# Over the ear and beside the cheek, from behind to the front; the last one leaves the parting and frames the face.
+		_lock(k, [on(s * 96.0, 74.0), on(s * 92.0, 36.0, 1.045), on(s * 92.0, 2.0, 1.07), Vector3(s * 0.130, 0.076, 0.018), Vector3(s * 0.139, 0.014, 0.022), Vector3(s * 0.131, -0.042, 0.026), Vector3(s * 0.154, -0.080, 0.030)],
+			[0.018, 0.040, 0.044, 0.042, 0.036, 0.024, 0.0], deep, 0.34, Vector3(s, 0.1, 0.1))
+		_lock(k, [on(s * 128.0, 74.0), on(s * 116.0, 36.0, 1.05), on(s * 110.0, 2.0, 1.075), Vector3(s * 0.132, 0.078, -0.022), Vector3(s * 0.142, 0.020, -0.022), Vector3(s * 0.132, -0.032, -0.020), Vector3(s * 0.152, -0.066, -0.020)],
+			[0.018, 0.038, 0.042, 0.038, 0.032, 0.022, 0.0], color, 0.36, aside)
+		_lock(k, [on(180.0 - s * 12.0, 74.0), on(180.0 - s * 40.0, 50.0, 1.045), on(180.0 - s * 60.0, 20.0, 1.06), Vector3(s * 0.116, 0.108, -0.058), Vector3(s * 0.126, 0.056, -0.046), Vector3(s * 0.124, 0.006, -0.044), Vector3(s * 0.112, -0.036, -0.044), Vector3(s * 0.126, -0.068, -0.042)],
+			[0.018, 0.034, 0.036, 0.032, 0.028, 0.024, 0.016, 0.0], color.lightened(0.015), 0.36, front)
+		_lock(k, [on(180.0 + s * 2.0, 70.0), on(180.0 - s * 20.0, 48.0, 1.035), Vector3(s * 0.070, 0.205, _brow(0.070) - 0.010), Vector3(s * 0.100, 0.158, -0.074), Vector3(s * 0.116, 0.108, -0.066), Vector3(s * 0.136, 0.066, -0.062), Vector3(s * 0.172, 0.040, -0.046)],
+			[0.014, 0.024, 0.025, 0.024, 0.022, 0.015, 0.0], color, 0.40, front)
+		# The hairline: it comes down a little at the parting, rises on both sides of it and falls to the temples.
+		_lock(k, [on(180.0 + s * 4.0, 62.0, 1.0), on(180.0 - s * 7.0, 51.0, 1.005), on(180.0 - s * 21.0, 49.0, 1.012), on(180.0 - s * 40.0, 40.0, 1.018), on(180.0 - s * 56.0, 22.0, 1.02)],
+			[0.010, 0.021, 0.020, 0.021, 0.0], color, 0.30, Vector3(s * 0.2, 0.55, -0.8))
+		# The streak, wide on the right and a thread on the left, lies in the middle of that sweep.
+		var broad := 1.0 if s > 0.0 else 0.38
+		_lock(k, [on(180.0 - s * 16.0, 64.0, 1.045), on(180.0 - s * 33.0, 47.0, 1.122), on(180.0 - s * 50.0, 25.0, 1.130), Vector3(s * 0.129, 0.122, -0.086), Vector3(s * 0.145, 0.074, -0.076), Vector3(s * 0.176, 0.046, -0.058)],
+			[0.003, 0.0095 * broad, 0.0125 * broad, 0.0115 * broad, 0.008 * broad, 0.0], streak, 0.42, front)
+		# The ones that got away.
+		for stray: Array in [[0.0, 0.0045], [0.030, 0.0036]]:
+			var back: float = stray[0]
+			_lock(k, [on(s * 104.0, 4.0, 1.05) + Vector3(0, 0, back), Vector3(s * 0.144, 0.090, -0.030 + back), Vector3(s * 0.172, 0.040, -0.030 + back), Vector3(s * 0.176, -0.014, -0.026 + back), Vector3(s * (0.150 + back * 0.3), -0.046, -0.024 + back)],
+				[0.006, stray[1], stray[1], float(stray[1]) * 0.9, 0.0], color, 0.8, aside)
+	# Behind: black locks that end in points, each with its own S, over longer dyed ones that show between them and below.
+	for layer in 2:
+		var count := 8 if layer == 0 else 9
+		for i in count:
+			var u := (i - (count - 1) * 0.5) / ((count - 1) * 0.5)
+			var az := u * 94.0
+			var out := Vector3(sin(deg_to_rad(az)), 0, cos(deg_to_rad(az)))
+			var side := Vector3(out.z, 0, -out.x) * (1.0 if u < 0.0 else -1.0) # they sweep toward the middle and flick out again
+			var end := lerpf(-0.050, -0.122, pow(1.0 - absf(u), 0.8)) - (0.066 if layer else 0.030 * (i % 2))
+			var line := [on(az * 0.5, 78.0, 1.0 - 0.02 * layer), on(az, 42.0, 1.045 - 0.025 * layer), on(az, 4.0, 1.055 - 0.035 * layer)]
+			var sizes := [0.018, 0.042, 0.047]
+			var top: Vector3 = line[2]
+			for q in 4:
+				var t := (q + 1) / 4.0
+				var y := lerpf(top.y, end, t)
+				var p := Vector3(top.x * lerpf(1.0, 0.92, t), y, lerpf(top.z * lerpf(1.0, 0.86, smoothstep(0.12, 0.02, y)), maxf(top.z * 0.86, 0.100 * (1.0 - 0.45 * absf(u)) + 0.004), smoothstep(0.03, -0.06, y)))
+				p += side * [0.002, 0.010, 0.012, -0.016][q] * (1.0 - 0.6 * smoothstep(0.75, 1.0, absf(u))) + out * [0.0, 0.0, -0.002, 0.008][q]
+				line.append(p - out * 0.007 * layer)
+				sizes.append([0.045, 0.038, 0.025 if layer == 0 else 0.027, 0.0][q])
+			var first := k.verts.size()
+			_lock(k, line, sizes, deep if layer else (color if i % 2 else color.lightened(0.015)), 0.30, out + Vector3(0, 0.12, 0))
+			if layer: # dyed from the neck down
+				_dye(k, first, 0.075, 0.035, streak if i % 2 else streak.darkened(0.10))
+			if layer == 0 and i > 0 and i < count - 1: # and a streak that climbs some of them
+				var off := out * 0.0105
+				_lock(k, [(line[4] as Vector3).lerp(line[3], 0.7 if i == 4 else 0.1 * (i % 3)) + off * 1.1, (line[4] as Vector3).lerp(line[5], 0.4) + off * 1.1 + side * 0.005, (line[5] as Vector3).lerp(line[6], 0.4) + off * 0.9 - side * 0.004, (line[6] as Vector3) + Vector3(0, -0.012, 0) - side * 0.006],
+					[0.0, 0.0085, 0.0125, 0.0], streak if i % 2 else streak.lightened(0.08), 0.34, out + Vector3(0, 0.12, 0))
 
 
 ## Hair combed back to where it is tied: flat locks from the hairline to `knot`, all round `toward` degrees.
@@ -436,6 +466,8 @@ static func _curls(k: MeshKit, color: Color, covered: bool) -> void:
 		for i in int(ring[1]):
 			var az: float = (i - (int(ring[1]) - 1) * 0.5) * float(ring[2]) + (9.0 if i % 2 else 0.0)
 			if covered and absf(az) > 112.0: # under a hat the curls stay behind the ears
+				continue
+			if ring[0] < 10.0 and absf(az) > 118.0: # nor before the eyes
 				continue
 			var size := 0.027 + 0.005 * ((i * 5 + int(ring[1])) % 3) * 0.5
 			k.ball(on(az, float(ring[0]) + (6.0 if i % 2 else -4.0), 0.975), Vector3(size, size * 0.9, size), color if (i + int(ring[1])) % 3 else color.lightened(0.06), Vector3(i * 40, i * 70, 0), 8)
@@ -498,7 +530,7 @@ static func _hat(k: MeshKit, hat: String, cloth: Color, accent: Color) -> void:
 				k.torus(MeshKit.at(Vector3(0, 0.239 - (r - 0.138) * 0.22, 0.008), Vector3(5, 0, 0)), r, 0.0032, STRAW.darkened(0.16), 1, 1.06, 30)
 		"headband":
 			# A ribbon tied flat round the head, not a ring standing off it.
-			k.torus(MeshKit.at(Vector3(0, 0.222, 0.006), Vector3(7, 0, 0), Vector3(1, 2.2, 1)), 0.122, 0.0072, accent, 1.0, 1.08, 30)
+			k.torus(MeshKit.at(Vector3(0, 0.216, 0.006), Vector3(7, 0, 0), Vector3(1, 3.3, 1)), 0.1225, 0.0072, accent, 1.0, 1.08, 30)
 			for s: float in [-1.0, 1.0]:
 				k.tube([Vector3(0, 0.206, 0.14), Vector3(s * 0.03, 0.176, 0.176), Vector3(s * 0.046, 0.09, 0.188)], [0.011, 0.016, 0.019], accent, 0.35, Vector3.BACK, 8)
 			k.ball(Vector3(0, 0.206, 0.142), Vector3(0.017, 0.015, 0.013), accent, Vector3.ZERO, 10)

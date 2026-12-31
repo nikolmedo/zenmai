@@ -3,6 +3,16 @@ extends RefCounted
 ## Accumulates smooth, vertex-colored shapes into one surface, so a joint costs a single draw.
 ## Every shape is a closed volume with smooth normals: the outline pass depends on it.
 
+## What things are made of, see `stuff`. Whatever is neither skin nor cloth is hard: leather, rubber, metal, wood.
+const SKIN := 0.0
+const HARD := 0.2
+const SHEER := 0.4 ## stockings and socks: they show no folds
+const KNIT := 0.6
+const LEATHER := 0.7 ## thin enough to fold: a jacket
+const DENIM := 0.8
+const NYLON := 0.9
+const COTTON := 1.0
+
 ## A lathed surface remembered so flat details (eyes, markings) can be projected on it.
 class Surf:
 	var ring: PackedVector2Array
@@ -76,9 +86,18 @@ var verts := PackedVector3Array()
 var norms := PackedVector3Array()
 var cols := PackedColorArray()
 var uvs := PackedVector2Array()
+var bones := PackedInt32Array() ## four a vertex, only for what bends: see HumanBody.skirt()
+var weights := PackedFloat32Array()
+var before_bend := PackedFloat32Array() ## see bend()
+var sewn := PackedFloat32Array() ## see sew()
+var sewn_norms := PackedFloat32Array()
 var idx := PackedInt32Array()
 ## Applied to everything added; a negative X scale mirrors a left-hand part.
 var base := Transform3D.IDENTITY
+## What the next things are made of, kept in the alpha of their color for human.gdshader.
+var stuff := COTTON
+## The color that is skin whatever `stuff` says: a sleeve and the arm in it are drawn by one builder.
+var bare := Color.TRANSPARENT
 var sheen := Color(1.0, 0.95, 0.9) ## tone of the highlight painted on locks of hair
 
 
@@ -94,6 +113,177 @@ static func at(origin: Vector3, degrees := Vector3.ZERO, scale := Vector3.ONE) -
 
 
 ## LODs pay off on dense curved shapes; plated ones barely simplify.
+## Lets all that was made bend about a joint at height `y`: bone 0 above it, bone 2 below, and bone 1 between them, which
+## turns half as much, or a joint bent to the full would pinch flat. The
+## shader measures cloth on the limb as it was before bending, so that is written down too (CUSTOM0).
+func bend(y: float, reach: float) -> void:
+	bones.resize(verts.size() * 4)
+	weights.resize(verts.size() * 4)
+	bones.fill(0)
+	weights.fill(0.0)
+	before_bend.resize(verts.size() * 4)
+	for i in verts.size():
+		var up := verts[i].y - y
+		var above := smoothstep(0.0, reach, up)
+		var below := smoothstep(0.0, reach, -up)
+		bones[i * 4 + 1] = 1
+		bones[i * 4 + 2] = 2
+		weights[i * 4] = above
+		weights[i * 4 + 1] = 1.0 - above - below
+		weights[i * 4 + 2] = below
+		before_bend[i * 4] = verts[i].x
+		before_bend[i * 4 + 1] = verts[i].y
+		before_bend[i * 4 + 2] = verts[i].z
+		before_bend[i * 4 + 3] = norms[i].y
+
+
+## The shoulder of a limb: how much of the place of each vertex from `first` on is the doing of the trunk (`own`: the part
+## of it in meters from the joint, and the share) and which way the cloth faces there (`faces`). human.gdshader turns that part back as far as the arm turns, so that a
+## shoulder is a smooth curve from the chest to the sleeve wherever the arm is, which bones alone would crush.
+func sew(first: int, own: PackedVector4Array, faces: PackedVector3Array) -> void:
+	sewn.resize(verts.size() * 4)
+	sewn_norms.resize(verts.size() * 3)
+	for i in own.size():
+		var part := base.basis * Vector3(own[i].x, own[i].y, own[i].z)
+		sewn[(first + i) * 4] = part.x
+		sewn[(first + i) * 4 + 1] = part.y
+		sewn[(first + i) * 4 + 2] = part.z
+		sewn[(first + i) * 4 + 3] = own[i].w
+		var face := base.basis * faces[i]
+		sewn_norms[(first + i) * 3] = face.x
+		sewn_norms[(first + i) * 3 + 1] = face.y
+		sewn_norms[(first + i) * 3 + 2] = face.z
+
+
+## A sheet of points closed round, of `columns` each ring, cut clean where its color changes with height: `bands` are
+## [from what height, color] from the lowest up. Gives the values of `along` and `faces` at every vertex it adds.
+func banded(pts: PackedVector3Array, nrm: PackedVector3Array, along: PackedVector4Array, faces: PackedVector3Array, columns: int, bands: Array) -> Array:
+	var out := PackedVector4Array()
+	var out_faces := PackedVector3Array()
+	var way := 0.0 # one side of the whole sheet is out, even where it folds under itself
+	for i in pts.size() - columns:
+		if i % columns < columns - 1:
+			way += (pts[i + 1] - pts[i]).cross(pts[i + columns] - pts[i]).dot(nrm[i])
+	way *= base.basis.determinant()
+	var normal_basis := base.basis.inverse().transposed()
+	for b in bands.size():
+		var low: float = bands[b][0]
+		var high: float = bands[b + 1][0] if b + 1 < bands.size() else INF
+		var tone := _made(bands[b][1])
+		var known := {}
+		for i in pts.size() / columns - 1:
+			for j in columns - 1:
+				var a := i * columns + j
+				for corner: Array in [[a, a + 1, a + columns], [a + 1, a + columns + 1, a + columns]]:
+					var shape := []
+					for c: int in corner:
+						shape.append([pts[c], nrm[c], along[c], c, faces[c]])
+					shape = _above(_above(shape, low, 1.0), -high, -1.0)
+					var ids := PackedInt32Array()
+					for v: Array in shape:
+						if v[3] >= 0 and known.has(v[3]):
+							ids.append(known[v[3]])
+							continue
+						if v[3] >= 0:
+							known[v[3]] = verts.size()
+						ids.append(verts.size())
+						verts.append(base * (v[0] as Vector3))
+						norms.append((normal_basis * (v[1] as Vector3)).normalized())
+						cols.append(tone)
+						out.append(v[2])
+						out_faces.append(v[4])
+					for t in range(2, ids.size()):
+						idx.append_array([ids[0], ids[t], ids[t - 1]] if way > 0.0 else [ids[0], ids[t - 1], ids[t]])
+	if not uvs.is_empty():
+		uvs.resize(verts.size())
+	return [out, out_faces]
+
+
+## Another color for part of what was made since `first` (an index of `idx`): what lies on the inner side of all `planes`
+## and is of the color `only` (or `also`), cut clean along them wherever the triangles run.
+func dye(first: int, planes: Array[Plane], only: Color, color: Color, also := only) -> void:
+	var from := _made(only)
+	var from_too := _made(also)
+	var to := _made(color)
+	var kept := idx.slice(0, first)
+	for t in range(first, idx.size(), 3):
+		var tone := cols[idx[t]]
+		var here := tone.is_equal_approx(from) or tone.is_equal_approx(from_too)
+		if here:
+			var a := verts[idx[t]]
+			var b := verts[idx[t + 1]]
+			var c := verts[idx[t + 2]]
+			for plane in planes: # whole outside: left as it is, with whatever else its vertices carry
+				if plane.distance_to(a) > -0.0001 and plane.distance_to(b) > -0.0001 and plane.distance_to(c) > -0.0001:
+					here = false
+					break
+		if not here:
+			kept.append(idx[t])
+			kept.append(idx[t + 1])
+			kept.append(idx[t + 2])
+			continue
+		var inside := [idx[t], idx[t + 1], idx[t + 2]]
+		for plane in planes:
+			var over := _parted(inside, plane)
+			_fan(kept, _parted(inside, -plane))
+			inside = over
+			if inside.is_empty():
+				break
+		var again := []
+		for v: int in inside:
+			again.append(_copied(v, v, 0.0))
+			cols[again[-1]] = to
+		_fan(kept, again)
+	idx = kept
+
+
+func _fan(into: PackedInt32Array, shape: Array) -> void:
+	for t in range(2, shape.size()):
+		into.append_array([shape[0], shape[t - 1], shape[t]])
+
+
+## The part of a flat shape, given by its vertices, on the side of a plane that its normal points away from.
+func _parted(shape: Array, plane: Plane) -> Array:
+	var out := []
+	for i in shape.size():
+		var a: int = shape[i]
+		var b: int = shape[(i + 1) % shape.size()]
+		var da := -plane.distance_to(verts[a])
+		var db := -plane.distance_to(verts[b])
+		if da >= 0.0:
+			out.append(a)
+		if (da > 0.0 and db < 0.0) or (da < 0.0 and db > 0.0):
+			out.append(_copied(a, b, da / (da - db)))
+	return out if out.size() > 2 else []
+
+
+func _copied(a: int, b: int, t: float) -> int:
+	verts.append(verts[a].lerp(verts[b], t))
+	norms.append(norms[a].lerp(norms[b], t).normalized())
+	cols.append(cols[a])
+	if not uvs.is_empty():
+		uvs.append(uvs[a] if a < uvs.size() else Vector2(0.01, 0.01))
+	return verts.size() - 1
+
+
+## What is left of a flat shape over a height, or with `way` -1 under it.
+static func _above(shape: Array, y: float, way: float) -> Array:
+	if is_inf(y):
+		return shape
+	var out := []
+	for i in shape.size():
+		var a: Array = shape[i]
+		var b: Array = shape[(i + 1) % shape.size()]
+		var da: float = a[0].y * way - y
+		var db: float = b[0].y * way - y
+		if da >= 0.0:
+			out.append(a)
+		if (da >= 0.0) != (db >= 0.0):
+			var t := da / (da - db)
+			out.append([a[0].lerp(b[0], t), a[1].lerp(b[1], t), a[2].lerp(b[2], t), -1, a[4].lerp(b[4], t)])
+	return out
+
+
 func to_mesh(lods := true) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	if verts.is_empty():
@@ -105,6 +295,17 @@ func to_mesh(lods := true) -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = cols
 	if uvs.size() == verts.size():
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
+	if weights.size() == verts.size() * 4:
+		arrays[Mesh.ARRAY_BONES] = bones
+		arrays[Mesh.ARRAY_WEIGHTS] = weights
+	var flags := 0
+	if before_bend.size() == verts.size() * 4:
+		arrays[Mesh.ARRAY_CUSTOM0] = before_bend
+		flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	if sewn.size() == verts.size() * 4:
+		arrays[Mesh.ARRAY_CUSTOM1] = sewn
+		arrays[Mesh.ARRAY_CUSTOM2] = sewn_norms
+		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT | Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 	arrays[Mesh.ARRAY_INDEX] = idx
 	if not lods:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -118,7 +319,7 @@ func to_mesh(lods := true) -> ArrayMesh:
 		return mesh
 	# Automatic LODs: crowds seen from afar cost a fraction of the triangles.
 	var source := ImporterMesh.new()
-	source.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	source.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", flags)
 	source.generate_lods(60.0, 25.0, [])
 	return source.get_mesh()
 
@@ -185,7 +386,11 @@ func ball(center: Vector3, radii: Vector3, color: Color, degrees := Vector3.ZERO
 		profile.append(Vector2(sin(a), -cos(a)) * radii.y)
 	profile[0].x = 0.0
 	profile[rows].x = 0.0
-	return lathe(profile, color, at(center, degrees), radii.x / radii.y, radii.z / radii.y, 1, [], segs)
+	var was := stuff
+	stuff = minf(stuff, HARD)
+	var surf := lathe(profile, color, at(center, degrees), radii.x / radii.y, radii.z / radii.y, 1, [], segs)
+	stuff = was
+	return surf
 
 
 ## Rounded box; `top` scales the upper face for tapered shapes.
@@ -193,6 +398,8 @@ func rbox(center: Vector3, size: Vector3, radius: float, color: Color, degrees :
 	var half := size * 0.5
 	radius = minf(radius, minf(half.x, minf(half.y, half.z)))
 	var core := half - Vector3.ONE * radius
+	var was := stuff
+	stuff = minf(stuff, HARD)
 	var steps := [-1.0, -0.4142, 0.0, 0.0, 0.4142, 1.0]
 	var xf := at(center, degrees)
 	for face in 6:
@@ -218,6 +425,7 @@ func rbox(center: Vector3, size: Vector3, radius: float, color: Color, degrees :
 				pts.append(p)
 				nrm.append(d)
 		grid(pts, nrm, 6, 6, color, xf)
+	stuff = was
 
 
 ## Tube through control points with rounded or pointed ends. `flat` squashes it along `thin`.
@@ -600,7 +808,10 @@ func band(points: PackedVector3Array, faces: PackedVector3Array, half: float, th
 			else:
 				pts.append(c[i] + side * RING[j].x * half + up * RING[j].y * thick * 0.5)
 				nrm.append((side * TURN[j].x + up * TURN[j].y).normalized())
+	var was := stuff
+	stuff = minf(stuff, HARD)
 	grid(pts, nrm, n + 2, RING.size(), color, Transform3D.IDENTITY)
+	stuff = was
 
 
 ## Ring around the local Y axis.
@@ -615,7 +826,10 @@ func torus(xf: Transform3D, big: float, small: float, color: Color, sx := 1.0, s
 			var r := small * (1.0 + ripple * sin(waves * a + b * 2.0))
 			pts.append(out * big + (out.normalized() * cos(b) + Vector3.UP * sin(b)) * r)
 			nrm.append(Vector3(sin(a) / sx, 0, cos(a) / sz).normalized() * cos(b) + Vector3.UP * sin(b))
+	var was := stuff
+	stuff = minf(stuff, HARD)
 	grid(pts, nrm, segs + 1, 9, color, xf)
+	stuff = was
 
 
 ## Projects a star-shaped outline on the front (-Z) of a surface, `lift` above it.
@@ -638,6 +852,13 @@ func decal(surf: Surf, outline: PackedVector2Array, color: Color, lift := 0.003,
 ## Projects a brush stroke; width tapers to `ends` of its size at both tips.
 func stroke(surf: Surf, points: PackedVector2Array, width: float, color: Color, lift := 0.004, ends := 0.3, side := -1.0) -> void:
 	var line := PackedVector2Array()
+	var dense := PackedVector2Array([points[0]]) # a long line would cut through a chest instead of going over it
+	for p in points.slice(1):
+		var from := dense[-1]
+		var parts := ceili(from.distance_to(p) / 0.03)
+		for i in parts:
+			dense.append(from.lerp(p, float(i + 1) / parts))
+	points = dense
 	var last := points.size() - 1
 	for i in last:
 		for s in 4:
@@ -796,6 +1017,9 @@ static func flip(outline: PackedVector2Array) -> PackedVector2Array:
 
 func _project(surf: Surf, p: Vector2, lift: float, side: float, pts: PackedVector3Array, nrm: PackedVector3Array) -> void:
 	const E := 0.004
+	if surf is LoftSurf: # a line drawn for broad hips stays on narrow ones, instead of standing out past their edge
+		var row := (surf as LoftSurf).row_at(p.y)
+		p.x = clampf(p.x, row[5] - row[1] * 0.955, row[5] + row[1] * 0.955)
 	var q := surf.point(p, side)
 	var dx := surf.point(p + Vector2(E, 0), side) - surf.point(p - Vector2(E, 0), side)
 	var dy := surf.point(p + Vector2(0, E), side) - surf.point(p - Vector2(0, E), side)
@@ -816,7 +1040,7 @@ func grid(pts: PackedVector3Array, nrm: PackedVector3Array, rows: int, columns: 
 	var full := base * xf
 	var normal_basis := full.basis.inverse().transposed()
 	var first := verts.size()
-	var linear := color.srgb_to_linear()
+	var linear := _made(color)
 	var use_uvs := not pt_uvs.is_empty() or not uvs.is_empty()
 	if use_uvs and uvs.size() < first:
 		var old_n := uvs.size()
@@ -826,7 +1050,7 @@ func grid(pts: PackedVector3Array, nrm: PackedVector3Array, rows: int, columns: 
 	for i in pts.size():
 		verts.append(full * pts[i])
 		norms.append((normal_basis * nrm[i]).normalized())
-		cols.append(linear if tones.is_empty() else tones[i].srgb_to_linear())
+		cols.append(linear if tones.is_empty() else _made(tones[i]))
 		if use_uvs:
 			uvs.append(pt_uvs[i] if i < pt_uvs.size() else Vector2(0.01, 0.01))
 	for i in rows - 1:
@@ -834,6 +1058,13 @@ func grid(pts: PackedVector3Array, nrm: PackedVector3Array, rows: int, columns: 
 			var a := first + i * columns + j
 			_tri(a, a + 1, a + columns)
 			_tri(a + 1, a + columns + 1, a + columns)
+
+
+## A color as the mesh keeps it: linear, with what it is made of in the alpha.
+func _made(tone: Color) -> Color:
+	var out := tone.srgb_to_linear()
+	out.a = SKIN if bare.a > 0.0 and tone == bare else stuff
+	return out
 
 
 ## Godot front faces are clockwise; the winding follows the vertex normals.

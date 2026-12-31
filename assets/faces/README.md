@@ -1,7 +1,15 @@
-# Faces painted by hand
+# Faces of the six of the story
 
 A PNG here replaces the face the code draws for one of the six of the story:
 `tobi.png`, `sora.png`, `luna.png`, `rin.png`, `pipo.png` and `hero.png`.
+
+The ones here are painted by `tools/paint_faces.gd`, from a table of measures with one row a face. To change one,
+change its row and paint it again:
+
+    tools/godot.sh --headless --path . --script res://tools/paint_faces.gd -- rin
+    tools/godot.sh --headless --path . --import
+
+A face can also be painted by hand:
 
 1. Write the drawn faces out: `tools/godot.sh --headless --path . --script res://tools/face_templates.gd`.
    In `artifacts/faces/`, `<name>.png` is the layer to paint on and `<name>_guide.png` a layer to look at
@@ -13,7 +21,9 @@ A PNG here replaces the face the code draws for one of the six of the story:
 4. Look at it: `HIDE=1 LIMIT=500 tools/shot.sh res://tools/preview_actors.gd -- heroes_faces_0 heroes_faces_1 heroes`
    → `artifacts/actors_heroes_faces_0.png` and the others.
 
-The picture lies flat on the front of the head, 0.25 m each way with the chin at the bottom. The cheeks turn away
+The picture lies flat on the front of the head, 0.25 m wide and 0.295 m high with the chin at the bottom: it is
+seen a little higher than it is painted (`HumanFace.TALL`), so a round iris is painted as a flat oval. The lid closes
+over what is within `HumanFace.LIDS` of the middle of an eye, and brows are painted above that. The cheeks turn away
 toward the outline, so what is painted near it is seen stretched. The tip of the nose and the lips stand out of the
 head by themselves, and Sora's glasses are a thing she wears, not part of her face.
 
