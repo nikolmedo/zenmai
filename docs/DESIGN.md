@@ -543,6 +543,8 @@ call or has a word for their karakuri, or waits and looks up and down the street
 one with nothing in their hands strolls the town instead. A waver greets whoever comes by, once
 (`greets`). Strollers stop at a shop front now and then, take a step toward it, look, and walk on
 (`Npc.browse`, `CityBuilder.shop_fronts`).
+Whoever comes upon somebody brakes in the last step (`Npc._share`) and stops for good, and `ActorRig.travel` closes the
+legs only once the body has halted: nobody slides.
 A quick stroller stays behind a slower one (`Traffic.queue`). A stroller's karakuri walks at their right and tucks
 in behind while somebody is at or near that side; the karakuri of whoever stands keeps off the walks (`in_the_way`)
 if there is any other side.

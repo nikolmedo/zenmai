@@ -73,8 +73,8 @@ func play(next: String) -> void:
 func travel(delta: float, speed: float, turning := 0.0) -> void:
 	pace = lerpf(pace, speed, 1.0 - exp(-delta * 11.0))
 	stride = wrapf(stride + TAU * pace * delta / step_cycle(), 0.0, TAU)
-	# Coming to a halt, the last step closes instead of freezing half way.
-	if speed < 1.0 and pace < 3.0:
+	# Once halted, the last step closes instead of freezing half way. Not before: whoever still moves has to step.
+	if speed < 0.15 and pace < 3.0:
 		stride = move_toward(stride, roundf(stride / PI) * PI, delta * 11.0)
 	bank = lerpf(bank, clampf(turning * pace * 0.45, -11.0, 11.0), 1.0 - exp(-delta * 7.0))
 

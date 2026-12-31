@@ -17,6 +17,7 @@ var _go := 1.0 ## share of the walking pace; less while somebody is in the way
 var _held := 0.0 ## seconds spent waiting for the way to clear
 var _dodge := 0.0 ## seconds left of walking round whoever would not move
 var _side := 1.0 ## and the side taken for it
+var _partner_was := Vector3.ZERO ## where their karakuri was a frame ago
 var _tight := 0.0 ## seconds the karakuri keeps behind them, for want of room at their side
 var heading := Vector3.ZERO ## level way they walk
 var _looked := 0.0 ## seconds until the room at their side is looked at again
@@ -54,6 +55,9 @@ const PARTNER_MIDDLE := 0.55 ## meters from the ground to the middle of a karaku
 const REACH := 2.6 ## meters ahead a stroller minds
 const STOP := 1.0 ## and the distance kept from whoever stands there
 const QUEUE := 1.7 ## and from a slower stroller going the same way
+const BRAKE := 2.2 ## meters per second lost in each second when somebody stands ahead
+const CREEP := 0.35 ## meters per second: slower than this nobody walks, they stand
+const SETTLE := 0.3 ## meters that have to come free before whoever stopped sets off again
 const PATIENCE := 1.4 ## seconds before walking round them
 ## Where their karakuri may stand, best first: at their right, at their left, then behind either shoulder.
 const SIDES: Array[Vector3] = [Vector3(0.95, 0, 0.15), Vector3(-0.95, 0, 0.15), Vector3(0.6, 0, 0.95), Vector3(-0.6, 0, 0.95), Vector3(0.1, 0, 1.15)]
@@ -185,6 +189,14 @@ func _place_partner(weight: float, behind := false) -> void:
 		out = out.normalized() * 0.8
 		partner.position = Vector3(out.x, partner.position.y, out.y)
 	partner.rotation.y = lerp_angle(partner.rotation.y, turn, weight)
+
+
+## Its legs answer for the ground it covers, which is not what its person covers: it swings round them in a corner and
+## comes up to its place after they stop.
+func _walk_partner(delta: float, turning := 0.0) -> void:
+	var gone := partner.global_position - _partner_was
+	_partner_was = partner.global_position
+	partner.travel(delta, minf(Vector2(gone.x, gone.z).length() / maxf(delta, 0.001), 3.0), turning)
 
 
 ## Pedestrians move only near the camera to keep the CPU free.
@@ -360,7 +372,7 @@ func _process(delta: float) -> void:
 		model.travel(delta, step.length() / maxf(delta, 0.001), angle_difference(was, model.rotation.y) / maxf(delta, 0.001))
 		if partner:
 			partner.rotation.y = lerp_angle(partner.rotation.y, _pause_to, 1.0 - exp(-delta * 5.0))
-			partner.travel(delta, 0.0)
+			_walk_partner(delta)
 		_raise(1.0 - exp(-delta * 12.0))
 		return
 	var away := _route[_next] - position
@@ -378,7 +390,7 @@ func _process(delta: float) -> void:
 			aim = ahead
 	heading = aim
 	var free := _way(aim)
-	_held = _held + delta if free < STOP + 0.1 and _dodge <= 0.0 else 0.0
+	_held = _held + delta if _go == 0.0 and free < STOP + SETTLE and _dodge <= 0.0 else 0.0
 	if _held > PATIENCE:
 		if Traffic.near(_route[_next], 1.3): # they stand on the very spot: on to the one after
 			_next = (_next + 1) % _route.size()
@@ -393,12 +405,11 @@ func _process(delta: float) -> void:
 			_side = -_side
 			_held = 0.0
 			_dodge = 1.6
-	_go = move_toward(_go, clampf((free - STOP) / 1.2, 0.0, 1.0), delta * 4.0)
-	if free < STOP:
-		_go = 0.0
+	var most := _share(free, STOP)
 	var line := Traffic.queue(self, aim, QUEUE + 1.2, 0.7)
 	if line < QUEUE + 1.2:
-		_go = minf(_go, clampf((line - QUEUE) / 1.2, 0.0, 1.0))
+		most = minf(most, _share(line, QUEUE))
+	_go = move_toward(_go, most, delta * (4.0 if most > _go else 8.0)) if most > 0.0 else 0.0
 	var from := model.rotation.y
 	var want := atan2(-aim.x, -aim.z)
 	model.rotation.y = lerp_angle(from, want, 1.0 - exp(-delta * 4.0))
@@ -420,7 +431,6 @@ func _process(delta: float) -> void:
 	var turning := angle_difference(from, model.rotation.y) / maxf(delta, 0.001)
 	model.travel(delta, pace, turning)
 	if partner:
-		partner.travel(delta, pace, turning)
 		# A planter, a lamp or a rail on their right, here or a few steps on: the karakuri falls in behind in time.
 		_looked -= delta
 		if _looked <= 0.0:
@@ -431,7 +441,17 @@ func _process(delta: float) -> void:
 			# Through a corner it tucks in as well: its side would sweep over ground nobody looked at.
 			_tight = 0.5 if blocked or absf(turning) > 0.6 else maxf(_tight - 0.15, 0.0)
 		_place_partner(minf(1.0, delta * (6.0 if _tight > 0.0 else 4.0)), _dodge > 0.0 or _tight > 0.0)
+		_walk_partner(delta, turning)
 	_raise(1.0 - exp(-delta * 12.0))
+
+
+## Share of their pace somebody walks at with `free` meters to a body they keep `keep` meters from. It falls to nothing
+## in the last step, not little by little: a body that creeps on with its legs still is seen to slide.
+func _share(free: float, keep: float) -> float:
+	if _go == 0.0 and free < keep + SETTLE:
+		return 0.0
+	var fastest := sqrt(2.0 * BRAKE * maxf(free - keep, 0.0))
+	return minf(fastest / _speed, 1.0) if fastest > CREEP else 0.0
 
 
 ## Heading that passes whoever stands ahead on one side: +1 to the left.
