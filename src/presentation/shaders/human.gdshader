@@ -11,9 +11,11 @@ uniform float rim_strength : hint_range(0.0, 1.0) = 0.26;
 uniform float weave_strength : hint_range(0.0, 1.0) = 0.18;
 uniform float hair_sheen : hint_range(0.0, 1.0) = 0.72;
 uniform bool has_face_tex = false;
-// Eyes painted larger than they should be seen, as a ratio of width and height; whether the mouth is painted open;
-// whether hair falls over the forehead and shades it.
+// Eyes painted larger than they should be seen, as a ratio of width and height; how far over the middle of an eye its
+// lid closes, where low brows must not go down with it; whether the mouth is painted open; whether hair falls over the
+// forehead and shades it.
 uniform vec2 eye_fit = vec2(1.0);
+uniform float lid_top = 0.0335;
 uniform bool open_mouth = false;
 uniform float fringe : hint_range(0.0, 1.0) = 0.0;
 // What this face is doing: x how far the lids are down, y whether that is a smile (1) or a blink (0), z the mouth
@@ -22,6 +24,9 @@ uniform float fringe : hint_range(0.0, 1.0) = 0.0;
 instance uniform vec4 mood = vec4(0.0);
 #else
 const vec4 mood = vec4(0.0);
+#endif
+#ifdef ARM
+#include "res://src/presentation/shaders/shoulder.gdshaderinc"
 #endif
 uniform sampler2D face_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D folds : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -42,6 +47,8 @@ varying float fuzz; // the light that short fibers catch at the edge
 varying vec2 gather;
 varying flat float side; // of the body: folds are not mirrored from one leg to the other
 varying flat float hangs; // a skirt, an apron: its folds run down
+
+const float COAT_FALLS = -0.04; // height on the trunk under which a long coat hangs
 
 // Where each piece of clothing gathers, by the cut written in UV.x (HumanParts.Cut), measured on its own joint with
 // +X away from the body. x: how much, y: meters across the folds.
@@ -85,6 +92,10 @@ vec2 gathers(int cut, vec3 p) {
 	if (cut < 8) {
 		return gathers_on(cut, p);
 	}
+	if (cut == 10) { // a long coat: a trunk above, and under the hips it falls. It is smooth where one changes into the other
+		vec2 trunk = gathers_on(0, p);
+		return p.y > COAT_FALLS ? vec2(trunk.x * smoothstep(COAT_FALLS, 0.02, p.y), trunk.y) : vec2(0.60 * smoothstep(COAT_FALLS, -0.17, p.y), 0.0);
+	}
 	float joint = cut == 8 ? -0.215 : -0.36;
 	vec2 up = gathers_on(cut == 8 ? 2 : 4, p);
 	vec2 low = gathers_on(cut == 8 ? 3 : 5, p - vec3(0.0, joint, 0.0)) + vec2(0.0, joint);
@@ -116,7 +127,8 @@ float noise3(vec3 p) {
 	return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
 }
 
-// The painted face at a point of the head in meters, with the lids, the brows and the mouth where `mood` has them.
+const float TALL = 1.18; // HumanFace.TALL: a face is seen that much higher than it is painted
+// The painted face at a point of the picture in meters, with the lids, the brows and the mouth where `mood` has them.
 // Each works in a box of its own, so that whatever picture it is given only has to keep its features in their places
 // (HumanFace.EYE_X and those beside it).
 vec4 face_at(vec2 p) {
@@ -134,8 +146,8 @@ vec4 face_at(vec2 p) {
 		vec2 edge = 1.0 - smoothstep(vec2(0.74), vec2(1.0), vec2(abs(e.x), max(-e.y, 0.0)) / BOX);
 		float above = 1.0 - smoothstep(BOX.y, forehead, e.y);
 		vec2 from = e + vec2(e.x, min(e.y, BOX.y * 0.74)) * grow * edge.x * edge.y * above;
-		from.y -= mood.w * 0.0065 * sin(clamp((e.y - BOX.y) / (forehead - BOX.y), 0.0, 1.0) * PI);
-		if (mood.x > 0.0 && e.y < BOX.y) { // the upper lid comes down to the lower one
+		from.y -= mood.w * 0.0065 * sin(clamp((e.y - lid_top) / (forehead - lid_top), 0.0, 1.0) * PI);
+		if (mood.x > 0.0 && e.y < lid_top) { // the upper lid comes down to the lower one
 			from.y = (from.y + 0.010 * mood.x) / (1.0 - 0.94 * mood.x);
 			keep = step(abs(from.y), BOX.y) * (1.0 - smoothstep(0.55, 0.80, mood.x));
 		}
@@ -151,7 +163,7 @@ vec4 face_at(vec2 p) {
 		}
 	}
 	vec2 m = vec2(p.x, p.y - 0.0395);
-	if (mood.z > 0.01 && abs(m.x) < 0.036 && m.y > -0.030 && m.y < 0.012) {
+	if (mood.z > 0.01 && abs(m.x) < 0.044 && m.y > -0.030 && m.y < 0.012) {
 		if (open_mouth) { // it closes and opens again, hanging from the upper lip
 			float size = 1.0 - 0.62 * mood.z;
 			float from = (m.y - 0.004) / size + 0.004;
@@ -183,11 +195,14 @@ float yields(vec2 uv, float y) {
 }
 
 void vertex() {
+#ifdef ARM
+	sew(CUSTOM1, CUSTOM2.xyz, VERTEX, NORMAL);
+#endif
 	bool bends = surface_kind == 0 && UV.x > 7.5 && abs(abs(UV.y) - 1.0) < 0.01;
 	obj_pos = bends ? CUSTOM0.xyz : VERTEX; // cloth is measured on the limb as it was before it bent
 	obj_norm = bends ? vec3(0.0, CUSTOM0.w, sqrt(max(1.0 - CUSTOM0.w * CUSTOM0.w, 0.0))) : normalize(NORMAL);
 	side = UV.y;
-	hangs = surface_kind == 0 && UV.x > 5.5 && UV.x < 7.5 ? 1.0 : 0.0;
+	hangs = surface_kind == 0 && ((UV.x > 5.5 && UV.x < 7.5) || (UV.x > 9.5 && CUSTOM0.y < COAT_FALLS)) ? 1.0 : 0.0;
 	vec4 spot = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	POSITION = PROJECTION_MATRIX * spot;
 	if (surface_kind == 0) {
@@ -226,7 +241,7 @@ void fragment() {
 	col = mix(col, vec3(luma), mix(0.26, 0.10, smoothstep(0.12, 0.50, luma)) * bare) * mix(vec3(1.0), vec3(0.930, 0.850, 0.945), bare);
 	if (surface_kind == 1 && obj_pos.z < 0.0) {
 		// Drawn on every face, whoever painted it: the shade beside the nose, under the lower lip and under a fringe.
-		vec2 f = obj_pos.xy;
+		vec2 f = vec2(obj_pos.x, obj_pos.y / TALL);
 		float nose = smoothstep(0.0, 0.0012, f.x + 0.0008) * (1.0 - smoothstep(0.0, 0.0012, f.x - 0.0085 * smoothstep(0.076, 0.056, f.y))) * smoothstep(0.0535, 0.0550, f.y) * smoothstep(0.078, 0.070, f.y);
 		float lip = 1.0 - smoothstep(0.75, 1.0, length(vec2(f.x / 0.0085, (f.y - 0.0205) / 0.0019)));
 		float tips = 0.1290 + 0.0045 * sin(f.x * 130.0 + 1.0) + 0.0030 * sin(f.x * 290.0);
@@ -239,7 +254,7 @@ void fragment() {
 		float hollow = clamp(-form.z * 105.0, 0.0, 0.45) * ahead; // less light reaches the hollows
 		col *= mix(vec3(1.0), vec3(0.880, 0.745, 0.735), clamp(nose * 0.45 + lip * 0.45 + shaded * 0.85 + hollow, 0.0, 1.0) * bare);
 		// Blood shows on the cheeks and at the tip of the nose.
-		col *= mix(vec3(1.0), vec3(1.02, 0.80, 0.78), form.a * ahead * bare);
+		col *= mix(vec3(1.0), vec3(1.02, 0.80, 0.78), 0.6 * form.a * ahead * bare);
 	}
 
 	float px = max(length(dFdx(obj_pos)), length(dFdy(obj_pos)));
@@ -271,8 +286,8 @@ void fragment() {
 			fuzz = 1.0;
 			slack = 0.95;
 		} else if (stuff < 0.75) { // thin leather
-			rough = 0.40;
-			shine = 0.060;
+			rough = 0.50;
+			shine = 0.048;
 			slack = 0.75;
 		} else if (stuff < 0.85) { // denim
 			rough = 0.80;
@@ -280,8 +295,8 @@ void fragment() {
 			fuzz = 0.35;
 			slack = 0.80;
 		} else if (stuff < 0.95) { // nylon
-			rough = 0.46;
-			shine = 0.048;
+			rough = 0.60;
+			shine = 0.036;
 			slack = 1.05;
 		} else { // cotton
 			rough = 0.84;
@@ -334,7 +349,8 @@ void fragment() {
 			float strand = (noise3(vec3(obj_pos.x * 62.0, obj_pos.y * 8.0, obj_pos.z * 62.0)) - 0.5) * fade;
 			col *= 1.0 + strand * 0.22;
 		}
-		col = mix(col, vec3(luma), 0.12) + vec3(0.0060, 0.0062, 0.0080); // hair is never pure pigment, nor pure black
+		float brown = smoothstep(0.0, 0.08, col.r - col.b) * (1.0 - smoothstep(0.10, 0.30, luma)); // which the sun would turn to orange
+		col = mix(col, vec3(luma), 0.12 + 0.24 * brown) * (1.0 - 0.18 * brown) + vec3(0.0060, 0.0062, 0.0080); // hair is never pure pigment, nor pure black
 		rough = 0.42;
 		shine = 0.050;
 	}

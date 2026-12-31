@@ -8,6 +8,10 @@ uniform float calm = 0.0;
 // Whether this goes round a person: then the line of a thigh gives way to the shirt over it, see human.gdshader.
 uniform bool dressed = false;
 
+#ifdef ARM
+#include "res://src/presentation/shaders/shoulder.gdshaderinc"
+#endif
+
 float yields(vec2 uv, float y) {
 	if (abs(abs(uv.y) - 1.0) > 0.01) {
 		return 0.0;
@@ -17,6 +21,9 @@ float yields(vec2 uv, float y) {
 }
 
 void vertex() {
+#ifdef ARM
+	sew(CUSTOM1, CUSTOM2.xyz, VERTEX, NORMAL);
+#endif
 	vec4 clip = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	vec3 n = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec2 dir = normalize((PROJECTION_MATRIX * vec4(n, 0.0)).xy + vec2(1e-5));

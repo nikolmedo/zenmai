@@ -15,14 +15,14 @@
   "look": {
    "skin": "f7d5b8",
    "hair": "twintails",
-   "hair_color": "ebd076",
+   "hair_color": "e2b866",
    "eyes": "3f76c8",
    "face": 9,
    "top": "jacket",
    "pattern": 3,
    "crop": true,
-   "top_color": "ec93b5",
-   "trim": "8c6ec2",
+   "top_color": "ea86b8",
+   "trim": "7257b8",
    "bottom": "skirt",
    "bottom_color": "262e4a",
    "stockings": "362e34",
@@ -52,16 +52,17 @@
    "level": 1
   },
   "look": {
-   "skin": "d9a273",
+   "skin": "cf955f",
    "hair": "buzz",
-   "hair_color": "3b2a20",
+   "hair_color": "372e29",
    "eyes": "4f331e",
    "face": 7,
    "top": "vest",
-   "top_color": "e87d28",
-   "accent": "4d5936",
+   "top_color": "e07327",
+   "accent": "3c3f2b",
+   "trim": "7f8449",
    "bottom": "short",
-   "bottom_color": "7c7f54",
+   "bottom_color": "7d7450",
    "cargo": true,
    "socks": "363b42",
    "shoes": "boots",
@@ -74,7 +75,7 @@
    "body": "m",
    "build": "athletic",
    "height": 1.03,
-   "girth": 1.04
+   "girth": 1.1
   }
  }
 }

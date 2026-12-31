@@ -89,6 +89,8 @@ var uvs := PackedVector2Array()
 var bones := PackedInt32Array() ## four a vertex, only for what bends: see HumanBody.skirt()
 var weights := PackedFloat32Array()
 var before_bend := PackedFloat32Array() ## see bend()
+var sewn := PackedFloat32Array() ## see sew()
+var sewn_norms := PackedFloat32Array()
 var idx := PackedInt32Array()
 ## Applied to everything added; a negative X scale mirrors a left-hand part.
 var base := Transform3D.IDENTITY
@@ -112,9 +114,9 @@ static func at(origin: Vector3, degrees := Vector3.ZERO, scale := Vector3.ONE) -
 
 ## LODs pay off on dense curved shapes; plated ones barely simplify.
 ## Lets all that was made bend about a joint at height `y`: bone 0 above it, bone 2 below, and bone 1 between them, which
-## turns half as much, or a joint bent to the full would pinch flat. The vertices of `rigid` keep to bone 0. The
+## turns half as much, or a joint bent to the full would pinch flat. The
 ## shader measures cloth on the limb as it was before bending, so that is written down too (CUSTOM0).
-func bend(y: float, reach: float, rigid := Vector2i.ZERO) -> void:
+func bend(y: float, reach: float) -> void:
 	bones.resize(verts.size() * 4)
 	weights.resize(verts.size() * 4)
 	bones.fill(0)
@@ -122,8 +124,6 @@ func bend(y: float, reach: float, rigid := Vector2i.ZERO) -> void:
 	before_bend.resize(verts.size() * 4)
 	for i in verts.size():
 		var up := verts[i].y - y
-		if i >= rigid.x and i < rigid.y:
-			up = reach
 		var above := smoothstep(0.0, reach, up)
 		var below := smoothstep(0.0, reach, -up)
 		bones[i * 4 + 1] = 1
@@ -135,6 +135,153 @@ func bend(y: float, reach: float, rigid := Vector2i.ZERO) -> void:
 		before_bend[i * 4 + 1] = verts[i].y
 		before_bend[i * 4 + 2] = verts[i].z
 		before_bend[i * 4 + 3] = norms[i].y
+
+
+## The shoulder of a limb: how much of the place of each vertex from `first` on is the doing of the trunk (`own`: the part
+## of it in meters from the joint, and the share) and which way the cloth faces there (`faces`). human.gdshader turns that part back as far as the arm turns, so that a
+## shoulder is a smooth curve from the chest to the sleeve wherever the arm is, which bones alone would crush.
+func sew(first: int, own: PackedVector4Array, faces: PackedVector3Array) -> void:
+	sewn.resize(verts.size() * 4)
+	sewn_norms.resize(verts.size() * 3)
+	for i in own.size():
+		var part := base.basis * Vector3(own[i].x, own[i].y, own[i].z)
+		sewn[(first + i) * 4] = part.x
+		sewn[(first + i) * 4 + 1] = part.y
+		sewn[(first + i) * 4 + 2] = part.z
+		sewn[(first + i) * 4 + 3] = own[i].w
+		var face := base.basis * faces[i]
+		sewn_norms[(first + i) * 3] = face.x
+		sewn_norms[(first + i) * 3 + 1] = face.y
+		sewn_norms[(first + i) * 3 + 2] = face.z
+
+
+## A sheet of points closed round, of `columns` each ring, cut clean where its color changes with height: `bands` are
+## [from what height, color] from the lowest up. Gives the values of `along` and `faces` at every vertex it adds.
+func banded(pts: PackedVector3Array, nrm: PackedVector3Array, along: PackedVector4Array, faces: PackedVector3Array, columns: int, bands: Array) -> Array:
+	var out := PackedVector4Array()
+	var out_faces := PackedVector3Array()
+	var way := 0.0 # one side of the whole sheet is out, even where it folds under itself
+	for i in pts.size() - columns:
+		if i % columns < columns - 1:
+			way += (pts[i + 1] - pts[i]).cross(pts[i + columns] - pts[i]).dot(nrm[i])
+	way *= base.basis.determinant()
+	var normal_basis := base.basis.inverse().transposed()
+	for b in bands.size():
+		var low: float = bands[b][0]
+		var high: float = bands[b + 1][0] if b + 1 < bands.size() else INF
+		var tone := _made(bands[b][1])
+		var known := {}
+		for i in pts.size() / columns - 1:
+			for j in columns - 1:
+				var a := i * columns + j
+				for corner: Array in [[a, a + 1, a + columns], [a + 1, a + columns + 1, a + columns]]:
+					var shape := []
+					for c: int in corner:
+						shape.append([pts[c], nrm[c], along[c], c, faces[c]])
+					shape = _above(_above(shape, low, 1.0), -high, -1.0)
+					var ids := PackedInt32Array()
+					for v: Array in shape:
+						if v[3] >= 0 and known.has(v[3]):
+							ids.append(known[v[3]])
+							continue
+						if v[3] >= 0:
+							known[v[3]] = verts.size()
+						ids.append(verts.size())
+						verts.append(base * (v[0] as Vector3))
+						norms.append((normal_basis * (v[1] as Vector3)).normalized())
+						cols.append(tone)
+						out.append(v[2])
+						out_faces.append(v[4])
+					for t in range(2, ids.size()):
+						idx.append_array([ids[0], ids[t], ids[t - 1]] if way > 0.0 else [ids[0], ids[t - 1], ids[t]])
+	if not uvs.is_empty():
+		uvs.resize(verts.size())
+	return [out, out_faces]
+
+
+## Another color for part of what was made since `first` (an index of `idx`): what lies on the inner side of all `planes`
+## and is of the color `only` (or `also`), cut clean along them wherever the triangles run.
+func dye(first: int, planes: Array[Plane], only: Color, color: Color, also := only) -> void:
+	var from := _made(only)
+	var from_too := _made(also)
+	var to := _made(color)
+	var kept := idx.slice(0, first)
+	for t in range(first, idx.size(), 3):
+		var tone := cols[idx[t]]
+		var here := tone.is_equal_approx(from) or tone.is_equal_approx(from_too)
+		if here:
+			var a := verts[idx[t]]
+			var b := verts[idx[t + 1]]
+			var c := verts[idx[t + 2]]
+			for plane in planes: # whole outside: left as it is, with whatever else its vertices carry
+				if plane.distance_to(a) > -0.0001 and plane.distance_to(b) > -0.0001 and plane.distance_to(c) > -0.0001:
+					here = false
+					break
+		if not here:
+			kept.append(idx[t])
+			kept.append(idx[t + 1])
+			kept.append(idx[t + 2])
+			continue
+		var inside := [idx[t], idx[t + 1], idx[t + 2]]
+		for plane in planes:
+			var over := _parted(inside, plane)
+			_fan(kept, _parted(inside, -plane))
+			inside = over
+			if inside.is_empty():
+				break
+		var again := []
+		for v: int in inside:
+			again.append(_copied(v, v, 0.0))
+			cols[again[-1]] = to
+		_fan(kept, again)
+	idx = kept
+
+
+func _fan(into: PackedInt32Array, shape: Array) -> void:
+	for t in range(2, shape.size()):
+		into.append_array([shape[0], shape[t - 1], shape[t]])
+
+
+## The part of a flat shape, given by its vertices, on the side of a plane that its normal points away from.
+func _parted(shape: Array, plane: Plane) -> Array:
+	var out := []
+	for i in shape.size():
+		var a: int = shape[i]
+		var b: int = shape[(i + 1) % shape.size()]
+		var da := -plane.distance_to(verts[a])
+		var db := -plane.distance_to(verts[b])
+		if da >= 0.0:
+			out.append(a)
+		if (da > 0.0 and db < 0.0) or (da < 0.0 and db > 0.0):
+			out.append(_copied(a, b, da / (da - db)))
+	return out if out.size() > 2 else []
+
+
+func _copied(a: int, b: int, t: float) -> int:
+	verts.append(verts[a].lerp(verts[b], t))
+	norms.append(norms[a].lerp(norms[b], t).normalized())
+	cols.append(cols[a])
+	if not uvs.is_empty():
+		uvs.append(uvs[a] if a < uvs.size() else Vector2(0.01, 0.01))
+	return verts.size() - 1
+
+
+## What is left of a flat shape over a height, or with `way` -1 under it.
+static func _above(shape: Array, y: float, way: float) -> Array:
+	if is_inf(y):
+		return shape
+	var out := []
+	for i in shape.size():
+		var a: Array = shape[i]
+		var b: Array = shape[(i + 1) % shape.size()]
+		var da: float = a[0].y * way - y
+		var db: float = b[0].y * way - y
+		if da >= 0.0:
+			out.append(a)
+		if (da >= 0.0) != (db >= 0.0):
+			var t := da / (da - db)
+			out.append([a[0].lerp(b[0], t), a[1].lerp(b[1], t), a[2].lerp(b[2], t), -1, a[4].lerp(b[4], t)])
+	return out
 
 
 func to_mesh(lods := true) -> ArrayMesh:
@@ -155,6 +302,10 @@ func to_mesh(lods := true) -> ArrayMesh:
 	if before_bend.size() == verts.size() * 4:
 		arrays[Mesh.ARRAY_CUSTOM0] = before_bend
 		flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	if sewn.size() == verts.size() * 4:
+		arrays[Mesh.ARRAY_CUSTOM1] = sewn
+		arrays[Mesh.ARRAY_CUSTOM2] = sewn_norms
+		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT | Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 	arrays[Mesh.ARRAY_INDEX] = idx
 	if not lods:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

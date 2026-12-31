@@ -51,11 +51,11 @@ static func material(color: Color, options := {}) -> ShaderMaterial:
 static func human_material(kind: int, options := {}) -> ShaderMaterial:
 	var face_key: String = options.get("face_key", "")
 	var outline: float = options.get("outline", 0.0)
-	var key := "human|%d|%s|%s|%.2f|%.2f|%.2f|%s|%s" % [kind, options.get("rim", 0.30), face_key, outline, options.get("weave", 0.25), options.get("sheen", 0.65), options.get("fringe", 0.0), options.get("ink", "")]
+	var key := "human|%d%s|%s|%s|%.2f|%.2f|%.2f|%s|%s" % [kind, "arm" if options.get("arm", false) else "", options.get("rim", 0.30), face_key, outline, options.get("weave", 0.25), options.get("sheen", 0.65), options.get("fringe", 0.0), options.get("ink", "")]
 	if _cache.has(key):
 		return _cache[key]
 	var mat := ShaderMaterial.new()
-	mat.shader = _human_head() if kind == 1 else _HUMAN
+	mat.shader = _with("MOVING_FACE", _HUMAN) if kind == 1 else (_with("ARM", _HUMAN) if options.get("arm", false) else _HUMAN)
 	mat.set_shader_parameter("surface_kind", kind)
 	mat.set_shader_parameter("rim_strength", options.get("rim", 0.30))
 	mat.set_shader_parameter("weave_strength", options.get("weave", 0.25))
@@ -68,11 +68,12 @@ static func human_material(kind: int, options := {}) -> ShaderMaterial:
 		mat.set_shader_parameter("has_face_tex", true)
 		mat.set_shader_parameter("face_tex", face_tex)
 		mat.set_shader_parameter("eye_fit", options.get("eye_fit", Vector2.ONE))
+		mat.set_shader_parameter("lid_top", options.get("lid_top", 0.0335))
 		mat.set_shader_parameter("open_mouth", options.get("open_mouth", false))
 		mat.set_shader_parameter("fringe", options.get("fringe", 0.0))
 	if outline > 0.0:
 		var hull := ShaderMaterial.new()
-		hull.shader = _OUTLINE
+		hull.shader = _with("ARM", _OUTLINE) if options.get("arm", false) else _OUTLINE
 		hull.set_shader_parameter("width", outline)
 		hull.set_shader_parameter("calm", options.get("calm", 0.02))
 		hull.set_shader_parameter("dressed", kind == 0)
@@ -82,7 +83,6 @@ static func human_material(kind: int, options := {}) -> ShaderMaterial:
 	return mat
 
 
-## The shader of people with `mood`, which only heads have.
 ## The rises and hollows of a face that only its light knows of, [x, y, half width, half height, depth] in meters of the
 ## head. In the mesh there is little more than their outline: carved there, the painted eyes would warp with them.
 const RELIEF := [
@@ -121,12 +121,14 @@ static func _relief() -> Texture2D:
 	return _cache["relief"]
 
 
-static func _human_head() -> Shader:
-	if not _cache.has("human_head"):
+## A shader of people with the values that only some of their meshes have: MOVING_FACE for heads, ARM for arms.
+static func _with(define: String, plain: Shader) -> Shader:
+	var key := define + plain.resource_path
+	if not _cache.has(key):
 		var shader := Shader.new()
-		shader.code = _HUMAN.code.replace("shader_type spatial;", "shader_type spatial;\n#define MOVING_FACE")
-		_cache["human_head"] = shader
-	return _cache["human_head"]
+		shader.code = plain.code.replace("shader_type spatial;", "shader_type spatial;\n#define " + define)
+		_cache[key] = shader
+	return _cache[key]
 
 
 ## Outline-free machined metal & lacquered armor shader for karakuri robots, mechanical props, and kokoro movements.

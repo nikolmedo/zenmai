@@ -6,21 +6,26 @@ extends RefCounted
 ## A face painted by hand takes the place of the drawn one: see `painted_name`.
 
 const SIZE := 512
-## Meters the picture covers each way, see MeshKit.form() `face_uv`.
-const SPAN := Vector2(0.25, 0.25)
+## Meters of the head the picture covers each way, see MeshKit.form() `face_uv`. It is square and the face is not:
+## from the chin to the eyes is more than half the width of the head, or the features crowd at the bottom of a wide
+## blank ball. So what is drawn here is seen TALL times as high as it is wide.
+const SPAN := Vector2(0.25, 0.295)
+const TALL := SPAN.y / SPAN.x
 const INK := Color("241a22")
 const WHITE := Color("fdfbf7")
 ## Where the features sit on the head, in meters: the eyes, half the distance between them, brows, nose and mouth.
-const EYE_Y := 0.100
+const EYE_Y := 0.098 * TALL
 const EYE_X := 0.0475
-const NOSE_Y := 0.059
-const MOUTH_Y := 0.0395
+const NOSE_Y := 0.059 * TALL
+const MOUTH_Y := 0.0395 * TALL
 
 ## Where the faces painted by hand are kept: a square PNG on a clear ground each, named after whose it is.
 ## `tools/face_templates.gd` writes the drawn ones out to paint over.
 const PAINTED_DIR := "res://assets/faces"
 ## Whose face each of the last rows of HumanParts.FACES is.
 const PAINTED := {6: "luna", 7: "tobi", 8: "sora", 9: "rin", 10: "pipo"}
+## Where the lash line of each painted face ends, see manner(): its brows begin above.
+const LIDS := {"hero": 0.0247, "rin": 0.0258, "sora": 0.0249, "luna": 0.0206, "pipo": 0.0164, "tobi": 0.0180}
 const HERO := "hero" ## who leaves the workshop having changed nothing a face is drawn from
 const PAINTED_MAX := 1024 ## a larger picture is brought down to this
 
@@ -82,12 +87,11 @@ static func painted_name(look: Dictionary) -> String:
 	return HERO if key_of(look) == _hero_key else ""
 
 
-## How the shader is to show the face of a look, see human.gdshader: the painted ones were given larger eyes than the
-## rest of the town, and are seen a little smaller than they were painted.
+## How the shader is to show the face of a look, see human.gdshader: where the lid of a painted eye ends, in meters
+## of the picture over the middle of the eye, and whether the mouth is open when it says nothing.
 static func manner(look: Dictionary) -> Dictionary:
-	var name := painted_name(look)
 	return {
-		"eye_fit": {"": Vector2.ONE, "pipo": Vector2(0.95, 0.97), "tobi": Vector2(0.93, 0.92), "luna": Vector2(0.93, 0.92)}.get(name, Vector2(0.90, 0.84)),
+		"lid_top": LIDS.get(painted_name(look), 0.0335),
 		"open_mouth": _mouth_of(look) in [2, 5, 6, 7, 8, 9] and look.beard != "full",
 	}
 
@@ -165,7 +169,7 @@ static func _render(look: Dictionary) -> Image:
 
 	# Blush under the outer half of each eye.
 	for side: float in [-1.0, 1.0]:
-		var c := px(side * 0.058, 0.072)
+		var c := px(side * 0.058, 0.072 * TALL)
 		_paint_blush(img, c.x, c.y, 0.023 * s, 0.0105 * s, blush_col, 0.42 if fem else (0.18 if kind in [7, 10] else 0.28))
 
 	# Eyes. Half sizes of the opening and of the iris, in pixels.
@@ -193,10 +197,10 @@ static func _render(look: Dictionary) -> Image:
 			_paint_curve(img, [Vector2(c.x - side * rx * 0.5, c.y + ry * 1.25), Vector2(c.x, c.y + ry * 1.42), Vector2(c.x + side * rx * 0.62, c.y + ry * 1.22)], 3.2, line_tone, 0.25, 0.55)
 			_paint_curve(img, [Vector2(c.x + side * rx * 1.15, c.y - 2.0), Vector2(c.x + side * rx * 1.42, c.y - 7.0)], 2.8, line_tone, 0.2, 0.5)
 			_paint_curve(img, [Vector2(c.x + side * rx * 1.15, c.y + 6.0), Vector2(c.x + side * rx * 1.42, c.y + 12.0)], 2.8, line_tone, 0.2, 0.5)
-			var fold := px(side * 0.021, 0.054)
+			var fold := px(side * 0.021, 0.054 * TALL)
 			_paint_curve(img, [fold, fold + Vector2(side * 9.0, 22.0), fold + Vector2(side * 11.0, 44.0)], 3.2, line_tone, 0.2, 0.5)
 		if beard != "none":
-			var lip := px(0.0, 0.049)
+			var lip := px(0.0, 0.049 * TALL)
 			_paint_curve(img, [lip + Vector2(side * 2.0, 0), lip + Vector2(side * 26.0, 2.0), lip + Vector2(side * 50.0, 22.0)], 13.0, hair, 0.35)
 
 	# Nose: crisp anime vertical-angled shadow tick and subtle bridge highlight.

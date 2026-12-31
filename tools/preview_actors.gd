@@ -123,7 +123,8 @@ func _initialize() -> void:
 	var shown_mixes := []
 	for mix: Dictionary in mixes:
 		shown_mixes.append({"figure": mix.families, "heart": mix.heart})
-	print("figure, worst of 200 mixes: %d tris" % _heaviest())
+	if only.is_empty() or only.has("figures_mixed"): # two hundred robots: minutes
+		print("figure, worst of 200 mixes: %d tris" % _heaviest())
 	await _sheet("figures_mixed", shown_mixes, 155.0)
 	await _sheet("silhouettes", crowd, 162.0)
 	for part in 2:
