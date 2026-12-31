@@ -82,6 +82,23 @@ static func painted_name(look: Dictionary) -> String:
 	return HERO if key_of(look) == _hero_key else ""
 
 
+## How the shader is to show the face of a look, see human.gdshader: the painted ones were given larger eyes than the
+## rest of the town, and are seen a little smaller than they were painted.
+static func manner(look: Dictionary) -> Dictionary:
+	var name := painted_name(look)
+	return {
+		"eye_fit": {"": Vector2.ONE, "pipo": Vector2(0.95, 0.97), "tobi": Vector2(0.93, 0.92), "luna": Vector2(0.93, 0.92)}.get(name, Vector2(0.90, 0.84)),
+		"open_mouth": _mouth_of(look) in [2, 5, 6, 7, 8, 9] and look.beard != "full",
+	}
+
+
+## The kind of mouth a face has, by the number of the face whose it is.
+static func _mouth_of(look: Dictionary) -> int:
+	if look.face == 0 and HumanModel.body_of(look) != "f" and look.build in ["young", "child"]:
+		return 2 # whoever sets out from the workshop does it smiling
+	return look.face
+
+
 ## The face as the code draws it, whether or not a painted one exists.
 static func drawn(look: Dictionary) -> Image:
 	return _render(look)
@@ -153,8 +170,8 @@ static func _render(look: Dictionary) -> Image:
 
 	# Eyes. Half sizes of the opening and of the iris, in pixels.
 	# Crisp anime proportions: slightly sleeker than tall circles so procedural NPCs match the painted heroes.
-	var rx := (0.0268 if fem else 0.0260) * s
-	var ry := (0.0268 if fem else 0.0252) * s * open
+	var rx := (0.0246 if fem else 0.0236) * s
+	var ry := (0.0232 if fem else 0.0212) * s * open
 	for side: float in [-1.0, 1.0]:
 		var c := px(side * EYE_X, EYE_Y)
 		_paint_eye(img, c.x, c.y, side, rx, ry, iris, fem, line_tone, open, kind)
@@ -163,7 +180,7 @@ static func _render(look: Dictionary) -> Image:
 		# Brows well clear of the lashes, in the tone of the hair.
 		var by := c.y - ry - (0.0115 + lift) * s - 0.0045 * s
 		var bt := tilt * s
-		var bw := (0.0038 if fem else (0.0076 if kind == 7 else (0.0058 if kind in [4, 10] else 0.0052))) * s
+		var bw := (0.0044 if fem else (0.0078 if kind == 7 else (0.0066 if kind in [4, 10] else 0.0061))) * s
 		_paint_curve(img, [
 			Vector2(c.x - side * rx * 0.94, by + 0.0024 * s - bt),
 			Vector2(c.x - side * rx * 0.08, by - (0.0040 if fem else 0.0026) * s - bt * 0.25),
@@ -184,16 +201,14 @@ static func _render(look: Dictionary) -> Image:
 
 	# Nose: crisp anime vertical-angled shadow tick and subtle bridge highlight.
 	var nose := px(0.0, NOSE_Y)
-	_paint_curve(img, [nose + Vector2(1.8, -4.5), nose + Vector2(3.6, 2.0), nose + Vector2(-1.6, 4.2)], 2.9, line_tone, 0.18, 0.8)
+	_paint_curve(img, [nose + Vector2(4.6, -2.5), nose + Vector2(5.4, 3.0), nose + Vector2(-2.4, 5.4)], 3.1, line_tone, 0.18, 0.9)
 	_paint_disc(img, nose.x - 2.6, nose.y - 6.5, 2.4, skin.lerp(WHITE, 0.5), 0.4)
 
 	# Mouth.
 	var mouth := px(0.0, MOUTH_Y)
 	var lip_col := skin.darkened(0.68) if deep else skin.lerp(Color("3b1414"), 0.84)
 	var wide := 0.0185 * s
-	var mouth_kind := kind
-	if kind == 0 and not fem and build in ["young", "child"]:
-		mouth_kind = 2 # whoever sets out from the workshop does it smiling
+	var mouth_kind := _mouth_of(look)
 	match mouth_kind:
 		1: # a clear calm line
 			_paint_curve(img, [mouth + Vector2(-wide * 1.05, -0.5), mouth + Vector2(0, 2.2), mouth + Vector2(wide * 1.05, -1.2)], 5.2, lip_col, 0.24)
@@ -227,7 +242,7 @@ static func _paint_eye(img: Image, cx: float, cy: float, side: float, rx: float,
 	var iy := cy - ry * 0.08 # upper lash slightly hoods the top of the iris for focused anime expression
 	var iris_rim := iris.darkened(0.78).lerp(INK, 0.42)
 	var iris_top := iris.darkened(0.68).lerp(INK, 0.22)
-	var iris_glow := iris.lightened(0.46).lerp(Color("fff0ba"), 0.24)
+	var iris_glow := iris.lightened(0.34).lerp(Color("fff0ba"), 0.16)
 	var shade := Color("c4cce4")
 	var slant := 0.14 if sharp else (0.09 if fem else 0.04)
 	var x0 := maxi(int(floor(cx - rx - 4.0)), 0)

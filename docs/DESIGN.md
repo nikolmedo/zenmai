@@ -278,11 +278,22 @@ Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
   (`HumanHair`) is a cap with flat pointed locks on it (`MeshKit.strand`). Joints and bone lengths are a contract
   with the animations: change a silhouette in a table, never a joint. The six of the main story are on the sheet
   `preview_actors.gd -- heroes` (`heroes_back`, `heroes_faces_0`, `heroes_moves`).
+- Legs give way to what is worn over them. Thighs and seat are written 4.5 cm further away in depth (`yields` in
+  `human.gdshader`, and the same in `outline.gdshader`), so a leg that swings forward stays under the hem of a shirt
+  or a coat; their shadow does not move. Depth cannot help the outline seen from the side, so there the cloth of a
+  swinging thigh turns back a little about the knee (`HumanModel._give_way`), and no joint moves. More than that and
+  the seat stands out behind. Trousers go into a boot, and a boot is one form from the foot to its top.
 - A face is a picture, so one painted by hand can take the place of a drawn one: a PNG in `assets/faces/` named
   after one of the six (`HumanFace.PAINTED` by row of `FACES`, and `hero` for the look a new game starts with) is
   used instead of what `HumanFace` draws, with skin under whatever is clear. `tools/face_templates.gd` writes the
   drawn faces and a guide to `artifacts/faces/`; the steps are in `assets/faces/README.md`. Everybody else, and a
   player who changes skin, hair color or body, keeps the drawn face.
+- The picture does not move; `human.gdshader` moves it. `face_at` bends where it is read, by the instance uniform
+  `mood` (lids, smile, mouth, brows), so every face, painted or drawn, blinks, talks, laughs and raises its brows
+  without a second picture: `HumanModel._feel` decides when. `HumanFace.manner` says how much the eyes of a look are
+  drawn smaller and whether its mouth is open. `HumanModel.still` stops all of it, for stills that must match.
+  Only heads get `mood` (`Toon._human_head`): the engine has room for about 4000 meshes with an instance uniform, and
+  a full town of people in pieces has more. Past that it only prints errors, which `tools/shot.sh` cuts to 60 lines.
 - Hair hugs the skull: every lock is placed with `HumanHair.on(azimuth, elevation, reach)`, on a volume a
   centimeter off the head (`REACH`) that goes in under it at the nape, and what hangs beside the face reads the
   width of the head from `HumanParts.SKULL` (`beside`). A head of hair wider than that makes the head look big
@@ -292,18 +303,23 @@ Part families: `tsubame`, `kamado`, `hanabi`, `shirasagi`, `komainu`,
   `hair_back_1`, `hair_above_0`, `hats_front_0`...; six styles a sheet, so `_0` and `_1`).
 - Folds are of two kinds. Where cloth gathers (above the elbow, over the cuff, over the shoe) the garment has
   rolls in its sections (`HumanBody.ROLLS`), which show in the outline; where it only pulls, a painted line
-  (`HumanParts._fold`, `_crease`). What has no band at its hem hangs straight from the hips (`HumanBody._hang`).
+  (`HumanParts._fold`, `_crease`). Over both, `gathers()` in the shader shades soft folds by garment: `_cut_as`
+  leaves the kind (`HumanParts.Cut`) and the side in the UV. What each thing is made of (skin, knit, denim, nylon,
+  cotton: the constants of `MeshKit`) goes in the alpha of the vertex color, set with `MeshKit.stuff` before
+  drawing. What shares the material without a cut (pigeons, kites) gets no folds. What has no band at its hem hangs straight from the hips (`HumanBody._hang`).
 - Nothing worn over the clothes is placed by numbers of its own. `HumanBody.top` returns the `Outer` of what is
   worn, and a strap, a pack, a bag or a belt pouch asks it where the cloth is (`at`, `out`, `over_shoulder`,
   `hung`) and lies there as a flat `MeshKit.band`; haori and apron give theirs with `HumanBody.turned`. An open
   coat is a shell whose open edge is given in meters from the middle (`MeshKit.shell`, `LoftSurf.edge`): lapels
   (`_lapels`) and the collar (`_collar`) start from that edge, so they cannot stand apart from the coat.
   Seen in `preview_actors.gd -- gear_0_front` (`_left`, `_back`, 0 to 3) and `tops_0_front` (`_side`, `_back`).
+- `tools/compare_people.gd` lays the sheets `match_front_0`... beside reference drawings, which are not in the
+  repository: its header says where they go.
 - Hands rest where the body is: `HumanModel._hip_out` and `_back_out` are measured from the trunk and feed the
   postures (pockets, hand on the hip, hands behind the back). Each posture on ten people: `pose_0_a` to `pose_9_b`.
 - `play(anim)`: idle, walk, run, talk, wave, cheer.
 - `sit` and `perch` rest the hips at the height in `SEATS` and work out the legs from the body. The look carries `seated` so that
-  coats and skirts do not go through the seat. Checked by `playthrough -- seated`.
+  coats and skirts do not go through the seat; `Cyclist` sets it for a haori. Checked by `playthrough -- seated`.
 - `every`: frames between poses; only people off camera are animated less often.
 
 **Stairs.** The body climbs a smooth ramp; the feet do not. `CityStairs` describes each flight (shrine, lighthouse,

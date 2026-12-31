@@ -2,6 +2,7 @@ class_name HumanModel
 extends ActorRig
 ## Stylized person, 1.6 m tall, front -Z. Looks are described by the dictionary documented in docs/DESIGN.md.
 
+const GIVES := 0.18 ## how much of the swing of a thigh its cloth takes back, see _give_way()
 const CLOTH := {"rim": 0.26, "weave": 0.42, "outline": 0.75, "calm": 0.03, "ink": Color("241d28")}
 const HEAD := {"rim": 0.22, "weave": 0.0, "outline": 0.55, "calm": 0.03, "ink": Color("472d26")}
 const HAIR := {"rim": 0.28, "sheen": 0.72, "outline": 0.70, "calm": 0.03, "ink": Color("1e1824")}
@@ -56,12 +57,22 @@ var _habits: Array[int] = [0]
 var _stoop := 0.0
 ## Skirts and long coats need the legs closer together.
 var _full_skirt := false
+## The cloth of each thigh, for _give_way(). Empty where nothing hangs over it.
+var _thighs := {}
+var _leg_size := Vector3.ONE
 var _hold := "none" ## what the hands carry, see HumanParts._held()
 var _mirrored := false ## stands with the weight on the other leg
 var _standing := false ## the pose of this frame has its feet on the floor, see _stand()
 var _hop := 0.0 ## meters that pose is lifted off the floor on purpose
 var _air := 0.0 ## the same, eased
 var _grip := 0.0 ## how far the body has settled back on the floor after a jump or a seat, 0 to 1
+
+## Nobody blinks for a picture: previews compare the same faces.
+static var still := false
+var _visage: MeshInstance3D ## the head, which shows how somebody feels
+var _merry := false ## whether they laugh by themselves now and then
+var _held := false ## while a pose is set at once, see snap()
+var _mood := Vector4.ZERO ## what it was last told, see _feel()
 
 var _shoe := Vector2.ZERO
 ## How far the hips stand out to the side and the back stands out behind in what is worn, in the meters of a
@@ -176,14 +187,17 @@ func build(look: Dictionary) -> void:
 	var fem: bool = body_of(full) == "f" and String(full.build) != "child"
 	var m := HumanParts.meshes(full)
 	var cloth := Toon.human_material(0, CLOTH)
-	var head_opts := HEAD.merged({"face_tex": HumanFace.texture(full), "face_key": HumanFace.key_of(full)}, true)
+	var head_opts := HEAD.merged({"face_tex": HumanFace.texture(full), "face_key": HumanFace.key_of(full),
+		"fringe": 0.0 if full.hair in ["buzz", "parted", "curls", "wavy"] else 1.0}, true).merged(HumanFace.manner(full), true)
 	var head_mat := Toon.human_material(1, head_opts)
-	var hair_mat := Toon.human_material(2, HAIR)
+	var pale: bool = Color(full.hair_color).get_luminance() > 0.55 # black lines between white locks read as stripes
+	var hair_mat := Toon.human_material(2, HAIR.merged({"ink": Color("85808f")}, true) if pale else HAIR)
 	var rig := _joint("rig", self, Vector3.ZERO)
 	var frame: Array = BUILDS.get(full.build, BUILDS.young)
 	outfit = "%s_%s_%s" % [full.top, full.bottom, full.build]
 	_stoop = frame[5]
 	_full_skirt = full.bottom == "skirt" or full.top in ["haori", "blazer", "apron"]
+	_thighs.clear()
 	rig.scale = Vector3.ONE * frame[0] * full.height
 	# Weight shift and looking around; pockets and crossed arms need close-fitting clothes.
 	_habits = [0, 3]
@@ -222,14 +236,20 @@ func build(look: Dictionary) -> void:
 	_mesh(hips, m.pelvis, cloth).scale = size.pelvis
 	_mesh(chest, m.torso, cloth).scale = size.trunk
 	# Head and hair cast through a small hidden ball, so no stray shadow ever falls on the face.
-	_mesh(head, m.head, head_mat, Vector3.ZERO, false)
+	_visage = _mesh(head, m.head, head_mat, Vector3.ZERO, false)
+	_mood = Vector4.ZERO
+	_merry = HumanFace.manner(full).open_mouth
 	_mesh(head, m.hair, hair_mat, Vector3.ZERO, false)
 	_mesh(head, HumanParts.shadow_ball(), cloth).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for side: String in ["r", "l"]:
 		var s := 1.0 if side == "r" else -1.0
 		var thigh := _joint("thigh_" + side, hips, Vector3(size.hip * s, -0.02, 0))
 		var shin := _joint("shin_" + side, thigh, Vector3(0, -0.36, 0))
-		_mesh(thigh, m["thigh_" + side], cloth).scale = leg
+		var cloth_leg := _mesh(thigh, m["thigh_" + side], cloth)
+		cloth_leg.scale = leg
+		_leg_size = leg
+		if full.bottom != "skirt" and not full.top in ["haori", "apron"] and not full.get("crop", false):
+			_thighs[side] = cloth_leg
 		_mesh(shin, m["shin_" + side], cloth).scale = Vector3(lerpf(1.0, leg.x, 0.82), 1.0, lerpf(1.0, leg.z, 0.82))
 		var sh_base := 0.114 if fem else 0.132 # where HumanBody.TRUNK slopes into the shoulders
 		var arm := _joint("arm_" + side, chest, Vector3(sh_base * s * lerpf(frame[2], size.trunk.x, 0.85), 0.332, 0.002))
@@ -378,10 +398,12 @@ func _stand(air := 0.0) -> void:
 func _apply(weight: float) -> void:
 	if joints.is_empty():
 		return
+	_feel(weight)
 	var rig: Node3D = joints.rig
 	var before := rig.position.y
 	_standing = false
 	super(weight)
+	_give_way()
 	if not _standing:
 		_grip = 0.0
 		_air = 0.0
@@ -396,6 +418,47 @@ func _apply(weight: float) -> void:
 	_grip = lerpf(_grip, 1.0, weight)
 	_air = lerpf(_air, _hop, weight)
 	rig.position.y = maxf(lerpf(before, floor_y + _air, _grip), floor_y)
+
+
+## Set in a pose for a portrait, which is drawn once and kept: not in the middle of a blink or of a laugh.
+func snap(name_: String, time: float) -> void:
+	_held = true
+	super(name_, time)
+	_held = false
+
+
+## The face lives on its own clock: everybody blinks now and then, twice at times, lifts the brows when talking, and
+## closes the eyes on a laugh. A face that has not changed is not told again.
+func _feel(weight: float) -> void:
+	if _visage == null:
+		return
+	var now := Time.get_ticks_msec() * 0.001 + _seed * 9.7
+	var every := 3.1 + fmod(_seed * 1.7, 1.9)
+	var beat := fmod(now, every)
+	var twice := int(now / every) % 4 == 0
+	var blink := 1.0 - smoothstep(0.05, 0.10, absf(beat - 0.10))
+	if twice:
+		blink = maxf(blink, 1.0 - smoothstep(0.05, 0.10, absf(beat - 0.38)))
+	var calm := still or _held
+	if calm:
+		blink = 0.0
+	var to := Vector4(blink, 0.0, 0.0, 0.0)
+	match anim:
+		"idle":
+			to.w = 0.30 * sin(now * 0.7) + 0.15 * sin(now * 1.9)
+			if _merry and not calm and fmod(now, 17.0) < 1.5: # something made them laugh
+				to = Vector4(1.0, 1.0, 0.0, 0.6)
+		"talk":
+			var words := smoothstep(-0.55, 0.2, sin(now * 1.45) + 0.4 * sin(now * 0.63)) # and a breath between them
+			to.z = clampf(0.42 + 0.40 * sin(now * 15.0) + 0.30 * sin(now * 9.3 + 1.0), 0.0, 1.0) * words
+			to.w = 0.55 * sin(now * 1.3) + 0.35 * sin(now * 2.9)
+		"wave", "cheer":
+			to = Vector4(1.0, 1.0, 0.0, 0.7)
+	var ease := clampf(weight * 1.6, 0.0, 1.0)
+	var next := Vector4(to.x if to.y == 0.0 and _mood.y < 0.05 else lerpf(_mood.x, to.x, ease), lerpf(_mood.y, to.y, ease), lerpf(_mood.z, to.z, ease), lerpf(_mood.w, to.w, ease * 0.4))
+	if next.distance_squared_to(_mood) > 0.0001:
+		_mood = next
+		_visage.set_instance_shader_parameter("mood", next)
 
 
 ## Height of the lowest point of a shoe, for hips that stand at `hips`.
@@ -493,9 +556,22 @@ func put_foot(side: String, at: Vector3, weight: float, _swing: float) -> void:
 		if absf(off) < 0.002:
 			break
 		lift_y = clampf(lift_y + off, -0.08, 0.12)
+	_give_way()
 	if joints.has("skirt"):
 		var lift := maxf(joints.thigh_r.rotation.x, joints.thigh_l.rotation.x) * (0.3 if _full_skirt else 0.9)
 		joints.skirt.rotation.x = lerpf(joints.skirt.rotation.x, lift, weight)
+
+
+## A thigh that swings would push its top through the hem of a shirt, seen from the side. Its cloth turns back a little
+## about the knee instead, so the leg bends under the hem; the joints, and with them the feet, stay where they are.
+func _give_way() -> void:
+	for side: String in _thighs:
+		var swing: float = joints["thigh_" + side].rotation.x
+		var back := clampf(swing, -0.6, 0.8) * GIVES * (1.0 - smoothstep(0.95, 1.3, absf(swing)))
+		var cloth: Node3D = _thighs[side]
+		var turn := Basis(Vector3.RIGHT, back)
+		var knee := Vector3(0, -0.36, 0)
+		cloth.transform = Transform3D(turn * Basis.from_scale(_leg_size), knee - turn * knee)
 
 
 ## Knees and hips give, arms fall back for balance. Also the push before a jump.
@@ -667,8 +743,8 @@ func _sit(high: float) -> void:
 		_turn("skirt", lift - 90.0)
 	elif joints.has("skirt"):
 		var hugs := "skirt" in outfit
-		joints.skirt.scale = Vector3(0.74, 1.18, 0.41) if hugs else Vector3(0.9, 1.0, 0.42)
-		_move("skirt", Vector3(0, -0.047 if hugs else 0.0, 0))
+		joints.skirt.scale = Vector3(1.06, 1.45, 0.58) if hugs else Vector3(0.9, 1.0, 0.42)
+		_move("skirt", Vector3(0, -0.060, 0.055) if hugs else Vector3.ZERO)
 		_turn("skirt", lift)
 
 

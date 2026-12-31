@@ -10,6 +10,7 @@ var only: PackedStringArray = []
 
 func _initialize() -> void:
 	only = OS.get_cmdline_user_args()
+	HumanModel.still = true
 	var world := Node3D.new()
 	root.add_child(world)
 	Toon.add_daylight(world)
@@ -155,6 +156,7 @@ func _initialize() -> void:
 		a.anim = [["walk", 0.2], ["run", 0.12], ["talk", 0.5], ["wave", 0.4], ["cheer", 0.32], ["run", 0.36]][i]
 		acting.append(a)
 	await _sheet("humans_anims", acting, 130.0, true)
+	await _match()
 	await _heroes()
 	await _hair()
 	await _gear()
@@ -243,6 +245,24 @@ func _heroes() -> void:
 		moving.append(six[i].merged({"anim": [["wave", 0.5], ["talk", 0.5], ["talk", 0.9], ["walk", 0.2], ["walk", 0.45], ["idle", 0.0]][i], "habit": 1}))
 	await _sheet("heroes_moves", moving, 160.0, true)
 	await _sheet("heroes_play", six, 0.0)
+
+
+## Three to a picture, as large as they fit, to lie beside the reference drawings: see tools/compare_people.gd.
+func _match() -> void:
+	var six := heroes()
+	var street := [
+		{"look": {"top": "tshirt", "top_color": "b85a34", "bottom_color": "4a4c50", "hair": "spiky", "hair_color": "5a3a24", "hat": "headband", "accent": "34508c", "accessory": "satchel", "shoes": "boots", "shoes_color": "7a5030", "skin": "e0aa7c", "build": "adult", "body": "m", "face": 2}},
+		{"look": {"top": "jacket", "top_color": "2c3f66", "pattern": 2, "bottom_color": "3a4456", "hair": "bob", "hair_color": "d6d8de", "shoes_color": "33405c", "skin": "f6d9c2", "build": "young", "body": "f", "face": 4}},
+		{"look": {"top": "blazer", "top_color": "6b7a48", "pattern": 1, "accent": "e4d9bf", "bottom_color": "4e3c30", "hair": "parted", "hair_color": "23252c", "accessory": "glasses", "shoes": "loafers", "shoes_color": "6b4a34", "skin": "f3cfae", "build": "adult", "body": "m", "face": 1, "hold": "tablet"}},
+		{"look": {"top": "jacket", "top_color": "78bcd0", "bottom": "short", "bottom_color": "2d3038", "hair": "ponytail", "hair_color": "b0522a", "shoes_color": "7c8090", "skin": "f3cbaa", "build": "young", "body": "f", "face": 5}},
+		{"look": {"top": "blazer", "top_color": "2a2f48", "pattern": 0, "bottom_color": "43454c", "hair": "parted", "hair_color": "1f2128", "shoes": "loafers", "shoes_color": "2a2a2e", "skin": "f0c8a6", "build": "adult", "body": "m", "face": 4}},
+	]
+	for half in 2:
+		var three := six.slice(half * 3, half * 3 + 3)
+		await _sheet("match_front_%d" % half, three, 172.0, true)
+		await _sheet("match_back_%d" % half, three, 352.0, true)
+		await _sheet("match_street_%d" % half, street.slice(half * 3, half * 3 + 3), 172.0, true)
+		await _sheet("match_faces_%d" % half, three, 172.0, true)
 
 
 ## What is worn over the clothes, from close by and on every kind of body: `gear_0_front`... And what the arms do
@@ -411,6 +431,19 @@ func _sheet(title: String, group: Array, yaw: float, tall := false) -> void:
 			one.position.x = (i - 1.0) * 0.52
 			one.position.y = 1.5 - (one._world(one.joints.head) * Vector3(0, 0.12, 0)).y
 		camera.look_at_from_position(Vector3(0, 1.53, 3.3), Vector3(0, 1.47, 0))
+	if title.begins_with("match_"):
+		var close := title.begins_with("match_faces")
+		var wide := 2.0 * tan(deg_to_rad(camera.fov * 0.5)) * (1.35 if close else 6.7) * 16.0 / 9.0 / 3.0 # a third of the picture each
+		for i in group.size():
+			var one: ActorRig = stage.get_child(i)
+			one.position.x = (i - 1.0) * wide
+			if close:
+				one.position.y = 1.5 - (one._world(one.joints.head) * Vector3(0, 0.12, 0)).y
+				one.position.z -= (one._world(one.joints.head).origin).z
+		if close:
+			camera.look_at_from_position(Vector3(0, 1.5, 1.35), Vector3(0, 1.5, 0))
+		else:
+			camera.look_at_from_position(Vector3(0, 1.0, 6.7), Vector3(0, 0.86, 0))
 	if title.begins_with("hair_") or title.begins_with("hats_"):
 		for i in group.size():
 			var one: ActorRig = stage.get_child(i)

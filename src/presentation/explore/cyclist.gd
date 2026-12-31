@@ -53,7 +53,10 @@ func setup(look: Dictionary, route: PackedVector3Array, color: Color, cargo := f
 	if cargo:
 		speed = randf_range(2.7, 3.2)
 	add_child(model)
-	model.build(look)
+	var worn := look.duplicate()
+	if worn.get("top", "") == "haori": # its long halves would part over the saddle
+		worn.seated = true
+	model.build(worn)
 	model.cast_coarse(false)
 	model.play("ride")
 	var size: float = model.joints.rig.scale.y
