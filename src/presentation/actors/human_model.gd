@@ -2,7 +2,8 @@ class_name HumanModel
 extends ActorRig
 ## Stylized person, 1.6 m tall, front -Z. Looks are described by the dictionary documented in docs/DESIGN.md.
 
-const GIVES := 0.18 ## how much of the swing of a thigh its cloth takes back, see _give_way()
+const PRESSED := {"arm": 0.010, "leg": 0.022} ## meters the flesh inside a bent joint comes out, see _bend_limbs()
+const GIVES := 0.18 ## how much of the swing of a thigh its cloth takes back, see _bend_limbs()
 const CLOTH := {"rim": 0.26, "weave": 0.42, "outline": 0.75, "calm": 0.03, "ink": Color("241d28")}
 const HEAD := {"rim": 0.22, "weave": 0.0, "outline": 0.55, "calm": 0.03, "ink": Color("472d26")}
 const HAIR := {"rim": 0.28, "sheen": 0.72, "outline": 0.70, "calm": 0.03, "ink": Color("1e1824")}
@@ -57,9 +58,10 @@ var _habits: Array[int] = [0]
 var _stoop := 0.0
 ## Skirts and long coats need the legs closer together.
 var _full_skirt := false
-## The cloth of each thigh, for _give_way(). Empty where nothing hangs over it.
-var _thighs := {}
-var _leg_size := Vector3.ONE
+var _skirt: Skeleton3D ## the one it wears, if any, see _hang_skirt()
+var _hem: Skeleton3D ## of a shirt that hangs free, see _hang_hem()
+var _hem_up := false
+var _limbs: Array[Dictionary] = [] ## arms and legs, see _bend_limbs()
 var _hold := "none" ## what the hands carry, see HumanParts._held()
 var _mirrored := false ## stands with the weight on the other leg
 var _standing := false ## the pose of this frame has its feet on the floor, see _stand()
@@ -191,13 +193,14 @@ func build(look: Dictionary) -> void:
 		"fringe": 0.0 if full.hair in ["buzz", "parted", "curls", "wavy"] else 1.0}, true).merged(HumanFace.manner(full), true)
 	var head_mat := Toon.human_material(1, head_opts)
 	var pale: bool = Color(full.hair_color).get_luminance() > 0.55 # black lines between white locks read as stripes
-	var hair_mat := Toon.human_material(2, HAIR.merged({"ink": Color("85808f")}, true) if pale else HAIR)
+	var hair_opts := HAIR.merged({"ink": Color("85808f") if pale else HAIR.ink, "sheen": 0.10 if full.hair == "buzz" else HAIR.sheen}, true)
+	var hair_mat := Toon.human_material(2, hair_opts)
 	var rig := _joint("rig", self, Vector3.ZERO)
 	var frame: Array = BUILDS.get(full.build, BUILDS.young)
 	outfit = "%s_%s_%s" % [full.top, full.bottom, full.build]
 	_stoop = frame[5]
 	_full_skirt = full.bottom == "skirt" or full.top in ["haori", "blazer", "apron"]
-	_thighs.clear()
+	_limbs.clear()
 	rig.scale = Vector3.ONE * frame[0] * full.height
 	# Weight shift and looking around; pockets and crossed arms need close-fitting clothes.
 	_habits = [0, 3]
@@ -234,7 +237,6 @@ func build(look: Dictionary) -> void:
 	_hip_out = maxf(size.hip + 0.073 * leg.x, (HumanBody.row(trunk, -0.04)[1] + 0.02) * size.trunk.x)
 	_back_out = (HumanBody.row(trunk, 0.02)[3] + (0.034 if full.top in ["haori", "hoodie"] else 0.022)) * size.trunk.z * (1.12 if full.build in ["sturdy", "elder"] else 1.0)
 	_mesh(hips, m.pelvis, cloth).scale = size.pelvis
-	_mesh(chest, m.torso, cloth).scale = size.trunk
 	# Head and hair cast through a small hidden ball, so no stray shadow ever falls on the face.
 	_visage = _mesh(head, m.head, head_mat, Vector3.ZERO, false)
 	_mood = Vector4.ZERO
@@ -245,21 +247,48 @@ func build(look: Dictionary) -> void:
 		var s := 1.0 if side == "r" else -1.0
 		var thigh := _joint("thigh_" + side, hips, Vector3(size.hip * s, -0.02, 0))
 		var shin := _joint("shin_" + side, thigh, Vector3(0, -0.36, 0))
-		var cloth_leg := _mesh(thigh, m["thigh_" + side], cloth)
-		cloth_leg.scale = leg
-		_leg_size = leg
-		if full.bottom != "skirt" and not full.top in ["haori", "apron"] and not full.get("crop", false):
-			_thighs[side] = cloth_leg
-		_mesh(shin, m["shin_" + side], cloth).scale = Vector3(lerpf(1.0, leg.x, 0.82), 1.0, lerpf(1.0, leg.z, 0.82))
+		_limb(thigh, shin, m["leg_" + side], m["foot_" + side], cloth, leg, Vector3(lerpf(1.0, leg.x, 0.82), 1.0, lerpf(1.0, leg.z, 0.82)))
+		_limbs[-1].gives = full.bottom != "skirt" and not full.top in ["haori", "apron"] and not full.get("crop", false)
+		_limbs[-1].pressed = PRESSED.leg
 		var sh_base := 0.114 if fem else 0.132 # where HumanBody.TRUNK slopes into the shoulders
 		var arm := _joint("arm_" + side, chest, Vector3(sh_base * s * lerpf(frame[2], size.trunk.x, 0.85), 0.332, 0.002))
 		var fore := _joint("fore_" + side, arm, Vector3(0, -0.215, 0))
-		_mesh(arm, m["upper_" + side], cloth).scale = limb
-		_mesh(fore, m["fore_" + side], cloth).scale = limb
+		_limb(arm, fore, m["arm_" + side], m["hand_" + side], cloth, limb, limb)
+	_hem = null
+	_hem_up = false
+	if HumanParts.hangs_free(full):
+		_hem = Skeleton3D.new()
+		chest.add_child(_hem)
+		var binds := Skin.new()
+		for id: String in ["chest", "thigh_r", "thigh_l"]:
+			_hem.add_bone(id)
+			var from: Vector3 = Vector3.ZERO if id == "chest" else joints[id].position - chest.position
+			binds.add_bind(binds.get_bind_count(), Transform3D(Basis.IDENTITY, -from) * Transform3D(Basis.from_scale(size.trunk), Vector3.ZERO))
+		_hem.set_bone_pose(1, Transform3D(Basis.IDENTITY, joints.thigh_r.position - chest.position))
+		_hem.set_bone_pose(2, Transform3D(Basis.IDENTITY, joints.thigh_l.position - chest.position))
+		var shirt := _mesh(_hem, m.torso, cloth)
+		shirt.skin = binds
+		shirt.skeleton = NodePath("..")
+	else:
+		_mesh(chest, m.torso, cloth).scale = size.trunk
 	if full.get("watch", false) and full.get("watch_style", "") not in ["dark", "none"] and not full.get("wristbands", false):
 		_mesh(joints.fore_l, HumanParts.watch_glow(), Toon.material(Color("5fe0e6"), WATCH_GLOW), Vector3.ZERO, false).scale = limb
+	if m.apron.get_surface_count() > 0:
+		_mesh(_joint("apron", hips, Vector3(0, 0.03, 0)), m.apron, cloth).scale = Vector3.ONE if _lapped() else size.pelvis
+	_skirt = null
 	if m.skirt.get_surface_count() > 0:
-		_mesh(_joint("skirt", hips, Vector3(0, 0.03, 0)), m.skirt, cloth).scale = Vector3.ONE if _lapped() else size.pelvis
+		_skirt = Skeleton3D.new()
+		_skirt.position = Vector3(0, 0.03, 0)
+		hips.add_child(_skirt)
+		var skin := Skin.new()
+		for id: String in ["hips", "thigh_r", "thigh_l", "thigh_r", "thigh_l", "chest"]:
+			var from: Vector3 = Vector3.ZERO if id == "hips" else joints[id].position - _skirt.position
+			_skirt.set_bone_rest(_skirt.add_bone("%s_%d" % [id, _skirt.get_bone_count()]), Transform3D(Basis.IDENTITY, from))
+			skin.add_bind(skin.get_bind_count(), Transform3D(Basis.IDENTITY, -from))
+		_skirt.reset_bone_poses()
+		var pleats := _mesh(_skirt, m.skirt, cloth)
+		pleats.skin = skin
+		pleats.skeleton = NodePath("..")
 	if _hold == "bag":
 		_mesh(_joint("bag", joints.fore_l, Vector3(0, -0.235, 0)), m.held, cloth)
 	elif _hold == "lantern":
@@ -383,7 +412,7 @@ func _pose(name_: String, t: float) -> void:
 		for id: String in ["rig", "chest", "arm_l", "fore_l"]:
 			_spin.bag = _spin.get("bag", Vector3.ZERO) - _spin.get(id, Vector3.ZERO)
 	_stand(air)
-	_turn("skirt", maxf(_spin.get("thigh_r", Vector3.ZERO).x, _spin.get("thigh_l", Vector3.ZERO).x) * 180.0 / PI * (0.3 if _full_skirt else 0.9))
+	_turn("apron", maxf(_spin.get("thigh_r", Vector3.ZERO).x, _spin.get("thigh_l", Vector3.ZERO).x) * 180.0 / PI * (0.3 if _full_skirt else 0.9))
 
 
 ## This pose stands on its feet, or `air` meters above them.
@@ -403,7 +432,9 @@ func _apply(weight: float) -> void:
 	var before := rig.position.y
 	_standing = false
 	super(weight)
-	_give_way()
+	_bend_limbs()
+	_hang_hem()
+	_hang_skirt()
 	if not _standing:
 		_grip = 0.0
 		_air = 0.0
@@ -459,6 +490,21 @@ func _feel(weight: float) -> void:
 	if next.distance_squared_to(_mood) > 0.0001:
 		_mood = next
 		_visage.set_instance_shader_parameter("mood", next)
+
+
+## For a picture of some joints alone, the shoes or a bust: a limb is one piece, so the half that is left out goes into
+## the elbow or the knee. Lasts until the figure moves.
+func show_halves(shown: Array) -> void:
+	for limb in _limbs:
+		var frame: Skeleton3D = limb.frame
+		var joint := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), limb.second.position)
+		var upper: bool = joints.find_key(limb.first) in shown
+		var lower: bool = joints.find_key(limb.second) in shown
+		frame.visible = upper or lower
+		if not upper:
+			frame.set_bone_pose(0, joint)
+		if not lower:
+			frame.set_bone_pose(2, joint)
 
 
 ## Height of the lowest point of a shoe, for hips that stand at `hips`.
@@ -556,22 +602,96 @@ func put_foot(side: String, at: Vector3, weight: float, _swing: float) -> void:
 		if absf(off) < 0.002:
 			break
 		lift_y = clampf(lift_y + off, -0.08, 0.12)
-	_give_way()
-	if joints.has("skirt"):
+	_bend_limbs()
+	_hang_hem()
+	_hang_skirt()
+	if joints.has("apron"):
 		var lift := maxf(joints.thigh_r.rotation.x, joints.thigh_l.rotation.x) * (0.3 if _full_skirt else 0.9)
-		joints.skirt.rotation.x = lerpf(joints.skirt.rotation.x, lift, weight)
+		joints.apron.rotation.x = lerpf(joints.apron.rotation.x, lift, weight)
 
 
-## A thigh that swings would push its top through the hem of a shirt, seen from the side. Its cloth turns back a little
-## about the knee instead, so the leg bends under the hem; the joints, and with them the feet, stay where they are.
-func _give_way() -> void:
-	for side: String in _thighs:
-		var swing: float = joints["thigh_" + side].rotation.x
-		var back := clampf(swing, -0.6, 0.8) * GIVES * (1.0 - smoothstep(0.95, 1.3, absf(swing)))
-		var cloth: Node3D = _thighs[side]
-		var turn := Basis(Vector3.RIGHT, back)
-		var knee := Vector3(0, -0.36, 0)
-		cloth.transform = Transform3D(turn * Basis.from_scale(_leg_size), knee - turn * knee)
+## How the hem of a skirt lies on raised thighs: longer over the lap, where it is not held out by the hips, and flat.
+const LYING := Vector3(0.64, 1.48, 0.50)
+const SAT_ON := Vector3(1.0, 1.0, 0.86) ## and the cloth between it and the hips
+
+
+## A skirt goes with the thighs, less than they swing in a step, wholly when they are up: sitting, or on a bicycle. There
+## the cloth also settles on them, or it would stand off the lap and go through the seat.
+func _hang_skirt() -> void:
+	if _skirt == null:
+		return
+	for i: int in [1, 2]:
+		var thigh: Node3D = joints.thigh_r if i == 1 else joints.thigh_l
+		var up := smoothstep(0.55, 1.25, thigh.rotation.x)
+		var turn := Basis(Quaternion.IDENTITY.slerp(thigh.basis.get_rotation_quaternion(), lerpf(0.68, 1.0, up)))
+		var at := thigh.position - _skirt.position
+		_skirt.set_bone_pose(i, Transform3D(turn * Basis.from_scale(Vector3.ONE.lerp(SAT_ON, up)), at))
+		_skirt.set_bone_pose(i + 2, Transform3D(turn * Basis.from_scale(Vector3.ONE.lerp(LYING, up)), at))
+	_skirt.set_bone_pose(5, Transform3D(joints.chest.basis, joints.chest.position - _skirt.position))
+
+
+## A shirt that hangs over the trousers goes with thighs that are up, and only then: in a step they pass under it.
+func _hang_hem() -> void:
+	if _hem == null:
+		return
+	var raised: bool = maxf(joints.thigh_r.rotation.x, joints.thigh_l.rotation.x) > 0.55
+	if not raised and not _hem_up: # a pose that is written is computed again, whether it changed or not
+		return
+	_hem_up = raised
+	var back: Transform3D = joints.chest.transform.affine_inverse()
+	for i: int in [1, 2]:
+		var thigh: Node3D = joints.thigh_r if i == 1 else joints.thigh_l
+		var up := smoothstep(0.55, 1.25, thigh.rotation.x)
+		var turn := Quaternion.IDENTITY.slerp((back.basis * thigh.basis).get_rotation_quaternion(), up)
+		_hem.set_bone_pose(i, Transform3D(Basis(turn), (thigh.position - joints.chest.position).lerp(back * thigh.position, up)))
+
+
+## A limb hangs from its first joint, of size `big`, and bends at the second, of size `small`, where its `end` goes.
+func _limb(first: Node3D, second: Node3D, mesh: ArrayMesh, end: ArrayMesh, material: Material, big: Vector3, small: Vector3) -> void:
+	var frame := Skeleton3D.new()
+	first.add_child(frame)
+	var skin := Skin.new()
+	var down := Transform3D(Basis.IDENTITY, -second.position)
+	for part: Array in [["upper", big, Transform3D.IDENTITY], ["bend", (big + small) * 0.5, down], ["lower", small, down]]:
+		frame.add_bone(part[0])
+		skin.add_bind(skin.get_bind_count(), Transform3D(Basis.from_scale(part[1]), Vector3.ZERO) * part[2])
+	if end.get_surface_count() > 0: # none under the wide sleeve of a haori, which holds its hand
+		_mesh(second, end, material).scale = small
+	var skinned := _mesh(frame, mesh, material)
+	skinned.skin = skin
+	skinned.skeleton = NodePath("..")
+	skinned.lod_bias = 0.75 # a plain tube: what it loses first cannot be seen
+	_limbs.append({"frame": frame, "first": first, "second": second, "gives": false, "pressed": PRESSED.arm})
+
+
+## Elbows and knees: the flesh goes with both joints, and between them turns half as much as the lower one.
+##
+## A thigh that swings would push its top through the hem of a shirt, seen from the side. So where a hem hangs over it
+## the thigh turns back a little about the knee, and the leg bends under the hem; the joints, and with them the feet,
+## stay where they are.
+func _bend_limbs() -> void:
+	for limb in _limbs:
+		var lower: Transform3D = limb.second.transform
+		var frame: Skeleton3D = limb.frame
+		# Where two pipes meet at an angle, the cut between them is longer than either is wide. Without that length the
+		# inside of a bent knee would be a notch, and its outside round as a hose. The flesh that is pressed there fills it.
+		var way := Vector3(lower.basis.y.x, 0.0, lower.basis.y.z)
+		var half := Basis(Quaternion.IDENTITY.slerp(lower.basis.get_rotation_quaternion(), 0.5))
+		var at := lower.origin
+		if way.length_squared() > 0.0001:
+			var longer := minf(1.0 / cos(Vector3.UP.angle_to(lower.basis.y) * 0.5), 1.6) - 1.0
+			way = way.normalized() * half # the same way, on the limb before it bends
+			way.y = 0.0
+			way = way.normalized()
+			at -= half * way * (longer * limb.pressed)
+			half = half * Basis(Vector3.RIGHT + way * (way.x * longer), Vector3.UP, Vector3.BACK + way * (way.z * longer))
+		frame.set_bone_pose(1, Transform3D(half, at))
+		frame.set_bone_pose(2, lower)
+		if limb.gives:
+			var swing: float = limb.first.rotation.x
+			var back := clampf(swing, -0.6, 0.8) * GIVES * (1.0 - smoothstep(0.95, 1.3, absf(swing)))
+			var turn := Basis(Vector3.RIGHT, back)
+			frame.set_bone_pose(0, Transform3D(turn, lower.origin - turn * lower.origin))
 
 
 ## Knees and hips give, arms fall back for balance. Also the push before a jump.
@@ -736,21 +856,20 @@ func _sit(high: float) -> void:
 	var slope := asin(clampf((high + 0.075 * size - 0.42 * size) / (0.36 * size), -0.4, 0.13))
 	var lift := 90.0 - rad_to_deg(slope)
 	_move("rig", Vector3(0, high + (0.095 - HIPS_Y) * size, minf(0.0, 0.36 * size * cos(slope) - KNEES)))
-	_pair("thigh", lift, 0, 3)
-	_pair("shin", -lift, 0, -3)
-	# Skirts and aprons lie flat over the lap instead of hanging through the seat.
+	var apart := -4.0 if _skirt else 3.0 # knees together in a skirt
+	_pair("thigh", lift, 0, apart)
+	_pair("shin", -lift, 0, -apart)
+	# Aprons lie flat over the lap instead of hanging through the seat.
 	if _lapped():
-		_turn("skirt", lift - 90.0)
-	elif joints.has("skirt"):
-		var hugs := "skirt" in outfit
-		joints.skirt.scale = Vector3(1.06, 1.45, 0.58) if hugs else Vector3(0.9, 1.0, 0.42)
-		_move("skirt", Vector3(0, -0.060, 0.055) if hugs else Vector3.ZERO)
-		_turn("skirt", lift)
+		_turn("apron", lift - 90.0)
+	elif joints.has("apron"):
+		joints.apron.scale = Vector3(0.9, 1.0, 0.42)
+		_turn("apron", lift)
 
 
 ## What somebody does with hands, knees and back once seated. The seed decides, and which side does what.
 func _settle(life: float) -> void:
-	var loose := not _full_skirt and joints.get("skirt") == null
+	var loose := not _full_skirt and joints.get("apron") == null
 	var way := (absi(hash(_seed)) >> 3) % (4 if loose and _stoop == 0.0 else 2)
 	var one := "l" if _mirrored else "r"
 	var other := "r" if _mirrored else "l"
@@ -760,7 +879,7 @@ func _settle(life: float) -> void:
 	_turn("head", lean * 0.6 - _stoop * 0.7 + sin(life * 1.1) * 3.0, sin(life * 0.37) * 20.0, [-2.0, 0.0, 3.0, 0.0][way] * k)
 	# One knee falls further out than the other, and that foot is put forward.
 	_pair("thigh", 0, -3.0 if loose else 0.0)
-	_turn("thigh_" + one, 0, (-9.0 if loose else -2.0) * k)
+	_turn("thigh_" + one, 0, (-9.0 if loose else (0.0 if _skirt else -2.0)) * k)
 	_turn("shin_" + one, 7)
 	_turn("shin_" + other, -7)
 	# A leg too long for its seat lifts the knee, with the shin as it was, until the shoe rests on the floor.
@@ -778,8 +897,9 @@ func _settle(life: float) -> void:
 			_spin["thigh_" + side].x += lift
 			_spin["shin_" + side].x -= lift
 	var knee: float = deg_to_rad(90.0) - _spin["thigh_r"].x
-	var apron := 0.012 if _lapped() or outfit.begins_with("haori") else 0.0 # its cloth lies over the thighs
-	var lap := func(along: float, x: float, over: float) -> Vector3: return Vector3(x, over + apron - 0.02 - along * sin(knee), -along * cos(knee))
+	var apron := 0.012 if _lapped() or _skirt or outfit.begins_with("haori") else 0.0 # its cloth lies over the thighs
+	var close := 0.62 if _skirt else 1.0
+	var lap := func(along: float, x: float, over: float) -> Vector3: return Vector3(x * close, over + apron - 0.02 - along * sin(knee), -along * cos(knee))
 	match way:
 		0: # A hand on each knee.
 			_reach(one, lap.call(0.285, 0.125, 0.088), Vector3(-0.15, -1, 0), lean)

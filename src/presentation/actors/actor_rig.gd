@@ -259,10 +259,34 @@ func cast_coarse(on: bool) -> void:
 			copy.lod_bias = COARSE
 			copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			part.add_child(copy)
+			if part.skin: # a skirt bends with the legs in its shadow too
+				copy.skin = part.skin
+				copy.skeleton = copy.get_path_to(part.get_node(part.skeleton))
 			_coarse.append(copy)
 		_casting.clear()
 	for copy in _coarse:
 		copy.visible = on
+
+
+## One in `step` of the vertices of a mesh, where its bones have taken them.
+static func points(part: MeshInstance3D, surface: int, step := 1) -> PackedVector3Array:
+	var arrays := part.mesh.surface_get_arrays(surface)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bends: Array[Transform3D] = []
+	if part.skin and arrays[Mesh.ARRAY_BONES]:
+		var skeleton: Skeleton3D = part.get_node(part.skeleton)
+		for i in part.skin.get_bind_count():
+			bends.append(skeleton.get_bone_global_pose(part.skin.get_bind_bone(i)) * part.skin.get_bind_pose(i))
+	var out := PackedVector3Array()
+	for i in range(0, verts.size(), step):
+		var at := verts[i]
+		if not bends.is_empty():
+			at = Vector3.ZERO
+			for j in range(i * 4, i * 4 + 4):
+				if arrays[Mesh.ARRAY_WEIGHTS][j] > 0.0:
+					at += bends[arrays[Mesh.ARRAY_BONES][j]] * verts[i] * arrays[Mesh.ARRAY_WEIGHTS][j]
+		out.append(at)
+	return out
 
 
 ## Draws every figure under `root` with or without its ink line. The line is a second draw of each part:

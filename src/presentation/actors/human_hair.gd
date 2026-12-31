@@ -87,11 +87,8 @@ static func build(k: MeshKit, style: String, hat: String, color: Color, cloth: C
 	var dark := color.darkened(0.16)
 	match style:
 		"buzz":
-			# A crew cut: close to the skull, or it reads as a helmet, with a high rounded hairline and shorter sides.
-			_cap(k, color.lightened(0.06), 0.950, 0.38, -0.70)
-			_cap(k, color, 0.960, 0.50, -0.50)
-			for s: float in [-1.0, 1.0]:
-				_lock(k, [on(s * 122.0, 30, 0.945), on(s * 112.0, 14, 0.952), _by(s, 0.106, -0.024, 0.0020)], [0.010, 0.013, 0.0], color.lightened(0.06), 0.3, Vector3(s, 0.1, -0.35))
+			# A crew cut: close to the skull, or it reads as a helmet, with a high rounded hairline.
+			_cap(k, color, 0.985, 0.44, -0.60)
 		"curls":
 			_curls(k, color, covered)
 		"short":

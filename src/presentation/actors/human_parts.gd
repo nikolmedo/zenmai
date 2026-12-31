@@ -25,11 +25,9 @@ static func meshes(look: Dictionary) -> Dictionary:
 	var accent := Color(look.accent)
 	var style: int = look.pattern
 	var tucked: bool = look.bottom == "skirt" # tops end at the waist, or their hems would cut through the pleats
-	var folds := _folds_of(top, skin)
 	var size := HumanModel.proportions(look.merged({"girth": snappedf(look.girth, 0.05)}, true))
 	var tails := coat_tails(look)
 	var worn := "%s|%s|%s|%s|%s|%s" % [tails, top, accent, style, look.build, size] if tails != "" else ""
-	var creases := _folds_of(bottom, skin)
 	# What few people have, and nobody drawn by chance: eyes of a chosen color, earrings, a dyed streak, rolled sleeves.
 	var eyes: String = look.get("eyes", "")
 	var rings: String = look.get("earrings", "")
@@ -43,7 +41,7 @@ static func meshes(look: Dictionary) -> Dictionary:
 	# custom socks, techwear cargo pockets, a field pack or crossbody bag.
 	var options := {
 		"hood": look.get("hood", false), "crop": look.get("crop", false), "belt": look.get("belt", ""),
-		"trim": look.get("trim", "fdfaf4"), "pack": look.get("pack", ""), "bag": look.get("bag", ""),
+		"trim": look.get("trim", "fdfaf4"), "pack": look.get("pack", ""), "bag": look.get("bag", ""), "free": hangs_free(look),
 	}
 	var tights: String = look.get("tights", "")
 	var stockings_hex: String = look.get("stockings", "")
@@ -65,58 +63,76 @@ static func meshes(look: Dictionary) -> Dictionary:
 	var plait := " " + str(hair) if look.hair == "braid" else ""
 	out.torso = _once("torso|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [look.top, look.accessory, top, skin, bottom, seated, style, accent, tucked, look.build, body] + plait + str(options), func(k: MeshKit) -> void:
 		k.bare = skin
-		_torso(k, look.top, look.accessory, top, skin, bottom, accent, style, seated, tucked, folds, body, look.build, options)
+		_torso(k, look.top, look.accessory, top, skin, bottom, accent, style, seated, tucked, body, look.build, options)
 		if plait != "":
 			_plait(k, hair, accent, body, look.build, {"tshirt": 0.009, "jacket": 0.022, "blazer": 0.018, "hoodie": 0.021, "vest": 0.025, "haori": 0.03}.get(look.top, 0.014))
 		_figure(k, look.build)
+		if hangs_free(look):
+			HumanBody.loosen_hem(k)
 		_cut_as(k, Cut.TRUNK))
 	out.pelvis = _once("pelvis|%s|%s|%s|%s" % [bottom, body, look.build, tucked], func(k: MeshKit) -> void:
 		k.stuff = _trousers_of(look, bottom)
 		HumanBody.pelvis(k, bottom, body, look.build, tucked)
 		_cut_as(k, Cut.SEAT))
-	var over: String = look.top if tails != "apron" else "none" # that one hangs from the thighs
-	out.skirt = _once("skirt|%s|%s|%s|%s" % [over == "apron", top, look.bottom == "skirt", bottom] + (str(size) if sits(look) else ""), func(k: MeshKit) -> void:
-		_skirt(k, over, top, look.bottom, bottom, size if sits(look) else {})
-		_cut_as(k, Cut.HANGING))
+	var lap: bool = look.top == "apron" and sits(look) # over a skirt it goes with the skirt, and else with the thighs
+	out.apron = _once("apron|%s|%s" % [top, size] if lap else "no apron", func(k: MeshKit) -> void:
+		if lap:
+			_apron_lap(k, top, size)
+			_cut_as(k, Cut.HANGING))
+	var over := top if look.top == "apron" else Color.TRANSPARENT
+	var pleats := bottom if tucked else Color.TRANSPARENT
+	var hangs: bool = tucked or tails == "apron"
+	out.skirt = _once("skirt|%s|%s|%s|%s|%s" % [pleats, over, body, look.build, size] if hangs else "no skirt", func(k: MeshKit) -> void:
+		if hangs:
+			HumanBody.skirt(k, pleats, body, look.build, size, over)
+			_cut_as(k, Cut.PLEATS))
 	if look.hold not in ["none", "lantern"]:
 		out.held = _once("held|%s|%s" % [look.hold, accent], func(k: MeshKit) -> void: _held(k, look.hold, accent), look.hold == "bag")
 	for side: String in ["r", "l"]:
 		var left := side == "l"
-		out["upper_" + side] = _once("upper|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [side, look.top, top, skin, accent, fem, options.trim, style, strong], func(k: MeshKit) -> void:
+		var arm := _limb("arm|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [side, look.top, top, skin, accent, fem, options.trim, style, strong, rolled, left and show_watch, wristbands, dark_watch, body], func(k: MeshKit, end: MeshKit) -> void:
 			k.bare = skin
+			end.bare = skin
+			var l := HumanBody.Limb.new(-0.215, 0.06)
 			if look.top == "haori":
-				_upper(k, look.top, top, skin, (folds + int(left)) % 3)
+				_upper(k, look.top, top, skin)
 			else:
-				HumanBody.upper(k, look.top, top, skin, accent, fem, Color(String(options.trim)), style, strong)
-			_cut_as(k, Cut.UPPER), left)
-		out["fore_" + side] = _once("fore|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [side, look.top, top, skin, accent, rolled, left and show_watch, fem, style, wristbands, dark_watch, strong], func(k: MeshKit) -> void:
-			k.bare = skin
+				HumanBody.upper(k, l, look.top, top, skin, accent, fem, Color(String(options.trim)), style, strong)
+			var from := l.next(k)
 			if look.top == "haori" and not rolled:
-				_fore(k, look.top, top, skin, accent, (folds + int(left)) % 3, rolled, left and show_watch, body)
+				_fore(k, look.top, top, skin, accent, rolled, left and show_watch, body)
 			else:
-				HumanBody.fore(k, look.top, top, skin, accent, rolled, left and show_watch, fem, style, wristbands or (left and dark_watch), strong)
-			_cut_as(k, Cut.FORE), left)
-		out["thigh_" + side] = _once("thigh|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [side, bottom, legs, leg_skin, worn, fem, cargo, stockings_hex, cargo_straps], func(k: MeshKit) -> void:
+				HumanBody.fore(end, l, look.top, top, skin, accent, rolled, left and show_watch, fem, style, wristbands or (left and dark_watch), strong)
+			l.join(k, from)
+			_cut_as(k, Cut.ARM)
+			_cut_as(end, Cut.FORE), left)
+		out["arm_" + side] = arm[0]
+		out["hand_" + side] = arm[1]
+		var leg := _limb("leg|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [side, bottom, legs, leg_skin, worn, fem, cargo, stockings_hex, cargo_straps, shoes, leg_skin, look.bottom == "trousers", look.shoes, fem, tights, socks_hex + stockings_hex, cargo_straps, look.build in ["athletic", "sturdy"]], func(k: MeshKit, end: MeshKit) -> void:
 			k.bare = skin
+			end.bare = skin
 			k.stuff = _trousers_of(look, bottom)
-			HumanBody.thigh(k, bottom, legs, leg_skin, fem, cargo, stocking_col, cargo_straps)
+			var l := HumanBody.Limb.new(-0.36, 0.074)
+			HumanBody.thigh(k, l, bottom, legs, leg_skin, fem, cargo, stocking_col, cargo_straps)
+			var tails_from := k.verts.size()
 			if tails == "hanging":
 				_tail(k, top, accent, style, look.build, size)
 			elif tails == "lap":
 				_lap(k, top, accent if style == 1 else top.lerp(CREAM, 0.75))
-			elif tails == "apron":
-				_apron_half(k, top, size)
-			_cut_as(k, Cut.THIGH), left)
-		out["shin_" + side] = _once("shin|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [side, bottom, shoes, leg_skin, look.bottom == "trousers", look.shoes, fem, tights, socks_hex + stockings_hex, cargo_straps, look.build in ["athletic", "sturdy"]], func(k: MeshKit) -> void:
-			k.bare = skin
-			k.stuff = _trousers_of(look, bottom)
-			HumanBody.shin(k, bottom, shoes, leg_skin, look.bottom == "trousers", look.shoes, fem, tights == "" and stockings_hex == "", sock_col, cargo_straps, stockings_hex != "", look.build in ["athletic", "sturdy"])
-			_cut_as(k, Cut.SHIN), left)
+			l.rigid = Vector2i(tails_from, k.verts.size())
+			var from := l.next(k)
+			end.stuff = _trousers_of(look, bottom)
+			HumanBody.shin(end, l, bottom, shoes, leg_skin, look.bottom == "trousers", look.shoes, fem, tights == "" and stockings_hex == "", sock_col, cargo_straps, stockings_hex != "", look.build in ["athletic", "sturdy"])
+			l.join(k, from)
+			_cut_as(k, Cut.LEG)
+			_cut_as(end, Cut.SHIN), left)
+		out["leg_" + side] = leg[0]
+		out["foot_" + side] = leg[1]
 	return out
 
 
 ## Which piece of clothing a mesh is, for the folds human.gdshader lays on it: each gathers in places of its own.
-enum Cut { TRUNK, SEAT, UPPER, FORE, THIGH, SHIN, HANGING }
+enum Cut { TRUNK, SEAT, UPPER, FORE, THIGH, SHIN, HANGING, PLEATS, ARM, LEG }
 
 
 ## Written where a face keeps its picture coordinates, with the side the piece was mirrored to.
@@ -136,6 +152,11 @@ static func sits(look: Dictionary) -> bool:
 	return look.get("seated", false) and look.bottom != "skirt"
 
 
+## Whether the hem of a shirt hangs over the thighs with nothing to hold it, and so has to go with them on a chair.
+static func hangs_free(look: Dictionary) -> bool:
+	return look.bottom != "skirt" and look.top not in ["haori", "apron"] and look.get("belt", "") == "" and not look.get("crop", false)
+
+
 ## How the lower half of a long coat, or of an apron on its feet, is worn. It belongs to the thighs, so each half
 ## goes with its own leg.
 static func coat_tails(look: Dictionary) -> String:
@@ -144,12 +165,6 @@ static func coat_tails(look: Dictionary) -> String:
 	if look.top != "haori" or look.bottom == "skirt":
 		return ""
 	return "lap" if look.get("seated", false) else "hanging"
-
-
-## Which of the three ways of creasing a garment has: always the same for the same cloth on the same person,
-## and one further on the left, so no two sleeves of a body match.
-static func _folds_of(cloth: Color, skin: Color) -> int:
-	return absi((cloth.to_html() + skin.to_html()).hash()) % 3
 
 
 ## Ages and builds of the trunk, moved into the finished mesh so that all that is worn keeps its place on it:
@@ -173,6 +188,25 @@ static func _figure(k: MeshKit, build: String, from := 0) -> void:
 
 static func shadow_ball() -> ArrayMesh:
 	return _once("shadow", func(k: MeshKit) -> void: k.ball(Vector3(0, 0.185, 0.04), Vector3(0.1, 0.115, 0.098), WHITE, V, 10))
+
+
+## A limb that bends and what is rigid at the end of it, a hand or a shoe, in a mesh of its own on the lower joint: that
+## is most of the vertices, which so are neither bent nor kept from their own levels of detail.
+static func _limb(key: String, make: Callable, left: bool) -> Array[ArrayMesh]:
+	_lock.lock()
+	var known: Array[ArrayMesh] = [_cache.get(key), _cache.get(key + "|end")]
+	_lock.unlock()
+	if known[0] and known[1]:
+		return known
+	var k := MeshKit.mirrored() if left else MeshKit.new()
+	var end := MeshKit.mirrored() if left else MeshKit.new()
+	make.call(k, end)
+	known = [k.to_mesh(), end.to_mesh()]
+	_lock.lock()
+	_cache[key] = known[0]
+	_cache[key + "|end"] = known[1]
+	_lock.unlock()
+	return known
 
 
 static func _once(key: String, make: Callable, left := false) -> ArrayMesh:
@@ -219,7 +253,12 @@ static func _features(p: Vector3) -> Vector3:
 	var across := exp(-pow(p.x / 0.0105, 2.0))
 	var nose := across * exp(-pow((p.y - 0.063) / (0.016 if p.y > 0.063 else 0.0075), 2.0))
 	var lips := exp(-pow(p.x / 0.02, 2.0)) * exp(-pow((p.y - 0.037) / 0.011, 2.0))
-	return Vector3(p.x, p.y, p.z - 0.0125 * nose - 0.0022 * lips)
+	var side := absf(p.x)
+	var socket := exp(-pow((side - 0.046) / 0.026, 2.0) - pow((p.y - 0.104) / 0.018, 2.0))
+	var cheek := exp(-pow((side - 0.056) / 0.026, 2.0) - pow((p.y - 0.062) / 0.020, 2.0))
+	var chin := exp(-pow(p.x / 0.018, 2.0) - pow((p.y - 0.012) / 0.012, 2.0))
+	var bridge := exp(-pow(p.x / 0.009, 2.0) - pow((p.y - 0.084) / 0.017, 2.0))
+	return Vector3(p.x, p.y, p.z - 0.0125 * nose - 0.0026 * lips - 0.0018 * bridge + 0.0022 * socket - 0.0020 * cheek - 0.0022 * chin)
 
 
 ## Kinds of face: how far the eyes open, how high and how tilted the brows are, how wide the jaw is.
@@ -267,8 +306,8 @@ static func _face(k: MeshKit, skin: Color, hair: Color, glasses: bool, kind := 0
 	for vi in range(neck_from, k.cols.size()):
 		k.cols[vi] = skin_lin.lerp(under_lin, smoothstep(-0.040, 0.004, k.verts[vi].y))
 	var first := k.verts.size()
-	var face := k.form(skull, skin, Transform3D.IDENTITY, 4, [], 40, _features, HumanFace.SPAN)
-	k.anime_face_normals(first, k.verts.size())
+	var face := k.form(skull, skin, Transform3D.IDENTITY, 4, [], 52, _features, HumanFace.SPAN)
+	k.anime_face_normals(first, k.verts.size(), Vector3(0.0, 0.130, 0.022), Vector3(0.115, 0.145, 0.13), 0.60)
 	for s: float in [-1.0, 1.0]:
 		# Ears: whole under a crop, their lower half out of longer hair.
 		var ear := Vector3(s * (face.radius_at(0.108) + 0.006), 0.106, 0.012)
@@ -399,67 +438,19 @@ static func _sculpt_trunk(k: MeshKit, from := 0, body := "m", build := "young") 
 		k.verts[i] = p
 
 
-## Folds of a garment seen from behind: pulls from the armpits and shoulder blades, and cloth gathering at the waist.
-## `top`: where a yoke of another color begins, which the folds of this one stop under.
-static func _back(k: MeshKit, surf: MeshKit.Surf, color: Color, lift := 0.0025, way := 0, top := 9.0) -> void:
-	var m := 1.0 if way == 1 else -1.0 # nobody's coat hangs the same on both sides
-	var cropped: bool = surf is MeshKit.LoftSurf and surf.rows[0][0] > 0.02
-	var up := Vector2(0, 0.034 if cropped else 0.0) # what ends at the waist gathers above its band, not across it
-	if top < 9.0:
-		var lines: Array = []
-		match way:
-			0:
-				for s: float in [-1.0, 1.0]:
-					var skew := 0.012 * s
-					lines.append([[Vector2(s * 0.126, 0.268 + skew), Vector2(s * 0.094, 0.215), Vector2(s * 0.074, 0.14 + skew)], 0.0075])
-					lines.append([[Vector2(s * 0.062, top - 0.012), Vector2(s * 0.068, 0.262 + skew), Vector2(s * 0.058, 0.21)], 0.007])
-			_:
-				lines.append([[Vector2(m * 0.108, top - 0.01), Vector2(m * 0.09, 0.225), Vector2(m * 0.036, 0.15), Vector2(m * -0.05, 0.11)], 0.01])
-				lines.append([[Vector2(m * 0.126, 0.2), Vector2(m * 0.106, 0.145), Vector2(m * 0.06, 0.098)], 0.007])
-				lines.append([[Vector2(m * -0.124, 0.262), Vector2(m * -0.106, 0.2), Vector2(m * -0.104, 0.125)], 0.008])
-		for line: Array in lines:
-			_fold(k, surf, PackedVector2Array(line[0]), color, 1.0, lift, line[1])
-		for s: float in [-1.0, 1.0]: # the slack caught by the band at the hem
-			_fold(k, surf, [Vector2(s * 0.108, 0.07 - 0.012 * s) + up, Vector2(s * 0.066, 0.044) + up, Vector2(s * 0.022, 0.052 + 0.012 * s) + up], color, 1.0, lift)
-		return
-	match way:
-		0: # Pulled between the shoulder blades, gathered at the waist.
-			for s: float in [-1.0, 1.0]:
-				var skew := 0.012 * s
-				_fold(k, surf, [Vector2(s * 0.126, 0.268 + skew), Vector2(s * 0.094, 0.215), Vector2(s * 0.074, 0.14 + skew)], color, 1.0, lift)
-				_fold(k, surf, [Vector2(s * 0.046, 0.335), Vector2(s * 0.066, 0.29 + skew), Vector2(s * 0.058, 0.228)], color, 1.0, lift, 0.007)
-				_fold(k, surf, [Vector2(s * 0.108, 0.075 - skew) + up, Vector2(s * 0.066, 0.046) + up, Vector2(s * 0.022, 0.054 + skew) + up], color, 1.0, lift)
-				if not cropped:
-					_fold(k, surf, [Vector2(s * 0.112, 0.024), Vector2(s * 0.08, 0.004 + skew), Vector2(s * 0.044, 0.01)], color, 1.0, lift, 0.007)
-		1, 2: # One long pull from a shoulder to the other hip, a shorter one beside it, the slack caught at the waist.
-			_fold(k, surf, [Vector2(m * 0.112, 0.31), Vector2(m * 0.09, 0.225), Vector2(m * 0.036, 0.15), Vector2(m * -0.05, 0.11)], color, 1.0, lift, 0.01)
-			_fold(k, surf, [Vector2(m * 0.126, 0.2), Vector2(m * 0.106, 0.145), Vector2(m * 0.06, 0.098)], color, 1.0, lift, 0.007)
-			_fold(k, surf, [Vector2(m * -0.124, 0.262), Vector2(m * -0.106, 0.2), Vector2(m * -0.104, 0.125)], color, 1.0, lift, 0.008)
-			_fold(k, surf, [Vector2(m * -0.114, 0.05) + up, Vector2(m * -0.07, 0.026) + up, Vector2(m * -0.012, 0.03) + up], color, 1.0, lift, 0.009)
-			if not cropped:
-				_fold(k, surf, [Vector2(m * 0.112, 0.03), Vector2(m * 0.085, 0.012), Vector2(m * 0.05, 0.02)], color, 1.0, lift, 0.007)
-
-
-## Clean anime ink cloth fold: crisp dark crease line with a subtle lit ridge beside it.
-static func _fold(k: MeshKit, surf: MeshKit.Surf, line: PackedVector2Array, color: Color, side := 1.0, lift := 0.0025, width := 0.0075) -> void:
-	k.stroke(surf, line, width * 0.85, color.darkened(0.30).lerp(INK, 0.18), lift, 0.0, side)
-	var ridge := PackedVector2Array()
-	for p in line:
-		ridge.append(p + Vector2(signf(line[0].x) * width * 0.28, width * 0.45))
-	k.stroke(surf, ridge, width * 0.30, color.lightened(0.08), lift + 0.0008, 0.0, side)
-
-
 ## Stitched line: crisp, thin, and even.
 static func _seam(k: MeshKit, surf: MeshKit.Surf, line: PackedVector2Array, color: Color, side := 1.0, lift := 0.0025) -> void:
 	k.stroke(surf, line, 0.0034, color.darkened(0.38).lerp(INK, 0.18), lift, 0.8, side)
 
 
-static func _torso(k: MeshKit, top: String, accessory: String, color: Color, skin: Color, bottom: Color, accent: Color, pattern: int, seated := false, tucked := false, folds := 0, frame_body := "m", build := "young", options := {}) -> void:
+static func _torso(k: MeshKit, top: String, accessory: String, color: Color, skin: Color, bottom: Color, accent: Color, pattern: int, seated := false, tucked := false, frame_body := "m", build := "young", options := {}) -> void:
 	var dark := color.darkened(0.22)
 	var light := color.lerp(CREAM, 0.75)
 	var trunk := PackedVector2Array(_TRUNK)
 	var garment_start := k.verts.size()
 	var outer: HumanBody.Outer = null
+	var under_band := tucked or not seated # the bib of an apron on its feet
+	var tied := 0 # where the bow of an apron begins, which stays outside of what is tucked in
 	match top:
 		"haori":
 			var shirt := k.lathe(trunk, CREAM, Transform3D.IDENTITY, 1.0, 0.74, 4, [bottom, bottom], 24)
@@ -467,7 +458,7 @@ static func _torso(k: MeshKit, top: String, accessory: String, color: Color, ski
 			k.stroke(shirt, [Vector2(-0.046, 0.42), Vector2(-0.02, 0.36), Vector2(0.03, 0.27)], 0.012, bottom.lightened(0.15), 0.004, 1.0)
 			k.stroke(shirt, [Vector2(0.046, 0.42), Vector2(0.02, 0.36), Vector2(0.0, 0.32)], 0.012, bottom.lightened(0.15), 0.004, 1.0)
 			k.lathe([Vector2(0.1, 0.0), Vector2(0.116, 0.005), Vector2(0.117, 0.07), Vector2(0.105, 0.075)], dark, Transform3D.IDENTITY, 1, 0.78, 2, [], 24)
-			_coat(k, color, light, accent if pattern == 1 else light, pattern, folds, "short" if tucked else "seat" if seated else "tails")
+			_coat(k, color, light, accent if pattern == 1 else light, pattern, "short" if tucked else "seat" if seated else "tails")
 			# Braided tie: a cord from each lapel into a bow with two tassels.
 			for s: float in [-1.0, 1.0]:
 				k.tube([Vector3(s * 0.062, 0.232, -0.124), Vector3(s * 0.034, 0.214, -0.135), Vector3(0, 0.208, -0.138)], [0.0065, 0.0065, 0.0065], accent, 1.0, Vector3.UP, 7)
@@ -481,27 +472,28 @@ static func _torso(k: MeshKit, top: String, accessory: String, color: Color, ski
 			# Cross-back apron straps routed cleanly outside the sculpted shirt back and into the waist tie.
 			for s: float in [-1.0, 1.0]:
 				k.tube([Vector3(s * 0.074, 0.26, -0.114), Vector3(s * 0.082, 0.345, -0.104), Vector3(s * 0.084, 0.396, -0.048), Vector3(s * 0.082, 0.410, 0.01), Vector3(s * 0.074, 0.38, 0.084), Vector3(s * 0.03, 0.25, 0.122), Vector3(-s * 0.045, 0.12, 0.104), Vector3(-s * 0.072, 0.034, 0.098)], [0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013], color, 0.48, Vector3.BACK, 8)
-			_back(k, shirt, CREAM, 0.0025, folds)
-			for s: float in [-1.0, 1.0]:
-				_fold(k, shirt, [Vector2(s * 0.132, 0.25), Vector2(s * 0.106, 0.2), Vector2(s * 0.1, 0.13)], CREAM, -1.0)
 			# Bib and skirt of the apron as shells over the shirt.
-			var bib := _shell(k, color, [Vector2(0.118, 0.02), Vector2(0.128, 0.12), Vector2(0.148, 0.27)], 1.05, 0.80, 50.0, 38.0)
+			var bib := _shell(k, color, [Vector2(0.092, 0.04) if under_band else Vector2(0.118, 0.02), Vector2(0.128, 0.12), Vector2(0.148, 0.27)], 1.05, 0.80, 50.0, 38.0)
 			k.stroke(bib, [Vector2(-0.036, 0.185), Vector2(-0.034, 0.128), Vector2(0.034, 0.128), Vector2(0.036, 0.185)], 0.0055, dark, 0.009, 0.8)
 			_seam(k, bib, [Vector2(-0.07, 0.252), Vector2(0, 0.252), Vector2(0.07, 0.252)], color, -1.0, 0.009)
-			_fold(k, bib, [Vector2(-0.082, 0.1), Vector2(-0.048, 0.082), Vector2(-0.012, 0.088)], color, -1.0, 0.009, 0.011)
-			k.lathe([Vector2(0.105, 0.0), Vector2(0.126, 0.005), Vector2(0.126, 0.045), Vector2(0.11, 0.05)], dark, Transform3D.IDENTITY, 1, 0.82, 2, [], 24)
+			tied = k.verts.size()
+			if not under_band: # else the band comes with the lower half: see HumanBody.skirt
+				k.lathe([Vector2(0.105, 0.0), Vector2(0.126, 0.005), Vector2(0.126, 0.045), Vector2(0.11, 0.05)], dark, Transform3D.IDENTITY, 1, 0.82, 2, [], 24)
 			for s: float in [-1.0, 1.0]:
 				k.tube([Vector3(0, 0.025, 0.102), Vector3(s * 0.05, 0.045, 0.128), Vector3(s * 0.07, 0.02, 0.122)], [0.01, 0.024, 0.016], dark, 0.5, Vector3.BACK, 8)
 		_:
-			outer = HumanBody.top(k, top, color, skin, accent, pattern, tucked, folds, frame_body, build, options.merged({"accessory": accessory}))
+			outer = HumanBody.top(k, top, color, skin, accent, pattern, tucked, frame_body, build, options.merged({"accessory": accessory}))
 	if outer == null:
 		# Neither was cut from the tables of HumanBody: their cloth is where their own outline says.
 		var slim := 0.9 if frame_body == "f" and build != "child" else 1.0
 		if top == "haori":
 			outer = HumanBody.turned(HumanBody.trunk(frame_body, build), [Vector2(0.156, -0.06), Vector2(0.144, 0.05), Vector2(0.148, 0.18),
 				Vector2(0.152, 0.30), Vector2(0.146, 0.354), Vector2(0.096, 0.398), Vector2(0.074, 0.426)], 0.86, slim, 0.016)
+			outer.ridge = 0.013
 		else:
 			outer = HumanBody.turned(HumanBody.trunk(frame_body, build), _TRUNK.slice(1, _TRUNK.size() - 1), 0.84, slim, 0.024) # the bib stands out of the shirt
+			outer.behind = -0.004
+			outer.bib = 0.27
 	if top in ["haori", "apron"]:
 		_sculpt_trunk(k, garment_start, frame_body, build)
 		if frame_body == "f" and build != "child": # that shaping was made for a trunk drawn narrower
@@ -509,18 +501,21 @@ static func _torso(k: MeshKit, top: String, accessory: String, color: Color, ski
 				var p := k.verts[i]
 				p.x *= 0.9
 				k.verts[i] = p
+		if under_band and top == "apron":
+			HumanBody.tuck_flat(k, garment_start, tied, HumanBody.trunk(frame_body, build))
 	match accessory:
 		"scarf": # wound round the neck, one end down the back and one down the chest, both lying on the cloth
-			k.torus(MeshKit.at(Vector3(0, 0.414, 0.0), Vector3(6, 0, 0)), 0.076, 0.032, accent, 1.1, 1.0, 26, 0.12, 5)
+			var proud := 0.021 if top == "haori" else 0.0 # clear of the thick edge of a haori
+			k.torus(MeshKit.at(Vector3(0, 0.414 - proud * 0.4, 0.0), Vector3(6, 0, 0)), 0.076 + proud, 0.032 + proud * 0.5, accent, 1.1, 1.0, 26, 0.12, 5)
 			var tail := PackedVector3Array([Vector3(-0.05, 0.40, 0.072)])
 			for at: Array in [[-0.072, 0.30], [-0.062, 0.15], [-0.084, 0.03]]:
 				tail.append(outer.at(outer.angle(at[0], at[1], false), at[1], 0.013))
 			k.tube(tail, [0.022, 0.034, 0.038, 0.042], accent, 0.3, Vector3.BACK, 10)
 			k.tube([tail[2].lerp(tail[3], 0.5) + Vector3(0, 0, 0.002), tail[3].lerp(tail[2], 0.2) + Vector3(0, 0, 0.002)], [0.043, 0.044], CREAM, 0.33, Vector3.BACK, 10, 2)
-			var end := PackedVector3Array([Vector3(0.045, 0.405, -0.07)])
+			var end := PackedVector3Array([Vector3(0.050, 0.398, -0.07 - proud * 1.5)])
 			for at: Array in [[0.062, 0.33], [0.056, 0.22]]:
-				end.append(outer.at(outer.angle(at[0], at[1], true), at[1], 0.013))
-			k.tube(end, [0.022, 0.032, 0.036], accent, 0.32, Vector3.BACK, 10)
+				end.append(outer.at(outer.angle(at[0], at[1], true), at[1], 0.013 + proud))
+			k.tube(end, [0.030, 0.034, 0.036], accent, 0.32, Vector3.BACK, 10)
 		"backpack":
 			# It rests on the back of whatever is worn, and its straps lie on that cloth: see HumanBody.Outer.
 			if options.get("pack", "") == "field": # an olive and orange rucksack for the field (Tobi)
@@ -669,6 +664,7 @@ static func _crossbody_satchel(k: MeshKit, o: HumanBody.Outer) -> void:
 ## Sleek high-waisted brown leather belt seated strictly below Luna's cropped jacket (hem 0.028) and outside jeans/tee.
 static func _register(k: MeshKit, body := "f", build := "adult") -> void:
 	var hide := Color("6a442b")
+	k.stuff = MeshKit.HARD
 	var t := HumanBody.trunk(body, build)
 	var ring := HumanBody.closed(HumanBody.worn(t, -0.006, 0.020, 0.013))
 	k.form(ring, hide, Transform3D.IDENTITY, 1, [], 26)
@@ -686,14 +682,13 @@ static func _register(k: MeshKit, body := "f", build := "adult") -> void:
 
 ## Open coat: a shell with a gap at the front and a contrasting lapel. It ends in a flared hem at the seat, or at
 ## the waist over a skirt; with "tails" its edge turns in under the panels that hang from the thighs, see _tail().
-static func _coat(k: MeshKit, color: Color, trim: Color, band: Color, pattern: int, folds: int, end: String) -> void:
+static func _coat(k: MeshKit, color: Color, trim: Color, band: Color, pattern: int, end: String) -> void:
 	var hem: float = {"short": -0.075, "seat": -0.11, "tails": -0.086}[end]
 	var profile: PackedVector2Array = [Vector2(0.172, hem), Vector2(0.158, hem * 0.45)]
 	if end == "tails":
 		profile = [Vector2(0.152, hem), Vector2(0.156, -0.068), Vector2(0.154, -0.035)]
 	profile.append_array([Vector2(0.144, 0.05), Vector2(0.148, 0.18), Vector2(0.152, 0.30), Vector2(0.146, 0.354), Vector2(0.096, 0.398), Vector2(0.074, 0.426)])
 	var cloth := _shell(k, color, profile, 1.0, 0.86, 152.0, 158.0, true)
-	_back(k, cloth, color, 0.009, folds)
 	_seam(k, cloth, [Vector2(0, 0.41), Vector2(0.002, 0.15), Vector2(0, -0.03)], color, 1.0, 0.009)
 	if pattern > 0 and end != "tails": # a band woven round the hem
 		_shell(k, band, [Vector2(0.174, hem + 0.028), Vector2(0.170, hem + 0.056)], 1.0, 0.89, 152.0, 152.0, true)
@@ -719,22 +714,14 @@ static func _tail(k: MeshKit, color: Color, accent: Color, pattern: int, build: 
 	var first := k.verts.size()
 	var half := (FRONT - BACK) * 0.5
 	var middle := (FRONT + BACK) * 0.5
-	var cloth := _shell(k, color, [Vector2(0.192, HEM), Vector2(0.174, -0.13), Vector2(0.158, -0.05), Vector2(0.140, 0.03), Vector2(0.06, 0.068)], 1.0, 0.86, half, half, true, middle, 11)
-	for fold: Array in [[0.045, -0.06, 0.8], [0.1, -0.04, 1.0]]:
-		_fold(k, cloth, [Vector2(fold[0] * 0.8, fold[1]), Vector2(fold[0] * 0.95, HEM * 0.55), Vector2(fold[0] * 1.15, HEM + 0.012)], color, 1.0, 0.009, 0.017 * fold[2])
+	_shell(k, color, [Vector2(0.192, HEM), Vector2(0.174, -0.13), Vector2(0.158, -0.05), Vector2(0.140, 0.03), Vector2(0.06, 0.068)], 1.0, 0.86, half, half, true, middle, 11)
 	if pattern > 0:
-		_shell(k, accent if pattern == 1 else trim, [Vector2(0.194, HEM + 0.028), Vector2(0.192, HEM + 0.056)], 1.0, 0.86, half, half, true, middle, 11)
-	for turn: float in [82.0, 126.0]: # soft pleats
-		var a := deg_to_rad(turn)
-		var drop := PackedVector3Array()
-		for q: Array in [[0.157, -0.06], [0.173, -0.13], [0.190, HEM + 0.02]]:
-			drop.append(Vector3(sin(a) * q[0], q[1], -cos(a) * q[0] * 0.86))
-		k.tube(drop, [0.002, 0.01, 0.013], color.darkened(0.22), 0.75, Vector3(sin(a), 0, -cos(a)), 6, 3)
+		_shell(k, accent if pattern == 1 else trim, [Vector2(0.1905, HEM + 0.028), Vector2(0.1865, HEM + 0.056)], 1.0, 0.86, half, half, true, middle, 11)
 	var edge := PackedVector3Array()
-	for p: Array in [[0.192, HEM + 0.004], [0.174, -0.13], [0.158, -0.05], [0.140, 0.0]]:
-		var a := deg_to_rad(28.0)
+	for p: Array in [[0.192, HEM + 0.004, 28.0], [0.174, -0.13, 28.5], [0.160, -0.070, 30.5], [0.156, -0.048, 32.0]]: # its end hides behind the edge of the coat
+		var a := deg_to_rad(p[2])
 		edge.append(Vector3(sin(a) * p[0], p[1], -cos(a) * p[0] * 0.86 - 0.002))
-	k.tube(edge, [0.016, 0.016, 0.016, 0.012], trim, 0.55, Vector3(0.4, 0, -1).normalized(), 8, 3)
+	k.tube(edge, [0.016, 0.016, 0.015, 0.011], trim, 0.55, Vector3(0.4, 0, -1).normalized(), 8, 3)
 	_figure(k, build, first)
 	var side := signf(k.base.basis.x.x)
 	for i in range(first, k.verts.size()):
@@ -788,42 +775,6 @@ static func _shell(k: MeshKit, color: Color, profile: PackedVector2Array, sx: fl
 	return surf
 
 
-## Apron skirt on its own joint so it rides the leading leg.
-static func _skirt(k: MeshKit, top: String, color: Color, kind: String, bottom: Color, lap := {}) -> void:
-	if kind == "skirt":
-		# High-waisted anime box-pleated mini-skirt proportioned to the slimmed feminine waist/hip with crisp white hem stripe.
-		var cloth := k.lathe([Vector2(0.160, -0.172), Vector2(0.182, -0.176), Vector2(0.180, -0.160), Vector2(0.178, -0.150), Vector2(0.175, -0.140), Vector2(0.154, -0.072), Vector2(0.134, -0.014), Vector2(0.122, 0.026), Vector2(0, 0.026)], bottom, Transform3D.IDENTITY, 1.0, 0.92, 2, [bottom, bottom, WHITE, bottom], 26)
-		for side: float in [-1.0, 1.0]:
-			for i in 7:
-				var x := (i - 3) * 0.033
-				k.stroke(cloth, [Vector2(x * 0.74, -0.016), Vector2(x * 1.00, -0.082), Vector2(x * 1.22, -0.148)], 0.0072, bottom.darkened(0.30), 0.0028, 0.25, side)
-	if top != "apron":
-		return
-	if not lap.is_empty():
-		_apron_lap(k, color, lap)
-		return
-	var dark := color.darkened(0.22)
-	_shell(k, color, [Vector2(0.198, -0.31), Vector2(0.174, -0.15), Vector2(0.132, 0.02)], 1.05, 0.96, 72.0, 80.0)
-	k.plate([Vector2(-0.05, 0.03), Vector2(0.05, 0.03), Vector2(0.044, -0.035), Vector2(-0.044, -0.035)], 0.012, dark, MeshKit.at(Vector3(0, -0.09, -0.162), Vector3(-12, 0, 0)), 3, 0.004)
-
-
-## Right half of an apron split for walking, on its thigh like a coat tail, see _tail(). The halves lap over each
-## other in the middle, the left one outside.
-static func _apron_half(k: MeshKit, color: Color, size: Dictionary) -> void:
-	var first := k.verts.size()
-	var side := signf(k.base.basis.x.x)
-	var out := 0.0 if side > 0.0 else 0.008
-	var dark := color.darkened(0.24)
-	var cloth := _shell(k, color, [Vector2(0.186 + out, -0.31), Vector2(0.162 + out, -0.15), Vector2(0.124 + out, 0.0), Vector2(0.08, 0.05)], 1.02, 0.86, 46.0, 46.0, true, 147.0, 11)
-	k.decal(cloth, [Vector2(0.038, -0.075), Vector2(0.108, -0.075), Vector2(0.106, -0.14), Vector2(0.092, -0.158), Vector2(0.054, -0.158), Vector2(0.04, -0.14)], dark, 0.0085)
-	k.stroke(cloth, [Vector2(0.036, -0.079), Vector2(0.072, -0.081), Vector2(0.11, -0.079)], 0.015, color.lightened(0.2), 0.01, 1.0)
-	k.stroke(cloth, [Vector2(-0.016, -0.293), Vector2(0.09, -0.293), Vector2(0.174, -0.293)], 0.018, dark, 0.0085, 1.0)
-	_fold(k, cloth, [Vector2(0.018, -0.12), Vector2(0.024, -0.2), Vector2(0.02, -0.27)], color, -1.0, 0.0085)
-	_fold(k, cloth, [Vector2(0.122, -0.16), Vector2(0.132, -0.22), Vector2(0.128, -0.272)], color, -1.0, 0.0085, 0.012)
-	for i in range(first, k.verts.size()):
-		k.verts[i] = (k.verts[i] * size.pelvis + Vector3(-side * size.hip, 0.05, 0)) / size.leg
-
-
 ## Apron of somebody seated, thighs level and forward: from the waist over both legs, sinking between them and
 ## falling a little at the sides and at the hem.
 static func _apron_lap(k: MeshKit, color: Color, size: Dictionary) -> void:
@@ -871,43 +822,22 @@ static func _apron_lap(k: MeshKit, color: Color, size: Dictionary) -> void:
 
 # --- limbs (built for the right side) ---
 
-static func _upper(k: MeshKit, top: String, color: Color, skin: Color, way := 0) -> void:
-	var sleeve: MeshKit.Surf
-	var cloth := color
+static func _upper(k: MeshKit, top: String, color: Color, skin: Color) -> void:
 	var start := k.verts.size()
 	match top:
 		"haori":
-			sleeve = k.lathe([Vector2(0, -0.235), Vector2(0.052, -0.235), Vector2(0.064, -0.2), Vector2(0.054, -0.08), Vector2(0.046, -0.01), Vector2(0.034, 0.018), Vector2(0, 0.026)], color, Transform3D.IDENTITY, 0.9, 1.02, 4, [], 16)
+			k.lathe([Vector2(0, -0.235), Vector2(0.052, -0.235), Vector2(0.064, -0.2), Vector2(0.054, -0.08), Vector2(0.046, -0.01), Vector2(0.034, 0.018), Vector2(0, 0.026)], color, Transform3D.IDENTITY, 0.9, 1.02, 4, [], 16)
 		"jacket":
 			# Varsity/street two-tone sleeve: relaxed fuller anime sleeve flowing naturally from the broad torso shoulder.
 			var cap_tone := Color("2e3a52") if color.get_luminance() > 0.2 else color.darkened(0.35)
-			sleeve = k.lathe([Vector2(0, -0.244), Vector2(0.040, -0.236), Vector2(0.051, -0.212), Vector2(0.053, -0.165), Vector2(0.055, -0.115), Vector2(0.054, -0.06), Vector2(0.051, -0.015), Vector2(0.043, 0.008), Vector2(0.027, 0.022), Vector2(0, 0.027)], color, Transform3D.IDENTITY, 0.96, 1.02, 4, [color, color, color, color, WHITE, WHITE, WHITE, cap_tone, cap_tone], 16)
+			k.lathe([Vector2(0, -0.244), Vector2(0.040, -0.236), Vector2(0.051, -0.212), Vector2(0.053, -0.165), Vector2(0.055, -0.115), Vector2(0.054, -0.06), Vector2(0.051, -0.015), Vector2(0.043, 0.008), Vector2(0.027, 0.022), Vector2(0, 0.027)], color, Transform3D.IDENTITY, 0.96, 1.02, 4, [color, color, color, color, WHITE, WHITE, WHITE, cap_tone, cap_tone], 16)
 		"tshirt":
 			k.lathe([Vector2(0, -0.242), Vector2(0.026, -0.236), Vector2(0.032, -0.212), Vector2(0.035, -0.09)], skin, Transform3D.IDENTITY, 0.95, 1.02, 2, [], 14)
-			sleeve = k.lathe([Vector2(0.03, -0.128), Vector2(0.049, -0.134), Vector2(0.05, -0.108), Vector2(0.045, -0.01), Vector2(0.033, 0.018), Vector2(0, 0.026)], color, Transform3D.IDENTITY, 0.96, 1.02, 3, [color.lerp(CREAM, 0.75), color.lerp(CREAM, 0.75)], 16)
+			k.lathe([Vector2(0.03, -0.128), Vector2(0.049, -0.134), Vector2(0.05, -0.108), Vector2(0.045, -0.01), Vector2(0.033, 0.018), Vector2(0, 0.026)], color, Transform3D.IDENTITY, 0.96, 1.02, 3, [color.lerp(CREAM, 0.75), color.lerp(CREAM, 0.75)], 16)
 		"apron":
-			cloth = CREAM
-			sleeve = k.lathe([Vector2(0, -0.244), Vector2(0.036, -0.234), Vector2(0.045, -0.206), Vector2(0.046, -0.05), Vector2(0.044, -0.006), Vector2(0.034, 0.020), Vector2(0, 0.031)], CREAM, Transform3D.IDENTITY, 0.96, 1.02, 4, [], 16)
+			k.lathe([Vector2(0, -0.244), Vector2(0.036, -0.234), Vector2(0.045, -0.206), Vector2(0.046, -0.05), Vector2(0.044, -0.006), Vector2(0.034, 0.020), Vector2(0, 0.031)], CREAM, Transform3D.IDENTITY, 0.96, 1.02, 4, [], 16)
 		_:
-			sleeve = k.lathe([Vector2(0, -0.244), Vector2(0.034, -0.236), Vector2(0.043, -0.212), Vector2(0.047, -0.05), Vector2(0.045, -0.006), Vector2(0.034, 0.021), Vector2(0, 0.032)], color, Transform3D.IDENTITY, 0.96, 1.02, 4, [], 16)
-	var fit := Vector2(1.0, 0.55 if top == "tshirt" else 1.0)
-	_drape(k, sleeve, [
-		[ # Bunched where the elbow bends, taut along the back of the arm.
-			[-1.0, 0.015, Vector2(-0.032, -0.2), Vector2(0.0, -0.178), Vector2(0.032, -0.132)],
-			[-1.0, 0.01, Vector2(-0.034, -0.158), Vector2(-0.011, -0.146), Vector2(0.011, -0.118)],
-			[1.0, 0.01, Vector2(0.028, -0.01), Vector2(0.026, -0.075), Vector2(0.004, -0.15)],
-			[1.0, 0.011, Vector2(-0.032, -0.03), Vector2(-0.018, -0.062), Vector2(-0.015, -0.095)]],
-		[ # Wound round the arm in one long twist.
-			[-1.0, 0.014, Vector2(0.034, -0.015), Vector2(0.011, -0.08), Vector2(-0.03, -0.15)],
-			[1.0, 0.014, Vector2(-0.034, -0.06), Vector2(0.0, -0.118), Vector2(0.032, -0.195)],
-			[1.0, 0.009, Vector2(-0.026, -0.155), Vector2(-0.006, -0.182), Vector2(0.011, -0.2)],
-			[-1.0, 0.009, Vector2(0.028, -0.14), Vector2(0.013, -0.17), Vector2(-0.008, -0.195)]],
-		[ # Slack: pulled out of the armpit, rolled above the elbow.
-			[-1.0, 0.012, Vector2(-0.028, 0.0), Vector2(-0.032, -0.045), Vector2(-0.017, -0.1)],
-			[-1.0, 0.015, Vector2(-0.038, -0.182), Vector2(0.0, -0.2), Vector2(0.038, -0.186)],
-			[1.0, 0.012, Vector2(0.034, -0.145), Vector2(0.002, -0.168), Vector2(-0.024, -0.162)],
-			[1.0, 0.009, Vector2(0.028, -0.02), Vector2(0.011, -0.065), Vector2(0.015, -0.108)]],
-	][way], cloth, fit)
+			k.lathe([Vector2(0, -0.244), Vector2(0.034, -0.236), Vector2(0.043, -0.212), Vector2(0.047, -0.05), Vector2(0.045, -0.006), Vector2(0.034, 0.021), Vector2(0, 0.032)], color, Transform3D.IDENTITY, 0.96, 1.02, 4, [], 16)
 	# Taper the top of the sleeve gently inward into the torso shoulder socket (respecting left-side mirroring).
 	var side_sign := signf(k.base.basis.x.x)
 	for i in range(start, k.verts.size()):
@@ -917,35 +847,14 @@ static func _upper(k: MeshKit, top: String, color: Color, skin: Color, way := 0)
 		k.verts[i] = p
 
 
-## Lays a set of folds, each [side, width, points...], on a garment. Clean anime creases rather than thick stripes.
-static func _drape(k: MeshKit, surf: MeshKit.Surf, folds: Array, color: Color, fit := Vector2.ONE) -> void:
-	for fold: Array in folds:
-		var line := PackedVector2Array()
-		for i in range(2, fold.size()):
-			line.append(fold[i] * fit)
-		var w: float = fold[1] * 0.62
-		if fold[1] >= 0.0145:
-			_fold(k, surf, line, color, fold[0], 0.0022, w)
-		else:
-			_crease(k, surf, line, color, fold[0], w)
-
-
-## Painted cloth fold: clean crisp anime ink line, narrower ones shallower and softer.
-static func _crease(k: MeshKit, surf: MeshKit.Surf, line: PackedVector2Array, color: Color, side := -1.0, width := 0.0072) -> void:
-	var deep := smoothstep(0.004, 0.010, width)
-	k.stroke(surf, line, width * 0.85, color.darkened(lerpf(0.20, 0.34, deep)).lerp(INK, 0.18 * deep), 0.0022, 0.0, side)
-
-
-## Graceful anime hand, palm toward the body: slender palm, clearly articulated tapered fingers, natural thumb curve.
+## Graceful anime hand, palm toward the body: articulated tapered fingers, the natural curve of the thumb and the mounds
+## at its root. The palm itself is HumanBody.PALM, in one piece with the arm.
 static func _hand(k: MeshKit, skin: Color, fem := false) -> void:
 	var tuck := skin.lerp(Color("7d3a32"), 0.38)
 	var nail := skin.lerp(Color("fff0ea"), 0.42)
 	var fw := 0.86 if fem else 0.96
 	var cloth := k.stuff
 	k.stuff = MeshKit.SKIN
-	k.ball(Vector3(0, -0.200, 0), Vector3(0.0185 * fw, 0.022, 0.0225 * fw), skin, V, 12)
-	# Slender sculpted palm: trim at wrist, natural anatomical taper across knuckles.
-	k.rbox(Vector3(0.001, -0.228, 0.001), Vector3(0.0225 * fw, 0.056, 0.060 * fw), 0.0105 * fw, skin, V, Vector2(0.92, 0.74))
 	k.ball(Vector3(-0.008, -0.222, -0.015 * fw), Vector3(0.010 * fw, 0.020, 0.013 * fw), skin, Vector3(12, 0, 0), 10)
 	k.ball(Vector3(-0.006, -0.224, 0.017 * fw), Vector3(0.0085 * fw, 0.021, 0.010 * fw), skin, V, 10)
 	for i in 4:
@@ -959,7 +868,7 @@ static func _hand(k: MeshKit, skin: Color, fem := false) -> void:
 			line.append(line[j] + Vector3(sin(tilt), -cos(tilt), signf(z) * -0.025) * [0.027, 0.022, 0.017][j] * l)
 		var thick: float = ([1.0, 1.02, 0.96, 0.82][i]) * (0.76 if fem else 0.86)
 		k.tube(line, [0.0086 * thick, 0.0078 * thick, 0.0068 * thick, 0.0048 * thick], skin, 0.94, Vector3.BACK, 8, 3)
-		k.ball(Vector3(0.0085 * fw, -0.246, z), Vector3(0.0042 * fw, 0.0064, 0.0054 * fw), skin, V, 8)
+		k.ball(Vector3((0.0072 if i in [1, 2] else 0.0050) * fw, -0.246, z), Vector3(0.0042 * fw, 0.0085, 0.0054 * fw), skin, V, 8)
 		var tip := line[3].lerp(line[2], 0.14)
 		k.ball(tip + Vector3(0.0042 * thick, -0.0005, 0), Vector3(0.0018, 0.0050, 0.0036 * thick), nail, Vector3(0, 0, rad_to_deg(-curl * 2.0)), 8)
 		if i > 0:
@@ -969,29 +878,25 @@ static func _hand(k: MeshKit, skin: Color, fem := false) -> void:
 	k.stuff = cloth
 
 
-static func _fore(k: MeshKit, top: String, color: Color, skin: Color, accent: Color, way := 0, rolled := false, watch := false, body := "m") -> void:
+static func _fore(k: MeshKit, top: String, color: Color, skin: Color, accent: Color, rolled := false, watch := false, body := "m") -> void:
 	var fem := body == "f"
 	var dark := color.darkened(0.22)
-	# Sleek forearm tapering cleanly into the hand wrist with seamless overlap (no doll-joint cut).
-	var wr := 0.0175 if fem else 0.0205
-	k.lathe([Vector2(0, -0.210), Vector2(wr - 0.001, -0.205), Vector2(wr + 0.001, -0.188), Vector2(wr + 0.002, -0.162), Vector2(0.0255 if fem else 0.0275, -0.112), Vector2(0.032 if fem else 0.034, -0.055), Vector2(0.031 if fem else 0.0325, 0.0), Vector2(0, 0.032)], skin, Transform3D.IDENTITY, 0.94, 1.06, 4, [], 16)
-	k.ball(Vector3(0.0095, -0.168, 0.010), Vector3(0.0072, 0.009, 0.0072), skin, V, 8)
+	k.form(HumanBody.bare_fore(fem, 0.84 if fem else 1.0), skin, Transform3D.IDENTITY, 2, [], 14)
 	var wrist := k.base
 	k.base = wrist * MeshKit.at(Vector3(0, -0.032, 0), V, Vector3(0.86, 0.86, 0.84))
 	_hand(k, skin, fem)
 	k.base = wrist
 	if watch:
 		_watch_band(k)
-	var sleeve: MeshKit.Surf
 	match "rolled" if rolled else top:
 		"rolled": # turned up twice over the elbow, the lining showing
 			k.lathe([Vector2(0.028, -0.074), Vector2(0.045, -0.08), Vector2(0.05, -0.068), Vector2(0.049, -0.046), Vector2(0.045, -0.042), Vector2(0.044, 0.0), Vector2(0.03, 0.032), Vector2(0, 0.042)], color, Transform3D.IDENTITY, 1, 1.04, 3, [color.lerp(CREAM, 0.6), color.lerp(CREAM, 0.6), color.lerp(CREAM, 0.6), dark], 16)
 		"haori":
-			sleeve = k.lathe([Vector2(0.028, -0.1), Vector2(0.074, -0.13), Vector2(0.088, -0.13), Vector2(0.084, -0.108), Vector2(0.074, -0.04), Vector2(0.056, 0.02), Vector2(0, 0.043)], color, Transform3D.IDENTITY, 0.72, 1.18, 3, [dark, color.lerp(CREAM, 0.75), color.lerp(CREAM, 0.75)], 20)
+			k.lathe([Vector2(0.028, -0.1), Vector2(0.074, -0.13), Vector2(0.088, -0.13), Vector2(0.084, -0.108), Vector2(0.074, -0.04), Vector2(0.056, 0.02), Vector2(0, 0.043)], color, Transform3D.IDENTITY, 0.72, 1.18, 3, [dark, color.lerp(CREAM, 0.75), color.lerp(CREAM, 0.75)], 20)
 		"jacket":
 			# Relaxed anime varsity sleeve blousing gently into a crisp tapered ribbed cuff.
 			var knit := k.verts.size()
-			sleeve = k.lathe([Vector2(0, -0.15), Vector2(0.032, -0.15), Vector2(0.036, -0.128), Vector2(0.052, -0.112), Vector2(0.050, -0.082), Vector2(0.052, -0.048), Vector2(0.051, 0.0), Vector2(0.038, 0.028), Vector2(0, 0.038)], color, Transform3D.IDENTITY, 0.96, 1.02, 4, [color.darkened(0.32), color.darkened(0.32), color], 16)
+			k.lathe([Vector2(0, -0.15), Vector2(0.032, -0.15), Vector2(0.036, -0.128), Vector2(0.052, -0.112), Vector2(0.050, -0.082), Vector2(0.052, -0.048), Vector2(0.051, 0.0), Vector2(0.038, 0.028), Vector2(0, 0.038)], color, Transform3D.IDENTITY, 0.96, 1.02, 4, [color.darkened(0.32), color.darkened(0.32), color], 16)
 			k.ribs(knit, 16, -0.151, -0.127, Color(0.65, 0.65, 0.7))
 		"tshirt":
 			if not watch:
@@ -1000,26 +905,11 @@ static func _fore(k: MeshKit, top: String, color: Color, skin: Color, accent: Co
 			k.lathe([Vector2(0.028, -0.035), Vector2(0.047, -0.04), Vector2(0.052, -0.025), Vector2(0.048, 0.0), Vector2(0.032, 0.028), Vector2(0, 0.033)], CREAM, Transform3D.IDENTITY, 1, 1.04, 3, [], 16)
 		"blazer": # a finger of shirt cuff under the hem, pulled slightly back when wearing a command watch
 			var cuff_y := -0.152 if watch else -0.19
-			sleeve = k.lathe([Vector2(0, cuff_y), Vector2(0.031, cuff_y), Vector2(0.032, cuff_y + 0.012), Vector2(0.0375, cuff_y + 0.014), Vector2(0.038, cuff_y + 0.034), Vector2(0.0385, -0.09), Vector2(0.043, 0.0), Vector2(0.03, 0.032), Vector2(0, 0.042)], color, Transform3D.IDENTITY, 1, 1.03, 3, [WHITE, WHITE, dark, dark], 16)
+			var sleeve := k.lathe([Vector2(0, cuff_y), Vector2(0.031, cuff_y), Vector2(0.032, cuff_y + 0.012), Vector2(0.0375, cuff_y + 0.014), Vector2(0.038, cuff_y + 0.034), Vector2(0.0385, -0.09), Vector2(0.043, 0.0), Vector2(0.03, 0.032), Vector2(0, 0.042)], color, Transform3D.IDENTITY, 1, 1.03, 3, [WHITE, WHITE, dark, dark], 16)
 			k.decal(sleeve, MeshKit.oval(Vector2(0.004, -0.028), 0.024, 0.032, 0, 12), color.darkened(0.3), 0.003, Color.TRANSPARENT, 1.0)
 		_:
 			var cuff_y := -0.15 if watch else -0.18
-			sleeve = k.lathe([Vector2(0, cuff_y), Vector2(0.035, cuff_y), Vector2(0.038, cuff_y + 0.026), Vector2(0.0385, -0.09), Vector2(0.043, 0.0), Vector2(0.03, 0.032), Vector2(0, 0.042)], color, Transform3D.IDENTITY, 1, 1.03, 3, [dark, dark], 16)
-	if sleeve:
-		_drape(k, sleeve, [
-			[ # Fanning out from the crook of the elbow; the cuff gathers.
-				[-1.0, 0.014, Vector2(0.032, -0.008), Vector2(0.008, -0.034), Vector2(-0.011, -0.075)],
-				[-1.0, 0.01, Vector2(-0.032, -0.014), Vector2(-0.015, -0.04), Vector2(-0.022, -0.072)],
-				[1.0, 0.012, Vector2(-0.026, -0.108), Vector2(0.0, -0.122), Vector2(0.024, -0.114)]],
-			[ # The twist of the upper arm carried on to the wrist.
-				[-1.0, 0.013, Vector2(-0.03, -0.018), Vector2(0.004, -0.064), Vector2(0.026, -0.112)],
-				[1.0, 0.009, Vector2(0.028, -0.045), Vector2(0.011, -0.064), Vector2(-0.009, -0.076)],
-				[1.0, 0.012, Vector2(-0.026, -0.102), Vector2(0.0, -0.12), Vector2(0.026, -0.126)]],
-			[ # Rolled softly above the cuff.
-				[-1.0, 0.013, Vector2(-0.03, -0.102), Vector2(0.0, -0.116), Vector2(0.022, -0.11)],
-				[-1.0, 0.01, Vector2(0.03, -0.12), Vector2(0.009, -0.132), Vector2(-0.012, -0.13)],
-				[1.0, 0.01, Vector2(0.02, -0.01), Vector2(0.025, -0.056), Vector2(0.009, -0.104)]],
-		][way], color, Vector2(1.0, 0.72 if top == "haori" else 1.0))
+			k.lathe([Vector2(0, cuff_y), Vector2(0.035, cuff_y), Vector2(0.038, cuff_y + 0.026), Vector2(0.0385, -0.09), Vector2(0.043, 0.0), Vector2(0.03, 0.032), Vector2(0, 0.042)], color, Transform3D.IDENTITY, 1, 1.03, 3, [dark, dark], 16)
 
 
 ## Slanted front pocket at the hip, its edge stitched in a paler thread.

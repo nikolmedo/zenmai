@@ -15,6 +15,7 @@ const WOOD := Color("8a5a3c")
 const _TOON := preload("res://src/presentation/shaders/toon.gdshader")
 const _OUTLINE := preload("res://src/presentation/shaders/outline.gdshader")
 const _HUMAN := preload("res://src/presentation/shaders/human.gdshader")
+const _FOLDS := preload("res://assets/cloth/folds.png")
 const _KARAKURI := preload("res://src/presentation/shaders/karakuri.gdshader")
 static var _cache := {}
 static var _bare := {}
@@ -50,7 +51,7 @@ static func material(color: Color, options := {}) -> ShaderMaterial:
 static func human_material(kind: int, options := {}) -> ShaderMaterial:
 	var face_key: String = options.get("face_key", "")
 	var outline: float = options.get("outline", 0.0)
-	var key := "human|%d|%s|%s|%.2f|%s|%s" % [kind, options.get("rim", 0.30), face_key, outline, options.get("fringe", 0.0), options.get("ink", "")]
+	var key := "human|%d|%s|%s|%.2f|%.2f|%.2f|%s|%s" % [kind, options.get("rim", 0.30), face_key, outline, options.get("weave", 0.25), options.get("sheen", 0.65), options.get("fringe", 0.0), options.get("ink", "")]
 	if _cache.has(key):
 		return _cache[key]
 	var mat := ShaderMaterial.new()
@@ -59,6 +60,9 @@ static func human_material(kind: int, options := {}) -> ShaderMaterial:
 	mat.set_shader_parameter("rim_strength", options.get("rim", 0.30))
 	mat.set_shader_parameter("weave_strength", options.get("weave", 0.25))
 	mat.set_shader_parameter("hair_sheen", options.get("sheen", 0.65))
+	mat.set_shader_parameter("folds", _FOLDS)
+	if kind == 1:
+		mat.set_shader_parameter("relief_map", _relief())
 	var face_tex: Texture2D = options.get("face_tex", null)
 	if face_tex != null:
 		mat.set_shader_parameter("has_face_tex", true)
@@ -79,6 +83,44 @@ static func human_material(kind: int, options := {}) -> ShaderMaterial:
 
 
 ## The shader of people with `mood`, which only heads have.
+## The rises and hollows of a face that only its light knows of, [x, y, half width, half height, depth] in meters of the
+## head. In the mesh there is little more than their outline: carved there, the painted eyes would warp with them.
+const RELIEF := [
+	[0.0440, 0.1040, 0.0300, 0.0200, -0.0042], # sockets
+	[0.0380, 0.1300, 0.0340, 0.0130, 0.0024], # brows
+	[0.0, 0.0860, 0.0100, 0.0240, 0.0040], # the bridge of the nose, its tip and its wings
+	[0.0, 0.0625, 0.0090, 0.0080, 0.0036],
+	[0.0095, 0.0580, 0.0050, 0.0050, 0.0010],
+	[0.0560, 0.0640, 0.0270, 0.0200, 0.0052], # cheeks
+	[0.0300, 0.0430, 0.0100, 0.0140, -0.0013], # beside the mouth
+	[0.0, 0.0440, 0.0170, 0.0040, 0.0012], # lips, and under them
+	[0.0, 0.0330, 0.0130, 0.0045, 0.0018],
+	[0.0, 0.0250, 0.0150, 0.0050, -0.0016],
+	[0.0, 0.0110, 0.0190, 0.0110, 0.0036], # chin
+]
+
+
+## RELIEF as a picture of half a face, 10 by 17 cm: slope across, slope up, height, and how much blood shows.
+static func _relief() -> Texture2D:
+	if not _cache.has("relief"):
+		const SIZE := Vector2i(48, 80)
+		var image := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_RGBAH)
+		for j in SIZE.y:
+			for i in SIZE.x:
+				var p := (Vector2(i, j) + Vector2(0.5, 0.5)) / Vector2(SIZE) * Vector2(0.10, 0.17)
+				var sum := Vector3.ZERO
+				for r: Array in RELIEF:
+					var size := Vector2(r[2], r[3])
+					var d := (p - Vector2(r[0], r[1])) / size
+					var h: float = r[4] * exp(-d.length_squared())
+					sum += Vector3(-2.0 * h * d.x / size.x, -2.0 * h * d.y / size.y, h)
+				var cheek := exp(-((p - Vector2(0.054, 0.062)) / Vector2(0.022, 0.014)).length_squared())
+				var tip := exp(-((p - Vector2(0.0, 0.061)) / Vector2(0.009, 0.007)).length_squared())
+				image.set_pixel(i, j, Color(sum.x, sum.y, sum.z, cheek * 0.30 + tip * 0.07))
+		_cache["relief"] = ImageTexture.create_from_image(image)
+	return _cache["relief"]
+
+
 static func _human_head() -> Shader:
 	if not _cache.has("human_head"):
 		var shader := Shader.new()

@@ -8,6 +8,7 @@ const SKIN := 0.0
 const HARD := 0.2
 const SHEER := 0.4 ## stockings and socks: they show no folds
 const KNIT := 0.6
+const LEATHER := 0.7 ## thin enough to fold: a jacket
 const DENIM := 0.8
 const NYLON := 0.9
 const COTTON := 1.0
@@ -85,6 +86,9 @@ var verts := PackedVector3Array()
 var norms := PackedVector3Array()
 var cols := PackedColorArray()
 var uvs := PackedVector2Array()
+var bones := PackedInt32Array() ## four a vertex, only for what bends: see HumanBody.skirt()
+var weights := PackedFloat32Array()
+var before_bend := PackedFloat32Array() ## see bend()
 var idx := PackedInt32Array()
 ## Applied to everything added; a negative X scale mirrors a left-hand part.
 var base := Transform3D.IDENTITY
@@ -107,6 +111,32 @@ static func at(origin: Vector3, degrees := Vector3.ZERO, scale := Vector3.ONE) -
 
 
 ## LODs pay off on dense curved shapes; plated ones barely simplify.
+## Lets all that was made bend about a joint at height `y`: bone 0 above it, bone 2 below, and bone 1 between them, which
+## turns half as much, or a joint bent to the full would pinch flat. The vertices of `rigid` keep to bone 0. The
+## shader measures cloth on the limb as it was before bending, so that is written down too (CUSTOM0).
+func bend(y: float, reach: float, rigid := Vector2i.ZERO) -> void:
+	bones.resize(verts.size() * 4)
+	weights.resize(verts.size() * 4)
+	bones.fill(0)
+	weights.fill(0.0)
+	before_bend.resize(verts.size() * 4)
+	for i in verts.size():
+		var up := verts[i].y - y
+		if i >= rigid.x and i < rigid.y:
+			up = reach
+		var above := smoothstep(0.0, reach, up)
+		var below := smoothstep(0.0, reach, -up)
+		bones[i * 4 + 1] = 1
+		bones[i * 4 + 2] = 2
+		weights[i * 4] = above
+		weights[i * 4 + 1] = 1.0 - above - below
+		weights[i * 4 + 2] = below
+		before_bend[i * 4] = verts[i].x
+		before_bend[i * 4 + 1] = verts[i].y
+		before_bend[i * 4 + 2] = verts[i].z
+		before_bend[i * 4 + 3] = norms[i].y
+
+
 func to_mesh(lods := true) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	if verts.is_empty():
@@ -118,6 +148,13 @@ func to_mesh(lods := true) -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = cols
 	if uvs.size() == verts.size():
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
+	if weights.size() == verts.size() * 4:
+		arrays[Mesh.ARRAY_BONES] = bones
+		arrays[Mesh.ARRAY_WEIGHTS] = weights
+	var flags := 0
+	if before_bend.size() == verts.size() * 4:
+		arrays[Mesh.ARRAY_CUSTOM0] = before_bend
+		flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	arrays[Mesh.ARRAY_INDEX] = idx
 	if not lods:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -131,7 +168,7 @@ func to_mesh(lods := true) -> ArrayMesh:
 		return mesh
 	# Automatic LODs: crowds seen from afar cost a fraction of the triangles.
 	var source := ImporterMesh.new()
-	source.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	source.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", flags)
 	source.generate_lods(60.0, 25.0, [])
 	return source.get_mesh()
 
@@ -664,6 +701,13 @@ func decal(surf: Surf, outline: PackedVector2Array, color: Color, lift := 0.003,
 ## Projects a brush stroke; width tapers to `ends` of its size at both tips.
 func stroke(surf: Surf, points: PackedVector2Array, width: float, color: Color, lift := 0.004, ends := 0.3, side := -1.0) -> void:
 	var line := PackedVector2Array()
+	var dense := PackedVector2Array([points[0]]) # a long line would cut through a chest instead of going over it
+	for p in points.slice(1):
+		var from := dense[-1]
+		var parts := ceili(from.distance_to(p) / 0.03)
+		for i in parts:
+			dense.append(from.lerp(p, float(i + 1) / parts))
+	points = dense
 	var last := points.size() - 1
 	for i in last:
 		for s in 4:

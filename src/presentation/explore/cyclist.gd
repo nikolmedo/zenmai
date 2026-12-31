@@ -54,7 +54,7 @@ func setup(look: Dictionary, route: PackedVector3Array, color: Color, cargo := f
 		speed = randf_range(2.7, 3.2)
 	add_child(model)
 	var worn := look.duplicate()
-	if worn.get("top", "") == "haori": # its long halves would part over the saddle
+	if worn.get("top", "") == "haori" or worn.get("bottom", "") == "skirt": # its long halves would part over the saddle; under a skirt go shorts
 		worn.seated = true
 	model.build(worn)
 	model.cast_coarse(false)

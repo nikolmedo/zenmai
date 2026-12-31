@@ -1,10 +1,9 @@
 shader_type spatial;
 render_mode cull_back;
-// Anime 3D NPR Cel-Shading shader for characters:
-// - Crisp 3-band stepped cel-shading calibrated for ACES + cinema LUT (rich warm skin, saturated cloth, zero chalky bloom)
-// - Clean directional Rim Lighting separating characters from sunlit streets
-// - Stylized anime "angel-ring" specular ribbon on hair (pigment-tinted, jagged strand breaks, never washes out the crown)
-// - High-resolution UV facial feature overlay (eyes, lashes, brows, mouth, blush) exempt from muddy shadows
+// People, lit as the robots are: light that turns round a form, the sky and the pavement in the shade, and a highlight as
+// wide as each thing is rough. What a thing is made of comes in the alpha of its color (MeshKit.SKIN and those after
+// it); the folds of its cloth are sculpted in a texture (tools/bake_cloth.gd) and bend the light, they are not painted.
+// Faces keep their drawn features, and hair its band of light.
 
 // 0 = cloth + mixed skin limbs, 1 = head / face (warm peach cel skin + UV face map), 2 = hair (angel-ring halo)
 uniform int surface_kind = 0;
@@ -25,25 +24,35 @@ instance uniform vec4 mood = vec4(0.0);
 const vec4 mood = vec4(0.0);
 #endif
 uniform sampler2D face_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D folds : filter_linear_mipmap_anisotropic, repeat_enable;
+// What the bones and the flesh of half a face do to its light: slope across and up, height, blood. See Toon._relief().
+uniform sampler2D relief_map : repeat_disable, filter_linear;
+const float STEEP = 64.0; // as in tools/bake_cloth.gd
+const vec2 TILE = vec2(0.36, 0.36); // meters of cloth in a tile of folds, along and across them
 
 varying vec3 obj_pos;
 varying vec3 obj_norm;
 varying float micro_ao;
 varying float skin_mask;
 varying float feature_mask;
+varying float rough;
+varying float shine; // what it gives back head on
+varying float fuzz; // the light that short fibers catch at the edge
 // How strongly the cloth gathers here, and the measure across its folds: they run where this does not change.
 varying vec2 gather;
 varying flat float side; // of the body: folds are not mirrored from one leg to the other
+varying flat float hangs; // a skirt, an apron: its folds run down
 
 // Where each piece of clothing gathers, by the cut written in UV.x (HumanParts.Cut), measured on its own joint with
 // +X away from the body. x: how much, y: meters across the folds.
-vec2 gathers(int cut, vec3 p) {
+vec2 gathers_on(int cut, vec3 p) {
 	float ax = abs(p.x);
 	if (cut == 0) { // trunk: pulled out of the armpits, slack over the waist, caught at the hem
 		vec2 pit = vec2(ax - 0.112, p.y - 0.235) / vec2(0.055, 0.085);
 		float much = 0.26 + 0.62 * exp(-dot(pit, pit)) + 0.50 * exp(-pow((p.y - 0.055) / 0.052, 2.0)) + 0.35 * exp(-pow((p.y + 0.045) / 0.028, 2.0));
 		much *= 1.0 - smoothstep(0.315, 0.385, p.y);
-		return vec2(much, p.y - ax * mix(0.25, 1.15, smoothstep(0.08, 0.24, p.y)) + p.x * 0.35);
+		float out_ = sqrt(ax * ax + 0.0036) - 0.06; // round over the breastbone: two sides that met there would draw a V
+		return vec2(much, p.y - out_ * mix(0.25, 1.15, smoothstep(0.08, 0.24, p.y)) + p.x * 0.42);
 	}
 	if (cut == 1) { // seat: pulled across from the hips to the crotch
 		return vec2(0.52 * smoothstep(0.045, 0.0, p.y), p.y - ax * 0.75);
@@ -64,8 +73,22 @@ vec2 gathers(int cut, vec3 p) {
 		float much = 0.26 + 0.55 * smoothstep(-0.10, -0.01, p.y) + 0.80 * smoothstep(-0.20, -0.32, p.y);
 		return vec2(much, p.y + p.x * 0.55 + p.z * 0.45);
 	}
-	// What hangs from the hips falls in long folds that open downward.
-	return vec2(0.55 * smoothstep(0.02, -0.12, p.y), atan(p.x, p.z) * 0.12);
+	if (cut == 7) { // a skirt has its pleats
+		return vec2(0.0);
+	}
+	// What hangs from the hips falls in long folds that open downward: their measure goes round, see fragment().
+	return vec2(0.42 * smoothstep(0.02, -0.12, p.y), 0.0);
+}
+
+// A whole limb is measured on its upper joint, and changes from the way of one half to that of the other about the lower.
+vec2 gathers(int cut, vec3 p) {
+	if (cut < 8) {
+		return gathers_on(cut, p);
+	}
+	float joint = cut == 8 ? -0.215 : -0.36;
+	vec2 up = gathers_on(cut == 8 ? 2 : 4, p);
+	vec2 low = gathers_on(cut == 8 ? 3 : 5, p - vec3(0.0, joint, 0.0)) + vec2(0.0, joint);
+	return mix(up, low, smoothstep(0.045, -0.045, p.y - joint));
 }
 
 float hash3(vec3 p) {
@@ -156,20 +179,22 @@ float yields(vec2 uv, float y) {
 		return 0.0;
 	}
 	int cut = int(uv.x + 0.5);
-	return cut == 1 ? 0.045 : (cut == 4 ? 0.045 * smoothstep(-0.17, -0.09, y) : 0.0);
+	return cut == 1 ? 0.045 : (cut == 4 || cut == 9 ? 0.045 * smoothstep(-0.17, -0.09, y) : 0.0);
 }
 
 void vertex() {
-	obj_pos = VERTEX;
-	obj_norm = normalize(NORMAL);
+	bool bends = surface_kind == 0 && UV.x > 7.5 && abs(abs(UV.y) - 1.0) < 0.01;
+	obj_pos = bends ? CUSTOM0.xyz : VERTEX; // cloth is measured on the limb as it was before it bent
+	obj_norm = bends ? vec3(0.0, CUSTOM0.w, sqrt(max(1.0 - CUSTOM0.w * CUSTOM0.w, 0.0))) : normalize(NORMAL);
 	side = UV.y;
+	hangs = surface_kind == 0 && UV.x > 5.5 && UV.x < 7.5 ? 1.0 : 0.0;
 	vec4 spot = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	POSITION = PROJECTION_MATRIX * spot;
 	if (surface_kind == 0) {
-		float back = PROJECTION_MATRIX[3][3] < 0.5 ? yields(UV, VERTEX.y) : 0.0; // not in the shadow it casts
+		float back = PROJECTION_MATRIX[3][3] < 0.5 ? yields(UV, obj_pos.y) : 0.0; // not in the shadow it casts
 		vec4 deep = PROJECTION_MATRIX * vec4(spot.xyz + normalize(spot.xyz) * back, 1.0);
 		POSITION.z = back > 0.0 ? deep.z / deep.w * POSITION.w : POSITION.z;
-		gather = abs(abs(UV.y) - 1.0) < 0.01 ? gathers(int(UV.x + 0.5), vec3(VERTEX.x * (UV.y < 0.0 ? -1.0 : 1.0), VERTEX.yz)) : vec2(0.0); // a kite and a pigeon have no sleeves
+		gather = abs(abs(UV.y) - 1.0) < 0.01 ? gathers(int(UV.x + 0.5), vec3(obj_pos.x * (UV.y < 0.0 ? -1.0 : 1.0), obj_pos.yz)) : vec2(0.0); // a kite and a pigeon have no sleeves
 	}
 }
 
@@ -198,7 +223,7 @@ void fragment() {
 
 	// Skin under a warm sun: less yellow and a touch deeper than its swatch, or it looks lit from inside.
 	float bare = surface_kind == 1 ? 1.0 - feature_mask : skin_mask;
-	col = mix(col, vec3(luma), 0.10 * bare) * mix(vec3(1.0), vec3(0.930, 0.850, 0.945), bare);
+	col = mix(col, vec3(luma), mix(0.26, 0.10, smoothstep(0.12, 0.50, luma)) * bare) * mix(vec3(1.0), vec3(0.930, 0.850, 0.945), bare);
 	if (surface_kind == 1 && obj_pos.z < 0.0) {
 		// Drawn on every face, whoever painted it: the shade beside the nose, under the lower lip and under a fringe.
 		vec2 f = obj_pos.xy;
@@ -206,52 +231,97 @@ void fragment() {
 		float lip = 1.0 - smoothstep(0.75, 1.0, length(vec2(f.x / 0.0085, (f.y - 0.0205) / 0.0019)));
 		float tips = 0.1290 + 0.0045 * sin(f.x * 130.0 + 1.0) + 0.0030 * sin(f.x * 290.0);
 		float shaded = fringe * smoothstep(tips - 0.0010, tips + 0.0010, f.y);
-		col *= mix(vec3(1.0), vec3(0.880, 0.745, 0.735), clamp(nose * 0.75 + lip * 0.55 + shaded * 0.85, 0.0, 1.0) * bare);
+		vec4 form = textureLod(relief_map, vec2(abs(f.x) / 0.10, f.y / 0.17), 0.0);
+		form.x *= f.x < 0.0 ? -1.0 : 1.0;
+		float ahead = smoothstep(-0.015, -0.050, obj_pos.z);
+		vec3 slope = (VIEW_MATRIX * MODEL_MATRIX * vec4(form.xy * ahead, 0.0, 0.0)).xyz / length(MODEL_MATRIX[0].xyz);
+		NORMAL = normalize(NORMAL - (slope - NORMAL * dot(slope, NORMAL)));
+		float hollow = clamp(-form.z * 105.0, 0.0, 0.45) * ahead; // less light reaches the hollows
+		col *= mix(vec3(1.0), vec3(0.880, 0.745, 0.735), clamp(nose * 0.45 + lip * 0.45 + shaded * 0.85 + hollow, 0.0, 1.0) * bare);
+		// Blood shows on the cheeks and at the tip of the nose.
+		col *= mix(vec3(1.0), vec3(1.02, 0.80, 0.78), form.a * ahead * bare);
 	}
 
-	// Clean anime curvature crevice darkening: crisp depth in folds, pockets, fingers, and hair parting.
-	vec3 dnx = dFdx(NORMAL);
-	vec3 dny = dFdy(NORMAL);
-	float curv = clamp(dot(dnx, dnx) + dot(dny, dny), 0.0, 1.0);
-	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	float hemi = mix(0.80, 1.0, smoothstep(-0.75, 0.35, world_n.y));
-	float curv_w = surface_kind == 1 ? 0.04 : (surface_kind == 2 ? 0.34 : 0.38);
-	micro_ao = clamp(hemi * (1.0 - curv_w * smoothstep(0.018, 0.24, curv)), 0.52, 1.0);
-
-	// Dyed cloth is never as pure as paint, and black cloth is not a hole: both leave room for folds to show.
-	if (surface_kind == 0) {
-		float cloth = 1.0 - skin_mask;
+	float px = max(length(dFdx(obj_pos)), length(dFdy(obj_pos)));
+	float cloth = surface_kind == 0 ? 1.0 - skin_mask : 0.0;
+	float valley = 0.0;
+	if (cloth > 0.5) {
+		// Dyed cloth is never as pure as paint, and black cloth is not a hole.
 		float strong = smoothstep(0.35, 0.95, (max_c - min_c) / max(max_c, 0.001)) * smoothstep(-0.02, 0.10, col.r - col.b);
-		col = mix(col, vec3(luma), 0.17 * cloth) * (1.0 - vec3(0.10, 0.20, 0.10) * strong * cloth); // orange cloth beside skin has to stay cloth
-		col += vec3(0.0125, 0.0130, 0.0155) * cloth * (1.0 - smoothstep(0.0, 0.10, luma));
+		col = mix(col, vec3(luma), 0.12) * (1.0 - vec3(0.08, 0.16, 0.08) * strong); // orange cloth beside skin has to stay cloth
+		col += vec3(0.0105, 0.0110, 0.0135) * (1.0 - smoothstep(0.0, 0.10, luma));
 	}
-	if (surface_kind == 0 && stuff > 0.3) {
-		float px = max(length(dFdx(obj_pos)), length(dFdy(obj_pos)));
-		// Folds: long flat shapes of shade with one clean edge, where the cloth gathers, and a lit ridge beside them.
-		float near = 1.0 - smoothstep(0.006, 0.020, px);
-		float soft = stuff < 0.5 ? 0.0 : (stuff < 0.7 ? 0.78 : (stuff < 0.85 ? 0.92 : 1.0)); // stockings, knits, denim, the rest
-		if (near * soft > 0.01) {
-			float n = noise3(vec3(gather.y * 31.0, obj_pos.x * 8.0 + 3.0 + side * 40.0, obj_pos.z * 8.0 + 7.0));
-			float edge = max(fwidth(n), 0.012);
-			float bar = mix(0.93, 0.565, clamp(gather.x, 0.0, 1.0) * soft);
-			float shade = smoothstep(bar, bar + edge * 1.5, n);
-			float core = smoothstep(bar + 0.13, bar + 0.13 + edge * 1.5, n);
-			float ridge = smoothstep(bar - 0.10 - edge, bar - 0.10, n) * (1.0 - shade);
-			float dim = 1.0 - smoothstep(0.02, 0.12, luma); // on dark cloth it is the ridges that show
-			col *= mix(vec3(1.0), vec3(0.735, 0.745, 0.80), (shade * 0.80 + core * 0.35) * near * (1.0 - dim));
-			col += (col * 0.10 * ridge * (1.0 - dim) + vec3(0.0085, 0.0090, 0.0112) * dim * (shade * 0.75 + core * 0.55)) * near;
+	rough = 0.52;
+	shine = 0.030;
+	fuzz = 0.0;
+	if (surface_kind == 0 && stuff > 0.1) {
+		float slack = 1.0; // how deep it folds
+		if (stuff < 0.3) { // leather, rubber, buckles
+			rough = 0.36;
+			shine = 0.055;
+			slack = 0.0;
+		} else if (stuff < 0.5) { // stockings
+			rough = 0.50;
+			shine = 0.040;
+			fuzz = 0.5;
+			slack = 0.0;
+		} else if (stuff < 0.65) { // knits
+			rough = 0.92;
+			shine = 0.020;
+			fuzz = 1.0;
+			slack = 0.95;
+		} else if (stuff < 0.75) { // thin leather
+			rough = 0.40;
+			shine = 0.060;
+			slack = 0.75;
+		} else if (stuff < 0.85) { // denim
+			rough = 0.80;
+			shine = 0.028;
+			fuzz = 0.35;
+			slack = 0.80;
+		} else if (stuff < 0.95) { // nylon
+			rough = 0.46;
+			shine = 0.048;
+			slack = 1.05;
+		} else { // cotton
+			rough = 0.84;
+			shine = 0.026;
+			fuzz = 0.45;
+		}
+		float near = 1.0 - smoothstep(0.008, 0.026, px);
+		float deep = slack * near * smoothstep(0.18, 1.05, gather.x); // smooth where nothing pulls
+		deep *= 1.0 - smoothstep(0.35, 0.75, abs(normalize(obj_norm).y)); // and on the round end of a limb, where the picture runs into a point
+		if (deep > 0.01) {
+			// Around the body the measure jumps once, behind: of two that jump at different places, the one that runs even here.
+			float turn = atan(obj_pos.x, -obj_pos.z) / TAU;
+			float other = fract(turn);
+			turn = fwidth(turn) <= fwidth(other) + 0.0001 ? turn : other;
+			vec2 at = hangs > 0.5 ? vec2(obj_pos.y / TILE.x, turn * 3.0) : vec2(turn * 2.0 + side * 0.37, gather.y / TILE.y + side * 0.21);
+			vec3 fold = texture(folds, at).rgb;
+			vec2 climb = (fold.rg * 2.0 - 1.0) * STEEP * 0.0056 * deep;
+			// The slope of the cloth turned into a bent normal, whatever way the measures run over it.
+			vec3 px_x = dFdx(VERTEX);
+			vec3 px_y = dFdy(VERTEX);
+			vec3 r1 = cross(px_y, NORMAL);
+			vec3 r2 = cross(NORMAL, px_x);
+			float area = dot(px_x, r1);
+			vec3 slope = sign(area) * (dot(climb, dFdx(at)) * r1 + dot(climb, dFdy(at)) * r2);
+			NORMAL = normalize(abs(area) * NORMAL - slope);
+			valley = (1.0 - smoothstep(0.05, 0.55, fold.b)) * deep;
 		}
 		// The weave, near enough to see it: twill lines on denim, ribs on knits, a plain weave on the rest.
 		float close = 1.0 - smoothstep(0.0012, 0.0045, px);
-		if (close > 0.01 && weave_strength > 0.01) {
+		if (close > 0.01 && weave_strength > 0.01 && stuff > 0.5) {
 			float around = atan(obj_pos.x, obj_pos.z) * 0.10;
 			float slub = noise3(obj_pos * vec3(60.0, 22.0, 60.0)) - 0.5;
 			float weave;
-			if (stuff > 0.5 && stuff < 0.7) {
+			if (stuff < 0.65) {
 				weave = sin(around * 900.0) * 0.55;
-			} else if (stuff > 0.7 && stuff < 0.85) {
+			} else if (stuff < 0.75) {
+				weave = slub * 0.8;
+			} else if (stuff < 0.85) {
 				weave = sin((around + obj_pos.y * 0.8) * 1250.0) * 0.60 + slub * 1.2;
-			} else if (stuff > 0.85 && stuff < 0.95) {
+			} else if (stuff < 0.95) {
 				weave = slub * 0.35;
 			} else {
 				weave = sin(around * 1100.0) * sin(obj_pos.y * 1100.0) * 0.5 + slub * 0.7;
@@ -259,102 +329,94 @@ void fragment() {
 			col *= 1.0 + weave * 0.17 * weave_strength * close;
 		}
 	} else if (surface_kind == 2) {
-		float px = max(length(dFdx(obj_pos)), length(dFdy(obj_pos)));
 		float fade = 1.0 - smoothstep(0.005, 0.022, px);
 		if (fade > 0.001) {
-			float strand = (noise3(vec3(obj_pos.x * 52.0, obj_pos.y * 8.0, obj_pos.z * 52.0)) - 0.5) * fade;
-			col *= 1.0 + strand * 0.06;
+			float strand = (noise3(vec3(obj_pos.x * 62.0, obj_pos.y * 8.0, obj_pos.z * 62.0)) - 0.5) * fade;
+			col *= 1.0 + strand * 0.22;
 		}
-		col = mix(col, vec3(luma), 0.22) + vec3(0.0060, 0.0062, 0.0080); // hair is never pure pigment, nor pure black
+		col = mix(col, vec3(luma), 0.12) + vec3(0.0060, 0.0062, 0.0080); // hair is never pure pigment, nor pure black
+		rough = 0.42;
+		shine = 0.050;
 	}
 
-	// Ground crevices cleanly (exempt painted facial features so eyes & catchlights stay sparkling bright).
-	vec3 ao_tint = mix(vec3(0.74, 0.76, 0.86), vec3(1.0), micro_ao);
-	float ao_amt = surface_kind == 1 ? 0.20 * (1.0 - feature_mask) : 0.78;
-	col *= mix(vec3(1.0), ao_tint, ao_amt);
+	// Less light where the form closes on itself, on what looks down, and between folds.
+	vec3 dnx = dFdx(NORMAL);
+	vec3 dny = dFdy(NORMAL);
+	float curv = clamp(dot(dnx, dnx) + dot(dny, dny), 0.0, 1.0);
+	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float hemi = mix(0.78, 1.0, smoothstep(-0.80, 0.35, world_n.y));
+	float curv_w = surface_kind == 1 ? 0.04 : (surface_kind == 2 ? 0.30 : 0.20);
+	micro_ao = clamp(hemi * (1.0 - curv_w * smoothstep(0.018, 0.24, curv)) * (1.0 - 0.20 * valley), 0.45, 1.0);
+	float ao_amt = surface_kind == 1 ? 0.20 * (1.0 - feature_mask) : 0.70;
+	col *= mix(vec3(1.0), mix(vec3(0.72, 0.74, 0.84), vec3(1.0), micro_ao), ao_amt);
+
+	// What polished things show of the street around them.
+	vec3 seen = vec3(0.0);
+	if (cloth > 0.5 && rough < 0.6) {
+		float turned = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		float t2 = turned * turned;
+		vec3 to = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+		vec3 around = mix(vec3(0.34, 0.29, 0.25), vec3(0.78, 0.89, 0.97), smoothstep(-0.34, 0.26, to.y));
+		around = mix(around, vec3(0.20, 0.42, 0.80), smoothstep(0.05, 0.86, to.y) * 0.8);
+		seen = around * (shine * 0.45 + (0.20 - 0.24 * rough) * t2 * t2) * micro_ao;
+	}
 
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	EMISSION = vec3(0.0);
+	EMISSION = seen;
 }
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float fresnel = 1.0 - ndv;
-	// Clean stepped shadow attenuation so cast shadows keep crisp anime edges.
-	float open = smoothstep(0.18, 0.44, ATTENUATION);
+	float open = smoothstep(0.06, 0.90, ATTENUATION);
 	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float face = surface_kind == 1 ? 1.0 : 0.0;
+	float skin = max(skin_mask, face * (1.0 - feature_mask));
 
-	// 3-band stepped Anime Cel-Shading calibrated to ACES + film LUT (rich warm skin, saturated cloth, zero bleached bloom):
-	float is_face = surface_kind == 1 ? 1.0 : 0.0;
-	float edge_lo = mix(-0.02, -0.06, max(skin_mask, is_face * 0.85));
-	float edge_hi = mix(0.065, 0.06, max(skin_mask, is_face * 0.85));
-	float band_main = smoothstep(edge_lo, edge_hi, ndl) * open;
-	// Subtle crisp 3rd highlight band on brightest sunlit plane.
-	float band_bright = smoothstep(0.52, 0.66, ndl) * open;
-	// Deep core shadow band on back/underside (band 1).
-	float band_deep = smoothstep(-0.55, -0.18, ndl);
+	// Light turns round the form, with the edge of its shade a little firmer than in life. Skin lets some of it through.
+	float wrap = mix(0.10, 0.24, skin);
+	float turned = clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0);
+	float lit = mix(turned, smoothstep(0.06, 0.62, turned), mix(0.46, 0.62, skin)) * open;
+	float direct = lit * (0.285 + 0.15 * max(ndl, 0.0)) * mix(0.70, 1.0, micro_ao);
 
-	// Saturated anime shadow colors: warm rosy-peach on skin, rich cool indigo-slate on cloth & hair.
-	vec3 skin_shadow = vec3(0.195, 0.125, 0.115);
-	vec3 cloth_shadow = vec3(0.095, 0.112, 0.168) * mix(0.75, 1.0, band_deep) * micro_ao;
-	vec3 hair_shadow = vec3(0.088, 0.102, 0.155) * mix(0.72, 1.0, band_deep) * micro_ao;
-	vec3 base_shadow = surface_kind == 2 ? hair_shadow : mix(cloth_shadow, skin_shadow, skin_mask);
+	vec3 upper = mix(vec3(0.72, 0.82, 0.94), vec3(0.42, 0.62, 0.94), smoothstep(0.0, 0.85, max(world_n.y, 0.0)));
+	vec3 around = mix(vec3(0.46, 0.35, 0.28), upper, smoothstep(-0.5, 0.4, world_n.y));
+	vec3 fill = around * (0.088 + 0.042 * smoothstep(-0.6, 0.4, ndl)) * micro_ao;
+	fill = mix(fill, vec3(0.158, 0.124, 0.124) * mix(0.82, 1.0, micro_ao), skin * 0.85);
+	fill *= surface_kind == 2 ? 1.35 : 1.0; // hair scatters what falls between its strands
+	vec3 body = vec3(direct) + fill * (1.0 - lit * 0.84);
+	// The red under the skin, where light gives out.
+	body += vec3(0.060, 0.018, 0.012) * exp(-pow((ndl - 0.02) / 0.22, 2.0)) * open * skin;
+	// Painted eyes stay clear in the shade of a face.
+	body = mix(body, vec3(mix(0.24, 0.335, lit)), feature_mask * 0.88);
 
-	// Keep painted eyes/catchlights luminous & clear even in partial face shadow.
-	vec3 feature_shadow = vec3(0.24, 0.23, 0.26);
-	base_shadow = mix(base_shadow, feature_shadow, feature_mask * 0.88);
+	float edge = pow(fresnel, 3.0) * smoothstep(-0.16, 0.38, ndl) * mix(0.22, 1.0, open) * (1.0 - feature_mask);
+	body += mix(vec3(0.95, 0.97, 1.0), vec3(1.0, 0.88, 0.78), skin) * edge * rim_strength;
+	body += vec3(0.10) * fuzz * pow(fresnel, 2.2) * mix(0.35, 1.0, lit);
+	DIFFUSE_LIGHT += body * LIGHT_COLOR;
 
-	// Calibrated lit band: rich warm skin & vivid garments without triggering ACES white bloom.
-	float lit_level = mix(0.31, 0.325, max(skin_mask, is_face)) + 0.045 * band_bright * (1.0 - feature_mask * 0.6);
-	vec3 lit_color = vec3(lit_level) * mix(vec3(0.90, 0.92, 0.97), vec3(1.0), micro_ao);
-
-	// Warm peach subsurface glow right along the skin cel terminator.
-	float sss_edge = exp(-pow((ndl - 0.0) / 0.13, 2.0)) * open * skin_mask * (1.0 - feature_mask);
-	vec3 sss = vec3(0.11, 0.032, 0.016) * sss_edge * (is_face > 0.5 ? 0.65 : 0.45);
-
-	// Subtle cool sky / warm pavement fill inside shadows so dark clothes keep clean form.
-	vec3 bounce = mix(vec3(0.042, 0.035, 0.032), vec3(0.038, 0.056, 0.088), smoothstep(-0.35, 0.45, world_n.y));
-	vec3 cel_diffuse = mix(base_shadow + bounce * (1.0 - feature_mask * 0.65), lit_color, band_main) + sss;
-
-	// Crisp stepped Anime Rim Lighting on sunlit edges (separates characters from sunny cobblestone streets).
-	float rim_mask = smoothstep(0.58, 0.78, fresnel) * smoothstep(-0.08, 0.32, ndl) * mix(0.20, 1.0, open);
-	vec3 rim_col = surface_kind == 2
-		? mix(ALBEDO * 1.45, vec3(0.96, 0.92, 0.86), 0.18)
-		: mix(vec3(0.92, 0.95, 1.0), vec3(1.0, 0.90, 0.80), skin_mask);
-	float rim_amt = rim_mask * rim_strength * (1.0 - feature_mask * 0.92);
-
-	// Subtle fabric sheen on cloth (soft cotton/velvet grazing lift + crisp satin highlight on dark jackets/leather).
-	float cloth_sheen = 0.0;
-	if (surface_kind == 0 && skin_mask < 0.4) {
-		float cloth_luma = dot(ALBEDO, vec3(0.299, 0.587, 0.114));
-		float dark_fabric = 1.0 - smoothstep(0.08, 0.32, cloth_luma);
-		float grazing = pow(fresnel, 2.6) * smoothstep(-0.15, 0.35, ndl) * open;
-		vec3 half_v = normalize(LIGHT + VIEW);
-		float spec_band = smoothstep(0.86, 0.94, max(dot(NORMAL, half_v), 0.0)) * open * dark_fabric;
-		cloth_sheen = (grazing * 0.055 + spec_band * 0.055) * (1.0 - skin_mask);
-	}
-
-	DIFFUSE_LIGHT += (cel_diffuse + rim_col * rim_amt + vec3(cloth_sheen)) * LIGHT_COLOR;
-
-	// Stylized Anime Hair Halo ("Angel Ring"): narrow crisp jagged horizontal ribbon around the upper-mid hair,
-	// deeply pigment-tinted so dark hair gleams rich cobalt/chestnut instead of bleaching gray-white.
-	if (surface_kind == 2 && open > 0.08 && hair_sheen > 0.01) {
-		float angle = atan(obj_pos.x, obj_pos.z);
-		// Organic anime sawtooth/strand-break modulation along the horizontal halo band.
-		float jag = sin(angle * 9.0) * 0.006 + sin(angle * 21.0 + 1.2) * 0.003;
-		// Tilt the band subtly toward the incoming view/light direction so it shifts alive as the camera moves.
-		float band_y = 0.252 + jag - 0.016 * clamp(obj_norm.y, -0.5, 0.5);
-		float dist = abs(obj_pos.y - band_y);
-		// Strictly exclude the top crown pole (where normal points straight up) so no gray bald spot ever forms.
-		float side_mask = smoothstep(0.86, 0.45, abs(obj_norm.y)) * smoothstep(-0.10, 0.24, ndl);
-		float halo_sharp = (1.0 - smoothstep(0.008, 0.014, dist)) * side_mask;
-		float halo_soft = (1.0 - smoothstep(0.014, 0.028, dist)) * side_mask * 0.32;
-		// Pigment-rich anime sheen (deep navy -> luminous cobalt; chestnut -> warm caramel; blond/white -> soft cream).
-		float hair_luma = dot(ALBEDO, vec3(0.299, 0.587, 0.114));
-		vec3 tint = mix(ALBEDO * 2.8 + vec3(0.035, 0.045, 0.075), vec3(0.95, 0.92, 0.88), smoothstep(0.25, 0.85, hair_luma) * 0.45);
-		SPECULAR_LIGHT += tint * (halo_sharp * 0.15 + halo_soft * 0.05) * hair_sheen * open * LIGHT_COLOR;
+	vec3 between = normalize(LIGHT + VIEW);
+	if (lit < 0.01 || feature_mask > 0.5) {
+		// Nothing to shine, and painted eyes have their own.
+	} else if (surface_kind == 2) {
+		// Hair shines in a band across its strands, which hang from the crown.
+		vec3 down = (VIEW_MATRIX * vec4(0.0, -1.0, 0.0, 0.0)).xyz;
+		vec3 strand = normalize(down - NORMAL * dot(down, NORMAL) + vec3(0.0001));
+		float shift = (noise3(vec3(obj_pos.x * 70.0, obj_pos.y * 5.0, obj_pos.z * 70.0)) - 0.5) * 0.22;
+		float along = dot(normalize(strand + NORMAL * (shift - 0.06)), between);
+		float across = sqrt(max(1.0 - along * along, 0.0));
+		float hue = dot(ALBEDO, vec3(0.299, 0.587, 0.114));
+		vec3 tint = mix(ALBEDO * 2.6 + vec3(0.060, 0.070, 0.100), vec3(1.0, 0.95, 0.88), smoothstep(0.25, 0.85, hue) * 0.4);
+		SPECULAR_LIGHT += tint * (pow(across, 90.0) * 0.30 + pow(across, 14.0) * 0.07) * hair_sheen * lit * LIGHT_COLOR;
+	} else {
+		float ndh = clamp(dot(NORMAL, between), 0.0, 1.0);
+		float a2 = rough * rough * rough * rough;
+		float denom = ndh * ndh * (a2 - 1.0) + 1.0001;
+		float reach = max(dot(LIGHT, between), 0.30);
+		float peak = a2 / (denom * denom * reach * reach * (rough * 4.0 + 2.0));
+		SPECULAR_LIGHT += vec3(shine * peak / (1.0 + peak * 0.22) * 0.50) * lit * micro_ao * LIGHT_COLOR;
 	}
 }

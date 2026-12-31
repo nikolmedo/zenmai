@@ -13,7 +13,7 @@ float yields(vec2 uv, float y) {
 		return 0.0;
 	}
 	int cut = int(uv.x + 0.5);
-	return cut == 1 ? 0.045 : (cut == 4 ? 0.045 * smoothstep(-0.17, -0.09, y) : 0.0);
+	return cut == 1 ? 0.045 : (cut == 4 || cut == 9 ? 0.045 * smoothstep(-0.17, -0.09, y) : 0.0);
 }
 
 void vertex() {
@@ -25,7 +25,7 @@ void vertex() {
 	clip.xy += dir * width * thin * 2.0 / VIEWPORT_SIZE * min(clip.w, 14.0);
 	if ((calm > 0.0 || dressed) && PROJECTION_MATRIX[3][3] < 0.5) {
 		vec4 spot = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-		float back = calm * smoothstep(2.3, 4.0, -spot.z / PROJECTION_MATRIX[1][1]) + (dressed ? yields(UV, VERTEX.y) : 0.0);
+		float back = calm * smoothstep(2.3, 4.0, -spot.z / PROJECTION_MATRIX[1][1]) + (dressed ? yields(UV, UV.x > 7.5 ? CUSTOM0.y : VERTEX.y) : 0.0);
 		vec4 deep = PROJECTION_MATRIX * vec4(spot.xyz + normalize(spot.xyz) * back, 1.0);
 		clip.z = deep.z / deep.w * clip.w;
 	}
